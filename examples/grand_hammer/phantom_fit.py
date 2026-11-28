@@ -27,15 +27,15 @@ import tonelib as T  # noqa: E402
 import upright_fit as U  # noqa: E402
 import phantom_measure as PM  # noqa: E402
 
-FIT_KEYS = (22, 30, 36, 46, 52, 58, 64, 70, 76)
+FIT_KEYS = (21, 29, 37, 45, 49, 53, 57, 61, 65, 69, 77) if PM.PIANO == "upright" else (22, 30, 36, 46, 52, 58, 64, 70, 76)
 DYNS = {1: 40, 3: 120}
-C = T.GrandPianoProperties
+C = T.UprightPianoProperties if PM.PIANO == "upright" else T.GrandPianoProperties
 _REAL = {}
 
 
 def real():
     if not _REAL:
-        U.REF[0] = "steinway"
+        U.REF[0] = PM.REF
         for d, v in DYNS.items():
             R = U.recordings(d)
             for k in FIT_KEYS:
@@ -52,7 +52,7 @@ def score(x, show=False):
     setp(x)
     tot, n = 0.0, 0
     for (k, v), (rs, rb, rt) in real().items():
-        os_, _, ot = PM.measure(*U.render(0, k, v, 1.0), k, transfer=True)
+        os_, _, ot = PM.measure(*U.render(PM.PROGRAM, k, v, 1.0), k, transfer=True)
         # (fit what the string adds: the sums over their parents' product, ours against the take's)
         rs, os_ = rt, ot
         cells = []

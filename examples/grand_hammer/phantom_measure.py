@@ -30,7 +30,12 @@ os.environ.setdefault("TUNING_REFLECT", "0")
 import upright_fit as U  # noqa: E402
 import robust_ladder as RL  # noqa: E402
 
-KEYS = (22, 26, 30, 36, 40, 46, 52, 58, 64, 70, 76, 84, 90, 96)
+# (PIANO=upright: VSCO 2's upright on program 1, its keys a major third apart)
+PIANO = os.environ.get("PIANO", "grand")
+KEYS = ((21, 25, 29, 33, 37, 41, 45, 49, 53, 57, 61, 65, 69, 73, 77, 81, 85) if PIANO == "upright"
+        else (22, 26, 30, 36, 40, 46, 52, 58, 64, 70, 76, 84, 90, 96))
+PROGRAM = 1 if PIANO == "upright" else 0
+REF = "upright" if PIANO == "upright" else "steinway"
 DYNS = {1: 40, 2: 80, 3: 120}
 EDGES = 400.0 * 2.0 ** (np.arange(0, 11) / 2.0)        # 400 Hz - 12.8 kHz
 A, B_ = 0.06, 0.5
@@ -96,14 +101,14 @@ def measure(x, sr, key, transfer=False):
 
 def main(argv):
     out = argv[1] if len(argv) > 1 else os.path.join(HERE, "phantoms.json")
-    U.REF[0] = "steinway"
+    U.REF[0] = REF
     data = {}
     for d, v in DYNS.items():
         R = U.recordings(d)
         for k in KEYS:
             xr, sr = U.load(R[k])
             rs, rb = measure(xr, sr, k)
-            xo, so = U.render(0, k, v, 1.0)
+            xo, so = U.render(PROGRAM, k, v, 1.0)
             os_, ob = measure(xo, so, k)
             data["%d_%d" % (k, v)] = dict(real_sum=rs.tolist(), real_base=rb.tolist(),
                                           ours_sum=os_.tolist(), ours_base=ob.tolist())

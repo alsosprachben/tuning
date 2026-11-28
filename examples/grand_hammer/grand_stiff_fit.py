@@ -38,7 +38,16 @@ sys.path.insert(0, os.path.join(ROOT, "examples"))
 os.environ.setdefault("TUNING_REFLECT", "0")
 os.environ.setdefault("TUNING_MASTER_DB", "-14")
 
-KEYS = (22, 26, 30, 36, 40, 46, 52, 58, 64, 70, 76, 84, 90, 96)
+# (PIANO=upright: UprightPianoProperties on program 1 against VSCO 2's upright, its keys a major third apart)
+PIANO = os.environ.get("PIANO", "grand")
+KEYS = ((21, 25, 29, 33, 37, 41, 45, 49, 53, 57, 61, 65, 69, 73, 77, 81, 85, 89, 93) if PIANO == "upright"
+        else (22, 26, 30, 36, 40, 46, 52, 58, 64, 70, 76, 84, 90, 96))
+PROGRAM = 1 if PIANO == "upright" else 0
+
+
+def _cls():
+    import tonelib as T
+    return T.UprightPianoProperties if PIANO == "upright" else T.GrandPianoProperties
 DYNS = {1: 40, 2: 80, 3: 120}
 CURVE_KEYS = (52, 64, 66, 68, 72)
 CURVE_VELS = tuple(range(32, 121, 8))
@@ -52,11 +61,11 @@ PARAMS = [("hammer_u10_mm", 0.1, 3.0), ("hammer_logk_slope", 0.2, 1.6),
           ("hammer_alpha", 0.05, 0.95), ("strike_depth", 0.5, 1.0),
           ("hammer_core_mm", 0.0, 3.0), ("hammer_core_logk", 14.0, 18.5),
           ("hammer_logk_curve", -0.1, 0.2), ("lid_db", 0.0, 9.0),
-          ("board_low_hz", 15.0, 120.0), ("board_low_order", 0.5, 3.0),
+          ("board_low_hz", 15.0, 250.0), ("board_low_order", 0.5, 8.0),
           # (the worn layer's depth away from its centre too: held at 1 mm,
           # it sat 0.22 mm under C4's felt and every blow, the softest too,
           # met it -- the brightness flat with velocity, 2026-11-28)
-          ("hammer_core_edge_mm", 0.0, 3.0)]
+          ("hammer_core_edge_mm", 0.0, 6.0)]
 LOG = os.environ.get("FIT_LOG", os.path.join(HERE, "grand_stiff_fit.log"))
 
 
@@ -76,7 +85,7 @@ def _setup(vals):
     how far A4's felt gives under 10 N, sets hammer_logk with A4's exponent,
     so the stiffness and the exponent no longer trade against each other"""
     import tonelib as T
-    G = T.GrandPianoProperties
+    G = _cls()
     d = dict(zip([n for n, _, _ in PARAMS], [float(v) for v in vals]))
     for n, v in d.items():
         if n != "hammer_u10_mm":
@@ -92,7 +101,7 @@ def _job(args):
     _setup(vals)
     import upright_fit as U
     import sfx_levels as S
-    x, sr = U.render(0, key, vel, WIN + 0.1 if kind == "b" else 1.2)
+    x, sr = U.render(PROGRAM, key, vel, WIN + 0.1 if kind == "b" else 1.2)
     if kind == "b":
         return bands(x, sr)
     return S.levels([x], sr)[1]
@@ -100,7 +109,7 @@ def _job(args):
 
 def targets():
     import upright_fit as U
-    U.REF[0] = "steinway"
+    U.REF[0] = "upright" if PIANO == "upright" else "steinway"
     out = {}
     for d in DYNS:
         R = U.recordings(d)
@@ -170,7 +179,7 @@ def main_lsq(argv):
     the Jacobian by finite steps); the touch curve's kinks checked at the end"""
     from scipy.optimize import least_squares
     import tonelib as T
-    G = T.GrandPianoProperties
+    G = _cls()
     x0 = np.array([u10_of(G) if n == "hammer_u10_mm" else getattr(G, n) for n, _, _ in PARAMS], float)
     if "--resume" in argv and os.path.exists(LOG):
         rows = [json.loads(l) for l in open(LOG) if l.startswith("{")]
@@ -208,7 +217,7 @@ def main_lsq(argv):
 def main(argv):
     maxfev = int(next((a for a in argv[1:] if a.isdigit()), 300))
     import tonelib as T
-    G = T.GrandPianoProperties
+    G = _cls()
     x0 = np.array([getattr(G, n) for n, _, _ in PARAMS], float)
     if "--resume" in argv and os.path.exists(LOG):
         rows = [json.loads(l) for l in open(LOG) if l.startswith("{")]

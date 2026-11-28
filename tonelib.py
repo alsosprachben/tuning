@@ -5673,14 +5673,31 @@ class UprightPianoProperties(GrandPianoProperties):
         own law, near enough.
     """
     # (the grand's felt as it was before its 2026-11-28 refit -- this instrument keeps its own)
-    hammer_p_lo = 2.285824
-    hammer_p_hi = 2.981369
-    hammer_speed_lo = 0.802307
+    hammer_p_lo = 2.464093
+    hammer_p_hi = 2.991745
+    hammer_speed_lo = 0.869842
     # (the deep bass's partial scatter and boost were measured on the Steinway B: none here)
     bass_decay_boost = 0.0
     partial_decay_scatter_dbps = 0.0
     partial_level_scatter_db = 0.0
-    polar_below_hz = 0.0
+    # ITS OWN PHANTOMS (phantom_physical, the grand's law on its own strings;
+    # phantom_fit.py PIANO=upright on its refitted felt: 19.1 dB rms -- the
+    # grand's numbers 19.4, the old taper 20.2: the upright's fit the law
+    # less well than the grand's 7.3; 2026-11-28)
+    phantom_eta = 0.22227
+    phantom_long_q = 1832.44
+    phantom_core_share = (0.09406, 0.5676)
+    # THE SINGLE STRINGS' MODES (polarization; 2026-11-28, VSCO 2's A0, C#1 and
+    # F1 at dyn 2, each partial fitted as a fast stage and a wavering tail,
+    # examples/grand_hammer/twostage_fit.py with PIANO=upright): its own table
+    # THE FELT REFITTED 2026-11-28 (grand_stiff_fit.py --lsq, PIANO=upright: VSCO 2, A0-A6 at three
+    # layers, the felt by its squeeze, ours bright where the take is quiet counted): 8.2 dB rms from
+    # 9.8; its worn layer kept (1.0 mm at the centre, 3 mm at the ends: the hard edge is the upright's)
+
+    polar_below_hz = 48.0
+    polar_table = ((61.0, 3.19, 0.225, 0.341), (91.0, 1.13, 0.395, 0.89), (133.0, 1.25, 0.718, 0.597),
+                   (196.0, 2.15, 0.213, 0.063), (294.0, 2.44, 0.043, 0.054), (441.0, 1.37, 0.217, 0.163),
+                   (657.0, 1.72, 0.173, 0.026), (980.0, 2.48, 0.04, 0.133), (1470.0, 2.89, 0.039, 0.032))
     b_table = ()                  # (the Steinway's measured stiffness: not this instrument's)
     # the measured B law: wound strings below the break, plain steel above
     upright_break_hz = 155.0
@@ -5749,8 +5766,8 @@ class UprightPianoProperties(GrandPianoProperties):
     # ~7 dB). The board's orders held, not fitted -- free, the fit made a brick
     # wall at 37 Hz and switched the top roll-off off: 8 here, where 4 left
     # the bottom octave's 50 Hz band 15 dB high.
-    board_low_order = 8.0
-    board_low_hz = 99.6682
+    board_low_order = 3.0
+    board_low_hz = 119.997727
     board_high_hz = 27717.0
     board_high_order = 1.9091
     board_body_hz = 444.7
@@ -5790,18 +5807,18 @@ class UprightPianoProperties(GrandPianoProperties):
     max_partial_hz = 10000.0
     case_string_max_m = 1.3
     strike_fill_fraction = 0.0
-    tonal_dampening = 0.80033
-    hammer_logk = 9.1707
-    hammer_logk_slope = 0.43676
-    hammer_logk_curve = 0.01706
-    hammer_alpha = 0.59914
+    tonal_dampening = 0.809922
+    hammer_logk = 9.42783
+    hammer_logk_slope = 0.355684
+    hammer_logk_curve = 0.016961
+    hammer_alpha = 0.637277
     hammer_log_tau = -4.5322
-    strike_depth = 0.80346
-    hammer_core_mm = 0.92524
-    hammer_core_edge_mm = 4.7874
+    strike_depth = 0.983184
+    hammer_core_mm = 1.032872
+    hammer_core_edge_mm = 2.993043
     hammer_wear_center_hz = 326.76
     hammer_wear_octaves = 2.369
-    hammer_core_logk = 16.3            # harder (Ben's ear): the loud bass 3-15 dB short over 1 kHz at 14.3
+    hammer_core_logk = 16.397794   # harder (Ben's ear): the loud bass 3-15 dB short over 1 kHz at 14.3
     # THE DECAY BY FREQUENCY (band T20s and the late tail: 7.7 -> 5.8 dB),
     # the 2-string aftersound held at its own (the fit ran it past 1)
     decay_by_hz = True
@@ -5837,7 +5854,7 @@ class UprightPianoProperties(GrandPianoProperties):
     strike_noise_vel_power = 0.3
     # (the grand's afternoon voicing is the grand's: the lid, the treble's
     # drain, the phantoms' reach and the strike curve stay off here)
-    lid_db = 0.0
+    lid_db = 0.009
     decay_treble_power = 0.0
     phantom_max_order = 30
     strike_curve = None

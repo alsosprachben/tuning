@@ -9,7 +9,12 @@ sys.path.insert(0, os.getcwd()); sys.path.insert(0, os.path.join(os.getcwd(), 'g
 import numpy as np, upright_fit as U, tonelib as T, robust_ladder as RL, bass_partials as BP
 from scipy.optimize import least_squares
 KEYSET = set(int(a) for a in os.environ.get('TS_KEYS', '22,24,26,28,30').split(','))
-keys = [(nm, k) for nm, k in [('A#0', 22), ('C1', 24), ('D1', 26), ('E1', 28), ('F#1', 30), ('G#1', 32), ('A#1', 34), ('C2', 36), ('D2', 38), ('E2', 40), ('F#2', 42), ('G#2', 44), ('A#2', 46), ('C3', 48)] if k in KEYSET]
+# (PIANO=upright: VSCO 2's upright at dyn 2 and program 1, its keys a major third apart, TS_KEYS of them)
+PIANO = os.environ.get('PIANO', 'grand')
+if PIANO == 'upright':
+    U.REF[0] = 'upright'
+    _UR = U.recordings(2)
+keys = [(str(k), k) for k in sorted(_UR) if k in KEYSET] if PIANO == 'upright' else [(nm, k) for nm, k in [('A#0', 22), ('C1', 24), ('D1', 26), ('E1', 28), ('F#1', 30), ('G#1', 32), ('A#1', 34), ('C2', 36), ('D2', 38), ('E2', 40), ('F#2', 42), ('G#2', 44), ('A#2', 46), ('C3', 48)] if k in KEYSET]
 BANDS = ((0, 50), (50, 75), (75, 110), (110, 160), (160, 240), (240, 360), (360, 540), (540, 800), (800, 1200), (1200, 1800), (1800, 2700), (2700, 4000))
 def fit2(t, d, floor):
     m = (t >= 0.1) & (t <= 8.0) & (d > floor + 8)
@@ -36,13 +41,13 @@ def run(who, render):
     rows = []
     for nm, k in keys:
         if render:
-            x, sr = U.render(0, k, 80, secs=10.0)
+            x, sr = U.render(1 if PIANO == 'upright' else 0, k, 80, secs=10.0)
         else:
-            x, sr = U.load(os.path.join(U.STEINWAY, 'JHPiano_NoSus_Close_%s_vl3_rr1.wav' % nm))
+            x, sr = U.load(_UR[k] if PIANO == 'upright' else os.path.join(U.STEINWAY, 'JHPiano_NoSus_Close_%s_vl3_rr1.wav' % nm))
         _, f0, B = RL.ladder(x, sr, k)
         tr = BP.tracks(x, sr, f0, B)
         floor = np.median([np.median(d[-20:]) for _, (_, _, d) in tr.items()])
-        p = T.GrandPianoProperties(f0, attack_volume=(80 / 127) ** 2)
+        p = (T.UprightPianoProperties if PIANO == 'upright' else T.GrandPianoProperties)(f0, attack_volume=(80 / 127) ** 2)
         for n, (fn, t, d) in tr.items():
             r = fit2(t, d, floor)
             if r is None: continue
@@ -60,6 +65,7 @@ def run(who, render):
     return out
 if __name__ == '__main__':
     real = run('real', False)
-    json.dump(real, open('/tmp/claude-1000/-home-ben-repos-midgrid/995da13a-46bc-415f-93c3-09ac5f2168de/scratchpad/twostage_real.json', 'w'))
+    if os.environ.get('TS_OUT'):                  # (the take's medians, for a polar_table)
+        json.dump(real, open(os.environ['TS_OUT'], 'w'))
     if len(sys.argv) > 1:
         run('ours', True)
