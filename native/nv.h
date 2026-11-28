@@ -440,6 +440,31 @@ typedef struct {
     int stretch_exact;
     /* THE WOUND ZING'S FALL WITH FORCE (wound_decay_by_force): wound_decay_db x attack_volume */
     int wound_decay_by_force;
+    /* THE DEEP BASS, PARTIAL BY PARTIAL (GrandPianoProperties: bass_partials.py):
+       the decay times 1 + bass_decay_boost under bass_decay_hz; each partial's
+       decay and level scattered (partial_hash), fading by register over their
+       bands; 0 none */
+    double bass_decay_boost, bass_decay_hz[2];
+    double pd_scatter, pd_scatter_hz[2];
+    double pl_scatter, pl_scatter_hz[2];
+    /* THE STRING THE HAMMER MEETS STIFF (hammer.contact_stiff; hammer_stiff_string):
+       hm_sb hammer.gains' sb -- 0 the ideal string; B at the key's nominal pitch,
+       negative where the class's law is first order */
+    int hm_stiff;
+    double hm_sb;
+    /* THE PHANTOMS FROM THE STRING (GrandPianoProperties.phantom_physical):
+       ph_eta the bridge's take, ph_cl steel's lengthwise speed, ph_share the
+       wound core's mass share at A0 and the bass break, ph_q / ph_modes the
+       lengthwise modes'; the string's scale is dz_scale..dz_tbelow */
+    int ph_phys, ph_modes;
+    double ph_eta, ph_cl, ph_share[2], ph_q;
+    /* THE SINGLE STRING'S MODES (GrandPianoProperties.polarization): under
+       pol_below Hz, each partial a fast mode and a tail of two -- pol_tab's
+       pol_n rows (Hz, early factor, tail ratio, tail share), pol_beat the
+       tail's beat (Hz), pol_split its share split, pol_spread its rates';
+       pol_fund set: the fundamental's own (early, ratio, share) */
+    int pol_n, pol_fund;
+    double pol_below, pol_tab[16][4], pol_beat[2], pol_split[2], pol_spread, pol_fund_v[3];
 } VoiceSnap;
 
 /* AN ORGAN PIPE (a class an organ's ranks draw on: the host, a borrowed
@@ -506,6 +531,11 @@ typedef struct {
     int b_law;
     double wound_k, wound_p, plain_k, plain_p, break_hz;
     double scale_constant_hz_m, reference_string_max_m, case_string_max_m;
+    /* b_law 0's measured keys (InharmonicStringProperties.b_table): bt_n of
+       (key, B), log B between them by the key, the first held below, the
+       polynomial past the last; 0 none */
+    int bt_n;
+    double bt_key[48], bt_B[48];
     /* the upright's (UprightPianoProperties.__init__): the hammer's contact
        from the velocity, and the level across the keyboard (Hz, dB) */
     int upright, n_level;
@@ -1232,6 +1262,7 @@ int nv_tone(const VoiceSnap *v, const ToneIn *t,
 int nv_strike(const VoiceSnap *v, const ToneIn *t, int nb, const double *hz, const double *db,
               double reg, double bdb, double scal, double slr, double sfade, double slen, double bon,
               double pos_x, double *rows, int cap, double *qacc, double *azimuth);
+void nv_partial_hash2(double f0, int m, double *a, double *b);
 int nv_phantom(const VoiceSnap *v, const ToneIn *t, const double *trans, int ntrans,
                int nimg, const int *nsurf, const int *surf, const double *img, const double *mir,
                double *rows, int cap, double *qacc, double *azimuth);

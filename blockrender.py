@@ -7084,7 +7084,8 @@ def _tone_native(em, props, nt, stops, onsets, seats, mls, _als, _hx, _hperc, _p
     else:
         imgs, nsurf, surf, img, mir = [], np.zeros(1, np.int32), np.zeros(1, np.int32), np.zeros(3), np.zeros(3)
     t = _tone_in(em, P, nt, gain, rank_B, sjit_n, reflect)
-    cap = (P.max_harmonic + 1) * 3 * max(1, getattr(P, 'section_players', 1)) * (1 + len(imgs)) + 16
+    # (5 a partial: its row -- three under a single string's modes -- a skirt, a late copy)
+    cap = (P.max_harmonic + 1) * 5 * max(1, getattr(P, 'section_players', 1)) * (1 + len(imgs)) + 16
     rows = np.empty((cap, len(EMIT_COLS)))
     trans = np.empty((P.max_harmonic + 1, 3))
     ntr = ctypes.c_int(0)
@@ -7205,9 +7206,18 @@ def _note_phantoms_py(em, props, nt, transverse, emit_partial):
     # (no HRTF gain, like the reference). Off unless phantom_coupling > 0 (piano
     # bass, note <= phantom_note_max_hz).
     coupling = getattr(props,'phantom_coupling',0.0)
-    power = getattr(props,'phantom_register_power',0.0)
+    phys = bool(getattr(props, 'phantom_physical', False)) and coupling > 0.0
+    fL = 0.0
+    if phys:
+        # (the string's own: GrandPianoProperties.phantom_physics -- per unit of the partials' summed level)
+        coupling, fL = props.phantom_physics(nt.f0)
+        _vs = 0.0
+        for _, _v, _ in transverse[:getattr(props,'phantom_max_order',16)]:
+            _vs += _v
+        coupling = coupling / _vs if _vs > 0.0 else 0.0
+    power = 0.0 if phys else getattr(props,'phantom_register_power',0.0)
     if power > 0.0: coupling *= (getattr(props,'phantom_ref_hz',65.0)/nt.f0)**power
-    if coupling > 0.0 and nt.f0 <= getattr(props,'phantom_note_max_hz',0.0) and transverse:
+    if coupling > 0.0 and (phys or nt.f0 <= getattr(props,'phantom_note_max_hz',0.0)) and transverse:
         parents = transverse[:getattr(props,'phantom_max_order',16)]
         floor = getattr(props,'phantom_gain_floor',3e-3)*max(v for _,v,_ in parents)
         # (each pair as its partials' wavenumbers drive the tension: x (m n / ref) ** power)
@@ -7220,7 +7230,8 @@ def _note_phantoms_py(em, props, nt, transverse, emit_partial):
                 fph = fa+fb
                 if fph >= SR/2: break
                 g = coupling*va*vb*(1.0 if a==bb else 2.0)*props.radiation_gain(fph)
-                if _ipow: g *= ((a + 1) * (bb + 1) / _iref) ** _ipow
+                if phys: g *= props.phantom_long_response(fph, fL)
+                elif _ipow: g *= ((a + 1) * (bb + 1) / _iref) ** _ipow
                 if g < floor: continue
                 dph = da+db_; lrp = math.log(T.db_ratio(dph)) if dph>0 else 0.0
                 aftp, adbp = props.aftersound(nt.f0, dph); lrAp = math.log(T.db_ratio(adbp)) if adbp>0 else 0.0
@@ -8146,9 +8157,23 @@ def _note_stops_py(em, props, nt, A, B, _CBW, _DL, _PUSH_SEG, _SPANNED, _TB, _TB
                     mph += 2*math.pi*hf/SR * _tp
                     non_m += _tp
                     pfade = min(pfade, rp.pre_pluck_snap_s*SR)
-                emit_partial(2*math.pi*hf/SR, gL, gR, gM, hf, non_m, nt.noff, pfade, prel, chiff_r,
-                             logr, logrA, aftL, rp.sustain_level, cvp, cc_r, nt.crl, nt.sjit, nt.csc,
-                             gr, cr, ph0=mph)
+                # THE SINGLE STRING's TWO MODES (GrandPianoProperties.polarization):
+                # the two-stage decay as the two modes it is, a row each -- the
+                # fast with the blow's chiff, the slow at its own rate and
+                # frequency -- started in phase
+                _pol = getattr(rp, 'polarization', None)
+                _pz = _pol(nt.f0, m, dbps, aftL, hf) if (_pol is not None and aftL > 0.0) else None
+                if _pz is not None:
+                    for _iz, (_shz, _dbz, _dfz) in enumerate(_pz):
+                        _hfz = hf + _dfz
+                        _lrz = math.log(T.db_ratio(_dbz)) if _dbz > 0 else 0.0
+                        emit_partial(2*math.pi*_hfz/SR, gL*_shz, gR*_shz, gM*_shz, _hfz, non_m, nt.noff, pfade, prel,
+                                     chiff_r, _lrz, 0.0, 0.0, rp.sustain_level, cvp if _iz == 0 else 0.0, cc_r, nt.crl,
+                                     nt.sjit, nt.csc, gr, cr, ph0=mph)
+                else:
+                    emit_partial(2*math.pi*hf/SR, gL, gR, gM, hf, non_m, nt.noff, pfade, prel, chiff_r,
+                                 logr, logrA, aftL, rp.sustain_level, cvp, cc_r, nt.crl, nt.sjit, nt.csc,
+                                 gr, cr, ph0=mph)
                 em.case_q = 1.0                  # (the case's projection is this partial's alone)
                 # THE WIND'S SKIRT on this partial (see WIND): a noise band
                 # at its frequency, its envelope and damper, no chiff of its

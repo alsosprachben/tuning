@@ -96,6 +96,85 @@ def contact(f0, v0, mass_kg, K, p, beta, L, Z, os_=8, sr=44100, t_max=0.025, alp
     return F, dt
 
 
+# THE STRING STIFF (2026-11-28, Ben: "our felt model may be weird"): the
+# waveguide above is an ideal string -- no stiffness -- so the wave the blow
+# sends to the agraffe comes back to the felt as the pulse it left, and the
+# contact's force is shaped by it. A wound bass string is stiff (B ~1-3e-4):
+# its upper modes run sharp and the returning wave arrives spread. So the
+# string as its modes: mode m at its own frequency (the stiff string's law
+# exactly, sqrt((1 + B m^2) / (1 + B)) -- or first order, as the class has
+# it), driven at the strike point by the felt's force through its shape there
+# (sin m pi beta), each a lossless oscillator stepped exactly over the step
+# (the force held); the string's displacement under the felt their sum
+# (numpy's pairwise sum: native/voice.c sums the same way). Modes to the
+# step's own Nyquist, as the waveguide's segments reach: the give right under
+# a point force is the high modes' (cut at 24 kHz the treble's string read
+# stiff, its force 8-10 dB off the waveguide's); with B 0 it is the ideal
+# string again (A#0-C7 within a fraction of a dB of contact()).
+STIFF_MAX_MODES = 20000
+
+
+def stiff_ratio(h, B, exact):
+    """partial h's frequency over h f0 on a string of stiffness B"""
+    if B <= 0.0:
+        return 1.0
+    return sqrt((1.0 + B * h * h) / (1.0 + B)) if exact else (1.0 + 0.5 * (h * h - 1.0) * B)
+
+
+def contact_stiff(f0, v0, mass_kg, K, p, beta, L, Z, B, exact, os_=8, sr=44100, t_max=0.025, alpha=0.0, tau=1e-4,
+                  core_x=0.0, core_K=0.0, core_p=3.5):
+    """contact() on the stiff string's modes (see STIFF_MAX_MODES): the force
+    each step of 1/(sr*os_) s, first touch to lift-off (or t_max)."""
+    import numpy as np
+    from math import exp
+    dt = 1.0 / (sr * os_)
+    kdec = exp(-dt / tau)
+    mem = 0.0
+    c = 2.0 * L * f0
+    mu = Z / c                                   # Z = sqrt(T mu) = mu c
+    om, sh = [], []
+    top = 0.5 / dt
+    for m in range(1, STIFF_MAX_MODES + 1):
+        fm = m * f0 * stiff_ratio(m, B, exact)
+        if fm > top:
+            break
+        om.append(2.0 * pi * fm)
+        sh.append(sin(m * pi * beta))
+    om = np.array(om)
+    sh = np.array(sh)
+    cw = np.array([cos(w * dt) for w in om])
+    sw = np.array([sin(w * dt) for w in om])
+    gain = sh * (2.0 / (mu * L))                 # d2q/dt2 + w^2 q = (2 / mu L) sin(m pi beta) F
+    kq = (1.0 - cw) / (om * om)                  # the held force's share of a step, displacement
+    kv = sw / om                                 # ...and of velocity, per unit acceleration
+    q = np.zeros(len(om))
+    qd = np.zeros(len(om))
+    ys = yh = 0.0
+    vh = v0
+    F = []
+    touched = False
+    for n in range(int(t_max / dt)):
+        x = yh - ys
+        up = x ** p if x > 0.0 else 0.0
+        mem = mem * kdec + up * (1.0 - kdec)
+        f = K * (up - alpha * mem) if x > 0.0 else 0.0
+        if core_x > 0.0 and x > core_x:
+            f += core_K * (x - core_x) ** core_p
+        if f < 0.0:
+            f = 0.0
+        if f > 0.0:
+            touched = True
+        elif touched:
+            break
+        F.append(float(f))
+        a = gain * f
+        q, qd = q * cw + qd * kv + a * kq, qd * cw - q * (om * sw) + a * kv
+        ys = float(np.sum(q * sh))
+        vh -= f / mass_kg * dt
+        yh += vh * dt
+    return F, dt
+
+
 # THE VELOCITIES THE CONTACT IS SIMULATED AT: between them a note's partials
 # are the two nearest levels' blended in dB (gains_at). A table of 88 keys x 17
 # levels is the whole piano, whatever the tuning -- what the C engine computes
@@ -111,7 +190,7 @@ def nominal_f0(f0):
 
 
 def gains(f0, velocity, nharm, beta, mass_kg, K, p, v_lo=0.5, v_hi=5.0, string=None, alpha=0.0, tau=1e-4,
-          core_x=0.0, core_K=0.0):
+          core_x=0.0, core_K=0.0, sb=0.0):
     """The hammer's share of partials 1..nharm (at h x the key's nominal
     pitch) for a key struck at MIDI velocity: |F(f)| re |F(0)|, the two
     nearest LEVELS blended in dB.
@@ -125,27 +204,34 @@ def gains(f0, velocity, nharm, beta, mass_kg, K, p, v_lo=0.5, v_hi=5.0, string=N
     while j + 1 < len(LEVELS) - 1 and LEVELS[j + 1] <= v:
         j += 1
     va, vb = LEVELS[j], LEVELS[j + 1]
-    ga = level_gains(fn, j, nharm, beta, mass_kg, K, p, v_lo, v_hi, string, alpha, tau, core_x, core_K)
+    ga = level_gains(fn, j, nharm, beta, mass_kg, K, p, v_lo, v_hi, string, alpha, tau, core_x, core_K, sb)
     if v == va:
         return list(ga[:nharm])
-    gb = level_gains(fn, j + 1, nharm, beta, mass_kg, K, p, v_lo, v_hi, string, alpha, tau, core_x, core_K)
+    gb = level_gains(fn, j + 1, nharm, beta, mass_kg, K, p, v_lo, v_hi, string, alpha, tau, core_x, core_K, sb)
     if v == vb:
         return list(gb[:nharm])
     t = (v - va) / (vb - va)
     return [exp((1.0 - t) * log(max(a, 1e-30)) + t * log(max(b, 1e-30))) for a, b in zip(ga[:nharm], gb[:nharm])]
 
 
-def level_gains(fn, j, nharm, beta, mass_kg, K, p, v_lo, v_hi, string, alpha, tau, core_x, core_K):
+def level_gains(fn, j, nharm, beta, mass_kg, K, p, v_lo, v_hi, string, alpha, tau, core_x, core_K, sb=0.0):
     """LEVELS[j]'s spectrum for the key at nominal pitch fn, partials 1..nharm
-    (cached, longest asked)."""
-    key = (fn, j, beta, mass_kg, K, p, v_lo, v_hi, string, alpha, tau, core_x, core_K)
+    (cached, longest asked). sb: the string -- 0 the ideal (contact's
+    waveguide, each partial at h fn); else stiff (contact_stiff), B = |sb|,
+    the exact law where sb > 0, first order where < 0, and each partial's
+    share read at its own frequency, h fn times its stretch."""
+    key = (fn, j, beta, mass_kg, K, p, v_lo, v_hi, string, alpha, tau, core_x, core_K, sb)
     got = _CACHE.get(key)
     if got is not None and len(got) >= nharm:
         return got
     L, T, Z = string_of(fn, *(string or ()))
     vel = LEVELS[j]
     v0 = v_lo * (v_hi / v_lo) ** ((vel - 1) / 126.0)
-    F, dt = contact(fn, v0, mass_kg, K, p, beta, L, Z, alpha=alpha, tau=tau, core_x=core_x, core_K=core_K)
+    if sb:
+        F, dt = contact_stiff(fn, v0, mass_kg, K, p, beta, L, Z, abs(sb), sb > 0.0, alpha=alpha, tau=tau,
+                              core_x=core_x, core_K=core_K)
+    else:
+        F, dt = contact(fn, v0, mass_kg, K, p, beta, L, Z, alpha=alpha, tau=tau, core_x=core_x, core_K=core_K)
     tot = 0.0
     for x in F:
         tot += x
@@ -153,6 +239,8 @@ def level_gains(fn, j, nharm, beta, mass_kg, K, p, v_lo, v_hi, string, alpha, ta
     ph = []
     for h in range(1, nharm + 1):
         w = 2.0 * pi * fn * h * dt
+        if sb:
+            w = w * stiff_ratio(h, abs(sb), sb > 0.0)
         cw, sw = cos(w), sin(w)
         c, s_ = 1.0, 0.0
         re = im = 0.0
@@ -187,7 +275,7 @@ def force_spectrum(F, dt, freqs):
 
 
 def phases(f0, velocity, nharm, beta, mass_kg, K, p, v_lo=0.5, v_hi=5.0, string=None, alpha=0.0, tau=1e-4,
-           core_x=0.0, core_K=0.0):
+           core_x=0.0, core_K=0.0, sb=0.0):
     """THE HAMMER'S PHASE at partials 1..nharm: arg F(f) of the contact force,
     the two nearest LEVELS blended (the shorter way round) as gains() blends
     their sizes -- each partial set going at its own instant of the contact,
@@ -198,13 +286,13 @@ def phases(f0, velocity, nharm, beta, mass_kg, K, p, v_lo=0.5, v_hi=5.0, string=
     while j + 1 < len(LEVELS) - 1 and LEVELS[j + 1] <= v:
         j += 1
     va, vb = LEVELS[j], LEVELS[j + 1]
-    args = (nharm, beta, mass_kg, K, p, v_lo, v_hi, string, alpha, tau, core_x, core_K)
+    args = (nharm, beta, mass_kg, K, p, v_lo, v_hi, string, alpha, tau, core_x, core_K, sb)
     level_gains(fn, j, *args)
-    pa = _PCACHE[(fn, j, beta, mass_kg, K, p, v_lo, v_hi, string, alpha, tau, core_x, core_K)]
+    pa = _PCACHE[(fn, j, beta, mass_kg, K, p, v_lo, v_hi, string, alpha, tau, core_x, core_K, sb)]
     if v == va:
         return list(pa[:nharm])
     level_gains(fn, j + 1, *args)
-    pb = _PCACHE[(fn, j + 1, beta, mass_kg, K, p, v_lo, v_hi, string, alpha, tau, core_x, core_K)]
+    pb = _PCACHE[(fn, j + 1, beta, mass_kg, K, p, v_lo, v_hi, string, alpha, tau, core_x, core_K, sb)]
     if v == vb:
         return list(pb[:nharm])
     t = (v - va) / (vb - va)

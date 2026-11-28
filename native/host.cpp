@@ -795,7 +795,7 @@ int nv_host::open(int argc, char **argv)
         const NoteClass *k = cls60(prog & 127, var & 4095);
         // (a chains name on its instrument's own octaves: this class's strings in their place)
         auto own_of = [&](const std::string &nm) {
-            char b[1024];
+            char b[5120];
             nv_own_name(nm.c_str(), k, b, sizeof b);
             return std::string(b);
         };

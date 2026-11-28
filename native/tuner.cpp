@@ -33,6 +33,7 @@
 #include <cstring>
 #include <map>
 #include <string>
+#include <vector>
 
 #include "tunertables.h"
 
@@ -113,12 +114,23 @@ struct ChainLaw {
     int law = -1;
     bool exact = false;
     double p[8] = {};
+    std::vector<double> tk, tb;                 // (law 0's measured keys: InharmonicStringProperties.b_table)
     double B(double x) const
     {
         if (law < 0)
             return grand_coeff(x);
         if (law == 1)
             return x < p[4] ? p[0] * pow(x, p[1]) : p[2] * pow(x, p[3]);
+        if (law == 0 && !tk.empty()) {
+            const double key = 69.0 + 12.0 * log(x / 440.0) / log(2.0);
+            if (key <= tk[0])
+                return tb[0];
+            for (size_t i = 0; i + 1 < tk.size(); i++)
+                if (key <= tk[i + 1]) {
+                    const double l0 = log(tb[i]);
+                    return exp(l0 + (log(tb[i + 1]) - l0) * (key - tk[i]) / (tk[i + 1] - tk[i]));
+                }
+        }
         const double xl = x < 27.5 ? 27.5 : x;
         double y = p[0] + p[1] * xl + p[2] * xl * xl + (p[3] / xl) + (p[4] / (xl * xl));
         if (law == 2) {
@@ -145,19 +157,29 @@ static bool chain_law(const std::string &tok, ChainLaw *L)
     L->law = tok[1] - '0';
     L->exact = head.size() == 3;
     std::string rest = tok.substr(eq + 1);
-    int n = 0;
+    std::vector<double> v;
     size_t a = 0;
-    while (a <= rest.size() && n < 8) {
+    while (a <= rest.size()) {
         const size_t b = rest.find(',', a);
         const std::string t = rest.substr(a, b == std::string::npos ? std::string::npos : b - a);
-        if (!pyfloat(t, &L->p[n]))
+        double x;
+        if (!pyfloat(t, &x))
             return false;
-        n++;
+        v.push_back(x);
         if (b == std::string::npos)
             break;
         a = b + 1;
     }
-    return n == (L->law == 2 ? 8 : 5) && rest.find(',', 0) != std::string::npos;
+    const size_t want = L->law == 2 ? 8 : 5;
+    if (v.size() != want && !(L->law == 0 && v.size() > 5 && (v.size() - 5) % 2 == 0))
+        return false;
+    for (size_t i = 0; i < want; i++)
+        L->p[i] = v[i];
+    for (size_t i = 5; L->law == 0 && i + 1 < v.size(); i += 2) {
+        L->tk.push_back(v[i]);
+        L->tb.push_back(v[i + 1]);
+    }
+    return true;
 }
 struct ChainGen {
     double f[150];

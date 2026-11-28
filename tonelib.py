@@ -4119,8 +4119,22 @@ class InharmonicStringProperties(PluckedStringProperties):
     # (rigormrt.mid's bass) had sqrt(1 + B m^2) go complex. Under A0 the
     # lowest string's B holds (native/voice.c law_B, the same).
     inharmonicity_floor_hz = 27.5
+    # ...OR MEASURED, KEY BY KEY (b_table: ((MIDI key, B), ...), ascending): B
+    # interpolated in log between them by the key, the first held below, the
+    # law above the last -- a real bass is not a smooth curve (single- and
+    # double-wound strings, the windings' changes); () none
+    b_table = ()
 
     def inharmonicity_coefficient_for_frequency(self, frequency):
+        t = self.b_table
+        if t:
+            key = 69.0 + 12.0 * _log(float(frequency) / 440.0) / _log(2.0)
+            if key <= t[0][0]:
+                return t[0][1]
+            for (k0, b0), (k1, b1) in zip(t[:-1], t[1:]):
+                if key <= k1:
+                    l0 = _log(b0)
+                    return _exp(l0 + (_log(b1) - l0) * (key - k0) / (k1 - k0))
         return self.inharmonicity_coefficient_func(max(float(frequency), self.inharmonicity_floor_hz),
                                                    self.a, self.b, self.c, self.d, self.e)
 
@@ -4614,6 +4628,16 @@ class GrandPianoProperties(InharmonicStringProperties):
     c = 7.02417e-10
     d = 0.0240955
     e = -0.313135
+    # ...AND KEY BY KEY WHERE IT WAS MEASURED (2026-11-28: each VCSL Steinway
+    # key's partials 2-40 at the middle layer, their frequencies to the
+    # stiff string's law, least squares -- 0.1-2 cents left): the bass is no
+    # smooth curve -- 2.7e-4 at A#0, 1.15e-4 by G#1, 1.46e-4 at F#2, 1.21e-4
+    # at C3 -- where the law above missed by up to 1.37x. The law past E5
+    b_table = ((22, 0.0002704), (24, 0.0002395), (26, 0.0001596), (28, 0.000139), (30, 0.000142), (32, 0.0001152),
+               (34, 0.000119), (36, 0.0001343), (38, 0.0001411), (40, 0.0001279), (42, 0.0001462), (44, 0.0001278),
+               (46, 0.0001288), (48, 0.0001211), (50, 0.0001414), (52, 0.0001633), (54, 0.0002035), (56, 0.0002452),
+               (58, 0.0003059), (60, 0.0003586), (62, 0.0004294), (64, 0.0005597), (66, 0.0007082), (68, 0.0008394),
+               (70, 0.001007), (72, 0.001229), (74, 0.001325), (76, 0.001334))
 
     # Keyboard pan: negative flips the pitch->position sign so the bass sits LEFT
     # and the treble RIGHT (a player's-eye view). This is the default spread, so
@@ -4741,6 +4765,69 @@ class GrandPianoProperties(InharmonicStringProperties):
     # 1 kHz. Each pair x (m n / phantom_index_ref) ** phantom_index_power; 0: none
     phantom_index_power = 0.0
     phantom_index_ref = 100.0
+    # THE PHANTOMS FROM THE STRING (phantom_physical; 2026-11-28, measured on
+    # VCSL's Steinway: none on a soft blow, 15-29 dB over the spectrum around
+    # them at mf-ff from F#1 to E4, at 0.8-3.2 kHz). A travelling wave of
+    # particle speed v has slope v/c_T, and its stretch moves the tension by
+    # EA v^2 / 2 c_T^2: against the transverse force T v / c_T, a share
+    # (c_L/c_T)^2 v / 2 c_T -- c_T = 2 L f0 the string's wave speed, c_L the
+    # steel's lengthwise one (sqrt(E/rho), slowed in a wound string by the
+    # core's share of its mass), v the hammer's speed. So the phantoms grow
+    # with the blow and hold up the whole keyboard (no register taper, no cut).
+    # A pair's tension force reaches the bridge through the string's
+    # LENGTHWISE MODES, k c_L / 2L, each a resonance of quality phantom_long_q
+    # and compliance 1/k^2 (phantom_long_modes of them): sums near them ring
+    # out. phantom_eta: the bridge's take of the lengthwise force against the
+    # transverse. Off (False): the fitted taper above.
+    phantom_physical = False
+    phantom_eta = 0.05
+    phantom_wave_speed = 5048.0           # m/s: steel, sqrt(200 GPa / 7850 kg/m^3)
+    phantom_core_share = (0.09, 0.5)      # a wound string's core share of its mass, at A0 and at the bass break
+    phantom_long_q = 60.0
+    phantom_long_modes = 8
+
+    def phantom_physics(self, f0):
+        """(the pair coupling, the first lengthwise mode Hz) for a note at f0,
+        as phantom_physical has them (native tone.c phantom_physics, the same)."""
+        C, lmax, t, tb, below = self._string_scale()
+        L = min(C / f0, lmax)
+        cT = 2.0 * L * f0
+        share = 1.0
+        if f0 < below:
+            lo, hi = self.phantom_core_share
+            u = _log(f0 / 27.5) / _log(below / 27.5)
+            u = 0.0 if u < 0.0 else (1.0 if u > 1.0 else u)
+            share = _exp(_log(lo) + (_log(hi) - _log(lo)) * u)
+        cL = self.phantom_wave_speed * share ** 0.5
+        vel = 127.0 * self.attack_volume ** 0.5
+        v0 = self.hammer_speed_lo * (self.hammer_speed_hi / self.hammer_speed_lo) ** ((vel - 1.0) / 126.0)
+        r = cL / cT
+        # HOW MUCH OF THE STRING THE BLOW STRETCHES: the hammer leaves after
+        # M / 2Z, its pulse c_T M / 2Z long -- a share M / 2 m of the string
+        # (m = mu L, its mass), all of it where the hammer outweighs it
+        # (the treble), a few percent under the bass's heavy wound strings
+        T_ = tb if f0 < below else t
+        ms = T_ * L / (cT * cT)
+        u = _log(f0 / 27.5) / _log(4186.0 / 27.5)
+        u = 0.0 if u < 0.0 else (1.0 if u > 1.0 else u)
+        M = (self.hammer_mass_lo_g + (self.hammer_mass_hi_g - self.hammer_mass_lo_g) * u) * 1e-3
+        x = M / (2.0 * ms)
+        return self.phantom_eta * r * r * v0 / (2.0 * cT) * (x / (1.0 + x)), cL / (2.0 * L)
+
+    def phantom_long_response(self, f, fL):
+        """|the lengthwise modes' response| at f, 1 at rest (tone.c phantom_long_response)."""
+        re = im = norm = 0.0
+        q = self.phantom_long_q
+        for k in range(1, int(self.phantom_long_modes) + 1):
+            x = f / (k * fL)
+            w = 1.0 / (k * k)
+            dre = 1.0 - x * x
+            dim = x / q
+            den = dre * dre + dim * dim
+            re += w * dre / den
+            im -= w * dim / den
+            norm += w
+        return (re * re + im * im) ** 0.5 / norm
 
     # Damper: releasing the key drops the felt and stops the string over ~0.1 s
     # (a fast decay with a soft thump), not the instant cut that a 0-length
@@ -4793,7 +4880,7 @@ class GrandPianoProperties(InharmonicStringProperties):
     # dB): the real B radiates its bass fundamentals less (82 Hz corner, was
     # 35), rolls off far higher (9.8 kHz, was 2.6), has no low-mid warmth boost
     # to speak of, and its felt cuts steeper above 3.5 kHz (order 4.2).
-    board_low_hz = 82.5496          # sub-bass radiation roll-off (6 dB/oct below)
+    board_low_hz = 116.503163   # sub-bass radiation roll-off (6 dB/oct below)
 
     # --- Tension modulation (pitch drifts down as the note decays) ---
     # A struck string's large initial displacement stretches it, raising tension
@@ -4964,6 +5051,12 @@ class GrandPianoProperties(InharmonicStringProperties):
     # there, thickening to hammer_core_edge_mm hammer_wear_octaves away (a
     # Gaussian in octaves). hammer_core_edge_mm 0: the same depth everywhere.
     hammer_core_edge_mm = 0.0
+    # ...AND THE STRING IT MEETS STIFF (hammer.contact_stiff, 2026-11-28): the
+    # string's modes at their stretched frequencies (the class's B at the
+    # key's nominal pitch, its law exact where stretch_exact), each partial's
+    # share of the force read at its own frequency; False: the ideal string,
+    # each share at h f0, as the felt was first fitted
+    hammer_stiff_string = False
     # (the loudness reference, _hammer_gain: the low-pass grand's tilt and range)
     hammer_level_tilt = 1.1
     hammer_level_harmonics = 64
@@ -5012,8 +5105,120 @@ class GrandPianoProperties(InharmonicStringProperties):
     # the stretched partials slip past each other in step and their alignment
     # glides down the series as the note dies. 0: none
     partial_cents_scatter = 0.0
+    # THE DEEP BASS, PARTIAL BY PARTIAL (examples/grand_hammer/bass_partials.py,
+    # 2026-11-28: VCSL's Steinway B against ours, A#0-C3, each partial's level
+    # and decay): below G#1 the real notes fall about 1.7x faster, prompt and
+    # tail alike (bass_decay_boost: the rate times 1 + boost, full at and under
+    # bass_decay_hz[0], none from [1], log Hz between); and each partial's own
+    # level and decay scatter about a smooth law -- 8.6 dB and 4-6 dB/s in the
+    # bottom octave against our 5.4 and 1.4-2.7 -- fixed per key and partial,
+    # drawn as the tuning's scatter is (partial_hash: decay its first draw,
+    # level a draw for partial m + 4096), uniform with this standard deviation,
+    # fading by register the same way. Not shared by Hz across keys (r 0.01):
+    # each note's own strings, not one body. The grand's, measured (the
+    # scatter's sizes what the real adds over ours, in quadrature, after the
+    # boost); its kin measured apart reset them to 0
+    # (fitted together, 2026-11-28, A#0-F#1, with the single string's two
+    # modes below: the whole note's level at 1, 2, 4 and 7 s against the
+    # Steinway's 5.0 -> 4.35 dB rms, -0.3 dB on the whole; the late partials'
+    # waver 0.2 -> 1.42 dB, the Steinway's 1.42. Two modes drifting apart in
+    # phase carry less than one row in phase did, so the boost is smaller than
+    # the 1.4 fitted without them)
+    bass_decay_boost = 0.0
+    bass_decay_hz = (36.71, 51.91)
+    partial_decay_scatter_dbps = 0.25
+    partial_decay_scatter_hz = (51.91, 65.41)
+    partial_level_scatter_db = 7.9
+    partial_level_scatter_hz = (51.91, 261.63)
+
+    # THE SINGLE STRING's MODES (Ben, 2026-11-28: the deep bass's partials
+    # "a little more feedback-ish than the recording", then "the lower
+    # partials decaying faster than they should"). Measured on VCSL's Steinway
+    # B, A#0-F#1, each partial's early (0.3-2.5 s) and late (3-8 s) fall
+    # (examples/grand_hammer/bass_partials.py): the fundamental barely falls
+    # (0.2 / 0.6 dB/s); 160-360 Hz falls twice the law's rate and then rings
+    # 7-10 times slower; above, the two stages close up; and the late partials
+    # waver 1-3 dB, some rising for a while. So each partial of a single
+    # string is three modes, started in phase by the one blow: the FAST (1 -
+    # its aftersound share; the law's rate times the table's early factor at
+    # its frequency) and a TAIL of two slow ones (the share, split by a draw
+    # in polar_split; at the fast rate times the table's tail ratio, one a
+    # draw within polar_rate_spread faster than the other; the second off in
+    # pitch by polar_beat_hz, either sign) -- the waver is the tail's own, as
+    # the Steinway's is. A table by the partial's frequency, fitted to those
+    # takes (log Hz between its points, held past its ends): (Hz, early
+    # factor, tail ratio). Drawn per key and partial (partial_hash: m + 8192,
+    # m + 12288). On the notes with one string (under polar_below_hz); 0: none
+    polar_below_hz = 48.0     # (the single strings, F#1 down: back 2026-11-28 on the stiff string, the refitted felt and phantoms)
+    # (fitted, 2026-11-28: each Steinway partial's track, 0.1-8 s, as a fast
+    # and a slow exponential -- their rates and the slow one's share -- the
+    # medians by band; a tail that rose for a while held at 0.2 dB/s)
+    polar_table = ((61.0, 1.17, 0.053, 0.005), (91.0, 1.08, 0.125, 0.172), (132.0, 2.10, 0.022, 0.05),
+                   (196.0, 2.78, 0.026, 0.044), (294.0, 2.54, 0.077, 0.04), (441.0, 2.90, 0.086, 0.177),
+                   (657.0, 2.96, 0.21, 0.496), (980.0, 2.31, 0.284, 0.494), (1470.0, 1.73, 0.33, 0.327),
+                   (2200.0, 1.61, 0.116, 0.123), (3300.0, 1.27, 0.007, 0.054))
+    polar_beat_hz = (0.3, 1.2)       # (0.05-0.2 waved 0.2-0.5 dB over 8 s; 0.3-1.2, 0.8-1.3 -- the Steinway 1-1.8; 2026-11-28)
+    polar_split = (0.78, 0.90)
+    # ...the fundamental its own, whatever its pitch (the Steinway's: a fifth
+    # of it gone at once, the rest ringing at 0.36 dB/s; A#0's second partial,
+    # at 58 Hz, falls 3.8): (early factor, tail ratio, tail share)
+    # (None, 2026-11-28: that "fundamental" was the take's noise floor -- the
+    # real ones are nearly absent; the fundamental takes the table as the rest)
+    polar_fundamental = None
+    polar_rate_spread = 0.3
+
+    def _polar_at(self, hz):
+        t = self.polar_table
+        if hz <= t[0][0]:
+            return t[0][1:]
+        for r0, r1 in zip(t[:-1], t[1:]):
+            if hz <= r1[0]:
+                x = _log(hz / r0[0]) / _log(r1[0] / r0[0])
+                return tuple(a + (b - a) * x for a, b in zip(r0[1:], r1[1:]))
+        return t[-1][1:]
+
+    def polarization(self, f0, harmonic, dbps, aft, hz):
+        """The partial's modes, [(share, dB/s, Hz off)] -- the fast, then the
+        tail's two -- or None (not a single string)"""
+        if not self.polar_below_hz or f0 >= self.polar_below_hz:
+            return None
+        e, r, aft = self.polar_fundamental if (harmonic == 1 and self.polar_fundamental) else self._polar_at(hz)
+        u, v = partial_hash(f0, harmonic + 8192)
+        u2, v2 = partial_hash(f0, harmonic + 12288)
+        fast = dbps * e
+        tail = fast * r
+        sp = self.polar_split[0] + (self.polar_split[1] - self.polar_split[0]) * u2
+        d = self.polar_rate_spread * v2
+        s = 2.0 * u - 1.0
+        lo, hi = self.polar_beat_hz
+        df = (lo + (hi - lo) * abs(s)) * (1.0 if s >= 0.0 else -1.0)
+        return [(1.0 - aft, fast, 0.0), (aft * sp, tail * (1.0 - 0.5 * d), 0.0), (aft * (1.0 - sp), tail * (1.0 + 0.5 * d), df)]
+
+    @staticmethod
+    def _register_w(f0, band):
+        """1 at and under band[0], 0 from band[1], falling in log Hz between"""
+        lo, hi = band
+        if f0 <= lo:
+            return 1.0
+        if f0 >= hi:
+            return 0.0
+        return 1.0 - _log(f0 / lo) / _log(hi / lo)
 
     def harmonic_decay(self, harmonic):
+        d = self._harmonic_decay(harmonic)
+        if not (self.bass_decay_boost or self.partial_decay_scatter_dbps):
+            return d
+        f0 = self.frequency_x * (2.0 ** self.octave_position)
+        if self.bass_decay_boost:
+            d = d * (1.0 + self.bass_decay_boost * self._register_w(f0, self.bass_decay_hz))
+        if self.partial_decay_scatter_dbps:
+            w = self._register_w(f0, self.partial_decay_scatter_hz)
+            if w:                       # (in proportion: a slow partial stays slow)
+                u = partial_hash(f0, harmonic)[0]
+                d = d * _exp((2.0 * u - 1.0) * 1.7320508075688772 * self.partial_decay_scatter_dbps * w)
+        return d
+
+    def _harmonic_decay(self, harmonic):
         if not self.decay_by_hz:
             return super().harmonic_decay(harmonic)
         import hammer as _H
@@ -5064,6 +5269,13 @@ class GrandPianoProperties(InharmonicStringProperties):
         K = 10.0 ** (self.hammer_logk + self.hammer_logk_slope * octs + self.hammer_logk_curve * octs * octs)
         return f0, mass, K, p
 
+    def _hammer_sb(self, fn):
+        """hammer.gains' sb for the key at nominal pitch fn (0: the ideal string)"""
+        if not self.hammer_stiff_string:
+            return 0.0
+        B = self.inharmonicity_coefficient_for_frequency(fn)
+        return B if getattr(self, 'stretch_exact', False) else -B
+
     def _hammer_gain(self, harmonic):
         import hammer as _H
         got = self.__dict__.get('_hammer_g')
@@ -5085,7 +5297,7 @@ class GrandPianoProperties(InharmonicStringProperties):
                                                  string=self._string_scale(),
                                                  alpha=self.hammer_alpha, tau=10.0 ** self.hammer_log_tau,
                                                  core_x=self._core_mm(_fn) * 1e-3,
-                                                 core_K=10.0 ** self.hammer_core_logk))
+                                                 core_K=10.0 ** self.hammer_core_logk, sb=self._hammer_sb(_fn)))
             # THE NOTE'S LOUDNESS AS THE LOW-PASS HAMMER GAVE IT: the
             # simulated force changes the spectrum, not the level -- the
             # register's balance and the velocity law stay the ones fitted
@@ -5171,10 +5383,24 @@ class GrandPianoProperties(InharmonicStringProperties):
                                               string=self._string_scale(),
                                               alpha=self.hammer_alpha, tau=10.0 ** self.hammer_log_tau,
                                               core_x=self._core_mm(_fn) * 1e-3,
-                                              core_K=10.0 ** self.hammer_core_logk)
+                                              core_K=10.0 ** self.hammer_core_logk, sb=self._hammer_sb(_fn))
         return got[harmonic - 1] if harmonic - 1 < len(got) else 0.0
 
     def harmonic_volume(self, harmonic):
+        r = self._harmonic_volume(harmonic)
+        if r and self.partial_level_scatter_db and harmonic > 1:
+            f0 = self.frequency_x * (2.0 ** self.octave_position)
+            w = self._register_w(f0, self.partial_level_scatter_hz)
+            if w:
+                u = partial_hash(f0, harmonic + 4096)[0]
+                a = 1.7320508075688772 * self.partial_level_scatter_db * w
+                # (over its mean power: a uniform spread of +-a dB adds sinh(k)/k, k = a ln10/10 --
+                # +5.7 dB at 7.9 dB -- so the scatter moves level between partials, adding none)
+                k = a * 0.23025850929940458
+                r = r * 10.0 ** ((2.0 * u - 1.0) * a / 20.0) / ((_exp(k) - _exp(-k)) / (2.0 * k)) ** 0.5
+        return r
+
+    def _harmonic_volume(self, harmonic):
         v = super().harmonic_volume(harmonic)
         if v == 0.0:
             return 0.0
@@ -5227,26 +5453,39 @@ class GrandPianoProperties(InharmonicStringProperties):
     # E4 up 10-21 -- no felt setting reaches them (the knock? the phantoms?).
     max_partial_hz = 10000.0
     hammer_model = True
-    hammer_logk = 10.73026
-    hammer_logk_slope = 0.649378
-    hammer_logk_curve = 0.031751
-    hammer_p_lo = 2.285824
-    hammer_p_hi = 2.981369
-    hammer_speed_lo = 0.802307
+    # THE FELT REFITTED 2026-11-28 (grand_stiff_fit.py --lsq, felt_fit7): least squares on
+    # every band, ours bright where the take is quiet counted, the felt by its squeeze under
+    # 10 N (0.9 mm at A4), the worn layer buried 1.2-1.3 mm (Ben: the grand need not keep
+    # its hard edge) -- 9.10 dB rms over A#0-C7 at three layers, from 11.8
+    hammer_stiff_string = True
+    # THE PHANTOMS FROM THE STRING (phantom_physical; 2026-11-28,
+    # examples/grand_hammer/phantom_fit.py: each sum over its parents'
+    # product against VCSL's Steinway, A#0-E5 soft and loud -- 16.2 dB rms
+    # under the old taper, 7.3 here)
+    phantom_physical = True
+    phantom_eta = 0.178599
+    phantom_long_q = 2000.0
+    phantom_core_share = (0.0926, 0.5667)
+    hammer_logk = 10.414954
+    hammer_logk_slope = 1.050643
+    hammer_logk_curve = 0.12966
+    hammer_p_lo = 2.218407
+    hammer_p_hi = 3.795684
+    hammer_speed_lo = 0.650309
     hammer_speed_hi = 5.0
-    hammer_alpha = 0.260472
+    hammer_alpha = 0.198714
     hammer_log_tau = -4.1929
     # THE WORN LAYER SHALLOW (Ben: "very quiet to the touch, and then suddenly
     # get very loud" -- 0.63-1.44 mm at 10^18 engaged like a wall, E4 +9 dB in
     # one velocity step); the felt refitted round it for brightness, below
-    hammer_core_mm = 0.089476
-    hammer_core_logk = 16.29327
-    hammer_core_edge_mm = 1.0         # ...the layer kept to the worn bass: everywhere, it dipped 4-5 dB at v112, E5-G6
+    hammer_core_mm = 1.206349
+    hammer_core_logk = 16.879952
+    hammer_core_edge_mm = 1.302998   # ...the layer kept to the worn bass: everywhere, it dipped 4-5 dB at v112, E5-G6
     hammer_wear_center_hz = 159.8
     hammer_wear_octaves = 1.0
-    strike_depth = 1.0                # the strike point's notch full depth (the Steinway's 25-65 dB)
+    strike_depth = 0.807551   # the strike point's notch full depth (the Steinway's 25-65 dB)
     strike_fill_fraction = 0.0
-    tonal_dampening = 0.1             # (the fit's floor: the felt's own loss small)
+    tonal_dampening = 0.180301   # (the fit's floor: the felt's own loss small)
     strike_noise_vel_power = 0.3
     decay_by_hz = True
     decay_b1 = 0.97097
@@ -5274,7 +5513,7 @@ class GrandPianoProperties(InharmonicStringProperties):
     strike_noise_vel_power_register = ((65.0, 2.0), (130.0, 2.0), (260.0, 0.3))
     # THE OPEN LID: a reflector over the board, +6 dB rising from 2.5 kHz (every
     # register's hard notes 2-13 dB short at 1-8 kHz, in Hz, not by key)
-    lid_db = 1.42149                  # (6 before the felt's refit: the treble over-bright)
+    lid_db = 5.956554   # (6 before the felt's refit: the treble over-bright)
     lid_hz = 2500.0
     # THE TREBLE'S THINNER WIRE: its strings drain faster (D6 rang 12 dB long,
     # A#6 15 dB) -- the board's drain x (f0 / 440) above A4
@@ -5289,7 +5528,7 @@ class GrandPianoProperties(InharmonicStringProperties):
     phantom_index_ref = 1500.0
     # THE BOARD'S LOW CUT STEEPER (5th order): the bottom octave's fundamentals
     # sat 9.5 dB too strong (the Steinway's 40-50 dB under its strongest partial)
-    board_low_order = 5.0
+    board_low_order = 1.118647
     # THE STRIKE POINT BY KEY, a curve: 1/8.3 at A1, 1/7.3 at A3-A4, 1/8.7 at A6,
     # 1/10.4 at C8 (fitted to 13 keys' partial ladders, 8.29 -> 7.33 dB)
     strike_curve = (7.3951, 0.2813, 0.1960)
@@ -5342,6 +5581,25 @@ class PleyelProperties(GrandPianoProperties):
     Pitch (a' = 435 for no. 14810's restoration) and temperament (pleyel.py:
     the Pleyel tuners' own) are the tuner's, not the instrument's.
     """
+    # (the grand's felt as it was before its 2026-11-28 refit -- this instrument keeps its own)
+    hammer_logk_slope = 0.649378
+    hammer_p_lo = 2.285824
+    hammer_p_hi = 2.981369
+    hammer_speed_lo = 0.802307
+    tonal_dampening = 0.1
+    hammer_alpha = 0.260472
+    strike_depth = 1.0
+    hammer_core_logk = 16.29327
+    hammer_logk_curve = 0.031751
+    lid_db = 1.42149
+    board_low_hz = 82.5496
+    board_low_order = 5.0
+    # (the deep bass's partial scatter and boost were measured on the Steinway B: none here)
+    bass_decay_boost = 0.0
+    partial_decay_scatter_dbps = 0.0
+    partial_level_scatter_db = 0.0
+    polar_below_hz = 0.0
+    b_table = ()                  # (the Steinway's measured stiffness: not this instrument's)
     # (as a Paris tuner of the 1840s left it: Cordier's French aural procedure
     # on these strings, tunelib.PleyelTuner)
     natural_tuner = "pleyel"
@@ -5414,6 +5672,16 @@ class UprightPianoProperties(GrandPianoProperties):
         to 3.6e-4, then B = 5.06e-7 f^1.195 -- through the middle the grand's
         own law, near enough.
     """
+    # (the grand's felt as it was before its 2026-11-28 refit -- this instrument keeps its own)
+    hammer_p_lo = 2.285824
+    hammer_p_hi = 2.981369
+    hammer_speed_lo = 0.802307
+    # (the deep bass's partial scatter and boost were measured on the Steinway B: none here)
+    bass_decay_boost = 0.0
+    partial_decay_scatter_dbps = 0.0
+    partial_level_scatter_db = 0.0
+    polar_below_hz = 0.0
+    b_table = ()                  # (the Steinway's measured stiffness: not this instrument's)
     # the measured B law: wound strings below the break, plain steel above
     upright_break_hz = 155.0
     wound_B = (5.19e-3, -0.700)
@@ -5634,6 +5902,21 @@ class BrightPianoProperties(GrandPianoProperties):
     instrument. Both numbers below are judgements about how far a technician
     would take a hammer, not measurements of one.
     """
+    # (the grand's felt as it was before its 2026-11-28 refit -- this instrument keeps its own)
+    hammer_logk_slope = 0.649378
+    hammer_p_lo = 2.285824
+    hammer_p_hi = 2.981369
+    hammer_speed_lo = 0.802307
+    tonal_dampening = 0.1
+    hammer_alpha = 0.260472
+    strike_depth = 1.0
+    hammer_core_mm = 0.089476
+    hammer_core_logk = 16.29327
+    hammer_logk_curve = 0.031751
+    lid_db = 1.42149
+    board_low_hz = 82.5496
+    board_low_order = 5.0
+    hammer_core_edge_mm = 1.0
 
     # Balance-normalised against the grand, which it needed: cutting the body
     # warmth takes 2.5 dB of low-mid out of the note. Solved on the render at
@@ -5791,6 +6074,16 @@ class ElectricGrandProperties(GrandPianoProperties):
     fundamental 12 dB over ours and its 800 Hz 11 dB under. Its levels and
     velocity law since, GeneralUser GS's (0f4a6ac). Ben: works great.
     """
+    # (the grand's felt as it was before its 2026-11-28 refit -- this instrument keeps its own)
+    hammer_core_logk = 16.29327
+    hammer_logk_curve = 0.031751
+    board_low_hz = 82.5496
+    # (the deep bass's partial scatter and boost were measured on the Steinway B: none here)
+    bass_decay_boost = 0.0
+    partial_decay_scatter_dbps = 0.0
+    partial_level_scatter_db = 0.0
+    polar_below_hz = 0.0
+    b_table = ()                  # (the Steinway's measured stiffness: not this instrument's)
 
     # L = C/f until the case runs out. C from a grand's C4 string, 0.62 m.
     scale_constant_hz_m = 162.0

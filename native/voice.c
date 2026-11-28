@@ -583,6 +583,9 @@ double nv_harmonic_volume_base(const VoiceSnap *v, int harmonic)
     return s;
 }
 
+static void partial_hash2(double f0, int m, double *a, double *b);
+static double register_w(double f0, const double *band);
+
 /* ...THE TAISHOGOTO'S LOW STRING DARKER (TaishoKotoProperties.harmonic_volume:
    its harmonics falling crs_ltilt dB an octave more than the trio's) */
 double nv_harmonic_volume(const VoiceSnap *v, int harmonic)
@@ -590,6 +593,17 @@ double nv_harmonic_volume(const VoiceSnap *v, int harmonic)
     double s = nv_harmonic_volume_base(v, harmonic);
     if (v->crs_ltilt != 0.0 && harmonic > 1)
         s = s * pow(10.0, -v->crs_ltilt * log2((double)harmonic) / 20.0);
+    if (v->pl_scatter != 0.0 && harmonic > 1 && s != 0.0) {    /* the deep bass's level, partial by partial */
+        double f0 = v->frequency_x * pow(2.0, v->octave_position);
+        double w = register_w(f0, v->pl_scatter_hz);
+        if (w != 0.0) {
+            double u, u2;
+            partial_hash2(f0, harmonic + 4096, &u, &u2);
+            double a = 1.7320508075688772 * v->pl_scatter * w;
+            double k = a * 0.23025850929940458;      /* (over its mean power: GrandPianoProperties.harmonic_volume) */
+            s = s * pow(10.0, (2.0 * u - 1.0) * a / 20.0) / pow((exp(k) - exp(-k)) / (2.0 * k), 0.5);
+        }
+    }
     return s;
 }
 
@@ -685,9 +699,47 @@ static double sp_decay(const VoiceSnap *v, int harmonic);
 static double pymin(double a, double b);
 static double pymax(double a, double b);
 
+/* tonelib.partial_hash: two fixed draws in [0, 1) for a key (f0's nearest
+   MIDI note) and a partial m */
+void nv_partial_hash2(double f0, int m, double *a, double *b);
+static void partial_hash2(double f0, int m, double *a, double *b)
+{
+    int k = (int)rint(69.0 + 12.0 * log(f0 / 440.0) / log(2.0));
+    uint32_t hh = ((uint32_t)k * 2654435761u) ^ ((uint32_t)m * 40503u);
+    hh = hh * 2246822519u + 3266489917u;
+    hh ^= hh >> 15;
+    *a = hh / 4294967296.0;
+    hh = hh * 668265263u + 374761393u;
+    hh ^= hh >> 13;
+    *b = hh / 4294967296.0;
+}
+
+/* GrandPianoProperties._register_w: 1 at and under band[0], 0 from band[1], log Hz between */
+static double register_w(double f0, const double *band)
+{
+    if (f0 <= band[0])
+        return 1.0;
+    if (f0 >= band[1])
+        return 0.0;
+    return 1.0 - log(f0 / band[0]) / log(band[1] / band[0]);
+}
+
 double nv_harmonic_decay(const VoiceSnap *v, int harmonic)
 {
     double base = harmonic_decay_(v, harmonic);
+    if (v->bass_decay_boost != 0.0 || v->pd_scatter != 0.0) {  /* the deep bass's, partial by partial */
+        double f0 = v->frequency_x * pow(2.0, v->octave_position);
+        if (v->bass_decay_boost != 0.0)
+            base = base * (1.0 + v->bass_decay_boost * register_w(f0, v->bass_decay_hz));
+        if (v->pd_scatter != 0.0) {
+            double w = register_w(f0, v->pd_scatter_hz);
+            if (w != 0.0) {
+                double u, u2;
+                partial_hash2(f0, harmonic, &u, &u2);
+                base = base * exp((2.0 * u - 1.0) * 1.7320508075688772 * v->pd_scatter * w);   /* (in proportion) */
+            }
+        }
+    }
     if (v->pick_set && pick_db(v, harmonic) > 0.0)  /* Plectrum: the boost's fast fall */
         return v->pick_dbs > base ? v->pick_dbs : base;
     return base;
@@ -1890,6 +1942,116 @@ static int hm_contact(double f0, double v0, double mass, double K, double p, dou
     return nf;
 }
 
+/* numpy's pairwise sum (DOUBLE_pairwise_sum, PW_BLOCKSIZE 128): np.sum's order */
+static double np_pairwise(const double *a, long n)
+{
+    if (n < 8) {
+        double r = 0.0;
+        for (long i = 0; i < n; i++)
+            r += a[i];
+        return r;
+    }
+    if (n <= 128) {
+        double r[8];
+        for (int j = 0; j < 8; j++)
+            r[j] = a[j];
+        long i = 8;
+        for (; i < n - (n % 8); i += 8)
+            for (int j = 0; j < 8; j++)
+                r[j] += a[i + j];
+        double res = ((r[0] + r[1]) + (r[2] + r[3])) + ((r[4] + r[5]) + (r[6] + r[7]));
+        for (; i < n; i++)
+            res += a[i];
+        return res;
+    }
+    long n2 = n / 2;
+    n2 -= n2 % 8;
+    return np_pairwise(a, n2) + np_pairwise(a + n2, n - n2);
+}
+
+/* hammer.stiff_ratio: partial h's frequency over h f0 on a string of stiffness B */
+static double hm_stiff_ratio(double h, double B, int exact)
+{
+    if (B <= 0.0)
+        return 1.0;
+    return exact ? sqrt((1.0 + B * h * h) / (1.0 + B)) : (1.0 + 0.5 * (h * h - 1.0) * B);
+}
+
+/* hammer.contact_stiff: hm_contact on the stiff string's modes, each an exact
+   oscillator over the step, their displacement under the felt numpy's sum */
+static int hm_contact_stiff(double f0, double v0, double mass, double K, double p, double beta, double L, double Z,
+                            double B, int exact, double alpha, double tau, double core_x, double core_K,
+                            double **F_out, double *dt_out)
+{
+    const double core_p = 3.5;
+    double dt = 1.0 / (44100 * 8);
+    double kdec = exp(-dt / tau);
+    double mem = 0.0;
+    double c = 2.0 * L * f0;
+    double mu = Z / c;
+    double top = 0.5 / dt;
+    int nm = 0, cap = 20000;
+    double *om = malloc((size_t)cap * sizeof(double)), *sh = malloc((size_t)cap * sizeof(double));
+    for (int m = 1; m <= cap; m++) {
+        double fm = m * f0 * hm_stiff_ratio((double)m, B, exact);
+        if (fm > top)
+            break;
+        om[nm] = 2.0 * PI * fm;
+        sh[nm] = sin(m * PI * beta);
+        nm++;
+    }
+    int na = nm ? nm : 1;
+    double *cw = malloc((size_t)na * 7 * sizeof(double));
+    double *sw = cw + na, *gain = sw + na, *kq = gain + na, *kv = kq + na, *q = kv + na, *qd = q + na;
+    double *tmp = malloc((size_t)na * sizeof(double));
+    double g2 = 2.0 / (mu * L);
+    for (int i = 0; i < nm; i++) {
+        cw[i] = cos(om[i] * dt);
+        sw[i] = sin(om[i] * dt);
+        gain[i] = sh[i] * g2;
+        kq[i] = (1.0 - cw[i]) / (om[i] * om[i]);
+        kv[i] = sw[i] / om[i];
+        q[i] = qd[i] = 0.0;
+    }
+    int nmax = (int)(0.025 / dt);
+    double *F = malloc((size_t)nmax * sizeof(double));
+    int nf = 0, touched = 0;
+    double ys = 0.0, yh = 0.0, vh = v0;
+    for (int n = 0; n < nmax; n++) {
+        double x = yh - ys;
+        double up = x > 0.0 ? pow(x, p) : 0.0;
+        mem = mem * kdec + up * (1.0 - kdec);
+        double f = x > 0.0 ? K * (up - alpha * mem) : 0.0;
+        if (core_x > 0.0 && x > core_x)
+            f += core_K * pow(x - core_x, core_p);
+        if (f < 0.0)
+            f = 0.0;
+        if (f > 0.0)
+            touched = 1;
+        else if (touched)
+            break;
+        F[nf++] = f;
+        for (int i = 0; i < nm; i++) {
+            double a = gain[i] * f;
+            double q1 = q[i] * cw[i] + qd[i] * kv[i] + a * kq[i];
+            double v1 = qd[i] * cw[i] - q[i] * (om[i] * sw[i]) + a * kv[i];
+            q[i] = q1;
+            qd[i] = v1;
+            tmp[i] = q1 * sh[i];
+        }
+        ys = np_pairwise(tmp, nm);
+        vh -= f / mass * dt;
+        yh += vh * dt;
+    }
+    free(om);
+    free(sh);
+    free(cw);
+    free(tmp);
+    *F_out = F;
+    *dt_out = dt;
+    return nf;
+}
+
 /* hammer.level_gains' cache: one per (nominal key, level), the felt it was made
    with, its longest spectrum */
 typedef struct { double fn; int j, n; double key[16]; double *g, *ph; } HmEntry;
@@ -1906,7 +2068,8 @@ static const double *hm_level_gains(double fn, int j, int nharm, const double ke
 
 static const double *hm_level_gains_ph(double fn, int j, int nharm, const double key[16], const double **ph_out)
 {
-    /* key: beta, mass, K, p, v_lo, v_hi, scale, lmax, alpha, tau, core_x, core_K, (unused 0) */
+    /* key: beta, mass, K, p, v_lo, v_hi, scale, lmax, alpha, tau, core_x, core_K, sb (the string: 0
+       ideal, > 0 stiff B exact, < 0 stiff -B first order), T, T bass, its break */
     pthread_mutex_lock(&hm_lock);
     for (int i = 0; i < hm_ncache; i++) {
         HmEntry *e = &hm_cache[i];
@@ -1924,7 +2087,10 @@ static const double *hm_level_gains_ph(double fn, int j, int nharm, const double
     double c = 2.0 * L * fn, mu = T / (c * c), Z = sqrt(T * mu);
     double v0 = key[4] * pow(key[5] / key[4], (HM_LEVELS[j] - 1) / 126.0);
     double *F, dt;
-    int nf = hm_contact(fn, v0, key[1], key[2], key[3], key[0], L, Z, key[8], key[9], key[10], key[11], &F, &dt);
+    double sb = key[12];
+    int nf = sb != 0.0 ? hm_contact_stiff(fn, v0, key[1], key[2], key[3], key[0], L, Z, fabs(sb), sb > 0.0, key[8],
+                                          key[9], key[10], key[11], &F, &dt)
+                       : hm_contact(fn, v0, key[1], key[2], key[3], key[0], L, Z, key[8], key[9], key[10], key[11], &F, &dt);
     double tot = 0.0;
     for (int i = 0; i < nf; i++)
         tot += F[i];
@@ -1932,6 +2098,8 @@ static const double *hm_level_gains_ph(double fn, int j, int nharm, const double
     double *ph = malloc((size_t)nharm * sizeof(double));
     for (int h = 1; h <= nharm; h++) {
         double w = 2.0 * PI * fn * h * dt;
+        if (sb != 0.0)                          /* (each partial's share at its own frequency) */
+            w = w * hm_stiff_ratio((double)h, fabs(sb), sb > 0.0);
         double cw = cos(w), sw = sin(w), cc = 1.0, ss = 0.0, re = 0.0, im = 0.0;
         for (int i = 0; i < nf; i++) {
             re += F[i] * cc;
@@ -1975,7 +2143,7 @@ static void hm_key(const VoiceSnap *s, double fn, double key[16])
         core_mm = s->hm_core_edge_mm + (s->hm_core_mm - s->hm_core_edge_mm) * w;
     }
     double k2[16] = {s->strike_point, mass, K, p, s->hm_speed_lo, s->hm_speed_hi, s->dz_scale, s->dz_lmax,
-                     s->hm_alpha, pow(10.0, s->hm_log_tau), core_mm * 1e-3, pow(10.0, s->hm_core_logk), 0.0,
+                     s->hm_alpha, pow(10.0, s->hm_log_tau), core_mm * 1e-3, pow(10.0, s->hm_core_logk), s->hm_sb,
                      s->dz_t, s->dz_tb, s->dz_tbelow};
     memcpy(key, k2, sizeof(k2));
 }
@@ -1996,7 +2164,7 @@ void nv_hammer_note(VoiceSnap *s)
    waits on a simulation. Returns how many it made. */
 int nv_hammer_warm(const VoiceSnap *tmpl)
 {
-    if (!tmpl->hammer_model)
+    if (!tmpl->hammer_model || tmpl->hm_stiff)  /* (a stiff string's table is each key's own B: made as notes ask) */
         return 0;
     int made = 0;
     for (int k = 21; k <= 108; k++) {
@@ -2134,6 +2302,16 @@ static double law_B(const VoiceInit *c, double x)
 {
     if (c->b_law == 1)
         return x < c->break_hz ? c->wound_k * pow(x, c->wound_p) : c->plain_k * pow(x, c->plain_p);
+    if (c->b_law == 0 && c->bt_n > 0) {         /* InharmonicStringProperties.b_table: measured, key by key */
+        double key = 69.0 + 12.0 * log(x / 440.0) / log(2.0);
+        if (key <= c->bt_key[0])
+            return c->bt_B[0];
+        for (int i = 0; i + 1 < c->bt_n; i++)
+            if (key <= c->bt_key[i + 1]) {
+                double l0 = log(c->bt_B[i]);
+                return exp(l0 + (log(c->bt_B[i + 1]) - l0) * (key - c->bt_key[i]) / (c->bt_key[i + 1] - c->bt_key[i]));
+            }
+    }
     /* (under A0 the lowest string's B: InharmonicStringProperties.inharmonicity_floor_hz) */
     const double xl = x < 27.5 ? 27.5 : x;
     double B = c->ia + c->ib * xl + c->ic * xl * xl + (c->id / xl) + (c->ie / (xl * xl));
@@ -2525,6 +2703,18 @@ void nv_voice_init(const VoiceInit *c, const VoiceSnap *tmpl, double frequency, 
         double sp = 1.0 / (s->sp_curve[0] + s->sp_curve[1] * oo + s->sp_curve[2] * oo * oo);
         s->strike_point = 0.5 < sp ? 0.5 : (0.02 > sp ? 0.02 : sp);
     }
-    if (s->hammer_model)
+    if (s->hammer_model) {
+        if (s->hm_stiff) {                      /* the string's stiffness at the key's nominal pitch (_hammer_sb) */
+            int k_ = (int)rint(69.0 + 12.0 * log(frequency / 440.0) / log(2.0));
+            double fn_ = 440.0 * pow(2.0, (k_ - 69) / 12.0), B_ = law_B(c, fn_);
+            s->hm_sb = s->stretch_exact ? B_ : -B_;
+        }
         hm_note(s);
+    }
+}
+
+/* partial_hash's two draws, for tone.c (the single string's modes) */
+void nv_partial_hash2(double f0, int m, double *a, double *b)
+{
+    partial_hash2(f0, m, a, b);
 }

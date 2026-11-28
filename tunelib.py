@@ -853,6 +853,8 @@ def chain_law_token(cls):
     if own in ('InharmonicStringProperties', 'ElectricGrandProperties') and \
             getattr(cls, 'inharmonicity_floor_hz', 27.5) == 27.5:
         p = [cls.a, cls.b, cls.c, cls.d, cls.e]
+        if own == 'InharmonicStringProperties' and getattr(cls, 'b_table', ()):
+            p = p + [float(v) for kb in cls.b_table for v in kb]      # (its measured keys, after the law)
         if own == 'ElectricGrandProperties':
             return "b2%s=%s" % (x, ",".join(r(float(v)) for v in p + [cls.scale_constant_hz_m, cls.reference_string_max_m,
                                                                          cls.case_string_max_m]))
@@ -871,10 +873,19 @@ def _chain_law(tok):
     if kind == 1 and len(v) == 5:
         wk, wp, pk, pp, br = v
         return (lambda x: wk * float(x) ** wp if x < br else pk * float(x) ** pp), exact
-    if kind in (0, 2) and len(v) == (5 if kind == 0 else 8):
+    if kind in (0, 2) and (len(v) == (5 if kind == 0 else 8) or (kind == 0 and len(v) > 5 and (len(v) - 5) % 2 == 0)):
         a, b, c, d, e = v[:5]
+        tab = list(zip(v[5::2], v[6::2])) if kind == 0 else []
 
         def B(x):
+            if tab:                     # (InharmonicStringProperties.b_table's arithmetic)
+                key = 69.0 + 12.0 * math.log(float(x) / 440.0) / math.log(2.0)
+                if key <= tab[0][0]:
+                    return tab[0][1]
+                for (k0, b0), (k1, b1) in zip(tab[:-1], tab[1:]):
+                    if key <= k1:
+                        l0 = math.log(b0)
+                        return math.exp(l0 + (math.log(b1) - l0) * (key - k0) / (k1 - k0))
             xl = max(float(x), 27.5)
             y = a + b * xl + c * xl * xl + (d / xl) + (e / (xl * xl))
             if kind == 2:

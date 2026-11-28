@@ -146,7 +146,12 @@ class VoiceSnap(ctypes.Structure):
                 ('lid_db', C), ('lid_hz', C), ('lid_order', C), ('decay_board_top_hz', C),
                 ('decay_treble_power', C), ('sp_curve_set', I), ('sp_curve', C * 3),
                 ('phantom_index_power', C), ('phantom_index_ref', C), ('hm_phase', I),
-                ('partial_cents_scatter', C), ('stretch_exact', I), ('wound_decay_by_force', I)]
+                ('partial_cents_scatter', C), ('stretch_exact', I), ('wound_decay_by_force', I),
+                ('bass_decay_boost', C), ('bass_decay_hz', C * 2), ('pd_scatter', C), ('pd_scatter_hz', C * 2),
+                ('pl_scatter', C), ('pl_scatter_hz', C * 2), ('hm_stiff', I), ('hm_sb', C),
+                ('ph_phys', I), ('ph_modes', I), ('ph_eta', C), ('ph_cl', C), ('ph_share', C * 2), ('ph_q', C),
+                ('pol_n', I), ('pol_fund', I), ('pol_below', C), ('pol_tab', (C * 4) * 16), ('pol_beat', C * 2),
+                ('pol_split', C * 2), ('pol_spread', C), ('pol_fund_v', C * 3)]
 
 
 class ToneIn(ctypes.Structure):
@@ -185,6 +190,7 @@ class VoiceInit(ctypes.Structure):
                 + [('key_jitter', I), ('soft_pedal_down', I), ('b_law', I)]
                 + [(f, C) for f in ('wound_k', 'wound_p', 'plain_k', 'plain_p', 'break_hz', 'scale_constant_hz_m',
                                     'reference_string_max_m', 'case_string_max_m')]
+                + [('bt_n', I), ('bt_key', C * 48), ('bt_B', C * 48)]
                 + [('upright', I), ('n_level', I)]
                 + [(f, C) for f in ('attack_time', 'hammer_soft_s', 'hammer_hard_s')]
                 + [('level_hz', C * 32), ('level_db', C * 32)] + [('kind', I)]
@@ -2710,8 +2716,42 @@ def snapshot(props):
     s.phantom_max_order = int(getattr(p, 'phantom_max_order', 16))
     s.phantom_index_power = float(getattr(p, 'phantom_index_power', 0.0) or 0.0)
     s.partial_cents_scatter = float(getattr(p, 'partial_cents_scatter', 0.0) or 0.0)
+    # (the deep bass's boost and its partials' scatter: GrandPianoProperties')
+    s.bass_decay_boost = float(getattr(p, 'bass_decay_boost', 0.0) or 0.0)
+    s.bass_decay_hz[:] = [float(x) for x in getattr(p, 'bass_decay_hz', (0.0, 0.0))]
+    s.pd_scatter = float(getattr(p, 'partial_decay_scatter_dbps', 0.0) or 0.0)
+    s.pd_scatter_hz[:] = [float(x) for x in getattr(p, 'partial_decay_scatter_hz', (0.0, 0.0))]
+    s.pl_scatter = float(getattr(p, 'partial_level_scatter_db', 0.0) or 0.0)
+    s.pl_scatter_hz[:] = [float(x) for x in getattr(p, 'partial_level_scatter_hz', (0.0, 0.0))]
+    # (the hammer's string stiff: its sb at the prototype's nominal pitch -- each note's own made in nv_voice_init)
+    s.hm_stiff = int(bool(getattr(p, 'hammer_stiff_string', False)) and bool(getattr(p, 'hammer_model', False)))
+    if s.hm_stiff:
+        import hammer as _HM
+        s.hm_sb = float(p._hammer_sb(_HM.nominal_f0(p.frequency_x * (2.0 ** p.octave_position))))
     s.stretch_exact = int(bool(getattr(p, 'stretch_exact', False)))
     s.phantom_index_ref = float(getattr(p, 'phantom_index_ref', 100.0))
+    # (the single string's modes: GrandPianoProperties.polarization)
+    if getattr(p, 'polar_below_hz', 0.0) and hasattr(p, 'polarization'):
+        s.pol_below = float(p.polar_below_hz)
+        _pt = tuple(p.polar_table)[:16]
+        s.pol_n = len(_pt)
+        for _i, _r in enumerate(_pt):
+            s.pol_tab[_i][:] = [float(x) for x in _r]
+        s.pol_beat[:] = [float(x) for x in p.polar_beat_hz]
+        s.pol_split[:] = [float(x) for x in p.polar_split]
+        s.pol_spread = float(p.polar_rate_spread)
+        if p.polar_fundamental:
+            s.pol_fund = 1
+            s.pol_fund_v[:] = [float(x) for x in p.polar_fundamental]
+    # (the phantoms from the string: GrandPianoProperties.phantom_physics)
+    s.ph_phys = int(bool(getattr(p, 'phantom_physical', False)))
+    if s.ph_phys:
+        s.ph_modes = int(p.phantom_long_modes)
+        s.ph_eta, s.ph_cl, s.ph_q = float(p.phantom_eta), float(p.phantom_wave_speed), float(p.phantom_long_q)
+        s.ph_share[:] = [float(x) for x in p.phantom_core_share]
+        s.dz_scale, s.dz_lmax, s.dz_t, s.dz_tb, s.dz_tbelow = p._string_scale()
+        s.hm_speed_lo, s.hm_speed_hi = float(p.hammer_speed_lo), float(p.hammer_speed_hi)
+        s.hm_mass_lo_g, s.hm_mass_hi_g = float(p.hammer_mass_lo_g), float(p.hammer_mass_hi_g)
     if s.kind == 2 and pipe_voice(type(p)) and not getattr(p, 'registerable', False):
         s.pps = float(getattr(p, 'partial_phase_spread', 0.0) or 0.0)    # (a blown pipe's: a drone's)
         s.ml_spread = float(getattr(p, 'mode_lock_spread', 0.0) or 0.0)
@@ -3082,6 +3122,11 @@ def _class(cls):
             c.n_level = len(pts)
             for i, (f, db) in enumerate(pts):
                 c.level_hz[i], c.level_db[i] = f, db
+        if c.b_law == 0 and getattr(cls, 'b_table', ()):
+            _bt = tuple(cls.b_table)[:48]       # (its measured keys: InharmonicStringProperties.b_table)
+            c.bt_n = len(_bt)
+            c.bt_key[:c.bt_n] = [float(k) for k, _ in _bt]
+            c.bt_B[:c.bt_n] = [float(b) for _, b in _bt]
         if c.b_law == 1:
             (c.wound_k, c.wound_p), (c.plain_k, c.plain_p) = cls.wound_B, cls.plain_B
             c.break_hz = cls.upright_break_hz

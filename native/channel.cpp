@@ -4103,14 +4103,14 @@ int nv::Song::own_code(const NoteClass *K) const
 {
     if (own_rig.empty() || freq.size() < 70 || !(freq[69] > 0.0))
         return 0;
-    char tok[512];
+    char tok[4096];
     if (nv_class_law_token(K, tok, sizeof tok) <= 0)
         return 0;
     std::lock_guard<std::mutex> lk(own_mu);
     auto it = own_ix.find(tok);
     if (it != own_ix.end())
         return it->second < 0 ? 0 : 2 + (int)nat.size() + it->second;
-    char nm[1024], spec[1100];
+    char nm[5120], spec[5200];
     nv_own_name(own_rig.c_str(), K, nm, sizeof nm);
     snprintf(spec, sizeof spec, "%s~%.17g", nm, freq[69]);
     double F[128];
@@ -4152,6 +4152,12 @@ int nv_class_law_token(const NoteClass *K, char *out, int cap)
         snprintf(b, sizeof b, "%s%.17g", i ? "," : "", p[i]);
         s += b;
     }
+    if (c.b_law == 0)                           /* (its measured keys after the law: tunelib.chain_law_token) */
+        for (int i = 0; i < c.bt_n; i++) {
+            char b[80];
+            snprintf(b, sizeof b, ",%.17g,%.17g", c.bt_key[i], c.bt_B[i]);
+            s += b;
+        }
     snprintf(out, (size_t)cap, "%s", s.c_str());
     return (int)s.size();
 }
@@ -4162,7 +4168,7 @@ int nv_own_name(const char *name, const NoteClass *K, char *out, int cap)
     std::string lo = nm;
     for (char &ch : lo)
         ch = (char)tolower((unsigned char)ch);
-    char tok[512];
+    char tok[4096];
     size_t sl;
     if (lo.compare(0, 7, "chains/") == 0 && (sl = lo.find('/', 7)) != std::string::npos
         && lo.compare(sl, 4, "/own") == 0 && (sl + 4 == lo.size() || strchr("/@:~", lo[sl + 4]))

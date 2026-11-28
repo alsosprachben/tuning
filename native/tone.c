@@ -599,6 +599,8 @@ static int note_terms(const VoiceSnap *v, const ToneIn *t, double f, double px, 
  * the note's rows into rows (cap of them, NCOLS each), each harmonic's (hf,
  * hv, dB/s) into transverse; qacc[18] carried; *azimuth the emitter's after.
  * Returns the rows written, -1 if the store was too small. */
+static int polar_modes(const VoiceSnap *v, double f0, int m, double dbps, double hz, double md[9]);
+
 int nv_tone_rs(const VoiceSnap *v, const ToneIn *t,
                int nimg, const int *nsurf, const int *surf, const double *img, const double *mir,
                double *rows, int cap, double *transverse, int *ntrans, double *qacc, double *azimuth,
@@ -760,9 +762,29 @@ int nv_tone_rs(const VoiceSnap *v, const ToneIn *t,
             she = pymin(0.0, she + v->sh_exp_oct * log2(pymax(t->f0, 1.0) / 415.0));
         if (she != 0.0 && m > 1)
             pfade = pymax(1.0, t->fade * pow((double)(v->sh_cap ? (m < v->sh_cap ? m : v->sh_cap) : m), -she));
-        if (!emit(v, t, &R, qacc, azimuth, terms_main, nt_, 2 * PI * hf / sr, gL, gR, gM, hf, non_m, t->noff,
-                  pfade, t->rel, t->chiff, pd[1], pd[3], pd[2], t->sustain_level, cvp, t->cc, t->crl, sj,
-                  t->csc, t->gr, t->cr, mph, 0.0, VB, pos_x, 0))
+        /* THE SINGLE STRING's MODES (GrandPianoProperties.polarization): a row
+           each -- the fast with the blow's chiff -- started in phase */
+        double md[9];
+        if (pd[2] > 0.0 && polar_modes(v, t->f0, m, pd[0], hf, md)) {
+            for (int iz = 0; iz < 3; iz++) {
+                double hfz = hf + md[3 * iz + 2], dbz = md[3 * iz + 1], shz = md[3 * iz];
+                double lrz = dbz > 0 ? log(db_ratio(dbz)) : 0.0;
+                int ntz = nt_;
+                double *tz = terms_main;
+                if (t->reflect && md[3 * iz + 2] != 0.0) {
+                    ntz = note_terms(v, t, hfz, pos_x, t->pos_z, nimg, nsurf, surf, img, mir, terms_u);
+                    if (ntz < 0)
+                        return -1;
+                    tz = terms_u;
+                }
+                if (!emit(v, t, &R, qacc, azimuth, tz, ntz, 2 * PI * hfz / sr, gL * shz, gR * shz, gM * shz, hfz,
+                          non_m, t->noff, pfade, t->rel, t->chiff, lrz, 0.0, 0.0, t->sustain_level,
+                          iz == 0 ? cvp : 0.0, t->cc, t->crl, sj, t->csc, t->gr, t->cr, mph, 0.0, VB, pos_x, 0))
+                    return -1;
+            }
+        } else if (!emit(v, t, &R, qacc, azimuth, terms_main, nt_, 2 * PI * hf / sr, gL, gR, gM, hf, non_m, t->noff,
+                         pfade, t->rel, t->chiff, pd[1], pd[3], pd[2], t->sustain_level, cvp, t->cc, t->crl, sj,
+                         t->csc, t->gr, t->cr, mph, 0.0, VB, pos_x, 0))
             return -1;
         /* A PLAYED REED'S WIND (wind_skirt_always): a noise band on the
            partial, as it is, no images */
@@ -1832,6 +1854,90 @@ int nv_grains(const VoiceSnap *v, const ToneIn *t, int ng, const double (*g)[9],
  * emitter as the tone leaves it (player 0, no vibrato, the voice's own
  * place). qacc and *azimuth as nv_tone's. Returns the rows written, -1 if
  * the store was too small. */
+/* GrandPianoProperties.polarization: the partial's modes into md (share,
+ * dB/s, Hz off) x3 -- the fast, the tail's two -- or 0 (not a single string) */
+static int polar_modes(const VoiceSnap *v, double f0, int m, double dbps, double hz, double md[9])
+{
+    if (!(v->pol_below != 0.0) || f0 >= v->pol_below || v->pol_n < 1)
+        return 0;
+    double e, r, aft;
+    if (m == 1 && v->pol_fund) {
+        e = v->pol_fund_v[0]; r = v->pol_fund_v[1]; aft = v->pol_fund_v[2];
+    } else if (hz <= v->pol_tab[0][0]) {
+        e = v->pol_tab[0][1]; r = v->pol_tab[0][2]; aft = v->pol_tab[0][3];
+    } else {
+        int i = 0;
+        while (i + 1 < v->pol_n && !(hz <= v->pol_tab[i + 1][0]))
+            i++;
+        if (i + 1 >= v->pol_n) {
+            e = v->pol_tab[v->pol_n - 1][1]; r = v->pol_tab[v->pol_n - 1][2]; aft = v->pol_tab[v->pol_n - 1][3];
+        } else {
+            double x = log(hz / v->pol_tab[i][0]) / log(v->pol_tab[i + 1][0] / v->pol_tab[i][0]);
+            e = v->pol_tab[i][1] + (v->pol_tab[i + 1][1] - v->pol_tab[i][1]) * x;
+            r = v->pol_tab[i][2] + (v->pol_tab[i + 1][2] - v->pol_tab[i][2]) * x;
+            aft = v->pol_tab[i][3] + (v->pol_tab[i + 1][3] - v->pol_tab[i][3]) * x;
+        }
+    }
+    double u, vv, u2, v2;
+    nv_partial_hash2(f0, m + 8192, &u, &vv);
+    nv_partial_hash2(f0, m + 12288, &u2, &v2);
+    double fast = dbps * e;
+    double tail = fast * r;
+    double sp = v->pol_split[0] + (v->pol_split[1] - v->pol_split[0]) * u2;
+    double d = v->pol_spread * v2;
+    double s = 2.0 * u - 1.0;
+    double df = (v->pol_beat[0] + (v->pol_beat[1] - v->pol_beat[0]) * fabs(s)) * (s >= 0.0 ? 1.0 : -1.0);
+    md[0] = 1.0 - aft; md[1] = fast; md[2] = 0.0;
+    md[3] = aft * sp; md[4] = tail * (1.0 - 0.5 * d); md[5] = 0.0;
+    md[6] = aft * (1.0 - sp); md[7] = tail * (1.0 + 0.5 * d); md[8] = df;
+    return 1;
+}
+
+/* GrandPianoProperties.phantom_physics: the pair coupling, and *fl the
+ * string's first lengthwise mode (Hz), for a note at f0 */
+static double phantom_physics(const VoiceSnap *v, double f0, double *fl)
+{
+    double L = pymin(v->dz_scale / f0, v->dz_lmax);
+    double cT = 2.0 * L * f0;
+    double share = 1.0;
+    if (f0 < v->dz_tbelow) {
+        double lo = v->ph_share[0], hi = v->ph_share[1];
+        double u = log(f0 / 27.5) / log(v->dz_tbelow / 27.5);
+        u = u < 0.0 ? 0.0 : (u > 1.0 ? 1.0 : u);
+        share = exp(log(lo) + (log(hi) - log(lo)) * u);
+    }
+    double cL = v->ph_cl * pow(share, 0.5);
+    double x = 127.0 * pow(v->attack_volume, 0.5);
+    double v0 = v->hm_speed_lo * pow(v->hm_speed_hi / v->hm_speed_lo, (x - 1.0) / 126.0);
+    double r = cL / cT;
+    /* (the share of the string the blow stretches: M / 2 m, saturating) */
+    double T_ = f0 < v->dz_tbelow ? v->dz_tb : v->dz_t;
+    double ms = T_ * L / (cT * cT);
+    double u = log(f0 / 27.5) / log(4186.0 / 27.5);
+    u = u < 0.0 ? 0.0 : (u > 1.0 ? 1.0 : u);
+    double M = (v->hm_mass_lo_g + (v->hm_mass_hi_g - v->hm_mass_lo_g) * u) * 1e-3;
+    double xm = M / (2.0 * ms);
+    *fl = cL / (2.0 * L);
+    return v->ph_eta * r * r * v0 / (2.0 * cT) * (xm / (1.0 + xm));
+}
+
+/* GrandPianoProperties.phantom_long_response */
+static double phantom_long_response(const VoiceSnap *v, double f, double fL)
+{
+    double re = 0.0, im = 0.0, norm = 0.0, q = v->ph_q;
+    for (int k = 1; k <= v->ph_modes; k++) {
+        double x = f / (k * fL);
+        double w = 1.0 / (double)(k * k);
+        double dre = 1.0 - x * x;
+        double dim = x / q;
+        double den = dre * dre + dim * dim;
+        re += w * dre / den;
+        im -= w * dim / den;
+        norm += w;
+    }
+    return pow(re * re + im * im, 0.5) / norm;
+}
+
 int nv_phantom(const VoiceSnap *v, const ToneIn *t, const double *trans, int ntrans,
                int nimg, const int *nsurf, const int *surf, const double *img, const double *mir,
                double *rows, int cap, double *qacc, double *azimuth)
@@ -1841,12 +1947,21 @@ int nv_phantom(const VoiceSnap *v, const ToneIn *t, const double *trans, int ntr
     double VB[3] = {0.0, 5.5, 0.0};
     double sr = t->sr;
     double coupling = v->phantom_coupling;
-    double power = v->phantom_register_power;
+    int phys = v->ph_phys && coupling > 0.0;
+    double fL = 0.0;
+    int np = ntrans < v->phantom_max_order ? ntrans : v->phantom_max_order;
+    if (phys) {
+        coupling = phantom_physics(v, t->f0, &fL);
+        double vs = 0.0;
+        for (int i = 0; i < np; i++)
+            vs += trans[3 * i + 1];
+        coupling = vs > 0.0 ? coupling / vs : 0.0;
+    }
+    double power = phys ? 0.0 : v->phantom_register_power;
     if (power > 0.0)
         coupling *= pow(v->phantom_ref_hz / t->f0, power);
-    if (!(coupling > 0.0 && t->f0 <= v->phantom_note_max_hz && ntrans > 0))
+    if (!(coupling > 0.0 && (phys || t->f0 <= v->phantom_note_max_hz) && ntrans > 0))
         return 0;
-    int np = ntrans < v->phantom_max_order ? ntrans : v->phantom_max_order;
     if (np <= 0)
         return 0;
     double vmax = trans[1];
@@ -1862,7 +1977,9 @@ int nv_phantom(const VoiceSnap *v, const ToneIn *t, const double *trans, int ntr
             if (fph >= sr / 2)
                 break;
             double g = coupling * va * vb * (a == b ? 1.0 : 2.0) * nv_radiation_gain(v, fph, 0.0, 0);
-            if (v->phantom_index_power != 0.0)    /* the pair's wavenumbers */
+            if (phys)                              /* the lengthwise modes */
+                g *= phantom_long_response(v, fph, fL);
+            else if (v->phantom_index_power != 0.0)    /* the pair's wavenumbers */
                 g *= pow((double)((a + 1) * (b + 1)) / v->phantom_index_ref, v->phantom_index_power);
             if (g < floor_)
                 continue;
