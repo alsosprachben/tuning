@@ -2965,9 +2965,11 @@ MAP_TONES = {
                                           "sound_bias": {"brightness": -0.35}})),
     # THE SC-88Pro MAP'S OWN under numbers the SC-88 used (the SC-8850 keeps
     # them, and GM 2 names them): readings of their names, for Ben's ear.
-    # A European concert grand, warmer than ours: its felt a little softer
-    # over a fresher hammer (-0.25, FELT LEFT x3)
-    (3, 0, 16): ("European Pf", ("set", 0, _PV(_GRAND, felt=-0.25, felt_left=3.0))),
+    # THE FORTEPIANO (Ben, 2026-11-28): "Pf", pianoforte -- the one tone of
+    # Roland's piano family not spelled "Piano" -- read as the period
+    # instrument, our Pleyel at 0.40 (it was a European concert grand: the
+    # grand, its felt softer)
+    (3, 0, 16): ("European Pf", ("var", (0, 40))),
     # the SC-88 Pro's Synth Horn where ours is Horn Orch: the synth brass
     (3, 60, 16): ("Synth Horn", ("alias", 62)),
     # the SC-88 Pro's Organ. o where ours is Organ 109: the organ and its octave
