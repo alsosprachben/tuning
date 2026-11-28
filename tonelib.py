@@ -5581,24 +5581,16 @@ class PleyelProperties(GrandPianoProperties):
     Pitch (a' = 435 for no. 14810's restoration) and temperament (pleyel.py:
     the Pleyel tuners' own) are the tuner's, not the instrument's.
     """
-    # (the grand's felt as it was before its 2026-11-28 refit -- this instrument keeps its own)
-    hammer_logk_slope = 0.649378
-    hammer_p_lo = 2.285824
-    hammer_p_hi = 2.981369
-    hammer_speed_lo = 0.802307
-    tonal_dampening = 0.1
-    hammer_alpha = 0.260472
-    strike_depth = 1.0
-    hammer_core_logk = 16.29327
-    hammer_logk_curve = 0.031751
-    lid_db = 1.42149
-    board_low_hz = 82.5496
-    board_low_order = 5.0
+    # (its felt is the GRAND's, scaled to its strings -- mass and K with the
+    # tension, the period felt half a decade softer -- so it follows the
+    # grand's 2026-11-28 refit: the felt's shape inherited, no worn layer)
     # (the deep bass's partial scatter and boost were measured on the Steinway B: none here)
     bass_decay_boost = 0.0
     partial_decay_scatter_dbps = 0.0
     partial_level_scatter_db = 0.0
-    polar_below_hz = 0.0
+    # THE SINGLE STRINGS' MODES (polarization): the string's two ways of swinging are any string's;
+    # with no period recordings, the Steinway's table on its own single strings (under 42.5 Hz)
+    polar_below_hz = 42.5
     b_table = ()                  # (the Steinway's measured stiffness: not this instrument's)
     # (as a Paris tuner of the 1840s left it: Cordier's French aural procedure
     # on these strings, tunelib.PleyelTuner)
@@ -5644,8 +5636,14 @@ class PleyelProperties(GrandPianoProperties):
     hammer_mass_lo_g = GrandPianoProperties.hammer_mass_lo_g * 533.0 / 750.0
     hammer_mass_hi_g = GrandPianoProperties.hammer_mass_hi_g * 533.0 / 750.0
     hammer_logk = GrandPianoProperties.hammer_logk + _log(533.0 / 750.0) / _log(10.0) - 0.5
-    hammer_core_mm = 0.0
-    hammer_core_edge_mm = 0.0
+    # THE LEATHER UNDER THE FELT (2026-11-28, Ben's choice by ear among three):
+    # the worn-layer mechanism as the leather a firm blow presses into, 1.6 mm
+    # under the soft felt across the keyboard, leather-stiff (10^13, not the
+    # grand's 10^16.9 hard underfelt) -- soft notes untouched, loud bass and
+    # middle 5-7 dB brighter, the treble's short squeeze never reaching it
+    hammer_core_mm = 1.6
+    hammer_core_edge_mm = 1.6
+    hammer_core_logk = 13.0
     # LESS BEATING (Traeger, on an 1855 Pleyel: "a smoother decay ... less
     # beating" than a modern piano): its unisons closer, the grand's x0.7
     string_detune_range = (0.35, 1.2)
