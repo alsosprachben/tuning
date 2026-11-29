@@ -768,7 +768,6 @@
  "tenor-large": "grande (tenor)",
  "x-deep": "muy honda",
  "SCREAMER": "SCREAMER",
- "A small, very shallow cup for the extreme high register: after Bill Chase.": "Una copa pequeña y muy plana para el sobreagudo: según Bill Chase.",
  "BIG BORE": "CALIBRE ANCHO",
  "A large bore and bell under a medium-large cup: a big, open lead sound.": "Calibre y campana grandes bajo una copa mediana-grande: un sonido de lead grande y abierto.",
  "SMALL BORE": "CALIBRE PEQUEÑO",
@@ -788,5 +787,6 @@
  "The bore. Smaller brightens more as the player pushes; larger stays broader and opens up.": "El calibre. Más estrecho se aclara más cuando el músico empuja; más ancho se mantiene amplio y abierto.",
  "SETUPS": "CONFIGURACIONES",
  "MOUTHPIECE": "BOQUILLA",
- "A %.2f mm cup, %.2f mm deep, a %.2f mm throat (its maker likens it to: %s).": "Una copa de %.2f mm, %.2f mm de hondo, garganta de %.2f mm (su fabricante la compara con: %s)."
+ "A %.2f mm cup, %.2f mm deep, a %.2f mm throat (its maker likens it to: %s).": "Una copa de %.2f mm, %.2f mm de hondo, garganta de %.2f mm (su fabricante la compara con: %s).",
+ "A small, very shallow cup for the extreme high register. Based on public knowledge of the setup Bill Chase played.": "Una copa pequeña y muy plana para el sobreagudo. Basada en lo que se sabe públicamente del equipo que tocaba Bill Chase."
 }

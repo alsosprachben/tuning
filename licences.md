@@ -554,8 +554,10 @@ something can read as their endorsement), so the same referential rule as
 L13, stricter:
 
 - **The label is generic** (SCREAMER, BIG BORE ...); the player's name only
-  in the description, and always as **"after [artist]"** -- the setup is
-  what they played, not theirs. Never "signature": Ben, "Manufacturers will
+  in the description, and purely factual (Ben, 2026-11-29): **"Based on
+  public knowledge of the setup [artist] has played."** ("played" for a
+  player no longer living.) No "after", no "inspired by": a statement of
+  fact we can source, nothing more. Never "signature": Ben, "Manufacturers will
   often make a horn for an artist, and give it to them. But they say
   'signature' when they get an actual endorsement."
 - **Each setup sourced**: a maker's published spec naming the player (the

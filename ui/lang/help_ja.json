@@ -3884,8 +3884,8 @@
   "t": "カップの形（ボウルからVまで）。ボウルは角でスロートにつながって鳴り、集中した輝かしいピークになります。Vは漏斗状に流れ込み、減衰して幅広く、フリューゲルホルンやホルンの形です。Vは同じ深さでも空気が少ないため、共鳴も高くなります。"
  },
  "voice/terms/29/1": {
-  "en": "Under a brass instrument's knobs, chips for the sizes makers build -- each family's mouthpieces (from the makers' published dimensions), bores and bells -- and setups that set them together as known players had them, each described as after that player, never their signature. A chip lights where the knobs stand at it; turn a knob and you are between sizes.",
-  "t": "金管楽器のノブの下には、メーカーが作るサイズのチップがあります。各ファミリーのマウスピース（メーカーが公表している寸法による）、ボア、ベル、そして著名な奏者が使っていた組み合わせをまとめて設定するセットアップです。セットアップは「その奏者にならった」ものとして説明し、シグネチャーとは呼びません。ノブがその値にあるとチップが点灯し、ノブを回すとサイズの中間になります。"
+  "en": "Under a brass instrument's knobs, chips for the sizes makers build -- each family's mouthpieces (from the makers' published dimensions), bores and bells -- and setups that set them together as known players had them, each described only as based on public knowledge of the setup that player has played -- never as their signature model. A chip lights where the knobs stand at it; turn a knob and you are between sizes.",
+  "t": "金管楽器のノブの下には、メーカーが作るサイズのチップがあります。各ファミリーのマウスピース（メーカーが公表している寸法による）、ボア、ベル、そして著名な奏者が使っていた組み合わせをまとめて設定するセットアップです。セットアップは、その奏者が使ってきたセットアップについて公に知られている情報に基づくものとしてのみ説明し、シグネチャーモデルとは呼びません。ノブがその値にあるとチップが点灯し、ノブを回すとサイズの中間になります。"
  },
  "voice/terms/30/1": {
   "en": "Puts every knob back to the voice's own value.",

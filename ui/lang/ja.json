@@ -768,7 +768,6 @@
  "tenor-large": "大（テナー）",
  "x-deep": "極深",
  "SCREAMER": "スクリーマー",
- "A small, very shallow cup for the extreme high register: after Bill Chase.": "超高音域向けの小さく非常に浅いカップ。ビル・チェイスにならって。",
  "BIG BORE": "ビッグボア",
  "A large bore and bell under a medium-large cup: a big, open lead sound.": "中大カップに太いボアと大きなベル。大きく開いたリードの音。",
  "SMALL BORE": "スモールボア",
@@ -788,5 +787,6 @@
  "The bore. Smaller brightens more as the player pushes; larger stays broader and opens up.": "ボア。細いと息を強めたときにより明るく、太いと広く開いたまま。",
  "SETUPS": "セットアップ",
  "MOUTHPIECE": "マウスピース",
- "A %.2f mm cup, %.2f mm deep, a %.2f mm throat (its maker likens it to: %s).": "カップ径 %.2f mm、深さ %.2f mm、スロート %.2f mm（メーカーによる比較：%s）。"
+ "A %.2f mm cup, %.2f mm deep, a %.2f mm throat (its maker likens it to: %s).": "カップ径 %.2f mm、深さ %.2f mm、スロート %.2f mm（メーカーによる比較：%s）。",
+ "A small, very shallow cup for the extreme high register. Based on public knowledge of the setup Bill Chase played.": "超高音域向けの小さく非常に浅いカップ。ビル・チェイスが使っていたセットアップについて公に知られている情報に基づきます。"
 }

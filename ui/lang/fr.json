@@ -768,7 +768,6 @@
  "tenor-large": "grande (ténor)",
  "x-deep": "très profonde",
  "SCREAMER": "SCREAMER",
- "A small, very shallow cup for the extreme high register: after Bill Chase.": "Une petite cuvette très plate pour le suraigu : d'après Bill Chase.",
  "BIG BORE": "GROSSE PERCE",
  "A large bore and bell under a medium-large cup: a big, open lead sound.": "Grande perce et grand pavillon sous une cuvette moyenne-grande : un son lead ample et ouvert.",
  "SMALL BORE": "PETITE PERCE",
@@ -788,5 +787,6 @@
  "The bore. Smaller brightens more as the player pushes; larger stays broader and opens up.": "La perce. Plus étroite, elle s'éclaircit davantage quand le musicien pousse ; plus large, elle reste ample et ouverte.",
  "SETUPS": "RÉGLAGES",
  "MOUTHPIECE": "EMBOUCHURE",
- "A %.2f mm cup, %.2f mm deep, a %.2f mm throat (its maker likens it to: %s).": "Une cuvette de %.2f mm, profonde de %.2f mm, un grain de %.2f mm (son fabricant la compare à : %s)."
+ "A %.2f mm cup, %.2f mm deep, a %.2f mm throat (its maker likens it to: %s).": "Une cuvette de %.2f mm, profonde de %.2f mm, un grain de %.2f mm (son fabricant la compare à : %s).",
+ "A small, very shallow cup for the extreme high register. Based on public knowledge of the setup Bill Chase played.": "Une petite cuvette très plate pour le suraigu. D'après ce que l'on sait publiquement du matériel que jouait Bill Chase."
 }

@@ -86,7 +86,7 @@ static const double *const BRASS_BELLS[] = {nullptr, BRASS_BELL_TRUMPET, BRASS_B
 static const int BRASS_BELLS_N[] = {0, (int)(sizeof BRASS_BELL_TRUMPET / sizeof BRASS_BELL_TRUMPET[0]), (int)(sizeof BRASS_BELL_FLUGELHORN / sizeof BRASS_BELL_FLUGELHORN[0]), (int)(sizeof BRASS_BELL_TENOR_TROMBONE / sizeof BRASS_BELL_TENOR_TROMBONE[0]), (int)(sizeof BRASS_BELL_BASS_TROMBONE / sizeof BRASS_BELL_BASS_TROMBONE[0]), (int)(sizeof BRASS_BELL_HORN / sizeof BRASS_BELL_HORN[0]), (int)(sizeof BRASS_BELL_TUBA / sizeof BRASS_BELL_TUBA[0])};
 
 static const BrassSetup BRASS_SETUPS[] = {
-    {1, N_("SCREAMER"), N_("A small, very shallow cup for the extreme high register: after Bill Chase."), 4, {"cup_width", "cup", "throat", "shape"}, {15.5400, 10.9200, 3.6600, 0.0000}},
+    {1, N_("SCREAMER"), N_("A small, very shallow cup for the extreme high register. Based on public knowledge of the setup Bill Chase played."), 4, {"cup_width", "cup", "throat", "shape"}, {15.5400, 10.9200, 3.6600, 0.0000}},
     {1, N_("BIG BORE"), N_("A large bore and bell under a medium-large cup: a big, open lead sound."), 6, {"bore", "bell", "cup_width", "cup", "throat", "shape"}, {0.4650, 5.2500, 17.3000, 12.1200, 3.6600, 0.0000}},
     {3, N_("SMALL BORE"), N_("The jazz tenor: a small bore and bell, a small shallow cup -- bright and agile."), 6, {"bore", "bell", "cup_width", "cup", "throat", "shape"}, {0.5080, 7.8750, 25.1000, 20.4700, 5.9400, 0.0000}},
     {3, N_("LARGE BORE"), N_("The orchestral tenor: a large bore and bell, a large deep cup -- broad and dark."), 6, {"bore", "bell", "cup_width", "cup", "throat", "shape"}, {0.5470, 8.5000, 25.5500, 29.2100, 6.6300, 0.0000}},

@@ -15,7 +15,7 @@
 "2/3 rendering, streamed on the GPU"	fileplay.h:632
 "3/3 adding the room"	fileplay.h:634
 "8' OFF"	amp.h:550
-"A %.2f mm cup, %.2f mm deep, a %.2f mm throat (its maker likens it to: %s)."	voice.h:261
+"A %.2f mm cup, %.2f mm deep, a %.2f mm throat (its maker likens it to: %s)."	voice.h:276
 "A CONTROLLER (LEARN)"	control.h:372
 "A FINGER DRAWN ALONG A HELD KEY"	keys.h:162
 "A KEY (LEARN)"	control.h:371
@@ -24,7 +24,7 @@
 "A drum set has no amplifier: its drums are heard as they are."	amp.h:266
 "A key held as the sustain pedal: held, the dampers lift; push into it and they come down to the strings."	piano.h:274
 "A large bore and bell under a medium-large cup: a big, open lead sound."	brasssizes.h:90
-"A small, very shallow cup for the extreme high register: after Bill Chase."	brasssizes.h:89
+"A small, very shallow cup for the extreme high register. Based on public knowledge of the setup Bill Chase played."	brasssizes.h:89
 "A triode stage before the speaker: clean at 0, the edge of breakup at 1, a clip past it. Its distortion is mostly the notes mixing: a chord thickens where one note barely would."	amp.h:456
 "A0 to C8: each octave's stretch from 2:1, in cents"	tuning.h:1008
 "A4 for every tuning"	tuning.h:820
@@ -32,7 +32,7 @@
 "ADD THE ROUTE"	control.h:450
 "AFTERTOUCH"	control.h:373 keys.h:169 matrix.h:75
 "ALL"	library.h:304 panel.h:80 parts.h:232
-"ALL AS THE VOICE"	voice.h:389
+"ALL AS THE VOICE"	voice.h:404
 "ALL CH"	panel.h:184 panel.h:283 panel.h:353
 "AMP"	amp.h:246 nui.cpp:81
 "AMPLIFIER"	synth.h:297 synth.h:515
@@ -58,12 +58,12 @@
 "BARS"	seq.h:249
 "BASS"	panel.h:34
 "BEATS A BAR"	seq.h:250
-"BELL"	voice.h:128 voice.h:272
+"BELL"	voice.h:128 voice.h:287
 "BEND"	keys.h:169
 "BEST QUALITY"	files.h:486
 "BIG BORE"	brasssizes.h:90
 "BODY"	voice.h:118
-"BORE"	voice.h:129 voice.h:268
+"BORE"	voice.h:129 voice.h:283
 "BORROW TIME WHEN LATE"	setup.h:373
 "BORROWED TIME"	setup.h:363
 "BOW"	voice.h:119
@@ -71,7 +71,7 @@
 "BRIDGE"	amp.h:163
 "BRIDGE THIRD"	tuning.h:633 tuning.h:635 tuning.h:643
 "BUILDING"	panel.h:151
-"BUILDING THE NEW SOUND..."	voice.h:304
+"BUILDING THE NEW SOUND..."	voice.h:319
 "BUILDING {0}%"	panel.h:149
 "BUZZ"	voice.h:123
 "Baroque"	tuning.h:191
@@ -253,7 +253,7 @@
 "MIX · FILTER"	synth.h:403
 "MODE"	files.h:324
 "MODULE"	setup.h:68
-"MOUTHPIECE"	voice.h:253
+"MOUTHPIECE"	voice.h:268
 "MOVE A CONTROL…"	control.h:372
 "MOVE ONE…"	matrix.h:136
 "MOVE…"	matrix.h:135
@@ -412,7 +412,7 @@
 "SEQ"	nui.cpp:81 seq.h:91
 "SET"	sheet.h:100 sheet.h:101
 "SETUP"	nui.cpp:83 setup.h:66
-"SETUPS"	voice.h:237
+"SETUPS"	voice.h:252
 "SHAPE"	tuning.h:740 tuning.h:954
 "SHOW THE {0} CARD"	help.h:331
 "SLOW"	amp.h:621
@@ -529,7 +529,7 @@
 "The whole render holds the entire song in memory, which a long song may not fit in."	files.h:513
 "This card's iPad layout is still to come; the laptop's has it."	nui.cpp:261
 "This part"	drums.h:250 kits.h:96 piano.h:198
-"This voice has no physical knobs yet. Pianos, electric pianos, electric guitars and basses, and harpsichords have them first; other families follow."	voice.h:308
+"This voice has no physical knobs yet. Pianos, electric pianos, electric guitars and basses, and harpsichords have them first; other families follow."	voice.h:323
 "This voice plays through no amplifier or speaker of its own -- an acoustic instrument is heard as it is. The electric pianos, the organs, the electric guitars and basses have one."	amp.h:267
 "Thru: the parts on it play dry. Choose a type."	effects.h:390
 "Time held, ever"	setup.h:383
@@ -547,7 +547,7 @@
 "VEL {0}"	drums.h:238 keys.h:110
 "VELOCITY"	touchvel.h:175
 "VIBRATO"	voice.h:122
-"VOICE"	nui.cpp:81 voice.h:293
+"VOICE"	nui.cpp:81 voice.h:308
 "VOICES"	panel.h:205 panel.h:303
 "Value"	effects.h:139 effects.h:139 widgets.h:111
 "WHEEL DOWN"	control.h:373

@@ -18,9 +18,10 @@ source's dimensions and depth; the comparison is a description, never our
 label (licences.md L13).
 
 SETUPS (licences.md L14): a generic label; a player's name only in the
-description, always "after [artist]" -- the setup is what they played, never
-a "signature" (Ben: a maker gives an artist a horn; "signature" is an
-endorsement). Each sourced.
+description, purely factual: "Based on public knowledge of the setup
+[artist] has played" (Ben, 2026-11-29; "played" for a player no longer
+living) -- never a "signature" (Ben: a maker gives an artist a horn;
+"signature" is an endorsement). Each sourced.
 """
 
 MP_SOURCE = "https://mouthpieceexpress.com/blogs/specs/marcinkiewicz-%s-mouthpiece-specs"
@@ -97,14 +98,16 @@ BELLS = {
     'tuba': (15.0, 16.5, 17.7, 19.7),
 }
 
-# SETUPS: (label, family, {knob: value}, description, source). The knobs as
+# SETUPS: (label, family, {knob: value}, description, source). The
+# description ends, where a player is named, "Based on public knowledge of
+# the setup [artist] has played." The knobs as
 # piano_knobs names them: bore (in), bell (in), and the mouthpiece's cup
 # (depth mm), cup_width (mm), throat (mm), shape (0 bowl .. 1 V). A setup
 # names only what its source says; the rest stays the voice's own.
 SETUPS = (
     ("SCREAMER", 'trumpet',
      dict(cup_width=15.54, cup=10.92, throat=3.66, shape=0.0),
-     "A small, very shallow cup for the extreme high register: after Bill Chase.",
+     "A small, very shallow cup for the extreme high register. Based on public knowledge of the setup Bill Chase played.",
      # Schilke's own spec names its 6A4a an "ARTIST MODEL - Developed for Bill
      # Chase. A small shallow 'A' cup with cushion #4 rim for extremely high
      # register work" (15.99 mm, #27 throat). In Marcinkiewicz's numbers: its

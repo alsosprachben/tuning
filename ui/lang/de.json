@@ -768,7 +768,6 @@
  "tenor-large": "groß (Tenor)",
  "x-deep": "sehr tief",
  "SCREAMER": "SCREAMER",
- "A small, very shallow cup for the extreme high register: after Bill Chase.": "Ein kleiner, sehr flacher Kessel für die extreme Höhe: nach Bill Chase.",
  "BIG BORE": "WEITE BOHRUNG",
  "A large bore and bell under a medium-large cup: a big, open lead sound.": "Weite Bohrung und große Stürze unter einem mittelgroßen Kessel: ein großer, offener Lead-Klang.",
  "SMALL BORE": "ENGE BOHRUNG",
@@ -788,5 +787,6 @@
  "The bore. Smaller brightens more as the player pushes; larger stays broader and opens up.": "Die Bohrung. Enger hellt stärker auf, wenn der Spieler mehr gibt; weiter bleibt breiter und offener.",
  "SETUPS": "SETUPS",
  "MOUTHPIECE": "MUNDSTÜCK",
- "A %.2f mm cup, %.2f mm deep, a %.2f mm throat (its maker likens it to: %s).": "Ein Kessel von %.2f mm, %.2f mm tief, Bohrung %.2f mm (sein Hersteller vergleicht ihn mit: %s)."
+ "A %.2f mm cup, %.2f mm deep, a %.2f mm throat (its maker likens it to: %s).": "Ein Kessel von %.2f mm, %.2f mm tief, Bohrung %.2f mm (sein Hersteller vergleicht ihn mit: %s).",
+ "A small, very shallow cup for the extreme high register. Based on public knowledge of the setup Bill Chase played.": "Ein kleiner, sehr flacher Kessel für die extreme Höhe. Beruht auf öffentlich bekannten Angaben zum Setup, das Bill Chase spielte."
 }
