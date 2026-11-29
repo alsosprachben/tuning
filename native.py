@@ -5470,6 +5470,78 @@ def build_ios(sdk='iphoneos'):
     return lib_a, nui_a
 
 
+# ANDROID (Ben, 2026-11-29: "How can we make an android build to test?"):
+# the same units under the NDK's clang, as iOS takes them under Xcode's --
+# no OpenMP, a fixed CPU target (arm64: ARMv8.2-A, every Snapdragon 8 and
+# Exynos 2400; x86_64 for the emulator: x86-64-v2) -- into static archives
+# the app's libmain.so links (android/). ANDROID_HOME the SDK, its NDK the
+# one named in ANDROID_NDK (else the newest installed).
+ANDROID_API = 29          # (AAudio from 26, AMidi from 29)
+ANDROID_CPU = {'arm64-v8a': ('aarch64-linux-android', '-march=armv8.2-a'),
+               'x86_64': ('x86_64-linux-android', '-march=x86-64-v2')}
+
+
+def android_ndk():
+    sdk = os.environ.get('ANDROID_HOME') or os.path.expanduser('~/Android/Sdk')
+    ndk = os.environ.get('ANDROID_NDK')
+    if not ndk:
+        vs = sorted(glob.glob(os.path.join(sdk, 'ndk', '*')))
+        if not vs:
+            raise RuntimeError('no NDK under %s' % sdk)
+        ndk = vs[-1]
+    return ndk
+
+
+def _android_xform(abi):
+    ndk = android_ndk()
+    bin_ = os.path.join(ndk, 'toolchains', 'llvm', 'prebuilt', 'linux-x86_64', 'bin')
+    triple, cpu = ANDROID_CPU[abi]
+    tgt = '--target=%s%d' % (triple, ANDROID_API)
+
+    def x(c):
+        out = []
+        for a in c:
+            if a in ('gcc', 'clang'):
+                out += [os.path.join(bin_, 'clang'), tgt]
+            elif a in ('g++', 'clang++'):
+                out += [os.path.join(bin_, 'clang++'), tgt]
+            elif a == '-march=native':
+                out.append(cpu)
+            elif a in ('-fopenmp', '-mprefer-vector-width=512'):
+                continue
+            else:
+                out.append(a)
+        return out
+    return x, bin_
+
+
+def build_android(abi='arm64-v8a'):
+    """libnative-android-ABI.a and libnui-android-ABI.a: their paths."""
+    x, bin_ = _android_xform(abi)
+    bdir = os.path.join(HERE, '.nvbuild-android-' + abi)
+
+    def archive(name, objs):
+        out = os.path.join(HERE, '%s-android-%s.a' % (name, abi))
+        tmp = '%s.%d.tmp' % (out, os.getpid())
+        subprocess.check_call([os.path.join(bin_, 'llvm-ar'), 'rcs', tmp] + objs)
+        os.replace(tmp, out)
+        return out
+    lib_a = archive('libnative', _build_objects(_lib_units(False), bdir, x))
+    tp = os.path.join(HERE, 'third_party')
+    sdl = os.path.join(tp, 'sdl3-android-' + abi)
+    imgui = os.path.join(tp, 'imgui-1.93.0')
+    inc = ['-I' + os.path.join(sdl, 'include'), '-I' + imgui, '-I' + os.path.join(HERE, 'nui'),
+           '-DIMGUI_IMPL_OPENGL_ES3']
+    ucx = ['clang++', '-std=c++17', '-O2', '-fPIC'] + inc
+    nui_a = archive('libnui', _build_objects(
+        [('nui_' + os.path.basename(f).rsplit('.', 1)[0], ucx, f) for f in (
+            os.path.join(imgui, 'imgui.cpp'), os.path.join(imgui, 'imgui_draw.cpp'), os.path.join(imgui, 'imgui_tables.cpp'),
+            os.path.join(imgui, 'imgui_widgets.cpp'), os.path.join(imgui, 'backends', 'imgui_impl_sdl3.cpp'),
+            os.path.join(imgui, 'backends', 'imgui_impl_opengl3.cpp'),
+            os.path.join(HERE, 'nui', 'gfx_gl.cpp'), os.path.join(HERE, 'nui', 'nui.cpp'))], bdir, x))
+    return lib_a, nui_a
+
+
 def build_nvrender():
     """native/nvrender (the standalone renderer), built beside libnative.so
     when a source is newer: its path."""

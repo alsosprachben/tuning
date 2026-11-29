@@ -12,3 +12,7 @@ presets.json
 scenes.json
 patch_sizes.json
 /clavitone
+android/build/
+libnative-android-x86_64.a
+libnui-android-x86_64.a
+.nvbuild-android-x86_64

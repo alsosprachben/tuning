@@ -326,6 +326,9 @@ using namespace nvh;
 #ifdef __APPLE__
 #include "macio.h"
 #endif
+#ifdef __ANDROID__
+#include "androidio.h"
+#endif
 inline int midi_open(const std::string &path, int flags)
 {
 #ifdef __APPLE__
@@ -430,11 +433,16 @@ struct MsgrOut {
 };
 
 // ALSA's PCM, loaded at run time: the five calls a blocking writer needs
-#ifdef __APPLE__
-// (macOS: the same calls over CoreAudio's default output -- macio::Audio)
+#if defined(__APPLE__) || defined(__ANDROID__)
+// (macOS: the same calls over CoreAudio's default output -- macio::Audio;
+// Android: over AAudio -- androidio::Audio)
 struct Alsa {
     void *pcm = nullptr;
+#ifdef __APPLE__
     macio::Audio au;
+#else
+    androidio::Audio au;
+#endif
     unsigned frames = 128;                      // (the block: the ring's least, the device buffer's)
     // "null" (--device=null, ALSA's null PCM): nothing heard, the writes kept
     // to the clock as a device would (the tests' silent output)

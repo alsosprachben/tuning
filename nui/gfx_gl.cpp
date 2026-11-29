@@ -1,9 +1,14 @@
-// gfx_gl.cpp -- gfx.h on OpenGL 3.3 core (Linux; macOS's too, where asked):
+// gfx_gl.cpp -- gfx.h on OpenGL 3.3 core (Linux; macOS's too, where asked;
+// Android: OpenGL ES 3.0, ImGui's backend built with IMGUI_IMPL_OPENGL_ES3):
 // the few GL calls of our own looked up at run time as ImGui's backend does
 // (no link to a GL library: the system's, whatever SDL opened)
 #include "gfx.h"
 
+#ifdef __ANDROID__
+#include <GLES3/gl3.h>
+#else
 #include <SDL3/SDL_opengl.h>
+#endif
 
 #include <cstdio>
 #include <vector>
@@ -37,12 +42,18 @@ SDL_GLContext glc = nullptr;
 
 SDL_Window *gfx_window(const char *title, int w, int h, SDL_WindowFlags flags)
 {
+#ifdef __ANDROID__
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_ES);          // (Android: ES 3.0)
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3);
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 0);
+#else
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
 #ifdef __APPLE__
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_FLAGS, SDL_GL_CONTEXT_FORWARD_COMPATIBLE_FLAG);     // (macOS's core 3.3: only so)
 #endif
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3);
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 3);
+#endif
     SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
     SDL_Window *win = SDL_CreateWindow(title, w, h, flags | SDL_WINDOW_OPENGL);
     if (!win) {
@@ -61,7 +72,11 @@ SDL_Window *gfx_window(const char *title, int w, int h, SDL_WindowFlags flags)
 
 bool gfx_init(SDL_Window *win)
 {
+#ifdef __ANDROID__
+    return ImGui_ImplSDL3_InitForOpenGL(win, glc) && ImGui_ImplOpenGL3_Init("#version 300 es");
+#else
     return ImGui_ImplSDL3_InitForOpenGL(win, glc) && ImGui_ImplOpenGL3_Init("#version 330");
+#endif
 }
 
 bool gfx_begin(SDL_Window *, float r, float g, float b)

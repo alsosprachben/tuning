@@ -98,7 +98,13 @@ static void draw(App &a)
     {
         const char *lay = getenv("NUI_LAYOUT");
         // (the phone's: NUI_LAYOUT=phone, or a screen under 500 points tall -- a phone in landscape)
+#ifdef __ANDROID__
+        // (Android's window is in pixels: its height in points, the display's density out)
+        const float dens = std::max(1.0f, SDL_GetDisplayContentScale(SDL_GetPrimaryDisplay()));
+        a.ph = lay ? !strcmp(lay, "phone") : ds.y / dens < 500.0f;
+#else
         a.ph = lay ? !strcmp(lay, "phone") : ds.y < 500.0f;
+#endif
         // (the iPad's on an iPad's shape; a Mac's or a desktop's window keeps the laptop's down
         //  to 1.45 -- a 16:10 screen, a window with its title bar -- its cards as tall as the window)
 #if defined(__APPLE__) && TARGET_OS_IPHONE

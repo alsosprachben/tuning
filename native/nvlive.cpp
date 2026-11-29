@@ -1028,6 +1028,10 @@ int nv_host::run(int argc, char **argv)
             struct stat ust;
             if (stat((d + "/ui/fonts").c_str(), &ust) != 0 && stat((d + "/../Resources/ui/fonts").c_str(), &ust) == 0)
                 d += "/../Resources";
+            // (...or where NV_UI_DIR says: Android's, whose program is the system's app process --
+            //  ui/ pushed beside the data, android/main.cpp)
+            if (const char *ud = getenv("NV_UI_DIR"); ud && *ud)
+                d = ud;
             const int r = nui_run(this, (d + "/ui/fonts").c_str(), app_windowed ? 1 : 0,
                                   nui_stopped);
             if (r == 0)
@@ -1613,7 +1617,7 @@ extern "C" int nv_live_render_test(int argc, char **argv)
 #endif
 static long heap_mb()                       // (bytes allocated now, the allocator's own count)
 {
-#if defined(__linux__)
+#if defined(__GLIBC__)
     malloc_trim(0);
     struct mallinfo2 mi = mallinfo2();
     return (long)((mi.uordblks + mi.hblkhd) >> 20);

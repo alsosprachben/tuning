@@ -4872,8 +4872,8 @@ void nv_host::teardown()
     // and iOS counts it against the app)
 #if defined(__APPLE__)
     malloc_zone_pressure_relief(nullptr, 0);
-#elif defined(__linux__)
-    malloc_trim(0);
+#elif defined(__GLIBC__)
+    malloc_trim(0);                     // (glibc's: Android's Bionic hands freed pages back on its own)
 #endif
 }
 
