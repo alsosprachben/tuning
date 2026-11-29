@@ -911,6 +911,9 @@ inline std::vector<std::pair<std::string, std::string>> midi_devices()
 #ifdef __APPLE__
     return macio::devices();                    // (CoreMIDI's sources, by display name)
 #endif
+#ifdef __ANDROID__
+    return {};                                  // (none yet: Android's are AMidi's, opened through Java -- not /dev/snd, which an app may not read)
+#endif
     std::vector<std::pair<std::string, std::string>> ds;
     for (int c = 0; c < 32; c++)
         for (int d = 0; d < 4; d++) {

@@ -15,6 +15,7 @@
 #include <cerrno>
 #include <chrono>
 #include <condition_variable>
+#include <cstdio>
 #include <cstring>
 #include <mutex>
 #include <vector>
@@ -76,7 +77,15 @@ struct Audio {
         if (e != AAUDIO_OK)
             return -ENODEV;
         rate = (unsigned)AAudioStream_getSampleRate(stream);
-        cap = std::max<size_t>((size_t)rate * latency_us / 1000000, 2 * (size_t)frames);
+        // THE RING AT LEAST WHAT A CALLBACK ASKS: not low-latency (the emulator's, or a
+        // phone refusing it), AAudio falls back to a legacy track whose callback asks
+        // ~1000 frames -- a 10 ms ring gave it a sliver and silence (19136 underruns)
+        const size_t burst = (size_t)std::max(0, AAudioStream_getFramesPerBurst(stream));
+        const size_t bufsz = (size_t)std::max(0, AAudioStream_getBufferSizeInFrames(stream));
+        cap = std::max({(size_t)rate * latency_us / 1000000, 2 * (size_t)frames, 2 * burst, bufsz + burst});
+        fprintf(stderr, "nvlive: AAudio %u Hz, %s, burst %zu, buffer %zu frames: the ring %zu frames (%.1f ms)\n", rate,
+                AAudioStream_getPerformanceMode(stream) == AAUDIO_PERFORMANCE_MODE_LOW_LATENCY ? "low latency" : "not low latency",
+                burst, bufsz, cap, 1000.0 * cap / rate);
         ring.assign(cap * 2, 0.0f);
         rd = wr = 0;
         if (AAudioStream_requestStart(stream) != AAUDIO_OK)
