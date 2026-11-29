@@ -3668,8 +3668,8 @@
   "t": "Stimme"
  },
  "voice/intro": {
-  "en": "The selected part's instrument as the physics it is modelled by: each knob a physical part of it, in its own units. Each starts at the voice's own value. Turn one and the part's sound is built again through it, which takes a second or two; the notes after that have it. Double-tap a knob to put it back. A new program puts every knob back. Pianos, electric pianos, acoustic and electric guitars, basses, harpsichords and the bowed strings have knobs first.",
-  "t": "Das Instrument des gewählten Parts als die Physik, nach der es modelliert ist: jeder Regler ein physikalischer Teil davon, in seinen eigenen Einheiten. Jeder beginnt beim eigenen Wert der Stimme. Drehst du einen, wird der Klang des Parts damit neu gebaut, was ein, zwei Sekunden dauert; die Töne danach haben ihn. Doppeltippen setzt einen Regler zurück. Ein neues Programm setzt alle Regler zurück. Klaviere, E-Pianos, akustische und elektrische Gitarren, Bässe, Cembali und die Streichinstrumente haben zuerst Regler."
+  "en": "The selected part's instrument as the physics it is modelled by: each knob a physical part of it, in its own units. Each starts at the voice's own value. Turn one and the part's sound is built again through it, which takes a second or two; the notes after that have it. Double-tap a knob to put it back. A new program puts every knob back. Pianos, electric pianos, acoustic and electric guitars, basses, harpsichords, the bowed strings and the brass have knobs first.",
+  "t": "Das Instrument des gewählten Parts als die Physik, nach der es modelliert ist: jeder Regler ein physikalischer Teil davon, in seinen eigenen Einheiten. Jeder beginnt beim eigenen Wert der Stimme. Drehst du einen, wird der Klang des Parts damit neu gebaut, was ein, zwei Sekunden dauert; die Töne danach haben ihn. Doppeltippen setzt einen Regler zurück. Ein neues Programm setzt alle Regler zurück. Klaviere, E-Pianos, akustische und elektrische Gitarren, Bässe, Cembali, die Streichinstrumente und das Blech haben zuerst Regler."
  },
  "voice/terms/0/1": {
   "en": "The hammer felt's stiffness, against the program's own (x1). Harder felt is brighter; softer is darker.",
@@ -3839,10 +3839,6 @@
   "en": "An acoustic guitar's body, by its lowest resonance in Hz: every resonance of the box and the air coupling under it move together. Lower is a bigger box, boomier and slower to speak; higher, a smaller one, tighter and brighter. On a violin, viola, cello or bass the same, shown by its first resonance: a violin's is its bridge hill.",
   "t": "Der Korpus einer akustischen Gitarre, an seiner tiefsten Resonanz in Hz: jede Resonanz des Kastens und die Luftkopplung darunter bewegen sich zusammen. Tiefer ist ein größerer Kasten, dröhnender und langsamer in der Ansprache; höher ein kleinerer, straffer und heller. Bei Violine, Viola, Cello und Kontrabass ebenso, gezeigt an seiner ersten Resonanz: bei der Violine ihr Steghügel."
  },
- "voice/terms/22/1": {
-  "en": "Puts every knob back to the voice's own value.",
-  "t": "Setzt jeden Regler auf den eigenen Wert der Stimme zurück."
- },
  "voice/terms/18/1": {
   "en": "The bow on the string, as the slope of the string's own spectrum in dB an octave. Pressed close to the bridge, the corner the bow makes in the string is sharp and the upper partials stand up: bright and edgy. Light over the fingerboard it rounds, and they fall away: sweet and veiled.",
   "t": "Der Bogen auf der Saite, als Neigung des Saitenspektrums in dB pro Oktave. Nah am Steg mit Druck ist die Ecke, die der Bogen in die Saite legt, scharf, und die oberen Teiltöne treten hervor: hell und scharf. Leicht über dem Griffbrett rundet sie sich, und sie fallen ab: süß und verschleiert."
@@ -3858,5 +3854,41 @@
  "voice/terms/21/1": {
   "en": "The depth of each player's own vibrato at rest, in cents either way; each plays at a rate of their own. The mod wheel adds to it.",
   "t": "Die Tiefe des eigenen Vibratos jedes Spielers in Ruhe, in Cent nach beiden Seiten; jeder spielt in seinem eigenen Tempo. Das Modulationsrad kommt hinzu."
+ },
+ "voice/terms/22/1": {
+  "en": "The brass player's lips, as the slope of their buzz's spectrum in dB an octave, before the horn shapes it. Tight, firm lips buzz rich and bright; relaxed ones, round and warm. The note stays as loud.",
+  "t": "Die Lippen des Blechbläsers, als Steigung des Spektrums ihres Summens in dB pro Oktave, bevor das Instrument es formt. Feste, gespannte Lippen summen reich und hell; lockere rund und warm. Der Ton bleibt gleich laut."
+ },
+ "voice/terms/23/1": {
+  "en": "The mouthpiece cup's depth, in millimetres. The cup and its throat are a resonator between the lips and the horn: a deeper cup holds more air and pops lower, darker and fuller; a shallower one higher, brighter and easier up high. The note stays as loud.",
+  "t": "Die Tiefe des Mundstückkessels in Millimetern. Kessel und Bohrung sind ein Resonator zwischen Lippen und Instrument: ein tieferer Kessel fasst mehr Luft und klingt tiefer, dunkler und voller; ein flacherer höher, heller und leichter in der Höhe. Der Ton bleibt gleich laut."
+ },
+ "voice/terms/24/1": {
+  "en": "The bell's diameter, in inches; the notches under it are the sizes makers build. Below its cutoff the flare sends the sound back down the tube rather than out, and the cutoff goes as one over the bell's size: a bigger bell radiates more of the low partials, fuller and rounder; a smaller one is thinner and more direct. The note stays as loud.",
+  "t": "Der Durchmesser der Stürze in Zoll; die Stufen darunter sind die Größen, die Hersteller bauen. Unterhalb ihrer Grenzfrequenz schickt die Weitung den Klang ins Rohr zurück statt hinaus, und die Grenzfrequenz verhält sich umgekehrt zur Größe: eine größere Stürze strahlt mehr tiefe Teiltöne ab, voller und runder; eine kleinere ist dünner und direkter. Der Ton bleibt gleich laut."
+ },
+ "voice/terms/25/1": {
+  "en": "The bore, in inches -- the tubing's inside diameter, the size makers name (a trumpet's M .453, ML .459, L .462). A narrower bore brightens more as the player pushes: the wave steepens more in a narrower tube (a quarter narrower acts as a tenth more brassiness, Myers et al.); a larger bore stays broader and opens up. Played live, the push is aftertouch: leaning on the key opens the note.",
+  "t": "Die Bohrung in Zoll -- der Innendurchmesser des Rohrs, die Größe, die Hersteller nennen (bei der Trompete M .453, ML .459, L .462). Eine engere Bohrung hellt stärker auf, wenn der Spieler mehr gibt: die Welle steilt sich in einem engeren Rohr stärker auf (ein Viertel enger wirkt wie ein Zehntel mehr Schmettern, Myers u. a.); eine weitere Bohrung bleibt breiter und offener. Live gespielt ist das Geben der Tastendruck (Aftertouch): wer sich in die Taste lehnt, öffnet den Ton."
+ },
+ "voice/terms/26/1": {
+  "en": "The mouthpiece cup's diameter across the rim's inside, in millimetres. Wider holds more air -- bigger and darker -- and leaves more lip free to vibrate; narrower is brighter and tighter, the lead players' choice.",
+  "t": "Der Durchmesser des Mundstückkessels innen am Rand, in Millimetern. Weiter fasst mehr Luft -- größer und dunkler -- und lässt mehr Lippe frei schwingen; enger ist heller und straffer, die Wahl der Lead-Spieler."
+ },
+ "voice/terms/27/1": {
+  "en": "The mouthpiece's throat, the narrowest place in it, in millimetres (a #27 drill is 3.66 mm). The throat is the resonator's neck: open, it pops higher, freer and broader to blow; tight, more resistance, and the tone gathers under the popping note.",
+  "t": "Die Bohrung des Mundstücks, seine engste Stelle, in Millimetern (ein Bohrer Nr. 27 sind 3,66 mm). Sie ist der Hals des Resonators: offen klingt er höher, freier und breiter im Ansprechen; eng mehr Widerstand, und der Klang sammelt sich unter dem Resonanzton."
+ },
+ "voice/terms/28/1": {
+  "en": "The cup's shape, from a bowl to a V. A bowl meets its throat at an edge and rings, a focused, brilliant peak; a V funnels into it, damped and broad -- a flugelhorn's and a horn's. A V holds less air for its depth, so it also pops higher.",
+  "t": "Die Form des Kessels, von der Schale bis zum V. Eine Schale trifft mit einer Kante auf die Bohrung und klingt -- eine gebündelte, brillante Spitze; ein V läuft trichterförmig hinein, gedämpft und breit -- wie beim Flügelhorn und Horn. Ein V fasst bei gleicher Tiefe weniger Luft und klingt darum auch höher."
+ },
+ "voice/terms/29/1": {
+  "en": "Under a brass instrument's knobs, chips for the sizes makers build -- each family's mouthpieces (from the makers' published dimensions), bores and bells -- and setups that set them together as known players had them, each described as after that player, never their signature. A chip lights where the knobs stand at it; turn a knob and you are between sizes.",
+  "t": "Unter den Reglern eines Blechblasinstruments Chips für die Größen, die Hersteller bauen -- die Mundstücke jeder Familie (nach den veröffentlichten Maßen der Hersteller), Bohrungen und Stürzen -- und Setups, die sie zusammen so einstellen, wie bekannte Spieler sie hatten, jeweils beschrieben als nach diesem Spieler, nie als dessen Signature. Ein Chip leuchtet, wo die Regler auf ihm stehen; drehst du einen Regler, bist du zwischen den Größen."
+ },
+ "voice/terms/30/1": {
+  "en": "Puts every knob back to the voice's own value.",
+  "t": "Setzt jeden Regler auf den eigenen Wert der Stimme zurück."
  }
 }

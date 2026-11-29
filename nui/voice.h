@@ -15,6 +15,7 @@
 
 #include "app.h"
 #include "widgets.h"
+#include "brasssizes.h"
 
 namespace nui {
 
@@ -56,8 +57,18 @@ inline std::string voice_words(const std::string &name, double v, double cap, bo
         snprintf(t, sizeof t, "1/%.0f", std::max(3.0, std::rint(1.0 / std::max(1e-6, v))));
     else if (name == "body")
         snprintf(t, sizeof t, "%.0f Hz", v);
-    else if (name == "bow")
+    else if (name == "bow" || name == "buzz")
         snprintf(t, sizeof t, "%.1f dB/oct", 6.0206 * v);
+    else if (name == "cup")
+        snprintf(t, sizeof t, "%.1f mm", v);
+    else if (name == "cup_width" || name == "throat")
+        snprintf(t, sizeof t, "%.2f mm", v);
+    else if (name == "shape")
+        snprintf(t, sizeof t, "%s", v < 0.05 ? "bowl" : v > 0.95 ? "V" : "bowl/V");
+    else if (name == "bell")
+        snprintf(t, sizeof t, "%.2f in", v);
+    else if (name == "bore")
+        snprintf(t, sizeof t, ".%03.0f in", 1000.0 * v);
     else if (name == "players")
         snprintf(t, sizeof t, "%.0f", std::max(1.0, std::min(16.0, std::rint(v))));
     else if (name == "spread")
@@ -109,6 +120,13 @@ inline const char *voice_label(const std::string &name)
     if (name == "players") return N_("PLAYERS");
     if (name == "spread") return N_("SPREAD");
     if (name == "vibrato") return N_("VIBRATO");
+    if (name == "buzz") return N_("BUZZ");
+    if (name == "cup") return N_("CUP DEPTH");
+    if (name == "cup_width") return N_("CUP WIDTH");
+    if (name == "throat") return N_("THROAT");
+    if (name == "shape") return N_("CUP SHAPE");
+    if (name == "bell") return N_("BELL");
+    if (name == "bore") return N_("BORE");
     return N_("PICKUP");
 }
 inline const char *voice_about(const std::string &name, bool guitar = false)
@@ -119,6 +137,13 @@ inline const char *voice_about(const std::string &name, bool guitar = false)
     if (name == "players") return N_("How many play the part, from a soloist to a full section. The section stays as loud.");
     if (name == "spread") return N_("How far apart the players are in tune. Wider is a bigger, looser section.");
     if (name == "vibrato") return N_("How deep the players' own vibrato is at rest. The mod wheel adds to it.");
+    if (name == "buzz") return N_("The lips' buzz. Relaxed, round and warm; tight, rich and bright.");
+    if (name == "cup") return N_("The mouthpiece cup's depth. Deeper is darker and fuller; shallower, brighter and easier up high.");
+    if (name == "cup_width") return N_("The mouthpiece cup's diameter. Wider is bigger and darker; narrower, brighter and tighter.");
+    if (name == "throat") return N_("The mouthpiece's throat. Open is freer and brighter; tight, more resistance and darker.");
+    if (name == "shape") return N_("The cup's shape: a bowl rings bright and focused; a V, as a flugelhorn's, is soft and round.");
+    if (name == "bell") return N_("The bell's diameter. A bigger bell is fuller and rounder; a smaller one, thinner and more direct.");
+    if (name == "bore") return N_("The bore. Smaller brightens more as the player pushes; larger stays broader and opens up.");
     if (name == "felt") return N_("The hammer felt's stiffness. Harder is brighter.");
     if (name == "felt_left") return N_("Soft felt over a worn hammer's hard layer. Thin, a hard blow reaches it and rings bright.");
     if (name == "strike") return N_("Where the hammer meets the string. Each place silences its own partials.");
@@ -136,6 +161,138 @@ inline const char *voice_about(const std::string &name, bool guitar = false)
     if (name == "damper") return N_("How long the felts on the jacks take to stop a string after the key comes up.");
     if (name == "tone") return N_("The guitar's tone knob: 10 is full up; turned down, a capacitor darkens the pickup until it only honks."); 
     return N_("The piezo pickup's top.");
+}
+
+// THE BRASS' STANDARD SIZES (Ben, 2026-11-29): rows of chips -- the setups, the
+// mouthpieces, the bores, the bells of the part's family -- each one a set of
+// knob positions (one rebuild: voicing_set's "set"); lit where the knobs stand
+// at it. Under them the words of the setup or mouthpiece last touched, or lit.
+inline void voice_brass_chips(App &a, const J *ks, int fam, float y, float X0, float X1)
+{
+    VoiceUi &V = g_voice;
+    const bool PH = a.ph, IP = a.tab;
+    std::map<std::string, std::pair<int, double>> kv;      // (name -> knob, value now)
+    for (const J &k : ks->a)
+        kv[str(&k, "name")] = {(int)num(&k, "k", -1), num(&k, "v", 0)};
+    auto mine = [&](const std::string &n, double v, double tol) {
+        auto it = kv.find(n);
+        if (it == kv.end())
+            return false;
+        auto m = V.mine.find(it->second.first);
+        const double now = m != V.mine.end() && ImGui::GetTime() < m->second.second ? m->second.first : it->second.second;
+        return std::fabs(now - v) <= tol;
+    };
+    auto send = [&](const std::vector<std::pair<std::string, double>> &set) {
+        std::string q = "{\"call\":\"voicing_set\",\"row\":" + std::to_string(a.row) + ",\"set\":[";
+        bool first = true;
+        const double now = ImGui::GetTime();
+        for (const auto &e : set) {
+            auto it = kv.find(e.first);
+            if (it == kv.end())
+                continue;
+            q += (first ? "[" : ",[") + std::to_string(it->second.first) + "," + jnum(e.second) + "]";
+            first = false;
+            V.mine[it->second.first] = {e.second, now + 4.0};
+        }
+        q += "]}";
+        V.acted = now;
+        if (!first)
+            call(a, q);
+    };
+    const float LW = PH ? 84 : IP ? 130 : 170, ch = PH ? 28 : 40, gap = PH ? 4 : 8, fs = 14;
+    static std::string said;            // (the words of the chip last touched -- this part's, this program's)
+    static long long said_for = -1;
+    const long long here = (long long)a.row * 100000 + (long long)num(&V.st, "program", -1) * 1000 + fam;
+    if (here != said_for)
+        said.clear(), said_for = here;
+    std::string lit_words;
+    float xe = -1;                      // (where a row left off: an inline row may follow on its line)
+    auto row = [&](const char *label, int count, auto chip_label, auto lit, auto press, auto words, bool inl = false) {
+        float x = X0 + LW;
+        if (inl && xe > 0) {                // (beside the row before, where it all fits: the phone's bores and bells)
+            float need = text_w(a, a.font, fs, T(label)) + 12;
+            for (int i = 0; i < count; i++)
+                need += text_w(a, a.font, fs, chip_label(i)) + (PH ? 18 : 26) + gap;
+            if (xe + 24 + need <= X1) {
+                y -= ch + gap * 2;
+                text(a, a.font, fs, xe + 24, y + ch * 0.5f - a.lh(fs) * 0.5f, SILK_DIM, T(label));
+                x = xe + 24 + text_w(a, a.font, fs, T(label)) + 12;
+            } else
+                inl = false;
+        } else
+            inl = false;
+        if (!inl)
+            text(a, a.font, fs, X0, y + ch * 0.5f - a.lh(fs) * 0.5f, SILK_DIM, T(label));
+        for (int i = 0; i < count; i++) {
+            const std::string l = chip_label(i);
+            const float w = text_w(a, a.font, fs, l) + (PH ? 18 : 26);
+            if (x + w > X1) {
+                x = X0 + LW;
+                y += ch + gap;
+            }
+            const bool on = lit(i);
+            const std::string id = std::string("voice_bc_") + label + std::to_string(i);
+            if (button(a, id.c_str(), x, y, w, ch, l, on, true, fs)) {
+                press(i);
+                said = words(i);
+            }
+            if (on && lit_words.empty())
+                lit_words = words(i);
+            x += w + gap;
+        }
+        xe = x;
+        y += ch + gap * 2;
+    };
+    // the setups
+    std::vector<const BrassSetup *> su;
+    for (int i = 0; i < BRASS_SETUPS_N; i++)
+        if (BRASS_SETUPS[i].fam == fam)
+            su.push_back(&BRASS_SETUPS[i]);
+    if (!su.empty())
+        row(N_("SETUPS"), (int)su.size(), [&](int i) { return std::string(T(su[(size_t)i]->label)); },
+            [&](int i) {
+                for (int j = 0; j < su[(size_t)i]->n; j++)
+                    if (!mine(su[(size_t)i]->knob[j], su[(size_t)i]->v[j], 0.0005))
+                        return false;
+                return true;
+            },
+            [&](int i) {
+                std::vector<std::pair<std::string, double>> set;
+                for (int j = 0; j < su[(size_t)i]->n; j++)
+                    set.emplace_back(su[(size_t)i]->knob[j], su[(size_t)i]->v[j]);
+                send(set);
+            },
+            [&](int i) { return std::string(T(su[(size_t)i]->about)); });
+    // the mouthpieces
+    const BrassMp *mp = BRASS_MPS[fam];
+    row(N_("MOUTHPIECE"), BRASS_MPS_N[fam], [&](int i) { return std::string(mp[i].size) + " " + T(mp[i].depth); },
+        [&](int i) {
+            return mine("cup", mp[i].cup, 0.005) && mine("cup_width", mp[i].width, 0.005) &&
+                   mine("throat", mp[i].throat, 0.005) && mine("shape", mp[i].shape, 0.005);
+        },
+        [&](int i) { send({{"cup", mp[i].cup}, {"cup_width", mp[i].width}, {"throat", mp[i].throat}, {"shape", mp[i].shape}}); },
+        [&](int i) {
+            char b[200];
+            snprintf(b, sizeof b, T("A %.2f mm cup, %.2f mm deep, a %.2f mm throat (its maker likens it to: %s)."),
+                     mp[i].width, mp[i].cup, mp[i].throat, mp[i].like);
+            return std::string(b);
+        });
+    // the bores and bells
+    const double *bo = BRASS_BORES[fam], *be = BRASS_BELLS[fam];
+    if (kv.count("bore"))
+        row(N_("BORE"), BRASS_BORES_N[fam], [&](int i) { char b[16]; snprintf(b, sizeof b, ".%03.0f", 1000.0 * bo[i]); return std::string(b); },
+            [&](int i) { return mine("bore", bo[i], 0.0004); }, [&](int i) { send({{"bore", bo[i]}}); },
+            [&](int) { return std::string(); });
+    if (kv.count("bell"))
+        row(N_("BELL"), BRASS_BELLS_N[fam], [&](int i) { char b[16]; snprintf(b, sizeof b, "%.3g\"", be[i]); return std::string(b); },
+            [&](int i) { return mine("bell", be[i], 0.004); }, [&](int i) { send({{"bell", be[i]}}); },
+            [&](int) { return std::string(); }, PH);
+    const std::string &w = !said.empty() ? said : lit_words;
+    if (!w.empty() && !PH) {            // (the phone has no room under the chips: the chips' own words say enough)
+        const auto ls = wrap(a, a.font, fs, w, X1 - X0 - LW);
+        for (size_t j = 0; j < ls.size() && j < 3; j++)
+            text(a, a.font, fs, X0 + LW, y + j * (a.lh(fs) + 2), SILK_DIM, ls[j]);
+    }
 }
 
 inline void draw_voice(App &a)
@@ -177,6 +334,10 @@ inline void draw_voice(App &a)
     bool guitar = false;                // (an acoustic guitar's knobs: its BODY among them -- PLUCK its own words)
     for (const J &k : ks->a)
         guitar = guitar || str(&k, "name") == "body";
+    // (a brass instrument's standard sizes: its family's chips, under the knobs, in
+    // place of the knobs' words -- brass_sizes.py, nui/brasssizes.h)
+    const int fam = (int)num(&V.st, "brass_family", 0);
+    const bool chips = fam > 0 && fam <= BRASS_FAMILIES;
     for (int i = 0; i < n; i++) {
         const J &k = ks->a[(size_t)i];
         const int kn = (int)num(&k, "k", -1);
@@ -226,7 +387,7 @@ inline void draw_voice(App &a)
             V.acted = now;
             call(a, "{\"call\":\"voicing_forget\",\"row\":" + std::to_string(a.row) + ",\"k\":" + std::to_string(kn) + "}");
         }
-        {                                   // (what it is, under it)
+        if (!chips) {                       // (what it is, under it)
             const float ay = ky + KS / 2 + 14 + 2 * (a.lh(14) + 2) + (PH ? 6 : 10);
             const auto ls = wrap(a, a.font, 14, T(voice_about(name, guitar)), cw - 16);
             const float room = (PH ? card_y1(a) - 46 : IP ? card_y1(a) - 70 : 960) - ay;
@@ -235,6 +396,8 @@ inline void draw_voice(App &a)
                 text_c(a, a.font, 14, cx, ay + j * (a.lh(14) + 2), SILK_DIM, ls[j]);
         }
     }
+    if (chips)
+        voice_brass_chips(a, ks, fam, ky + KS / 2 + 14 + 2 * (a.lh(14) + 2) + (PH ? 4 : 10), X0, X1);
     // (every knob back to the variation's, where any is the part's own)
     if (any_own) {
         const float bw = PH ? 200 : 260, bh = PH ? 40 : 46, by = PH ? card_y1(a) - bh : IP ? card_y1(a) - bh - 10 : 980;

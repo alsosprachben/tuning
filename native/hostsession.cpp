@@ -2070,6 +2070,36 @@ void nv_host_set_voicing(nv_host *h, int row, int knob, double v)
     if (row_index(h, row, i) && knob >= 0 && knob < NV_VK_N)
         h->set_voicing(i, knob, v, false);
 }
+void nv_host_set_voicing_many(nv_host *h, int row, const int *knob, const double *v, int n)
+{
+    size_t i;
+    if (!row_index(h, row, i) || n <= 0)
+        return;
+    std::vector<std::pair<int, double>> kv;
+    for (int j = 0; j < n; j++)
+        kv.emplace_back(knob[j], v[j]);
+    h->set_voicing_many(i, kv);
+}
+int nv_host_voicing_family(nv_host *h, int row)
+{
+    size_t i;
+    if (!row_index(h, row, i) || !h->cls60)
+        return 0;
+    int p, var;
+    bool dr;
+    {
+        std::lock_guard<std::mutex> lk(h->parts_mu);
+        if (i >= h->pats.size())
+            return 0;
+        const nv_host::PartAt &pa = h->pats[i];
+        const bool w = pa.want >= 0;
+        p = w ? pa.want : pa.program;
+        var = w ? pa.want_var : pa.var;
+        dr = w ? pa.want_dr : pa.drums;
+    }
+    const NoteClass *k = dr ? nullptr : h->cls60(p & 127, var & 4095);
+    return k ? k->tmpl.brass_fam : 0;
+}
 void nv_host_forget_voicing(nv_host *h, int row, int knob)
 {
     size_t i;

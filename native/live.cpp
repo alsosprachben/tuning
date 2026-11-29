@@ -2927,6 +2927,33 @@ static void nv_body_scale(VoiceSnap *s, double r)
     s->bell_cutoff_hz *= r;
 }
 
+// (PLAYERS, SPREAD, VIBRATO: a section's -- a whole number of players, 1-16
+// (Python's round as rint), the section as loud as it was, their desks
+// seated again as native.py's _section_desks seats them; the spread never
+// under 0)
+static void nv_section_apply(NoteClass *d, const double *t, int mask)
+{
+    VoiceSnap &s = d->tmpl;
+    if (mask >> NV_VK_PLAYERS & 1) {
+        const int n0 = s.sect_n;
+        const int n = (int)std::max(1.0, std::min(16.0, rint(n0 * t[NV_VK_PLAYERS])));
+        d->init.initial_gain *= pow((double)n0 / (double)n, 0.5);
+        s.sect_n = n;
+        s.sect_seats = s.sect_w != 0.0 && n > 1;
+        for (int i = 0; i < 16; i++)
+            s.sect_dx[i] = 0.0;
+        for (int i = 0; s.sect_seats && i < n; i++) {
+            PyRandom r;
+            pyr_seed(&r, 0x5EA7 + (long long)i * 7919 + s.section_salt * 65537);
+            s.sect_dx[i] = s.sect_w * ((2.0 * i / (double)(n - 1)) - 1.0 + pyr_uniform(&r, -0.5, 0.5) / n);
+        }
+    }
+    if (mask >> NV_VK_SPREAD & 1)
+        s.sect_spread_cents = std::max(0.0, s.sect_spread_cents + t[NV_VK_SPREAD]);
+    if (mask >> NV_VK_VIBRATO & 1)
+        s.sect_vib_cents *= t[NV_VK_VIBRATO];
+}
+
 int nv_voicing_knobs(const NoteClass *k, double *v0)
 {
     if (!k)
@@ -2942,6 +2969,34 @@ int nv_voicing_knobs(const NoteClass *k, double *v0)
         if (k->release_valve_set && k->release_valve_time != 0.0) {
             m |= 1 << NV_VK_DAMPER;
             v0[NV_VK_DAMPER] = k->release_valve_time;
+        }
+        return m;
+    }
+    if (s.kind == 4 && s.brass) {
+        // (a brass instrument: the lips' buzz, the bell, the bore, the
+        // mouthpiece; a section's players -- piano_knobs')
+        int m = 1 << NV_VK_BUZZ;
+        v0[NV_VK_BUZZ] = -k->init.tonal_dampening;
+        if (s.bell_in != 0.0 && s.bell_cutoff_hz != 0.0) {
+            m |= 1 << NV_VK_BELL;
+            v0[NV_VK_BELL] = s.bell_in;
+        }
+        if (s.bore_in != 0.0) {
+            m |= 1 << NV_VK_BORE;
+            v0[NV_VK_BORE] = s.bore_in;
+        }
+        if (s.mp_set) {
+            m |= 1 << NV_VK_CUP | 1 << NV_VK_CUP_WIDTH | 1 << NV_VK_THROAT | 1 << NV_VK_SHAPE;
+            v0[NV_VK_CUP] = s.mp[1];
+            v0[NV_VK_CUP_WIDTH] = s.mp[0];
+            v0[NV_VK_THROAT] = s.mp[2];
+            v0[NV_VK_SHAPE] = s.mp[4];
+        }
+        if (s.sect_n > 1) {
+            m |= 1 << NV_VK_PLAYERS | 1 << NV_VK_SPREAD | 1 << NV_VK_VIBRATO;
+            v0[NV_VK_PLAYERS] = s.sect_n;
+            v0[NV_VK_SPREAD] = s.sect_spread_cents;
+            v0[NV_VK_VIBRATO] = s.sect_vib_cents;
         }
         return m;
     }
@@ -3088,31 +3143,39 @@ void nv_voicing_apply(NoteClass *d, const double *t, int mask)
         s.board_high_hz *= t[NV_VK_BOARD];
     if (mask >> NV_VK_PICKUP & 1)
         s.bridge_corner_hz *= t[NV_VK_PICKUP];
+    if (s.kind == 4 && s.brass) {
+        // (a brass instrument's: the source's slope; the bell's cutoff, the
+        // mouthpiece -- each note's bore norm nv_voice_init's from them,
+        // colour not level; the bore's effort tilt; a section's players)
+        if (mask >> NV_VK_BUZZ & 1)
+            d->init.tonal_dampening -= t[NV_VK_BUZZ];
+        if (mask >> NV_VK_BELL & 1) {
+            s.bell_in *= t[NV_VK_BELL];
+            s.bell_cutoff_hz /= t[NV_VK_BELL];
+        }
+        if (mask >> NV_VK_BORE & 1) {
+            const double k = pow(t[NV_VK_BORE], -NV_BORE_EXP);
+            s.bore_in *= t[NV_VK_BORE];
+            d->init.effort_tilt *= k;
+            d->init.effort_tilt_up *= k;
+        }
+        if (mask >> NV_VK_CUP_WIDTH & 1)
+            s.mp[0] *= t[NV_VK_CUP_WIDTH];
+        if (mask >> NV_VK_CUP & 1)
+            s.mp[1] *= t[NV_VK_CUP];
+        if (mask >> NV_VK_THROAT & 1)
+            s.mp[2] *= t[NV_VK_THROAT];
+        if (mask >> NV_VK_SHAPE & 1)
+            s.mp[4] = std::min(1.0, std::max(0.0, s.mp[4] + t[NV_VK_SHAPE]));
+        nv_section_apply(d, t, mask);
+        return;
+    }
     if (s.kind == 4 && s.bowed) {
-        // (a bowed string's: the spectrum's slope; a whole number of players,
-        // 1-16 (Python's round as rint), the section as loud as it was, their
-        // desks seated again as native.py's _section_desks seats them; the
-        // spread never under 0; the box as an acoustic guitar's)
+        // (a bowed string's: the spectrum's slope; the players, their spread
+        // and vibrato (nv_section_apply); the box as an acoustic guitar's)
         if (mask >> NV_VK_BOW & 1)
             d->init.tonal_dampening -= t[NV_VK_BOW];
-        if (mask >> NV_VK_PLAYERS & 1) {
-            const int n0 = s.sect_n;
-            const int n = (int)std::max(1.0, std::min(16.0, rint(n0 * t[NV_VK_PLAYERS])));
-            d->init.initial_gain *= pow((double)n0 / (double)n, 0.5);
-            s.sect_n = n;
-            s.sect_seats = s.sect_w != 0.0 && n > 1;
-            for (int i = 0; i < 16; i++)
-                s.sect_dx[i] = 0.0;
-            for (int i = 0; s.sect_seats && i < n; i++) {
-                PyRandom r;
-                pyr_seed(&r, 0x5EA7 + (long long)i * 7919 + s.section_salt * 65537);
-                s.sect_dx[i] = s.sect_w * ((2.0 * i / (double)(n - 1)) - 1.0 + pyr_uniform(&r, -0.5, 0.5) / n);
-            }
-        }
-        if (mask >> NV_VK_SPREAD & 1)
-            s.sect_spread_cents = std::max(0.0, s.sect_spread_cents + t[NV_VK_SPREAD]);
-        if (mask >> NV_VK_VIBRATO & 1)
-            s.sect_vib_cents *= t[NV_VK_VIBRATO];
+        nv_section_apply(d, t, mask);
         if (mask >> NV_VK_BODY & 1)
             nv_body_scale(&s, t[NV_VK_BODY]);
         return;

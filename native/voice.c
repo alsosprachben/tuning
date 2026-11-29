@@ -466,6 +466,34 @@ static double db_table(const double (*pts)[2], int n, double f)
     return pow(10.0, db / 20.0);
 }
 
+/* tonelib.mouthpiece_pop: a mouthpiece's popping frequency and Q -- its cup a
+   paraboloid (a bowl) to a cone (a V) down to the throat, its inertance a
+   share of its length under the cup (tonelib's MP_* constants) */
+#define MP_SOUND_MM_S 343000.0
+#define MP_INERTANCE_SHARE 0.39046871487010815
+#define MP_Q_BOWL 1.5
+#define MP_Q_V 0.9
+void nv_mouthpiece_pop(const double *mp, double *fp, double *q)
+{
+    double R = 0.5 * mp[0], r = 0.5 * mp[2];
+    double bowl = M_PI * mp[1] * (R * R + r * r) / 2.0;
+    double vee = M_PI * mp[1] * (R * R + R * r + r * r) / 3.0;
+    double vol = bowl + (vee - bowl) * mp[4];
+    double area = M_PI * r * r;
+    double inert = MP_INERTANCE_SHARE * (mp[3] - mp[1]);
+    *fp = MP_SOUND_MM_S / (2.0 * M_PI) * sqrt(area / (vol * inert));
+    *q = MP_Q_BOWL * pow(MP_Q_V / MP_Q_BOWL, mp[4]);
+}
+
+/* tonelib._resonant_lowpass */
+static double resonant_lowpass(double f, double fp, double q)
+{
+    double u = f / fp;
+    double a = 1.0 - u * u;
+    double b = u / q;
+    return 1.0 / sqrt(a * a + b * b);
+}
+
 /* SynthProperties.bore_gain; FormantBody's (fbody): the floor, each
    resonance and antiresonance, the mouth's roll-off, the bell, the trim */
 static double bore_gain(const VoiceSnap *v, double partial_hz)
@@ -495,6 +523,14 @@ static double bore_gain(const VoiceSnap *v, double partial_hz)
     if (v->bell_cutoff_hz != 0.0) {
         double x = pow(partial_hz / v->bell_cutoff_hz, v->bell_order);
         g *= x / (1.0 + x);
+    }
+    if (v->mp_set && (v->mp[0] != v->mp0[0] || v->mp[1] != v->mp0[1] || v->mp[2] != v->mp0[2]
+                      || v->mp[3] != v->mp0[3] || v->mp[4] != v->mp0[4])) {
+        /* the mouthpiece: its resonator's over the fitted one's */
+        double fp, q, fp0, q0;
+        nv_mouthpiece_pop(v->mp, &fp, &q);
+        nv_mouthpiece_pop(v->mp0, &fp0, &q0);
+        g *= resonant_lowpass(partial_hz, fp, q) / resonant_lowpass(partial_hz, fp0, q0);
     }
     if (v->n_mute && partial_hz > 0.0) {
         /* the mute's response (MutedTrumpetProperties.bore_gain) */

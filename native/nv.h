@@ -193,6 +193,18 @@ typedef struct {
        (section_width_m), to seat its desks again where PLAYERS moves */
     int bowed;
     double sect_w;
+    /* A BRASS instrument's (native.brass_voice: the VOICE card's BUZZ, CUP,
+       BELL, BORE, the mouthpiece's, and a section's PLAYERS, SPREAD, VIBRATO) */
+    int brass;
+    /* THE MOUTHPIECE (SynthProperties.mouthpiece, a brass voice's): mp its
+       cup, depth, throat, length (mm) and shape (0 a bowl, 1 a V), mp0 the
+       fitted one (mouthpiece_ref) -- bore_gain takes the two resonant
+       low-passes' ratio where they differ (nv_mouthpiece_pop); bore_in and
+       bell_in the fitted instrument's bore and bell, inches (the VOICE
+       card's BORE and BELL) */
+    int mp_set;
+    double mp[5], mp0[5], bore_in, bell_in;
+    int brass_fam;      /* (its standard sizes' family, brass_sizes' order: 1 the first, 0 none) */
     /* A SECTION (SectionMixin, on a kind 4 voice: the bowed strings): sect_n
        players, each a few cents off its neighbours (unison_voices), with a
        vibrato of its own (voice_vibrato, sect_vib) and its own entry
@@ -2132,14 +2144,23 @@ const NoteClass *nv_variant(const NoteClass *k, int code);
    THE BOWED STRINGS' (bowed on a kind 4 voice): BOW (the bow's contact,
    -tonal_dampening: an offset), PLAYERS (sect_n, 1-16, the gain kept),
    SPREAD (the desks' cents apart: an offset), VIBRATO (the players' depth),
-   and BODY as an acoustic guitar's */
+   and BODY as an acoustic guitar's.
+   THE BRASS' (brass on a kind 4 voice): BUZZ (the lips' buzz,
+   -tonal_dampening: an offset), BELL (bell_in; bell_cutoff_hz as one over
+   it), BORE (bore_in; effort_tilt and effort_tilt_up by its ratio to the
+   -NV_BORE_EXP), the mouthpiece's CUP (depth), CUP_WIDTH, THROAT -- ratios --
+   and SHAPE (an offset, within 0-1); a section's PLAYERS, SPREAD, VIBRATO as
+   the bowed strings' */
+#define NV_BORE_EXP 0.33131049811958256
+void nv_mouthpiece_pop(const double *mp, double *fp, double *q);
 enum { NV_VK_HAMMER, NV_VK_WEAR, NV_VK_STRIKE, NV_VK_UNISON, NV_VK_LID, NV_VK_BOARD, NV_VK_PICKUP,
        NV_VK_TINE, NV_VK_GAP, NV_VK_SWING, NV_VK_TONEBAR, NV_VK_REED, NV_VK_PICK, NV_VK_STRINGS, NV_VK_TONE, NV_VK_PLUCK, NV_VK_DAMPER, NV_VK_BODY,
-       NV_VK_BOW, NV_VK_PLAYERS, NV_VK_SPREAD, NV_VK_VIBRATO, NV_VK_N };
+       NV_VK_BOW, NV_VK_PLAYERS, NV_VK_SPREAD, NV_VK_VIBRATO, NV_VK_BUZZ, NV_VK_CUP, NV_VK_BELL, NV_VK_BORE, NV_VK_CUP_WIDTH, NV_VK_THROAT, NV_VK_SHAPE, NV_VK_N };
 static inline int nv_voicing_offset(int i)
 {
     return i == NV_VK_HAMMER || i == NV_VK_LID || i == NV_VK_TINE || i == NV_VK_REED || i == NV_VK_BOW
-           || i == NV_VK_SPREAD;
+           || i == NV_VK_SPREAD || i == NV_VK_BUZZ
+           || i == NV_VK_SHAPE;
 }
 int nv_voicing_knobs(const NoteClass *k, double *v0);
 void nv_pluck_comb(VoiceSnap *v);           /* (voice.c: tonelib._pluck_comb into v->comb) */

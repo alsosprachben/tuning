@@ -3668,8 +3668,8 @@
   "t": "音色"
  },
  "voice/intro": {
-  "en": "The selected part's instrument as the physics it is modelled by: each knob a physical part of it, in its own units. Each starts at the voice's own value. Turn one and the part's sound is built again through it, which takes a second or two; the notes after that have it. Double-tap a knob to put it back. A new program puts every knob back. Pianos, electric pianos, acoustic and electric guitars, basses, harpsichords and the bowed strings have knobs first.",
-  "t": "選んだパートの楽器を、そのモデルの物理として表示します。各ノブは楽器の物理的な一部で、それぞれの単位で示します。どれも音色本来の値から始まります。ノブを回すとパートの音がそれで作り直され、1〜2秒かかります。その後の音から反映されます。ノブをダブルタップで元に戻します。新しいプログラムではすべてのノブが戻ります。まずピアノ、エレクトリックピアノ、アコースティックギターとエレキギター、ベース、チェンバロ、弓奏弦楽器にノブが付きます。"
+  "en": "The selected part's instrument as the physics it is modelled by: each knob a physical part of it, in its own units. Each starts at the voice's own value. Turn one and the part's sound is built again through it, which takes a second or two; the notes after that have it. Double-tap a knob to put it back. A new program puts every knob back. Pianos, electric pianos, acoustic and electric guitars, basses, harpsichords, the bowed strings and the brass have knobs first.",
+  "t": "選んだパートの楽器を、そのモデルの物理として表示します。各ノブは楽器の物理的な一部で、それぞれの単位で示します。どれも音色本来の値から始まります。ノブを回すとパートの音がそれで作り直され、1〜2秒かかります。その後の音から反映されます。ノブをダブルタップで元に戻します。新しいプログラムではすべてのノブが戻ります。まずピアノ、エレクトリックピアノ、アコースティックギターとエレキギター、ベース、チェンバロ、弓奏弦楽器、金管楽器にノブが付きます。"
  },
  "voice/terms/0/1": {
   "en": "The hammer felt's stiffness, against the program's own (x1). Harder felt is brighter; softer is darker.",
@@ -3839,10 +3839,6 @@
   "en": "An acoustic guitar's body, by its lowest resonance in Hz: every resonance of the box and the air coupling under it move together. Lower is a bigger box, boomier and slower to speak; higher, a smaller one, tighter and brighter. On a violin, viola, cello or bass the same, shown by its first resonance: a violin's is its bridge hill.",
   "t": "アコースティックギターのボディ。最も低い共鳴（Hz）で表示します。箱のすべての共鳴とその下の空気との結合が一緒に動きます。低いほど大きな箱で、豊かに響き立ち上がりが遅く、高いほど小さな箱で、締まって明るくなります。ヴァイオリン、ヴィオラ、チェロ、コントラバスでも同じで、最初の共鳴で表示します（ヴァイオリンでは駒の山）。"
  },
- "voice/terms/22/1": {
-  "en": "Puts every knob back to the voice's own value.",
-  "t": "すべてのノブを音色本来の値に戻します。"
- },
  "voice/terms/18/1": {
   "en": "The bow on the string, as the slope of the string's own spectrum in dB an octave. Pressed close to the bridge, the corner the bow makes in the string is sharp and the upper partials stand up: bright and edgy. Light over the fingerboard it rounds, and they fall away: sweet and veiled.",
   "t": "弦に当たる弓。弦のスペクトルの傾き（dB/オクターブ）で表示します。駒の近くで強く押すと、弓が弦に作る角が鋭くなり、高い倍音が立ちます。明るく鋭い音です。指板の上で軽く弾くと角が丸まり、倍音が落ちます。甘くくぐもった音です。"
@@ -3858,5 +3854,41 @@
  "voice/terms/21/1": {
   "en": "The depth of each player's own vibrato at rest, in cents either way; each plays at a rate of their own. The mod wheel adds to it.",
   "t": "各奏者自身のヴィブラートの静止時の深さ（上下のセント）。速さは奏者ごとに異なります。モジュレーションホイールがこれに加わります。"
+ },
+ "voice/terms/22/1": {
+  "en": "The brass player's lips, as the slope of their buzz's spectrum in dB an octave, before the horn shapes it. Tight, firm lips buzz rich and bright; relaxed ones, round and warm. The note stays as loud.",
+  "t": "金管奏者の唇。楽器が形づくる前の、唇の振動のスペクトルの傾き（dB/オクターブ）で表します。引き締まった唇は豊かで明るく、ゆるめた唇は丸く温かく鳴ります。音量は変わりません。"
+ },
+ "voice/terms/23/1": {
+  "en": "The mouthpiece cup's depth, in millimetres. The cup and its throat are a resonator between the lips and the horn: a deeper cup holds more air and pops lower, darker and fuller; a shallower one higher, brighter and easier up high. The note stays as loud.",
+  "t": "マウスピースのカップの深さ（mm）。カップとスロートは唇と楽器の間の共鳴器です。深いカップは空気を多く含んで低く共鳴し、暗く豊かに、浅いカップは高く共鳴し、明るく高音が楽になります。音量は変わりません。"
+ },
+ "voice/terms/24/1": {
+  "en": "The bell's diameter, in inches; the notches under it are the sizes makers build. Below its cutoff the flare sends the sound back down the tube rather than out, and the cutoff goes as one over the bell's size: a bigger bell radiates more of the low partials, fuller and rounder; a smaller one is thinner and more direct. The note stays as loud.",
+  "t": "ベルの直径（インチ）。下の目盛りはメーカーが作るサイズです。遮断周波数より下では、ベルの広がりが音を外へ放たず管の中へ返します。遮断周波数はベルの大きさに反比例し、大きいベルは低い倍音をより多く放って豊かで丸く、小さいベルは細く直接的になります。音量は変わりません。"
+ },
+ "voice/terms/25/1": {
+  "en": "The bore, in inches -- the tubing's inside diameter, the size makers name (a trumpet's M .453, ML .459, L .462). A narrower bore brightens more as the player pushes: the wave steepens more in a narrower tube (a quarter narrower acts as a tenth more brassiness, Myers et al.); a larger bore stays broader and opens up. Played live, the push is aftertouch: leaning on the key opens the note.",
+  "t": "ボア（インチ）。管の内径で、メーカーが呼ぶサイズです（トランペットならM .453、ML .459、L .462）。細いボアほど、奏者が息を強めたときに明るくなります。細い管では波がより切り立つためです（4分の1細いと金属的な響きが1割増す、Myersら）。太いボアは広く開いたままです。ライブ演奏では、息の強まりはアフタータッチです。鍵盤に体重をかけると音が開きます。"
+ },
+ "voice/terms/26/1": {
+  "en": "The mouthpiece cup's diameter across the rim's inside, in millimetres. Wider holds more air -- bigger and darker -- and leaves more lip free to vibrate; narrower is brighter and tighter, the lead players' choice.",
+  "t": "リムの内側で測ったマウスピースのカップの直径（mm）。広いと空気を多く含んで大きく暗く、唇もより多く振動できます。狭いと明るく引き締まり、リードトランペット奏者が選ぶサイズです。"
+ },
+ "voice/terms/27/1": {
+  "en": "The mouthpiece's throat, the narrowest place in it, in millimetres (a #27 drill is 3.66 mm). The throat is the resonator's neck: open, it pops higher, freer and broader to blow; tight, more resistance, and the tone gathers under the popping note.",
+  "t": "マウスピースのスロート（最も細い部分、mm。27番ドリルは3.66mm）。共鳴器の首にあたり、広いと共鳴が高くなって自由で広く吹け、狭いと抵抗が増し、音色が共鳴音の下にまとまります。"
+ },
+ "voice/terms/28/1": {
+  "en": "The cup's shape, from a bowl to a V. A bowl meets its throat at an edge and rings, a focused, brilliant peak; a V funnels into it, damped and broad -- a flugelhorn's and a horn's. A V holds less air for its depth, so it also pops higher.",
+  "t": "カップの形（ボウルからVまで）。ボウルは角でスロートにつながって鳴り、集中した輝かしいピークになります。Vは漏斗状に流れ込み、減衰して幅広く、フリューゲルホルンやホルンの形です。Vは同じ深さでも空気が少ないため、共鳴も高くなります。"
+ },
+ "voice/terms/29/1": {
+  "en": "Under a brass instrument's knobs, chips for the sizes makers build -- each family's mouthpieces (from the makers' published dimensions), bores and bells -- and setups that set them together as known players had them, each described as after that player, never their signature. A chip lights where the knobs stand at it; turn a knob and you are between sizes.",
+  "t": "金管楽器のノブの下には、メーカーが作るサイズのチップがあります。各ファミリーのマウスピース（メーカーが公表している寸法による）、ボア、ベル、そして著名な奏者が使っていた組み合わせをまとめて設定するセットアップです。セットアップは「その奏者にならった」ものとして説明し、シグネチャーとは呼びません。ノブがその値にあるとチップが点灯し、ノブを回すとサイズの中間になります。"
+ },
+ "voice/terms/30/1": {
+  "en": "Puts every knob back to the voice's own value.",
+  "t": "すべてのノブを音色本来の値に戻します。"
  }
 }

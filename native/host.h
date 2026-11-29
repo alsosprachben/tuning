@@ -346,6 +346,10 @@ int nv_host_voicing(nv_host *h, int row, double *v, double *v0, double *cap, int
 /* ...and the name of the patch those knobs are of (the one being built, while a program change is) */
 void nv_host_voicing_name(nv_host *h, int row, char *out, int cap);
 void nv_host_set_voicing(nv_host *h, int row, int knob, double v);
+/* several knobs at once, one rebuild (a chip's: a mouthpiece, a setup); and
+   the part's brass family (VoiceSnap.brass_fam of its key-60 class, 0 none) */
+void nv_host_set_voicing_many(nv_host *h, int row, const int *knob, const double *v, int n);
+int nv_host_voicing_family(nv_host *h, int row);
 void nv_host_forget_voicing(nv_host *h, int row, int knob);
 void nv_host_set_drive(nv_host *h, int row, double v);
 /* a part's rotor speed (the AMP card's), v as CC80's value -- a Leslie's

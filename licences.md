@@ -545,6 +545,27 @@ legal advice: a lawyer reads this before sale.
   check, and the lawyer's look at the whole (this section, the Messenger
   card's layout).
 
+### L14. Performers' names on setups
+
+Ben, 2026-11-29: the brass VOICE card's named setups -- a bore, bell and
+mouthpiece set together as a known player had them. A person's name is a
+stronger risk than a maker's (a right of publicity: using a name to sell
+something can read as their endorsement), so the same referential rule as
+L13, stricter:
+
+- **The label is generic** (SCREAMER, BIG BORE ...); the player's name only
+  in the description, and always as **"after [artist]"** -- the setup is
+  what they played, not theirs. Never "signature": Ben, "Manufacturers will
+  often make a horn for an artist, and give it to them. But they say
+  'signature' when they get an actual endorsement."
+- **Each setup sourced**: a maker's published spec naming the player (the
+  Schilke 6A4a, "ARTIST MODEL - Developed for Bill Chase"), or Ben's own
+  first-hand account, noted as his.
+- **OPEN: Arturo Sandoval.** Ben is to contact his manager and ask about
+  using his name (the 3C he showed Ben; a larger bore). Until then the
+  setup's description says only what it is. Remind Ben of this when the
+  setups ship and before sale.
+
 ## Recording our own
 
 - **Roland hardware:** a recording of a Roland machine PLAYING, made by its

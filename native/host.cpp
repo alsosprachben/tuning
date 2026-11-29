@@ -4147,6 +4147,24 @@ void nv_host::set_voicing(size_t row, int knob, double v, bool forget)
     });
 }
 
+void nv_host::set_voicing_many(size_t row, const std::vector<std::pair<int, double>> &kv)
+{
+    if (!E.has_prog)
+        return;
+    post([this, row, kv](long long) {
+        if (row >= pats.size() || pats[row].gone || pats[row].drums)
+            return;
+        std::array<double, NV_VK_N> vk = pats[row].vk;
+        int vmask = pats[row].vmask;
+        for (const auto &p : kv)
+            if (p.first >= 0 && p.first < NV_VK_N) {
+                vk[(size_t)p.first] = p.second;
+                vmask |= 1 << p.first;
+            }
+        voicing_apply(row, vk, vmask);
+    });
+}
+
 void nv_host::set_voicings(size_t row, const std::array<double, NV_VK_N> &vk, int vmask)
 {
     if (!E.has_prog)

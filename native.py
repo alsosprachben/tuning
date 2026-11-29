@@ -94,7 +94,8 @@ class VoiceSnap(ctypes.Structure):
                 ('formant_scale', C), ('formant_morph', C), ('breath_volume', C), ('mb', (C * 2) * 128),
                 ('fbody', I), ('n_fm', I), ('n_afm', I), ('n_bt', I), ('formant_floor', C), ('fm', (C * 3) * 16),
                 ('afm', (C * 3) * 8), ('bt', (C * 2) * 32), ('comb', C * 257),
-                ('ac_gtr', I), ('pl_harm', C), ('pl_damp', C), ('bowed', I), ('sect_w', C),
+                ('ac_gtr', I), ('pl_harm', C), ('pl_damp', C), ('bowed', I), ('sect_w', C), ('brass', I), ('mp_set', I), ('mp', C * 5), ('mp0', C * 5),
+                ('bore_in', C), ('bell_in', C), ('brass_fam', I),
                 ('sect_n', I), ('sect_vib', I), ('sect_seats', I), ('sect_spread_cents', C), ('sect_vib_cents', C),
                 ('sect_vib_hz', C * 2), ('sect_onset_ms', C), ('sect_ofm', C), ('sect_dx', C * 16),
                 ('n_pts', I), ('n_ptg', I), ('low_set', I), ('n_low', I), ('pts_n', I * 8), ('pts_hz', C * 8), ('pts_g', (C * 64) * 8),
@@ -1175,6 +1176,15 @@ def bowed_voice(cls):
     import tonelib as T
     return (issubclass(cls, T.BowedStringProperties)
             and not issubclass(cls, (T.SawtoothSynthProperties, T.VocalProperties)))
+
+
+def brass_voice(cls):
+    """A brass instrument played through its bore and bell (a BrassProperties
+    with a bore, no measured series: not the didgeridoo) -- its VOICE card's
+    knobs, piano_knobs (VoiceSnap.brass)."""
+    import tonelib as T
+    return (issubclass(cls, T.BrassProperties) and bool(cls.bore_corner_hz) and not measured_series(cls)
+            and not bore_table(cls))
 
 
 def ep_voice(cls):
@@ -2441,6 +2451,16 @@ def snapshot(props):
         if _owner(type(p), 'harmonic_decay') == 'PromptDecay' and p.prompt_max_hz:
             s.pd_max_hz, s.pd_dbs, s.pd_share = (float(p.prompt_max_hz), float(p.prompt_dbs),
                                                  float(p.aftersound_share))
+        s.brass = int(brass_voice(type(p)))
+        if getattr(p, 'mouthpiece', None) is not None:     # (a brass voice's mouthpiece, its fitted one)
+            s.mp_set = 1
+            s.mp[:] = [float(x) for x in p.mouthpiece]
+            s.mp0[:] = [float(x) for x in p.mouthpiece_ref]
+        s.bore_in, s.bell_in = float(getattr(p, 'bore_in', 0.0)), float(getattr(p, 'bell_in', 0.0))
+        fam = getattr(p, 'brass_family', None)
+        if fam:                                 # (its family's chips: brass_sizes' order, 1 the first)
+            import brass_sizes as _BS
+            s.brass_fam = list(_BS.MOUTHPIECES).index(fam) + 1
         s.pps = float(getattr(p, 'partial_phase_spread', 0.0) or 0.0)
         s.ushare = int(bool(getattr(p, 'unison_shares_phase', False)))
         if _owner(type(p), 'aftersound') == 'PizzicatoStringsProperties':

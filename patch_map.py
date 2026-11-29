@@ -2671,10 +2671,22 @@ VARIATIONS[(105, 16)] = GopichantProperties
 VARIATION_NAMES[(105, 16)] = "Gopichant"
 VARIATION_TRIM_DB[(105, 16)] = PROGRAM_TRIM_DB.get(105, 0.0)
 
-# FLUGEL HORN: the trumpet's source on a conical bore (tonelib.FlugelhornProperties,
-# examples/flugel_fit.py)
-from tonelib import FlugelhornProperties
-VARIATIONS[(56, 8)] = FlugelhornProperties
+# FLUGEL HORN (2026-11-29): THE TRUMPET AT A FLUGELHORN's SIZES -- the VOICE
+# card's knob positions (piano_knobs.voicing; brass_sizes): a flugelhorn's
+# mouthpiece, a V cup (Marcinkiewicz's 7FL-comparable: 17.25 mm, 12.04 deep,
+# a 4.09 mm throat), its 155 mm bell (against the trumpet's 125) and its .413"
+# bore (against .459). The same player's lips; the physics does the rest --
+# the V and the open throat pop HIGHER than a trumpet's cup (1.2 kHz against
+# 0.85), the bell lets the low partials out, the narrower bore brightens a
+# pushed note a little more. It replaced a flugelhorn derived by hand (a
+# 600 Hz corner for the cup, by ear: tonelib's note) -- Ben, the two heard
+# side by side: "Use the new flugelhorn." Its chips the flugelhorn family's.
+from tonelib import TrumpetProperties as _TPT       # noqa: E402
+VARIATIONS[(56, 8)] = type("FlugelhornProperties", (_TPT,), dict(
+    _PV(_TPT, cup=12.04 / 12.12, cup_width=17.25 / 17.20, throat=4.09 / 3.66, shape=1.0,
+        bell=(155.0 / 25.4) / (125.0 / 25.4), bore=0.413 / 0.459),
+    brass_family='flugelhorn', section_salt_name='TrumpetProperties',
+    __doc__="GS 56.8, the flugelhorn: the trumpet at a flugelhorn's sizes (patch_map)."))
 VARIATION_NAMES[(56, 8)] = "Flugel Horn"
 VARIATION_TRIM_DB[(56, 8)] = PROGRAM_TRIM_DB.get(56, 0.0)
 

@@ -3668,8 +3668,8 @@
   "t": "Voix"
  },
  "voice/intro": {
-  "en": "The selected part's instrument as the physics it is modelled by: each knob a physical part of it, in its own units. Each starts at the voice's own value. Turn one and the part's sound is built again through it, which takes a second or two; the notes after that have it. Double-tap a knob to put it back. A new program puts every knob back. Pianos, electric pianos, acoustic and electric guitars, basses, harpsichords and the bowed strings have knobs first.",
-  "t": "L'instrument de la partie choisie tel que la physique le modélise : chaque bouton une partie physique de l'instrument, dans ses propres unités. Chacun part de la valeur propre de la voix. En tourner un reconstruit le son de la partie avec lui, ce qui prend une ou deux secondes ; les notes suivantes l'ont. Touchez deux fois un bouton pour le remettre. Un nouveau programme remet tous les boutons. Les pianos, les pianos électriques, les guitares acoustiques et électriques, les basses, les clavecins et les cordes frottées ont des boutons en premier."
+  "en": "The selected part's instrument as the physics it is modelled by: each knob a physical part of it, in its own units. Each starts at the voice's own value. Turn one and the part's sound is built again through it, which takes a second or two; the notes after that have it. Double-tap a knob to put it back. A new program puts every knob back. Pianos, electric pianos, acoustic and electric guitars, basses, harpsichords, the bowed strings and the brass have knobs first.",
+  "t": "L'instrument de la partie choisie tel que la physique le modélise : chaque bouton une partie physique de l'instrument, dans ses propres unités. Chacun part de la valeur propre de la voix. En tourner un reconstruit le son de la partie avec lui, ce qui prend une ou deux secondes ; les notes suivantes l'ont. Touchez deux fois un bouton pour le remettre. Un nouveau programme remet tous les boutons. Les pianos, les pianos électriques, les guitares acoustiques et électriques, les basses, les clavecins, les cordes frottées et les cuivres ont des boutons en premier."
  },
  "voice/terms/0/1": {
   "en": "The hammer felt's stiffness, against the program's own (x1). Harder felt is brighter; softer is darker.",
@@ -3839,10 +3839,6 @@
   "en": "An acoustic guitar's body, by its lowest resonance in Hz: every resonance of the box and the air coupling under it move together. Lower is a bigger box, boomier and slower to speak; higher, a smaller one, tighter and brighter. On a violin, viola, cello or bass the same, shown by its first resonance: a violin's is its bridge hill.",
   "t": "La caisse d'une guitare acoustique, par sa résonance la plus grave en Hz : toutes les résonances de la caisse et le couplage de l'air en dessous bougent ensemble. Plus grave, une caisse plus grande, plus ronflante et plus lente à parler ; plus aiguë, une plus petite, plus serrée et plus claire. Sur un violon, un alto, un violoncelle ou une contrebasse de même, montrée par sa première résonance : celle du violon est sa colline du chevalet."
  },
- "voice/terms/22/1": {
-  "en": "Puts every knob back to the voice's own value.",
-  "t": "Remet chaque bouton à la valeur propre de la voix."
- },
  "voice/terms/18/1": {
   "en": "The bow on the string, as the slope of the string's own spectrum in dB an octave. Pressed close to the bridge, the corner the bow makes in the string is sharp and the upper partials stand up: bright and edgy. Light over the fingerboard it rounds, and they fall away: sweet and veiled.",
   "t": "L'archet sur la corde, comme la pente du spectre de la corde en dB par octave. Appuyé près du chevalet, le coin que l'archet forme dans la corde est vif et les partiels aigus ressortent : clair et mordant. Léger sur la touche, il s'arrondit et ils retombent : doux et voilé."
@@ -3858,5 +3854,41 @@
  "voice/terms/21/1": {
   "en": "The depth of each player's own vibrato at rest, in cents either way; each plays at a rate of their own. The mod wheel adds to it.",
   "t": "La profondeur du vibrato propre à chaque musicien au repos, en cents de part et d'autre ; chacun à sa propre vitesse. La molette de modulation s'y ajoute."
+ },
+ "voice/terms/22/1": {
+  "en": "The brass player's lips, as the slope of their buzz's spectrum in dB an octave, before the horn shapes it. Tight, firm lips buzz rich and bright; relaxed ones, round and warm. The note stays as loud.",
+  "t": "Les lèvres du cuivre, comme la pente du spectre de leur vibration en dB par octave, avant que l'instrument ne la façonne. Des lèvres fermes et tendues vibrent riches et claires ; détendues, rondes et chaudes. La note garde son volume."
+ },
+ "voice/terms/23/1": {
+  "en": "The mouthpiece cup's depth, in millimetres. The cup and its throat are a resonator between the lips and the horn: a deeper cup holds more air and pops lower, darker and fuller; a shallower one higher, brighter and easier up high. The note stays as loud.",
+  "t": "La profondeur de la cuvette de l'embouchure, en millimètres. La cuvette et son grain forment un résonateur entre les lèvres et l'instrument : une cuvette plus profonde contient plus d'air et résonne plus bas, plus sombre et plus pleine ; une plus plate, plus haut, plus claire et plus facile dans l'aigu. La note garde son volume."
+ },
+ "voice/terms/24/1": {
+  "en": "The bell's diameter, in inches; the notches under it are the sizes makers build. Below its cutoff the flare sends the sound back down the tube rather than out, and the cutoff goes as one over the bell's size: a bigger bell radiates more of the low partials, fuller and rounder; a smaller one is thinner and more direct. The note stays as loud.",
+  "t": "Le diamètre du pavillon, en pouces ; les crans dessous sont les tailles que fabriquent les facteurs. Sous sa fréquence de coupure, l'évasement renvoie le son dans le tube au lieu de le rayonner, et la coupure varie comme l'inverse de la taille : un pavillon plus grand rayonne davantage les partiels graves, plus plein et plus rond ; un plus petit est plus mince et plus direct. La note garde son volume."
+ },
+ "voice/terms/25/1": {
+  "en": "The bore, in inches -- the tubing's inside diameter, the size makers name (a trumpet's M .453, ML .459, L .462). A narrower bore brightens more as the player pushes: the wave steepens more in a narrower tube (a quarter narrower acts as a tenth more brassiness, Myers et al.); a larger bore stays broader and opens up. Played live, the push is aftertouch: leaning on the key opens the note.",
+  "t": "La perce, en pouces -- le diamètre intérieur du tube, la taille que nomment les facteurs (pour la trompette M .453, ML .459, L .462). Une perce plus étroite s'éclaircit davantage quand le musicien pousse : l'onde se raidit plus dans un tube plus étroit (un quart plus étroit vaut un dixième de cuivré en plus, Myers et al.) ; une perce plus large reste plus ample et s'ouvre. Joué en direct, la poussée est l'aftertouch : s'appuyer sur la touche ouvre la note."
+ },
+ "voice/terms/26/1": {
+  "en": "The mouthpiece cup's diameter across the rim's inside, in millimetres. Wider holds more air -- bigger and darker -- and leaves more lip free to vibrate; narrower is brighter and tighter, the lead players' choice.",
+  "t": "Le diamètre de la cuvette de l'embouchure à l'intérieur du bord, en millimètres. Plus large, elle contient plus d'air -- plus grande et plus sombre -- et laisse vibrer davantage de lèvre ; plus étroite, plus claire et plus serrée, le choix des trompettes lead."
+ },
+ "voice/terms/27/1": {
+  "en": "The mouthpiece's throat, the narrowest place in it, in millimetres (a #27 drill is 3.66 mm). The throat is the resonator's neck: open, it pops higher, freer and broader to blow; tight, more resistance, and the tone gathers under the popping note.",
+  "t": "Le grain de l'embouchure, son point le plus étroit, en millimètres (un foret n° 27 fait 3,66 mm). C'est le col du résonateur : ouvert, il résonne plus haut, plus libre et plus ample à souffler ; serré, plus de résistance, et le timbre se resserre sous la note de résonance."
+ },
+ "voice/terms/28/1": {
+  "en": "The cup's shape, from a bowl to a V. A bowl meets its throat at an edge and rings, a focused, brilliant peak; a V funnels into it, damped and broad -- a flugelhorn's and a horn's. A V holds less air for its depth, so it also pops higher.",
+  "t": "La forme de la cuvette, d'un bol à un V. Un bol rejoint le grain par une arête et résonne, un pic concentré et brillant ; un V y entre en entonnoir, amorti et large -- celui du bugle et du cor. Un V contient moins d'air pour sa profondeur, il résonne donc aussi plus haut."
+ },
+ "voice/terms/29/1": {
+  "en": "Under a brass instrument's knobs, chips for the sizes makers build -- each family's mouthpieces (from the makers' published dimensions), bores and bells -- and setups that set them together as known players had them, each described as after that player, never their signature. A chip lights where the knobs stand at it; turn a knob and you are between sizes.",
+  "t": "Sous les boutons d'un cuivre, des pastilles pour les tailles que fabriquent les facteurs -- les embouchures de chaque famille (d'après les cotes publiées par les fabricants), les perces et les pavillons -- et des réglages qui les placent ensemble comme des musiciens connus les avaient, chacun décrit comme d'après ce musicien, jamais comme son modèle signature. Une pastille s'allume là où les boutons sont dessus ; tournez un bouton et vous êtes entre deux tailles."
+ },
+ "voice/terms/30/1": {
+  "en": "Puts every knob back to the voice's own value.",
+  "t": "Remet chaque bouton à la valeur propre de la voix."
  }
 }

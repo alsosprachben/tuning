@@ -371,7 +371,7 @@ HELP = {
               "its own units. Each starts at the voice's own value. Turn one and the part's sound is built again "
               "through it, which takes a second or two; the notes after that have it. Double-tap a knob to put it "
               "back. A new program puts every knob back. Pianos, electric pianos, acoustic and electric guitars, basses, "
-              "harpsichords and the bowed strings have knobs first.",
+              "harpsichords, the bowed strings and the brass have knobs first.",
      'terms': [['FELT', "The hammer felt's stiffness, against the program's own (x1). Harder felt is brighter; softer "
                         "is darker."],
                ['FELT LEFT', "How much soft felt is left over a worn hammer's hard layer, in millimetres. Thin, a "
@@ -398,6 +398,14 @@ HELP = {
                ['PLAYERS', "How many players the part has: 1 a soloist, the program's own a section, up to 16. A section's players are a few cents apart, each with a vibrato, an entry and a desk of their own. The section stays as loud whatever the count: players add in power."],
                ['SPREAD', "How far apart the players are in tune, in cents either way. 0 all in tune with each other; wider is a bigger, looser section, its beating faster. With one player it does nothing."],
                ['VIBRATO', "The depth of each player's own vibrato at rest, in cents either way; each plays at a rate of their own. The mod wheel adds to it."],
+               ['BUZZ', "The brass player's lips, as the slope of their buzz's spectrum in dB an octave, before the horn shapes it. Tight, firm lips buzz rich and bright; relaxed ones, round and warm. The note stays as loud."],
+               ['CUP DEPTH', "The mouthpiece cup's depth, in millimetres. The cup and its throat are a resonator between the lips and the horn: a deeper cup holds more air and pops lower, darker and fuller; a shallower one higher, brighter and easier up high. The note stays as loud."],
+               ['BELL', "The bell's diameter, in inches; the notches under it are the sizes makers build. Below its cutoff the flare sends the sound back down the tube rather than out, and the cutoff goes as one over the bell's size: a bigger bell radiates more of the low partials, fuller and rounder; a smaller one is thinner and more direct. The note stays as loud."],
+               ['BORE', "The bore, in inches -- the tubing's inside diameter, the size makers name (a trumpet's M .453, ML .459, L .462). A narrower bore brightens more as the player pushes: the wave steepens more in a narrower tube (a quarter narrower acts as a tenth more brassiness, Myers et al.); a larger bore stays broader and opens up. Played live, the push is aftertouch: leaning on the key opens the note."],
+               ['CUP WIDTH', "The mouthpiece cup's diameter across the rim's inside, in millimetres. Wider holds more air -- bigger and darker -- and leaves more lip free to vibrate; narrower is brighter and tighter, the lead players' choice."],
+               ['THROAT', "The mouthpiece's throat, the narrowest place in it, in millimetres (a #27 drill is 3.66 mm). The throat is the resonator's neck: open, it pops higher, freer and broader to blow; tight, more resistance, and the tone gathers under the popping note."],
+               ['CUP SHAPE', "The cup's shape, from a bowl to a V. A bowl meets its throat at an edge and rings, a focused, brilliant peak; a V funnels into it, damped and broad -- a flugelhorn's and a horn's. A V holds less air for its depth, so it also pops higher."],
+               ['SETUPS', "Under a brass instrument's knobs, chips for the sizes makers build -- each family's mouthpieces (from the makers' published dimensions), bores and bells -- and setups that set them together as known players had them, each described as after that player, never their signature. A chip lights where the knobs stand at it; turn a knob and you are between sizes."],
                ['ALL AS THE VOICE', "Puts every knob back to the voice's own value."]]},
     'piano:pedals': {'title': 'Pedals',
      'intro': 'Tap a pedal to press it; tap again to let it up.',

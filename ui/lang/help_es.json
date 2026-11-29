@@ -3668,8 +3668,8 @@
   "t": "Voz"
  },
  "voice/intro": {
-  "en": "The selected part's instrument as the physics it is modelled by: each knob a physical part of it, in its own units. Each starts at the voice's own value. Turn one and the part's sound is built again through it, which takes a second or two; the notes after that have it. Double-tap a knob to put it back. A new program puts every knob back. Pianos, electric pianos, acoustic and electric guitars, basses, harpsichords and the bowed strings have knobs first.",
-  "t": "El instrumento de la parte elegida como la física con que está modelado: cada mando una parte física de él, en sus propias unidades. Cada uno empieza en el valor propio de la voz. Al girar uno, el sonido de la parte se construye de nuevo con él, lo que tarda un segundo o dos; las notas siguientes ya lo tienen. Toca dos veces un mando para devolverlo. Un programa nuevo devuelve todos los mandos. Los pianos, los pianos eléctricos, las guitarras acústicas y eléctricas, los bajos, los claves y las cuerdas frotadas tienen mandos primero."
+  "en": "The selected part's instrument as the physics it is modelled by: each knob a physical part of it, in its own units. Each starts at the voice's own value. Turn one and the part's sound is built again through it, which takes a second or two; the notes after that have it. Double-tap a knob to put it back. A new program puts every knob back. Pianos, electric pianos, acoustic and electric guitars, basses, harpsichords, the bowed strings and the brass have knobs first.",
+  "t": "El instrumento de la parte elegida como la física con que está modelado: cada mando una parte física de él, en sus propias unidades. Cada uno empieza en el valor propio de la voz. Al girar uno, el sonido de la parte se construye de nuevo con él, lo que tarda un segundo o dos; las notas siguientes ya lo tienen. Toca dos veces un mando para devolverlo. Un programa nuevo devuelve todos los mandos. Los pianos, los pianos eléctricos, las guitarras acústicas y eléctricas, los bajos, los claves, las cuerdas frotadas y los metales tienen mandos primero."
  },
  "voice/terms/0/1": {
   "en": "The hammer felt's stiffness, against the program's own (x1). Harder felt is brighter; softer is darker.",
@@ -3839,10 +3839,6 @@
   "en": "An acoustic guitar's body, by its lowest resonance in Hz: every resonance of the box and the air coupling under it move together. Lower is a bigger box, boomier and slower to speak; higher, a smaller one, tighter and brighter. On a violin, viola, cello or bass the same, shown by its first resonance: a violin's is its bridge hill.",
   "t": "La caja de una guitarra acústica, por su resonancia más grave en Hz: todas las resonancias de la caja y el acoplamiento del aire por debajo se mueven juntos. Más grave es una caja mayor, más retumbante y lenta en hablar; más aguda, una menor, más tensa y brillante. En un violín, una viola, un violonchelo o un contrabajo lo mismo, mostrado por su primera resonancia: en el violín, su colina del puente."
  },
- "voice/terms/22/1": {
-  "en": "Puts every knob back to the voice's own value.",
-  "t": "Devuelve cada mando al valor propio de la voz."
- },
  "voice/terms/18/1": {
   "en": "The bow on the string, as the slope of the string's own spectrum in dB an octave. Pressed close to the bridge, the corner the bow makes in the string is sharp and the upper partials stand up: bright and edgy. Light over the fingerboard it rounds, and they fall away: sweet and veiled.",
   "t": "El arco sobre la cuerda, como la pendiente del espectro de la cuerda en dB por octava. Apretado cerca del puente, la esquina que el arco hace en la cuerda es aguda y los parciales altos sobresalen: brillante y áspero. Ligero sobre el diapasón se redondea y caen: dulce y velado."
@@ -3858,5 +3854,41 @@
  "voice/terms/21/1": {
   "en": "The depth of each player's own vibrato at rest, in cents either way; each plays at a rate of their own. The mod wheel adds to it.",
   "t": "La profundidad del vibrato propio de cada intérprete en reposo, en cents a cada lado; cada uno toca a su propia velocidad. La rueda de modulación se suma."
+ },
+ "voice/terms/22/1": {
+  "en": "The brass player's lips, as the slope of their buzz's spectrum in dB an octave, before the horn shapes it. Tight, firm lips buzz rich and bright; relaxed ones, round and warm. The note stays as loud.",
+  "t": "Los labios del instrumentista de metal, como la pendiente del espectro de su vibración en dB por octava, antes de que el instrumento la moldee. Labios firmes y tensos vibran ricos y brillantes; relajados, redondos y cálidos. La nota mantiene su volumen."
+ },
+ "voice/terms/23/1": {
+  "en": "The mouthpiece cup's depth, in millimetres. The cup and its throat are a resonator between the lips and the horn: a deeper cup holds more air and pops lower, darker and fuller; a shallower one higher, brighter and easier up high. The note stays as loud.",
+  "t": "La profundidad de la copa de la boquilla, en milímetros. La copa y su garganta son un resonador entre los labios y el instrumento: una copa más honda contiene más aire y resuena más grave, más oscura y llena; una más plana, más aguda, más brillante y más fácil en el agudo. La nota mantiene su volumen."
+ },
+ "voice/terms/24/1": {
+  "en": "The bell's diameter, in inches; the notches under it are the sizes makers build. Below its cutoff the flare sends the sound back down the tube rather than out, and the cutoff goes as one over the bell's size: a bigger bell radiates more of the low partials, fuller and rounder; a smaller one is thinner and more direct. The note stays as loud.",
+  "t": "El diámetro de la campana, en pulgadas; las marcas debajo son los tamaños que fabrican los constructores. Por debajo de su frecuencia de corte, el pabellón devuelve el sonido al tubo en vez de radiarlo, y el corte va como uno entre el tamaño: una campana más grande radia más parciales graves, más llena y redonda; una más pequeña es más delgada y directa. La nota mantiene su volumen."
+ },
+ "voice/terms/25/1": {
+  "en": "The bore, in inches -- the tubing's inside diameter, the size makers name (a trumpet's M .453, ML .459, L .462). A narrower bore brightens more as the player pushes: the wave steepens more in a narrower tube (a quarter narrower acts as a tenth more brassiness, Myers et al.); a larger bore stays broader and opens up. Played live, the push is aftertouch: leaning on the key opens the note.",
+  "t": "El calibre, en pulgadas: el diámetro interior del tubo, la medida que nombran los fabricantes (en la trompeta M .453, ML .459, L .462). Un calibre más estrecho se aclara más cuando el músico empuja: la onda se empina más en un tubo más estrecho (un cuarto más estrecho equivale a una décima más de brillo metálico, Myers et al.); un calibre mayor se mantiene más amplio y abierto. Tocado en directo, el empuje es el aftertouch: apoyarse en la tecla abre la nota."
+ },
+ "voice/terms/26/1": {
+  "en": "The mouthpiece cup's diameter across the rim's inside, in millimetres. Wider holds more air -- bigger and darker -- and leaves more lip free to vibrate; narrower is brighter and tighter, the lead players' choice.",
+  "t": "El diámetro de la copa de la boquilla por el interior del aro, en milímetros. Más ancha contiene más aire -- más grande y oscura -- y deja vibrar más labio; más estrecha es más brillante y firme, la elección de los primeros trompetas."
+ },
+ "voice/terms/27/1": {
+  "en": "The mouthpiece's throat, the narrowest place in it, in millimetres (a #27 drill is 3.66 mm). The throat is the resonator's neck: open, it pops higher, freer and broader to blow; tight, more resistance, and the tone gathers under the popping note.",
+  "t": "La garganta de la boquilla, su punto más estrecho, en milímetros (una broca n.º 27 son 3,66 mm). Es el cuello del resonador: abierta, resuena más aguda, más libre y amplia al soplar; cerrada, más resistencia, y el tono se concentra bajo la nota de resonancia."
+ },
+ "voice/terms/28/1": {
+  "en": "The cup's shape, from a bowl to a V. A bowl meets its throat at an edge and rings, a focused, brilliant peak; a V funnels into it, damped and broad -- a flugelhorn's and a horn's. A V holds less air for its depth, so it also pops higher.",
+  "t": "La forma de la copa, de cuenco a V. Un cuenco se une a la garganta con una arista y resuena, un pico concentrado y brillante; una V entra en embudo, amortiguada y amplia, como la del fliscorno y la trompa. Una V contiene menos aire para su profundidad, así que también resuena más aguda."
+ },
+ "voice/terms/29/1": {
+  "en": "Under a brass instrument's knobs, chips for the sizes makers build -- each family's mouthpieces (from the makers' published dimensions), bores and bells -- and setups that set them together as known players had them, each described as after that player, never their signature. A chip lights where the knobs stand at it; turn a knob and you are between sizes.",
+  "t": "Bajo los mandos de un instrumento de metal, botones con los tamaños que fabrican los constructores -- las boquillas de cada familia (según las medidas publicadas por los fabricantes), calibres y campanas -- y configuraciones que los ajustan juntos como los tenían músicos conocidos, cada una descrita como según ese músico, nunca su modelo signature. Un botón se ilumina donde los mandos están en él; gira un mando y quedas entre tamaños."
+ },
+ "voice/terms/30/1": {
+  "en": "Puts every knob back to the voice's own value.",
+  "t": "Devuelve cada mando al valor propio de la voz."
  }
 }

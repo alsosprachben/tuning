@@ -2376,9 +2376,9 @@ struct Slab {
 // WHEEL (live._repitch: GM's 2-semitone range) and THE MOD WHEEL by the
 // voice's role (live.wheel_roles: drive, swell, crescendo, tremolo, the
 // rockers, a honky-tonk's detune, else vibrato).
-// PRESSURE (channel aftertouch, live's Slab.press) as a level: a piano's
-// effort_tilt is 0, so its partials are not tilted, only lifted by press_db
-// at full pressure. THE DAMPERS IN BETWEEN (live._damp_block), when given damper.py's
+// PRESSURE (channel aftertouch, live's Slab.press): a level, lifted by
+// press_db at full pressure, and a voice with an effort law (effort_tilt:
+// the brass, the winds) opened by it too -- a piano's is 0, level alone. THE DAMPERS IN BETWEEN (live._damp_block), when given damper.py's
 // numbers (nv_part_damper): a pedalled key in the band is taken down by its
 // level through a damper track the kernel reads (synth_voice_damp). THE REGISTER (live's _reg_*), when given
 // one (nv_part_register): its worker's jobs answered in step -- each as it is
@@ -6878,7 +6878,7 @@ struct Part {
         if (mpe && mpe.is_member(ch))       // MPE: the louder of its own and its manager's
             pr = std::max(pr, pressure[mpe.manager_of(ch)]);
         if (pr != 0.0)
-            press(slots, pr);
+            press(slots, pr, press_tilt(patches[cur], note));
         if (drone_class()) {                // THE DRONES: up with the chanter (live._drones)
             drone_quiet.erase(pid);
             drones(ch, n0);
@@ -9709,32 +9709,61 @@ struct Part {
             S.repan(got, cpan[ch], 64, rate, true);
     }
 
-    // live.Slab.press at tilt 0: each slot from its baseline (aL0, aR0),
-    // the shape normalised by the left baseline's power, times
-    // 10^(press_db * p / 20)
-    void press(const std::vector<long> &slots, double p)
+    // live.Slab.press: each slot from its baseline (aL0, aR0), tilted by
+    // its harmonic's ratio to the note's least, hrel^(tilt * p) -- colour,
+    // the shape normalised by the left baseline's power -- then lifted by
+    // 10^(press_db * p / 20), the level (tilt 0: a piano's, level alone)
+    void press(const std::vector<long> &slots, double p, double tilt = 0.0)
     {
         if (slots.empty())
             return;
         long n = (long)slots.size();
-        std::vector<double> b2(n);
+        std::vector<double> b2(n), sh(n), bs(n);
         for (long q = 0; q < n; q++) {
             double b = (double)S.aL0[slots[q]];
             b2[q] = b * b;
+            sh[q] = pow((double)S.hrel[slots[q]], tilt * p);
+            bs[q] = (b * sh[q]) * (b * sh[q]);
         }
-        double sh = 1.0;                    // hrel ** (0 * p)
         double p2 = pairwise_d(b2.data(), n);
-        if (p2 > 0.0)                       // (base * shape) ** 2 is base * base again
-            sh = sh * pow(p2 / (pairwise_d(b2.data(), n) + 1e-30), 0.5);
-        sh = sh * pow(10.0, press_db * p / 20.0);
-        for (long s : slots) {
-            S.f4[F4_aL][s] = (float)((double)S.aL0[s] * sh);
-            S.f4[F4_aR][s] = (float)((double)S.aR0[s] * sh);
+        if (p2 > 0.0) {
+            const double k = pow(p2 / (pairwise_d(bs.data(), n) + 1e-30), 0.5);
+            for (long q = 0; q < n; q++)
+                sh[q] = sh[q] * k;
+        }
+        const double lift = pow(10.0, press_db * p / 20.0);
+        for (long q = 0; q < n; q++) {
+            const long s = slots[q];
+            const double g = sh[q] * lift;
+            S.f4[F4_aL][s] = (float)((double)S.aL0[s] * g);
+            S.f4[F4_aR][s] = (float)((double)S.aR0[s] * g);
             if (S.tr_on[s]) {                   // (a tremolo's baselines with it)
                 S.tr_aL[s] = S.f4[F4_aL][s];
                 S.tr_aR[s] = S.f4[F4_aR][s];
             }
         }
+    }
+
+    // live._press_tilt: how far a key's voice brightens per unit of pressure
+    // -- its effort law (effort_tilt, the VOICE card's BLARE) in press_db's
+    // terms, the key's own class (a routed patch's: SOLO_SPLIT), the tone it
+    // was struck on (key_tone); 0 a voice with none, and a drum
+    double press_tilt(const Patch &p, int note) const
+    {
+        const NoteClass *c = key_class(p, note);
+        return c && c->init.effort_tilt != 0.0 ? c->init.effort_tilt * press_db / 6.0206 : 0.0;
+    }
+    double press_tilt(const Key &k) const
+    {
+        const Patch *p = &patches[cur];
+        auto t = key_tone.find(Key(std::get<0>(k), std::get<1>(k), std::get<2>(k), 0));
+        if (t != key_tone.end())
+            for (const Patch &q : patches)
+                if (q.cache == t->second) {
+                    p = &q;
+                    break;
+                }
+        return press_tilt(*p, (int)std::get<2>(k));
     }
 
     // live.Slab.retune for a pitch (om_scale; the vibrato's depth and rate
@@ -10033,9 +10062,11 @@ struct Part {
     void mpe_press(int ch)
     {
         const double p = std::max(pressure[ch], pressure[mpe.manager_of(ch)]);
-        std::vector<long> sl = held(pressed(ch, -1));
-        if (!sl.empty())
-            press(sl, p);
+        for (auto &g : press_groups(ch, -1)) {
+            std::vector<long> sl = held(g.first);
+            if (!sl.empty())
+                press(sl, p, g.second);
+        }
     }
 
     // live._mpe_mcm: the MPE Configuration Message (2.2.1) -- the zones
@@ -10528,7 +10559,8 @@ struct Part {
         pressure[ch] = v / 127.0;
         at_seen[ch] = true;
         tone_ctl(ch, false, n0, v);
-        press(pressed(ch, -1), pressure[ch]);
+        for (auto &g : press_groups(ch, -1))
+            press(g.first, pressure[ch], g.second);
         if (cmx.count(ch))
             cmx_upd(ch, n0);
     }
@@ -10538,25 +10570,36 @@ struct Part {
     void polytouch(int ch, int note, int v, long long n0 = 0)
     {
         ppress[std::make_pair(ch, note)] = v / 127.0;
-        press(pressed(ch, note), v / 127.0);
+        for (auto &g : press_groups(ch, note))
+            press(g.first, v / 127.0, g.second);
         if (cmx.count(ch))
             cmx_upd(ch, n0);
     }
 
     // the slots a pressure reaches: the channel's (a key's, note >= 0), a
     // siren's none -- its pressure is its air (live's _press_groups)
-    std::vector<long> pressed(int ch, int note) const
+    // live._press_groups: the channel's sounding slots (a key's alone, note >= 0;
+    // never a siren's: its pressure is its air) grouped by their key's tilt
+    // (press_tilt), in the slab's order
+    std::vector<std::pair<std::vector<long>, double>> press_groups(int ch, int note) const
     {
-        if (siren_st.empty() && note < 0)
-            return sounding(ch);
-        std::vector<long> out;
+        std::vector<std::pair<std::vector<long>, double>> g;
         for (auto &kv : S.live)
             if (std::get<1>(kv.first) == ch && (note < 0 || std::get<2>(kv.first) == note)
                 && std::none_of(siren_st.begin(), siren_st.end(), [&](const std::pair<SKey, SirenSt> &x) {
                        return x.first == SKey(std::get<0>(kv.first), ch, (int)std::get<2>(kv.first));
-                   }))
-                out.insert(out.end(), kv.second.begin(), kv.second.end());
-        return out;
+                   })) {
+                const double t = press_tilt(kv.first);
+                auto it = std::find_if(g.begin(), g.end(), [&](const std::pair<std::vector<long>, double> &x) {
+                    return x.second == t;
+                });
+                if (it == g.end()) {
+                    g.emplace_back(std::vector<long>(), t);
+                    it = g.end() - 1;
+                }
+                it->first.insert(it->first.end(), kv.second.begin(), kv.second.end());
+            }
+        return g;
     }
 
     // ---- the sirens (siren.py; live's _siren_on, _siren_end, _siren_block) ----

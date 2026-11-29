@@ -67,16 +67,35 @@ BODY = 17
 # the desks play in tune (section_spread_cents, an offset: a soloist's 0 can
 # open); VIBRATO the players' resting depth (section_vibrato_cents)
 BOW, PLAYERS, SPREAD, VIBRATO = 18, 19, 20, 21
-N_KNOBS = 22
+# THE BRASS' (a BrassProperties played natively through its bore and bell:
+# native.brass_voice -- the trumpet, trombone, horn, tuba, flugelhorn, the
+# muted trumpet, a brass section), each a dimension a maker builds to (Ben,
+# 2026-11-29: "standard bore sizes and standard mouthpiece sizes";
+# brass_sizes), moved from the fitted instrument's own (the class's bore_in,
+# bell_in, mouthpiece): BUZZ the lips' buzz, the source's slope before the
+# bore (-tonal_dampening, an offset: right is a richer, brighter buzz -- the
+# bore's norm keeps the level); BELL the bell's diameter, inches (its cutoff
+# as one over it: a bigger bell radiates lower, fuller); BORE the bore,
+# inches (how far the tone brightens as the player pushes -- effort_tilt, and
+# effort_tilt_up -- as (bore0/bore)^BORE_EXP: Myers et al., narrowing a bore
+# by a quarter acts as a tenth more brassiness potential; live, the push is
+# aftertouch); and the mouthpiece (SynthProperties.mouthpiece, a resonant
+# low-pass at its popping frequency): CUP its cup's depth, CUP_WIDTH its
+# diameter, THROAT its throat (mm, ratios), SHAPE its cup from a bowl (0) to
+# a V (1) (an offset); a section's PLAYERS, SPREAD and VIBRATO, as the bowed
+# strings'
+BUZZ, CUP, BELL, BORE, CUP_WIDTH, THROAT, SHAPE = 22, 23, 24, 25, 26, 27, 28
+BORE_EXP = 0.33131049811958256      # log(1.1) / log(4/3)
+N_KNOBS = 29
 # (their names in a session -- nv_host::VK_NAMES -- and on the VOICE card:
 # FELT the felt's stiffness, log10 of its K; FELT LEFT the soft felt over a
 # worn hammer's hard layer, mm at the worn keys -- thin, a soft felt bottoms
 # out on it and brightens; thick, a fresh hammer that never does)
 NAMES = ('felt', 'felt_left', 'strike', 'unison', 'lid', 'board', 'pickup',
          'tine', 'gap', 'swing', 'tonebar', 'reed', 'pick', 'strings', 'tone', 'pluck', 'damper', 'body',
-         'bow', 'players', 'spread', 'vibrato')
+         'bow', 'players', 'spread', 'vibrato', 'buzz', 'cup', 'bell', 'bore', 'cup_width', 'throat', 'shape')
 # (how a knob's value moves the class: an offset, or a ratio)
-OFFSET = frozenset((HAMMER, LID, TINE, REED, BOW, SPREAD))
+OFFSET = frozenset((HAMMER, LID, TINE, REED, BOW, SPREAD, BUZZ, SHAPE))
 
 _BOARD = {'GrandPianoProperties': 0, 'UprightPianoProperties': 1, 'ElectricGrandProperties': 2}
 
@@ -128,6 +147,19 @@ def _bowed(cls):
     return isinstance(cls, type) and N.bowed_voice(cls)
 
 
+def _brass(cls):
+    """A brass instrument as the engine plays it, through its bore and bell
+    (native.py's VoiceSnap.brass)."""
+    import native as N
+    return isinstance(cls, type) and N.brass_voice(cls)
+
+
+def _section(cls):
+    """A section of several players (SectionMixin): its PLAYERS, SPREAD, VIBRATO."""
+    import tonelib as T
+    return issubclass(cls, T.SectionMixin) and cls.section_players > 1
+
+
 def _harpsi(cls):
     """A registered harpsichord: its stops ranks of their own strings
     (the engine's organ with choirs)."""
@@ -150,6 +182,22 @@ def knobs_of(cls):
                SPREAD: float(cls.section_spread_cents), VIBRATO: float(cls.section_vibrato_cents)}
         if cls.formants:
             out[BODY] = float(cls.formants[0][0])
+        return out
+    if _brass(cls):
+        out = {BUZZ: -float(cls.tonal_dampening)}
+        if cls.bell_in and cls.bell_cutoff_hz:
+            out[BELL] = float(cls.bell_in)
+        if cls.bore_in:
+            out[BORE] = float(cls.bore_in)
+        if cls.mouthpiece is not None:
+            out[CUP] = float(cls.mouthpiece[1])
+            out[CUP_WIDTH] = float(cls.mouthpiece[0])
+            out[THROAT] = float(cls.mouthpiece[2])
+            out[SHAPE] = float(cls.mouthpiece[4])
+        if _section(cls):
+            out[PLAYERS] = float(cls.section_players)
+            out[SPREAD] = float(cls.section_spread_cents)
+            out[VIBRATO] = float(cls.section_vibrato_cents)
         return out
     if _acoustic(cls):
         out = {PLUCK: 1.0 / float(cls.plucked_harmonic), BODY: float(cls.formants[0][0])}
@@ -294,6 +342,30 @@ def _attrs(base, t, mask):
         a['section_spread_cents'] = max(0.0, base.section_spread_cents + t[SPREAD])
     if mask >> VIBRATO & 1:
         a['section_vibrato_cents'] = base.section_vibrato_cents * t[VIBRATO]
+    if mask >> BUZZ & 1:
+        a['tonal_dampening'] = base.tonal_dampening - t[BUZZ]
+    if mask >> BELL & 1:
+        a['bell_in'] = base.bell_in * t[BELL]
+        a['bell_cutoff_hz'] = base.bell_cutoff_hz / t[BELL]
+    if mask >> BORE & 1:
+        k = t[BORE] ** -BORE_EXP
+        a['bore_in'] = base.bore_in * t[BORE]
+        a['effort_tilt'] = base.effort_tilt * k
+        if base.effort_tilt_up is not None:
+            a['effort_tilt_up'] = base.effort_tilt_up * k
+    if mask & (1 << CUP | 1 << CUP_WIDTH | 1 << THROAT | 1 << SHAPE):
+        # (the mouthpiece moved; its reference, the fitted one, kept -- live.cpp's
+        # nv_voicing_apply: the shape within 0-1)
+        cup, depth, throat, length, shape = base.mouthpiece
+        if mask >> CUP_WIDTH & 1:
+            cup = cup * t[CUP_WIDTH]
+        if mask >> CUP & 1:
+            depth = depth * t[CUP]
+        if mask >> THROAT & 1:
+            throat = throat * t[THROAT]
+        if mask >> SHAPE & 1:
+            shape = min(1.0, max(0.0, shape + t[SHAPE]))
+        a['mouthpiece'] = (cup, depth, throat, length, shape)
     if _harpsi(base) and mask & (1 << PLUCK | 1 << DAMPER):
         # (its other ranks' strings, each its own class: the same moves --
         # live.cpp nv_voicing_apply_organ's, on the organ's pipes)
@@ -342,7 +414,7 @@ def piano_class(base, t, mask):
     """base with transforms (t, mask) applied: a subclass, made once (its
     section_salt_name kept, so its draws are base's)."""
     if not mask or not (_family(base) or _ep(base) or _guitar(base) or _harpsi(base) or _acoustic(base)
-                        or _bowed(base)):
+                        or _bowed(base) or _brass(base)):
         return base
     key = (base, tuple(t), mask)
     got = _MADE.get(key)

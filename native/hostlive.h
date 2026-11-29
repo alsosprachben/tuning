@@ -1643,12 +1643,14 @@ struct nv_host {
     // the knob's units), or back to its voice's (forget; i -1 every one) --
     // its patch rebuilt through the setting, as a cabinet rebuilds one
     void set_voicing(size_t row, int knob, double v, bool forget);
+    void set_voicing_many(size_t row, const std::vector<std::pair<int, double>> &kv);   // (one rebuild)
     void set_voicings(size_t row, const std::array<double, NV_VK_N> &vk, int vmask);     // (every knob at once: a session's)
     void voicing_apply(size_t row, const std::array<double, NV_VK_N> &vk, int vmask);
     // (the knobs' names in a session: piano_knobs.NAMES)
     static constexpr const char *VK_NAMES[NV_VK_N] = {"felt", "felt_left", "strike", "unison", "lid", "board", "pickup",
                                                             "tine", "gap", "swing", "tonebar", "reed", "pick", "strings", "tone", "pluck", "damper",
-                                                            "body", "bow", "players", "spread", "vibrato"};
+                                                            "body", "bow", "players", "spread", "vibrato",
+                                                            "buzz", "cup", "bell", "bore", "cup_width", "throat", "shape"};
     // (variation key v of program p through knob values vk, vmask: the setting's
     //  id against its key-60 class -- 0 none, -1 no more ids)
     int voicing_vid(int p, int v, const std::array<double, NV_VK_N> &vk, int vmask, const std::string &own = "") const;

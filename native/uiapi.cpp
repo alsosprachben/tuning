@@ -356,6 +356,7 @@ J voicing_of(nv_host *h, int row)
     int own = 0, building = 0;
     const int have = has ? nv_host_voicing(h, row, v, v0, cap, &own, &building) : 0;
     o.o["building"] = sess::boolean(building != 0);
+    o.o["brass_family"] = sess::integer(has ? nv_host_voicing_family(h, row) : 0);     // (its standard sizes' chips)
     J ks = sess::arr();
     static const char *const *NAMES = nv_host::VK_NAMES;
     for (int i = 0; have > 0 && i < NV_VK_N; i++) {
@@ -443,6 +444,34 @@ J voicing_of(nv_host *h, int row)
         case NV_VK_VIBRATO: // (the players' resting depth: a quarter of the program's to three times it)
             lo = cap[i] / 4.0, hi = cap[i] * 3.0, lg = true;
             snprintf(t, sizeof t, "%.0f c", v[i]);
+            break;
+        case NV_VK_BUZZ:    // (the lips' buzz: the source's slope, dB an octave -- relaxed and round to tight and rich)
+            lo = cap[i] - 1.0, hi = cap[i] + 1.0;
+            snprintf(t, sizeof t, "%.1f dB/oct", 6.0206 * v[i]);
+            break;
+        case NV_VK_CUP:     // (the mouthpiece cup's depth, mm: a fifth shallower to a third deeper)
+            lo = cap[i] * 0.8, hi = cap[i] * 1.3;
+            snprintf(t, sizeof t, "%.1f mm", v[i]);
+            break;
+        case NV_VK_CUP_WIDTH: // (its diameter, mm: a tenth either way -- a trumpet's 15.5 to 18.9)
+            lo = cap[i] * 0.9, hi = cap[i] * 1.1;
+            snprintf(t, sizeof t, "%.2f mm", v[i]);
+            break;
+        case NV_VK_THROAT:  // (its throat, mm: tight to open)
+            lo = cap[i] * 0.85, hi = cap[i] * 1.25;
+            snprintf(t, sizeof t, "%.2f mm", v[i]);
+            break;
+        case NV_VK_SHAPE:   // (its cup, a bowl to a V)
+            lo = 0.0, hi = 1.0;
+            snprintf(t, sizeof t, "%s", v[i] < 0.05 ? "bowl" : v[i] > 0.95 ? "V" : "bowl/V");
+            break;
+        case NV_VK_BELL:    // (the bell's diameter, inches: a quarter smaller to a third bigger)
+            lo = cap[i] * 0.75, hi = cap[i] * 1.35, lg = true;
+            snprintf(t, sizeof t, "%.2f in", v[i]);
+            break;
+        case NV_VK_BORE:    // (the bore, inches: a tenth either way -- a trumpet's .413 to .505)
+            lo = cap[i] * 0.9, hi = cap[i] * 1.1;
+            snprintf(t, sizeof t, ".%03.0f in", 1000.0 * v[i]);
             break;
         case NV_VK_DAMPER:  // (the jacks' felts: a fifth of the program's time to five times it)
             lo = cap[i] / 5.0, hi = cap[i] * 5.0, lg = true;
@@ -1652,7 +1681,17 @@ extern "C" char *nv_ui_call(nv_host *h, nv_ui_watch *w, const char *req)
         // voicing_forget puts k back to the voice's (-1 every one)
         if (call == "voicing" && w)
             w->voicing = arg_i(q, "open", 1) != 0;
-        if (call == "voicing_set")
+        const J *many = q.get("set");      // (several at once, one rebuild: [[k, v], ...] -- a chip's)
+        if (call == "voicing_set" && many && many->is(J::ARR)) {
+            std::vector<int> kk;
+            std::vector<double> vv;
+            for (const J &e : many->a)
+                if (e.is(J::ARR) && e.a.size() == 2) {
+                    kk.push_back((int)e.a[0].d(-1));
+                    vv.push_back(e.a[1].d(0.0));
+                }
+            nv_host_set_voicing_many(h, row, kk.data(), vv.data(), (int)kk.size());
+        } else if (call == "voicing_set")
             nv_host_set_voicing(h, row, (int)arg_i(q, "k", -1), arg_d(q, "v", 0.0));
         else if (call == "voicing_forget")
             nv_host_forget_voicing(h, row, (int)arg_i(q, "k", -1));

@@ -960,6 +960,47 @@ def _np_interp(x, xs, ys):
     return ys[-1]
 
 
+
+# THE MOUTHPIECE AS A RESONATOR (SynthProperties.mouthpiece). Its cup's volume:
+# a bowl's a paraboloid's down to the throat, a V's a cone's (a frustum), the
+# shape blending them; its inertance the throat's and backbore's length, a
+# share of the mouthpiece under its cup (MP_INERTANCE_SHARE: the backbore
+# widens, so not all of it counts) -- set so a medium trumpet cup (17.20 mm,
+# 12.12 deep, a 3.66 mm throat, 87.63 long: Marcinkiewicz's 7C-comparable)
+# pops at 850 Hz, the trumpet mouthpiece's popping frequency in Benade's
+# measurements. Its sharpness, Q: a bowl's cup meets its throat at an edge and
+# rings; a V funnels into it and is damped (MP_Q_BOWL, MP_Q_V: by ear).
+MP_SOUND_MM_S = 343000.0
+MP_INERTANCE_SHARE = 0.39046871487010815
+MP_Q_BOWL = 1.5
+MP_Q_V = 0.9
+_MP_POP = {}
+
+
+def mouthpiece_pop(mp):
+    """(popping frequency Hz, Q) of mouthpiece mp (cup, depth, throat, length mm, shape)."""
+    got = _MP_POP.get(mp)
+    if got is None:
+        cup, depth, throat, length, shape = mp
+        R, r = 0.5 * cup, 0.5 * throat
+        bowl = _pi * depth * (R * R + r * r) / 2.0
+        vee = _pi * depth * (R * R + R * r + r * r) / 3.0
+        vol = bowl + (vee - bowl) * shape
+        area = _pi * r * r
+        inert = MP_INERTANCE_SHARE * (length - depth)
+        fp = MP_SOUND_MM_S / (2.0 * _pi) * _sqrt(area / (vol * inert))
+        q = MP_Q_BOWL * (MP_Q_V / MP_Q_BOWL) ** shape
+        got = _MP_POP[mp] = (fp, q)
+    return got
+
+
+def _resonant_lowpass(f, fp, q):
+    """|H| of a second-order low-pass at fp, quality q (1 at DC, q at fp)."""
+    u = f / fp
+    a = 1.0 - u * u
+    b = u / q
+    return 1.0 / _sqrt(a * a + b * b)
+
 class SynthProperties:
     # dB of attenuation for EVEN harmonics, or None to use odd_only absolutely.
     # See series_volume(): a real stopped pipe suppresses its even harmonics,
@@ -3312,6 +3353,24 @@ class SynthProperties:
     bell_cutoff_hz = 0.0
     bell_order = 2.0
 
+    # THE MOUTHPIECE (Ben, 2026-11-29: the standard sizes makers build --
+    # brass_sizes.MOUTHPIECES): (cup diameter, cup depth, throat, length, all
+    # mm; the cup's shape, 0 a bowl to 1 a V). Its cup and throat are a
+    # Helmholtz resonator -- the cup's air a compliance, the throat's and
+    # backbore's an inertance -- so between the lips and the horn a RESONANT
+    # LOW-PASS: a peak at its popping frequency, 12 dB an octave over it
+    # (mouthpiece_pop). The voice was fitted with ITS mouthpiece (mouthpiece_ref)
+    # inside its bore and bell, so a mouthpiece other than that one moves the
+    # spectrum by the two resonators' RATIO -- and the voice as fitted is exactly
+    # itself. None: no mouthpiece (everything but the brass). bore_in and
+    # bell_in, inches, the fitted instrument's bore and bell (the VOICE card's
+    # BORE and BELL: piano_knobs)
+    mouthpiece = None
+    mouthpiece_ref = None
+    bore_in = 0.0
+    bell_in = 0.0
+    brass_family = None         # (brass_sizes' family whose standard sizes it takes)
+
     def bore_gain(self, partial_hz):
         g = 1.0
         if self.bore_corner_hz:
@@ -3319,6 +3378,10 @@ class SynthProperties:
         if self.bell_cutoff_hz:
             x = (partial_hz / self.bell_cutoff_hz) ** self.bell_order
             g *= x / (1.0 + x)
+        if self.mouthpiece is not None and self.mouthpiece != self.mouthpiece_ref:
+            fp, q = mouthpiece_pop(self.mouthpiece)
+            fp0, q0 = mouthpiece_pop(self.mouthpiece_ref)
+            g *= _resonant_lowpass(partial_hz, fp, q) / _resonant_lowpass(partial_hz, fp0, q0)
         return g
 
     def mode_ratio(self, m):
@@ -11233,6 +11296,12 @@ class DidgeridooProperties(BrassProperties):
 
 
 class ConicalBrassProperties(BrassProperties):
+    brass_family = 'tuba'          # (brass_sizes' family: the VOICE card's chips)
+    # its sizes (the Iowa tuba's not published): a .750" bore, a 17.7" bell,
+    # a medium cup (Marcinkiewicz's 18-comparable: 32.77 mm, 36.65 deep, 8.20 throat)
+    bore_in = 0.750
+    bell_in = 17.7
+    mouthpiece = mouthpiece_ref = (32.77, 36.65, 8.20, 96.52, 0.0)
     """Conical-bore brass (French horn, tuba): the continuous flare damps the
     upper harmonics into a round, mellow tone, and conical instruments speak
     less abruptly -- a rounder, slower attack with a gentler bloom."""
@@ -12787,6 +12856,15 @@ def rank_rename(name, names):
 # --- Broad melodic buckets (generic; specialize per-instrument later) ---
 
 class TrumpetProperties(CylindricalBrassProperties):
+    brass_family = 'trumpet'          # (brass_sizes' family: the VOICE card's chips)
+    # THE FITTED INSTRUMENT'S SIZES (the VOICE card's BORE, BELL and mouthpiece
+    # move from these: brass_sizes). The Iowa trumpet's are not published:
+    # taken as the common ones -- an ML bore, .459"; the 125 mm bell this voice
+    # already radiates from (directivity_radius); a medium cup, Marcinkiewicz's
+    # 7C-comparable (17.20 mm, 12.12 deep, #27 throat, 87.63 long)
+    bore_in = 0.459
+    bell_in = 125.0 / 25.4
+    mouthpiece = mouthpiece_ref = (17.20, 12.12, 3.66, 87.63, 0.0)
     # Radiating aperture: bell 125 mm; ka = 1 at about 880 Hz.
     directivity_radius = 0.062
     """The Bb trumpet, fitted to the Iowa recordings across three registers.
@@ -12828,50 +12906,13 @@ class TrumpetProperties(CylindricalBrassProperties):
     octave_dampening = -0.1
 
 
-class FlugelhornProperties(TrumpetProperties):
-    """GS 56.8, "Flugel Horn": the flugelhorn -- a trumpet player's lips on a
-    deeper cup, a mostly CONICAL bore and a bigger bell, so the trumpet's
-    source with a darker horn around it.
+# (GS 56.8, the flugelhorn: since 2026-11-29 the trumpet at a flugelhorn's
+# sizes -- patch_map's VARIATIONS[(56, 8)], as the VOICE card's knob
+# positions. It had been its own class, a trumpet derived by hand: its bell
+# 155 mm at order 4, a 600 Hz corner for the deep V cup by ear, half the
+# effort tilt for the conical bore, a 70 ms attack. Ben, hearing the two:
+# "Use the new flugelhorn.")
 
-    FROM PHYSICS, as a difference from our trumpet (fitted to Iowa's), since
-    2026-11-22 (Ben, a trumpet player: "Just use physics, and I can tell you
-    if it is right"; Chris Cook's Pianobook takes, the first reference, are
-    no longer read: licences.md L7). Our brass is a band-pass on the lips'
-    source -- a high-pass at the bell's cutoff (the flare cannot radiate
-    under it) times a low-pass at the bore's corner -- and each of the
-    flugelhorn's differences moves one of them:
-      THE BELL    ~155 mm against the trumpet's 125, its flare longer and
-                  more conical: a horn's cutoff goes as the inverse of its
-                  size, 1600 x 62/77 = 1290 Hz, and a gentler flare a softer
-                  slope (order 4 against 5): more fundamental radiated.
-      THE CUP     a deep V cup, its popping frequency well under a bowl
-                  cup's: everything over it darker. In proportion (600/850)
-                  the corner came to 1200 Hz; by Ben's ear, darker -- the cup
-                  rather than the bell, of two takes darkened alike -- 600.
-      THE BORE    mostly conical where a trumpet's is a third cylinder: a
-                  wave steepens far less on the way out at ff (half the
-                  brassiness), so it brightens half as much with effort --
-                  effort_tilt 0.55 x 0.5.
-      THE ATTACK  less back-pressure: the wider, conical bore's resonances
-                  lower and broader, the feedback that locks the lips onto
-                  the note weaker, so the note builds more slowly -- 70 ms
-                  against the trumpet's 40 (Ben: "With a larger bore, there
-                  is less backpressure, so the attack is smoother?") -- and
-                  its upper harmonics, made by the lips' and the wave's
-                  nonlinearity, later still: harmonic m over m^0.3 of it
-                  (speech_harmonic_exp -0.3; G4's 1.5-3 kHz at 70% in 59 ms
-                  against its body's 39). Ben, of the takes: "The highs
-                  later one is closer."
-      THE LIPS    the same player: the trumpet's source, its tilt and its
-                  register law unchanged.
-    The bell and bore are power-normalised by note (colour, not level), so
-    its level is the trumpet's."""
-    bell_cutoff_hz = 1290.0
-    bell_order = 4.0
-    bore_corner_hz = 600.0
-    effort_tilt = 0.275
-    attack_time = 0.07
-    speech_harmonic_exp = -0.3
 
 class MutedTrumpetProperties(TrumpetProperties):
     """GM 59: the trumpet in a HARMON mute, stem out -- the Miles Davis sound,
@@ -12941,6 +12982,13 @@ class MutedTrumpetProperties(TrumpetProperties):
         return g * 10.0 ** (db / 20.0)
 
 class TromboneProperties(CylindricalBrassProperties):
+    brass_family = 'tenor_trombone'          # (brass_sizes' family: the VOICE card's chips)
+    # its sizes (the Iowa tenor's not published): a large orchestral bore,
+    # .547"; its 216 mm bell (8.5"); a large cup (Marcinkiewicz's
+    # 6-1/2AL-comparable: 26.06 mm, 26.59 deep, 6.76 throat, 80.52 long)
+    bore_in = 0.547
+    bell_in = 216.0 / 25.4
+    mouthpiece = mouthpiece_ref = (26.06, 26.59, 6.76, 80.52, 0.0)
     # Radiating aperture: bell 216 mm.
     directivity_radius = 0.108
     # THE ONE BRASS WITH NO VALVES AND NO LATTICE. Seven positions, each a
@@ -13016,6 +13064,11 @@ class TromboneProperties(CylindricalBrassProperties):
 
 
 class BassTromboneProperties(TromboneProperties):
+    brass_family = 'bass_trombone'          # (brass_sizes' family: the VOICE card's chips)
+    # its sizes: .562", its 242 mm bell, a 1-1/2G-comparable cup
+    bore_in = 0.562
+    bell_in = 242.0 / 25.4
+    mouthpiece = mouthpiece_ref = (27.84, 30.56, 7.14, 80.52, 0.0)
     # Radiating aperture: bell 242 mm.
     directivity_radius = 0.121
     """The instrument that actually plays a trombone part below C2.
@@ -13045,6 +13098,12 @@ class BassTromboneProperties(TromboneProperties):
     max_harmonic = 256
 
 class HornProperties(ConicalBrassProperties):
+    brass_family = 'horn'          # (brass_sizes' family: the VOICE card's chips)
+    # its sizes: .468", its 310 mm bell, a funnel cup (Marcinkiewicz's
+    # 9, compared to Giardinelli's C10: 17.58 mm, 24.51 deep, 4.98 throat)
+    bore_in = 0.468
+    bell_in = 310.0 / 25.4
+    mouthpiece = mouthpiece_ref = (17.58, 24.51, 4.98, 63.50, 1.0)
     # Radiating aperture: bell 310 mm. The bell really does point back and
     # right with the player's hand in it, and the audience hears it off axis
     # and by reflection -- but this voice's SPECTRUM was fitted to a horn
@@ -13194,6 +13253,12 @@ def brass_blend(lo, hi, t):
             continue
         a = getattr(lo, k, None)
         b = getattr(hi, k, None)
+        if k in ("mouthpiece", "mouthpiece_ref") and a is not None and b is not None and a != b:
+            # (the mouthpiece too, each dimension in the log domain, the shape
+            # linearly -- the reference the same way, so the blend is itself)
+            body[k] = tuple(x + (y - x) * t if j == 4 else _exp(_log(x) + (_log(y) - _log(x)) * t)
+                            for j, (x, y) in enumerate(zip(a, b)))
+            continue
         if not isinstance(a, (int, float)) or isinstance(a, bool):
             continue
         if not isinstance(b, (int, float)) or isinstance(b, bool):
@@ -13205,6 +13270,7 @@ def brass_blend(lo, hi, t):
         else:
             v = a + (b - a) * t
         body[k] = type(a)(round(v)) if isinstance(a, int) else v
+    body["brass_family"] = None     # (a blend is no one instrument: its sizes are no family's chips)
     body["__doc__"] = ("%s blended %.0f%% toward %s, across the section's range "
                        "handover." % (lo.__name__, 100 * t, hi.__name__))
     got = type("%sTo%s%02dProperties"
