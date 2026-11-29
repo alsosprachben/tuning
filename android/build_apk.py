@@ -51,8 +51,8 @@ def tool(name):
 def libmain(abi):
     """libmain.so for ABI: its path."""
     import third_party as TP
+    sdl = TP.build_sdl3_android(abi)            # (first: the UI's archive compiles against its headers)
     lib_a, nui_a = N.build_android(abi)
-    sdl = TP.build_sdl3_android(abi)
     x, bin_ = N._android_xform(abi)
     imgui = os.path.join(ROOT, "third_party", "imgui-1.93.0")
     inc = ["-I" + os.path.join(sdl, "include"), "-I" + imgui, "-I" + os.path.join(ROOT, "nui")]
