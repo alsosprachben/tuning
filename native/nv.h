@@ -2162,6 +2162,17 @@ void nv_mouthpiece_pop(const double *mp, double *fp, double *q);
    never under 0) and THROAT (shared with the brass's), the mouthpiece's mm --
    the source's slope moved by tonelib.sax_mp_slope's measured curves */
 double nv_sax_mp_slope(const double *mp);
+/* A VOICE KNOB FROM MIDI (Ben, 2026-11-29): a route's destination
+   NV_DST_VOICE + knob (the router passes it as a continuous control past
+   the MIDI range; the host takes it), and the VOICE NRPN -- MSB
+   NV_NRPN_VOICE, LSB the knob, the data entry's 14 bits -- each scaled
+   onto the knob's range as the card turns it (nv_voicing_range, uiapi.cpp)
+   and applied once its controller has rested NV_VOICE_SETTLE_S: a rebuild
+   a gesture, not a message */
+#define NV_DST_VOICE 0x4000
+#define NV_NRPN_VOICE 0x30
+#define NV_VOICE_SETTLE_S 0.15
+int nv_voicing_range(int i, int have, const double *cap, const double *v0, double *lo, double *hi);
 enum { NV_VK_HAMMER, NV_VK_WEAR, NV_VK_STRIKE, NV_VK_UNISON, NV_VK_LID, NV_VK_BOARD, NV_VK_PICKUP,
        NV_VK_TINE, NV_VK_GAP, NV_VK_SWING, NV_VK_TONEBAR, NV_VK_REED, NV_VK_PICK, NV_VK_STRINGS, NV_VK_TONE, NV_VK_PLUCK, NV_VK_DAMPER, NV_VK_BODY,
        NV_VK_BOW, NV_VK_PLAYERS, NV_VK_SPREAD, NV_VK_VIBRATO, NV_VK_BUZZ, NV_VK_CUP, NV_VK_BELL, NV_VK_BORE, NV_VK_CUP_WIDTH, NV_VK_THROAT, NV_VK_SHAPE, NV_VK_LAY, NV_VK_BAFFLE, NV_VK_N };

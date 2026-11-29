@@ -2279,50 +2279,6 @@
   "en": "What it becomes.",
   "t": "Was daraus wird."
  },
- "ct:new/terms/7": {
-  "en": "HOW",
-  "t": "WIE"
- },
- "ct:new/terms/8/0": {
-  "en": "KEEP THE ORIGINAL TOO",
-  "t": "ORIGINAL BEHALTEN"
- },
- "ct:new/terms/8/1": {
-  "en": "The original still does its own job as well.",
-  "t": "Das Original erfüllt zusätzlich weiter seine eigene Aufgabe."
- },
- "ct:new/terms/9/0": {
-  "en": "LATCH (PRESS ON, PRESS OFF)",
-  "t": "RASTEN (DRÜCKEN AN, DRÜCKEN AUS)"
- },
- "ct:new/terms/9/1": {
-  "en": "For a switch: one press turns it on, the next off.",
-  "t": "Für einen Schalter: Ein Druck schaltet ihn an, der nächste aus."
- },
- "ct:new/terms/10/0": {
-  "en": "PUSH INTO IT TO DAMP",
-  "t": "NACHDRÜCKEN DÄMPFT"
- },
- "ct:new/terms/10/1": {
-  "en": "For a key as the sustain: pressing into it lowers the dampers.",
-  "t": "Für eine Taste als Haltepedal: Nachdrücken senkt die Dämpfer."
- },
- "ct:new/terms/11/0": {
-  "en": "EVERY CHANNEL / CHANNEL n",
-  "t": "JEDER KANAL / KANAL n"
- },
- "ct:new/terms/11/1": {
-  "en": "Every part, or only the selected part's channel.",
-  "t": "Alle Parts oder nur der Kanal des gewählten Parts."
- },
- "ct:new/terms/12/0": {
-  "en": "ADD THE ROUTE",
-  "t": "ROUTE HINZUFÜGEN"
- },
- "ct:new/terms/12/1": {
-  "en": "Adds it. The line beside it says what it will do.",
-  "t": "Fügt sie hinzu. Die Zeile daneben sagt, was sie tun wird."
- },
  "scenes/title": {
   "en": "Scenes",
   "t": "Szenen"
@@ -3891,12 +3847,68 @@
   "en": "The saxophone mouthpiece's baffle, its height over the reed just inside the tip, 0 (flat) to 5 mm. Measured in the same study: a high baffle is the brightest and most cutting, the rock and funk mouthpiece; flat to medium is round. The tip opening and the chamber, measured too, did not change the brightness, so they are not here.",
   "t": "Die Stufe (Baffle) des Saxophonmundstücks, ihre Höhe über dem Blatt gleich hinter der Spitze, 0 (flach) bis 5 mm. In derselben Studie gemessen: eine hohe Stufe ist am hellsten und schneidendsten, das Rock- und Funk-Mundstück; flach bis mittel klingt rund. Bahnöffnung und Kammer, ebenfalls gemessen, änderten die Helligkeit nicht und fehlen darum hier."
  },
- "voice/terms/31/1": {
+ "voice/terms/32/1": {
   "en": "Under a brass instrument's knobs, chips for the sizes makers build -- each family's mouthpieces (from the makers' published dimensions), bores and bells -- and setups that set them together as known players had them, each described only as based on public knowledge of the setup that player has played -- never as their signature model. A chip lights where the knobs stand at it; turn a knob and you are between sizes.",
   "t": "Unter den Reglern eines Blechblasinstruments Chips für die Größen, die Hersteller bauen -- die Mundstücke jeder Familie (nach den veröffentlichten Maßen der Hersteller), Bohrungen und Stürzen -- und Setups, die sie zusammen so einstellen, wie bekannte Spieler sie hatten, jeweils nur beschrieben als beruhend auf öffentlich bekannten Angaben zum Setup, das dieser Spieler gespielt hat -- nie als sein Signature-Modell. Ein Chip leuchtet, wo die Regler auf ihm stehen; drehst du einen Regler, bist du zwischen den Größen."
  },
- "voice/terms/32/1": {
+ "voice/terms/33/1": {
   "en": "Puts every knob back to the voice's own value.",
   "t": "Setzt jeden Regler auf den eigenen Wert der Stimme zurück."
+ },
+ "voice/terms/31/1": {
+  "en": "Any knob can follow a controller: on the CONTROL card, a new route's VOICE row puts a knob, slider or pedal on one of the selected part's knobs, its travel across the knob's range. For a sequencer, every knob also answers the VOICE NRPN: NRPN MSB 48 (hex 30), LSB the knob's number, then the data entry's coarse and fine bytes (14 bits) across the knob's range. Either way the voice is built again once the controller has rested for 0.15 s -- a sweep is one rebuild, not many, and the notes after it have it. The numbers: FELT 0, FELT LEFT 1, STRIKE POINT 2, UNISON 3, LID 4, SOUNDBOARD 5, PICKUP 6, TINE OFFSET 7, PICKUP GAP 8, HAMMER SWING 9, TONE BAR 10, REED OFFSET 11, PICK 12, STRING AGE 13, TONE 14, PLUCK 15, DAMPER 16, BODY 17, BOW 18, PLAYERS 19, SPREAD 20, VIBRATO 21, BUZZ 22, CUP DEPTH 23, BELL 24, BORE 25, CUP WIDTH 26, THROAT 27, CUP SHAPE 28, LAY 29, BAFFLE 30.",
+  "t": "Jeder Regler kann einem Controller folgen: auf der CONTROL-Karte legt die Zeile VOICE einer neuen Route einen Drehregler, Schieber oder ein Pedal auf einen Regler des gewählten Parts, sein Weg über den Bereich des Reglers. Für einen Sequenzer antwortet jeder Regler auch auf die VOICE-NRPN: NRPN-MSB 48 (hex 30), LSB die Nummer des Reglers, dann das grobe und das feine Byte des Data Entry (14 Bit) über den Bereich des Reglers. So oder so wird die Stimme neu gebaut, sobald der Controller 0,15 s ruht -- ein Schwenk ist ein Neubau, nicht viele, und die Töne danach haben ihn. Die Nummern: FELT 0, FELT LEFT 1, STRIKE POINT 2, UNISON 3, LID 4, SOUNDBOARD 5, PICKUP 6, TINE OFFSET 7, PICKUP GAP 8, HAMMER SWING 9, TONE BAR 10, REED OFFSET 11, PICK 12, STRING AGE 13, TONE 14, PLUCK 15, DAMPER 16, BODY 17, BOW 18, PLAYERS 19, SPREAD 20, VIBRATO 21, BUZZ 22, CUP DEPTH 23, BELL 24, BORE 25, CUP WIDTH 26, THROAT 27, CUP SHAPE 28, LAY 29, BAFFLE 30."
+ },
+ "ct:new/terms/9/0": {
+  "en": "KEEP THE ORIGINAL TOO",
+  "t": "ORIGINAL BEHALTEN"
+ },
+ "ct:new/terms/9/1": {
+  "en": "The original still does its own job as well.",
+  "t": "Das Original erfüllt zusätzlich weiter seine eigene Aufgabe."
+ },
+ "ct:new/terms/10/0": {
+  "en": "LATCH (PRESS ON, PRESS OFF)",
+  "t": "RASTEN (DRÜCKEN AN, DRÜCKEN AUS)"
+ },
+ "ct:new/terms/10/1": {
+  "en": "For a switch: one press turns it on, the next off.",
+  "t": "Für einen Schalter: Ein Druck schaltet ihn an, der nächste aus."
+ },
+ "ct:new/terms/11/0": {
+  "en": "PUSH INTO IT TO DAMP",
+  "t": "NACHDRÜCKEN DÄMPFT"
+ },
+ "ct:new/terms/11/1": {
+  "en": "For a key as the sustain: pressing into it lowers the dampers.",
+  "t": "Für eine Taste als Haltepedal: Nachdrücken senkt die Dämpfer."
+ },
+ "ct:new/terms/12/0": {
+  "en": "EVERY CHANNEL / CHANNEL n",
+  "t": "JEDER KANAL / KANAL n"
+ },
+ "ct:new/terms/12/1": {
+  "en": "Every part, or only the selected part's channel.",
+  "t": "Alle Parts oder nur der Kanal des gewählten Parts."
+ },
+ "ct:new/terms/13/0": {
+  "en": "ADD THE ROUTE",
+  "t": "ROUTE HINZUFÜGEN"
+ },
+ "ct:new/terms/13/1": {
+  "en": "Adds it. The line beside it says what it will do.",
+  "t": "Fügt sie hinzu. Die Zeile daneben sagt, was sie tun wird."
+ },
+ "ct:new/terms/7/1": {
+  "en": "One of the selected part's VOICE knobs. The controller's travel spans the knob's range, and the voice is built again once the controller rests (0.15 s): a sweep is one rebuild, not many.",
+  "t": "Einer der VOICE-Regler des gewählten Parts. Der Weg des Controllers überspannt den Bereich des Reglers, und die Stimme wird neu gebaut, sobald der Controller ruht (0,15 s): ein Schwenk ist ein Neubau, nicht viele."
+ },
+ "ct:new/terms/8": {
+  "en": "HOW",
+  "t": "WIE"
+ },
+ "voice/terms/31/0": {
+  "en": "FROM MIDI",
+  "t": "AUS MIDI"
  }
 }

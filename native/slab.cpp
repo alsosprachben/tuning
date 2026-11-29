@@ -14522,6 +14522,12 @@ static bool control_spec(int key, int *kind, int *dflt)
             *dflt = r[2];
             return true;
         }
+    if (key >= NV_DST_VOICE && key < NV_DST_VOICE + NV_VK_N) {
+        // (a VOICE knob: a continuous control the host takes -- nv.h NV_DST_VOICE)
+        *kind = K_CONT;
+        *dflt = 0;
+        return true;
+    }
     return false;
 }
 

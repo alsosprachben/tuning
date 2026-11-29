@@ -74,6 +74,7 @@ STATES = [  # (shot, patch, card, taps after opening)
     ('control_remove', dict(program=0, variation=0), 'control', ['page 0', (696, 262)]),
     ('control_add', dict(program=0, variation=0), 'control', ['page 0', (696, 262), (696, 214)]),
     ('control_routes', dict(program=0, variation=0), 'control', [(696, 214), 'page 1']),
+    ('control_routes_brass', dict(program=56, variation=0), 'control', [(696, 214), 'page 1']),
     ('control_metronome', dict(program=0, variation=0), 'control', ['page 2']),
     ('files_choose', dict(program=0, variation=0), 'files', ['page 0']),
     ('files_play', dict(program=0, variation=0), 'files', ['page 1']),

@@ -10,6 +10,7 @@
 #include "piano.h"
 #include "synth.h"
 #include "tuning.h"
+#include "voice.h"
 
 namespace nui {
 
@@ -27,6 +28,9 @@ struct ControlUi {
     std::map<int, std::pair<int, double>> mine;
     std::map<int, int> want;            // (a control's value still to send)
     std::map<int, double> sent_t;       // (...and when its last went)
+    J vk;                               // (the selected part's VOICE knobs, for a route onto one: voicing's)
+    int vk_row = -1;
+    double vk_t = -1e9;
 };
 static ControlUi g_ct;
 
@@ -405,6 +409,38 @@ inline void draw_control(App &a)
         if (h >= 0)
             C.dst = keys[(size_t)h];
     }
+    // ...OR ONE OF THE SELECTED PART's VOICE KNOBS (Ben, 2026-11-29: a controller
+    // onto a physical knob -- applied once it rests, a rebuild a gesture; nv.h
+    // NV_DST_VOICE). Its knobs read from voicing, again when the part changes
+    std::string vlabel;
+    {
+        const double now = ImGui::GetTime();
+        if (C.vk_row != a.row || now - C.vk_t > 3.0) {
+            J r = call(a, "{\"call\":\"voicing\",\"open\":0,\"row\":" + std::to_string(a.row) + "}");
+            if (const J *p = r.get("voicing"))
+                C.vk = *p;
+            C.vk_row = a.row;
+            C.vk_t = now;
+        }
+        const J *ks = C.vk.get("knobs");
+        std::vector<std::string> w;
+        std::vector<bool> lit;
+        std::vector<int> keys;
+        for (const J &k : (ks && ks->is(J::ARR)) ? ks->a : std::vector<J>()) {
+            const int key = 0x4000 + (int)num(&k, "k", -1);         // (nv.h NV_DST_VOICE)
+            w.push_back(T(voice_label(str(&k, "name"))));
+            lit.push_back(C.dst == key);
+            keys.push_back(key);
+            if (C.dst == key)
+                vlabel = std::string(T("VOICE")) + " " + T(voice_label(str(&k, "name")));
+        }
+        if (!w.empty()) {
+            text(a, a.bold, 14, RX + 12, ry + (LB - a.lh(14)) / 2, SILK_DIM, T("VOICE"));
+            const int h = flow_buttons(a, "rtvk", RX + 70, ry, RW - 82, w, lit, 26, IP ? 14 : 0);
+            if (h >= 0)
+                C.dst = keys[(size_t)h];
+        }
+    }
     const CtKind dk = ct_kind(C.dst);
     const bool sw = C.dst != -999 && dk.kind == "switch";
     {
@@ -446,7 +482,7 @@ inline void draw_control(App &a)
                                  : C.src == 1 ? std::string(C.arg == 0 ? T("the pitch wheel up") : C.arg == 1 ? T("the pitch wheel down") : T("the pitch wheel, either way"))
                                  : C.src == 2 ? T("aftertouch") : "\xe2\x80\x94";
     const bool ready = C.src >= 0 && (C.src == 1 || C.src == 2 || C.arg >= 0) && C.dst != -999;
-    text(a, a.font, 21, RX + 12, ry + ((IP ? 44 : 40) - a.lh(21)) / 2, LCD, fit(a, a.font, 21, src_name + " \xe2\x86\x92 " + (C.dst != -999 ? dk.label : std::string("\xe2\x80\xa6")), RW - 260));
+    text(a, a.font, 21, RX + 12, ry + ((IP ? 44 : 40) - a.lh(21)) / 2, LCD, fit(a, a.font, 21, src_name + " \xe2\x86\x92 " + (C.dst != -999 ? (vlabel.empty() ? dk.label : vlabel) : std::string("\xe2\x80\xa6")), RW - 260));
     if (button(a, "rtadd", RX + RW - 232, ry, 220, IP ? 44 : 40, T("ADD THE ROUTE"), false, ready, IP ? 21 : 14) && ready) {
         const int r7[7] = {C.src, C.src == 2 ? 0 : C.arg, C.dst, C.keep, C.ch, sw ? C.latch : 0, C.src == 3 && C.dst == 64 ? C.press : 0};
         std::string rs = "[";

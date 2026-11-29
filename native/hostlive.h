@@ -1828,6 +1828,17 @@ struct nv_host {
     std::map<int, std::map<int, std::array<int, 2>>> hdedit;
     int hn_msb[16] = {127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127};
     int hn_lsb[16] = {127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127};
+    // A VOICE KNOB FROM MIDI (nv.h NV_DST_VOICE, NV_NRPN_VOICE): the VOICE
+    // NRPN's data entry, coarse and fine; each channel's knobs waiting for
+    // their controller to rest (a 0-1 position, and when it may be applied)
+    int vn_msb[16] = {}, vn_lsb[16] = {};
+    struct VoicePending {
+        double t01 = 0.0, due = 0.0;
+        bool on = false;
+    };
+    std::array<std::array<VoicePending, NV_VK_N>, 16> vpend{};
+    void voice_from_midi(int ch, int knob, double t01);
+    void voice_settle();
     std::map<int, int> hrmap;
     void drum_set(int ch, int key, int which, int v);
     void drum_build(std::vector<DReq> &q);

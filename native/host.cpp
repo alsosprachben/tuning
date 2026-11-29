@@ -1356,8 +1356,13 @@ int nv_host::open(int argc, char **argv)
     event = [&](int type, int ch, int a, int b) {
         int out[4 * 16];
         int n = nv_rt_feed(router, type, ch, a, b, out, 16);
-        for (int q = 0; q < n; q++)
-            engine_event(out[4 * q], out[4 * q + 1], out[4 * q + 2], out[4 * q + 3]);
+        for (int q = 0; q < n; q++) {
+            const int *o = out + 4 * q;
+            if (o[0] == 2 && o[2] >= NV_DST_VOICE && o[2] < NV_DST_VOICE + NV_VK_N)
+                voice_from_midi(o[1], o[2] - NV_DST_VOICE, o[3] / 127.0);   // (a route onto a VOICE knob)
+            else
+                engine_event(o[0], o[1], o[2], o[3]);
+        }
     };
     // PROGRAM CHANGES (live.on_midi's program_change, its _patch_worker and
     // _swap_patch). With no bank selected (CC0 0: the capital tone, the
@@ -2775,11 +2780,19 @@ void nv_host::render_block(long long n0, float *buf, bool step)
                 hn_msb[m.ch] = hn_lsb[m.ch] = 127;
             else if (m.a == 6 && (hn_msb[m.ch] == 0x18 || hn_msb[m.ch] == 0x1C))
                 drum_set(m.ch, hn_lsb[m.ch], hn_msb[m.ch] == 0x18 ? 0 : 1, hn_msb[m.ch] == 0x18 ? m.b - 64 : m.b);
+            else if ((m.a == 6 || m.a == 38) && hn_msb[m.ch] == NV_NRPN_VOICE && hn_lsb[m.ch] < NV_VK_N) {
+                // THE VOICE NRPN: knob LSB to the data entry's 14 bits (coarse, then fine)
+                (m.a == 6 ? vn_msb : vn_lsb)[m.ch] = m.b;
+                if (m.a == 6)
+                    vn_lsb[m.ch] = 0;
+                voice_from_midi(m.ch, hn_lsb[m.ch], (vn_msb[m.ch] * 128 + vn_lsb[m.ch]) / 16383.0);
+            }
         }
         latch(m.type, m.ch, m.a, m.b);
         event(m.type, m.ch, m.a, m.b);
       }
     }
+    voice_settle();                     // (a VOICE knob whose controller has rested: applied)
     for (Midi *mp0 : evs_rt)            // (done with: to be freed elsewhere)
         trash(mp0);
     evs_rt.clear();
@@ -4145,6 +4158,67 @@ void nv_host::set_voicing(size_t row, int knob, double v, bool forget)
         }
         voicing_apply(row, vk, vmask);
     });
+}
+
+// A VOICE KNOB FROM MIDI (nv.h NV_DST_VOICE, NV_NRPN_VOICE): its 0-1
+// position held until the controller rests -- a rebuild a gesture
+void nv_host::voice_from_midi(int ch, int knob, double t01)
+{
+    if (ch < 0 || ch >= 16 || knob < 0 || knob >= NV_VK_N)
+        return;
+    VoicePending &p = vpend[(size_t)ch][(size_t)knob];
+    p.t01 = std::max(0.0, std::min(1.0, t01));
+    p.due = std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count() + NV_VOICE_SETTLE_S;
+    p.on = true;
+}
+
+// ...and once rested: each part on the channel (not a drum part) whose voice
+// has that knob, at the position scaled onto the knob's range as the card
+// turns it (nv_voicing_range: its variation-0 value, its own, log or not)
+void nv_host::voice_settle()
+{
+    double now = -1.0;
+    for (int ch = 0; ch < 16; ch++)
+        for (int k = 0; k < NV_VK_N; k++) {
+            VoicePending &p = vpend[(size_t)ch][(size_t)k];
+            if (!p.on)
+                continue;
+            if (now < 0.0)
+                now = std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();
+            if (now < p.due)
+                continue;
+            p.on = false;
+            if (!cls60)
+                continue;
+            for (size_t i = 0; i < pats.size(); i++) {
+                int pr, var;
+                bool dr;
+                {
+                    std::lock_guard<std::mutex> lk(parts_mu);
+                    const PartAt &pa = pats[i];
+                    if (pa.gone || (pa.channel >= 0 && pa.channel != ch))
+                        continue;
+                    const bool w = pa.want >= 0;
+                    pr = w ? pa.want : pa.program;
+                    var = w ? pa.want_var : pa.var;
+                    dr = w ? pa.want_dr : pa.drums;
+                }
+                if (dr)
+                    continue;
+                const NoteClass *kc = cls60(pr & 127, var & 4095), *k0 = cls60(pr & 127, 0);
+                double v0[NV_VK_N] = {0}, c0[NV_VK_N] = {0}, cap[NV_VK_N] = {0};
+                const int have = kc ? nv_voicing_knobs(kc, v0) : 0;
+                if (!(have >> k & 1))
+                    continue;
+                const int hc = k0 ? nv_voicing_knobs(k0, c0) : 0;
+                for (int j = 0; j < NV_VK_N; j++)
+                    cap[j] = (hc >> j & 1) ? c0[j] : v0[j];
+                double lo, hi;
+                const bool lg = nv_voicing_range(k, have, cap, v0, &lo, &hi) != 0 && lo > 0.0;
+                const double v = lg ? lo * pow(hi / lo, p.t01) : lo + (hi - lo) * p.t01;
+                set_voicing(i, k, v, false);
+            }
+        }
 }
 
 void nv_host::set_voicing_many(size_t row, const std::vector<std::pair<int, double>> &kv)

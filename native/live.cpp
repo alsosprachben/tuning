@@ -2974,6 +2974,122 @@ double nv_sax_mp_slope(const double *mp)
     return s;
 }
 
+// A VOICE KNOB's RANGE (the card's, and a controller's onto it: a route's
+// CC, the VOICE NRPN -- nv_host's): knob i of a class whose knobs are have,
+// its variation-0 value cap and its own v0; the low end, the high, and
+// whether it turns in the log domain (returned)
+int nv_voicing_range(int i, int have, const double *cap, const double *v0, double *lo_, double *hi_)
+{
+    double lo = 0, hi = 1;
+    bool lg = false;
+    switch (i) {
+    case NV_VK_HAMMER:  // (the felt's log10 stiffness: a decade and a half either way of the program's)
+        lo = cap[i] - 1.5, hi = cap[i] + 1.5;
+        break;
+    case NV_VK_WEAR:    // (the soft felt left over the hard layer, mm: worn thin to a fresh hammer's)
+        lo = cap[i] * 0.3, hi = cap[i] * 20.0, lg = true;
+        break;
+    case NV_VK_STRIKE:  // (the strike point at A4, a ratio of the string)
+        lo = 1.0 / 12.0, hi = 1.0 / 5.0;
+        break;
+    case NV_VK_UNISON:  // (the strings' spread, cents: in tune to three times the program's)
+        lo = 0.0, hi = std::max(6.0, 3.0 * cap[i]);
+        break;
+    case NV_VK_LID:     // (the open lid's shelf, dB: shut to over open)
+        lo = -9.0, hi = 3.0;
+        break;
+    case NV_VK_TINE:    // (the tine's rest off the pole's centre, in its half-widths: centred to off its edge)
+        lo = 0.0, hi = std::max(1.5, 1.5 * cap[i]);
+        break;
+    case NV_VK_REED:    // (the reed's rest off the plate's plane, in slot widths)
+        lo = 0.0, hi = std::max(1.2, 2.0 * cap[i]);
+        break;
+    case NV_VK_GAP:     // (the tine to the pickup: RhodesProperties.pole_halfwidth_mm the unit)
+        lo = cap[i] * 0.4, hi = cap[i] * 3.0, lg = true;
+        break;
+    case NV_VK_SWING:   // (the hammer's swing: a third to two and a half times the program's)
+        lo = cap[i] * 0.3, hi = cap[i] * 2.5, lg = true;
+        break;
+    case NV_VK_TONEBAR: // (the tone bar's bell: -20 to +12 dB of the program's)
+        lo = cap[i] * 0.1, hi = cap[i] * 4.0, lg = true;
+        break;
+    case NV_VK_PICK:    // (where the pick strikes the open string, a share of it: at the bridge to over the neck)
+        lo = 0.04, hi = 0.36, lg = true;
+        break;
+    case NV_VK_STRINGS: // (the strings' loss: fresh, a third of the program's, to dead, six times it)
+        lo = cap[i] / 3.0, hi = cap[i] * 6.0, lg = true;
+        break;
+    case NV_VK_PLUCK:
+        if (have >> NV_VK_BODY & 1) {
+            // (an acoustic guitar's: a whole share of the string, 1/20 to 1/3 -- live.cpp's rint)
+            lo = 1.0 / 20.0, hi = 1.0 / 3.0, lg = true;
+        } else {
+            // (where the quills pluck: every rank's by the same ratio, the lower 8''s shown)
+            lo = 0.05, hi = 0.2, lg = true;
+        }
+        break;
+    case NV_VK_BODY:    // (the box's lowest resonance, Hz: a third smaller to two thirds bigger)
+        lo = cap[i] * 0.6, hi = cap[i] * 1.6, lg = true;
+        break;
+    case NV_VK_BOW:     // (the bow's contact: the string spectrum's slope, dB an octave -- over the fingerboard to by the bridge)
+        lo = cap[i] - 0.8, hi = cap[i] + 0.6;
+        break;
+    case NV_VK_PLAYERS: // (how many play the part: one to sixteen -- live.cpp's rint)
+        lo = 1.0, hi = 16.0;
+        break;
+    case NV_VK_SPREAD:  // (the desks' cents apart: in tune to three times the program's)
+        lo = 0.0, hi = std::max(20.0, 3.0 * cap[i]);
+        break;
+    case NV_VK_VIBRATO: // (the players' resting depth: a quarter of the program's to three times it)
+        lo = cap[i] / 4.0, hi = cap[i] * 3.0, lg = true;
+        break;
+    case NV_VK_BUZZ:    // (the lips' buzz: the source's slope, dB an octave -- relaxed and round to tight and rich)
+        lo = cap[i] - 1.0, hi = cap[i] + 1.0;
+        break;
+    case NV_VK_CUP:     // (the mouthpiece cup's depth, mm: a fifth shallower to a third deeper)
+        lo = cap[i] * 0.8, hi = cap[i] * 1.3;
+        break;
+    case NV_VK_CUP_WIDTH: // (its diameter, mm: a tenth either way -- a trumpet's 15.5 to 18.9)
+        lo = cap[i] * 0.9, hi = cap[i] * 1.1;
+        break;
+    case NV_VK_THROAT:  // (its throat, mm: tight to open -- a saxophone's, the 6-8 mm Ozdemir et al. built)
+        if (have >> NV_VK_LAY & 1)
+            lo = 6.0, hi = 8.0;
+        else
+            lo = cap[i] * 0.85, hi = cap[i] * 1.25;
+        break;
+    case NV_VK_LAY:     // (a saxophone mouthpiece's lay, mm: the 18-24 built and measured)
+        lo = 18.0, hi = 24.0;
+        break;
+    case NV_VK_BAFFLE:  // (its baffle's height, mm: flat to the 5 built)
+        lo = 0.0, hi = 5.0;
+        break;
+    case NV_VK_SHAPE:   // (its cup, a bowl to a V)
+        lo = 0.0, hi = 1.0;
+        break;
+    case NV_VK_BELL:    // (the bell's diameter, inches: a quarter smaller to a third bigger)
+        lo = cap[i] * 0.75, hi = cap[i] * 1.35, lg = true;
+        break;
+    case NV_VK_BORE:    // (the bore, inches: a tenth either way -- a trumpet's .413 to .505)
+        lo = cap[i] * 0.9, hi = cap[i] * 1.1;
+        break;
+    case NV_VK_DAMPER:  // (the jacks' felts: a fifth of the program's time to five times it)
+        lo = cap[i] / 5.0, hi = cap[i] * 5.0, lg = true;
+        break;
+    case NV_VK_TONE:    // (the tone pot: its share in circuit, as a log-taper pot's dial reads, 0 to 10)
+        lo = 1.0 / 250.0, hi = 1.0, lg = true;
+        break;
+    default:            // (the soundboard's top, the piezo's corner, Hz: an octave either way)
+        lo = cap[i] * 0.5, hi = cap[i] * 2.0, lg = true;
+        break;
+    }
+
+    lo = std::min(lo, v0[i]);
+    hi = std::max(hi, v0[i]);
+    *lo_ = lo, *hi_ = hi;
+    return lg ? 1 : 0;
+}
+
 int nv_voicing_knobs(const NoteClass *k, double *v0)
 {
     if (!k)

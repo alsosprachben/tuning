@@ -39,6 +39,11 @@ deeper, darker; the bell smaller, brighter; the bore smaller, a held note leaned
 on (aftertouch) brighter; the throat open, brighter; a V cup, brighter; a chip
 (two knobs in one call) both its own, one rebuild, the family reported.
 
+FROM MIDI (brass programs): a route from CC 20 onto BELL (nv.h NV_DST_VOICE),
+swept and left at 127 -- the knob its own at the top of its range, once it rests,
+and the route's words naming it; the VOICE NRPN (MSB 0x30, LSB the knob) setting
+BORE to its middle (8192 of 16383) -- the knob there as the card's scale puts it.
+
 PROGRAM 4 (the Rhodes) instead: its four knobs; the swing wider and the
 pickup closer, brighter; the tone bar up, its bell heard in the attack (a
 12 ms ring: the first 50 ms changed by more than -30 dB re the note).
@@ -382,6 +387,43 @@ def main(argv):
         settle()
         if sect:
             section_knobs()
+        # FROM MIDI: a route onto a VOICE knob, and the VOICE NRPN
+        def knob_now(name):
+            return [x for x in call({"call": "voicing", "row": 0})["voicing"]["knobs"] if x["name"] == name][0]
+
+        def scaled(k, t):
+            return k["lo"] * (k["hi"] / k["lo"]) ** t if k["log"] and k["lo"] > 0 else k["lo"] + (k["hi"] - k["lo"]) * t
+        kb = knob_now("bell")
+        r = call({"call": "route_add", "r": [0, 20, 0x4000 + kb["k"], 0, -1, 0, 1]})
+        words = [x.get("text", "") for x in r.get("control", {}).get("routes", [])] or \
+                [x.get("text", "") for x in call({"call": "control", "open": 1})["control"].get("routes", [])]
+        for v in list(range(0, 128, 8)) + [127]:
+            d.nv_host_midi(h, bytes([0xB0, 20, v]), 3)
+            render(0.01)
+        v, took, b0 = settle(kb["k"])
+        got = knob_now("bell")
+        ok = got["own"] and abs(got["v"] - scaled(kb, 1.0)) < 1e-6 * max(1.0, abs(got["v"])) and any("voice bell" in w for w in words)
+        print("CC20 -> BELL   its own %s at %s (the range's top %.4g); the route: %s  %s" % (
+            got["own"], got["text"], scaled(kb, 1.0), [w for w in words if "voice" in w], "ok" if ok else "WRONG"))
+        bad += not ok
+        call({"call": "route_remove", "i": 0})
+        call({"call": "voicing_forget", "row": 0, "k": -1})
+        render(0.1)
+        settle()
+        ko = knob_now("bore")
+        for m in ((0xB0, 99, 0x30), (0xB0, 98, ko["k"]), (0xB0, 6, 64), (0xB0, 38, 0)):
+            d.nv_host_midi(h, bytes(m), 3)
+            render(0.01)
+        v, took, b0 = settle(ko["k"])
+        got = knob_now("bore")
+        want = scaled(ko, 8192 / 16383.0)
+        ok = got["own"] and abs(got["v"] - want) < 1e-6 * max(1.0, abs(want))
+        print("NRPN -> BORE   its own %s at %s (the middle of its range: %.4g)  %s" % (
+            got["own"], got["text"], want, "ok" if ok else "WRONG"))
+        bad += not ok
+        call({"call": "voicing_forget", "row": 0, "k": -1})
+        render(0.1)
+        settle()
     elif sax:
         # (Ozdemir et al.'s measured mouthpiece: a long lay, a high baffle brighter; an open throat darker)
         knob("lay long", 29, 24.0, brighter(1.01))       # (the measured +4%, softened through the body: +1.5%)

@@ -36,8 +36,11 @@ static sess::J route_dict(const std::array<int, 7> &a)
         return sess::null();
     sess::J d = sess::obj();
     d.o["src"] = src;
-    d.o["dst"] = a[2] == -1 ? sess::str("bend") : a[2] == -2 ? sess::str("pressure") : a[2] == -3 ? sess::str("mono")
-                                                                                    : sess::integer(a[2]);
+    if (a[2] >= NV_DST_VOICE && a[2] < NV_DST_VOICE + NV_VK_N)      // (a VOICE knob, by its name: "voice:bell")
+        d.o["dst"] = sess::str(std::string("voice:") + nv_host::VK_NAMES[a[2] - NV_DST_VOICE]);
+    else
+        d.o["dst"] = a[2] == -1 ? sess::str("bend") : a[2] == -2 ? sess::str("pressure") : a[2] == -3 ? sess::str("mono")
+                                                                                        : sess::integer(a[2]);
     d.o["keep"] = sess::boolean(a[3] != 0);
     d.o["channel"] = a[4] < 0 ? sess::null() : sess::integer(a[4]);
     d.o["latch"] = sess::boolean(a[5] != 0);
@@ -65,6 +68,10 @@ bool route_args(const sess::J &d, std::array<int, 7> &a)
         return false;
     a[2] = dst->is(sess::J::STR) ? (dst->s == "bend" ? -1 : dst->s == "pressure" ? -2 : dst->s == "mono" ? -3 : -99)
                                  : (int)dst->i();
+    if (dst->is(sess::J::STR) && dst->s.rfind("voice:", 0) == 0)    // (a VOICE knob, by name)
+        for (int k = 0; k < NV_VK_N; k++)
+            if (dst->s.compare(6, std::string::npos, nv_host::VK_NAMES[k]) == 0)
+                a[2] = NV_DST_VOICE + k;
     const sess::J *x;
     a[3] = (x = d.get("keep")) && x->d() != 0.0;
     a[4] = (x = d.get("channel")) && x->is(sess::J::NUM) ? (int)x->i() : -1;
@@ -2364,7 +2371,14 @@ int nv_host_route_text(const int *r7, char *out, int cap)
     std::array<int, 7> a;
     for (int k = 0; k < 7; k++)
         a[(size_t)k] = r7[k];
-    return copy_out(panel::describe(a), out, cap);
+    std::string t = panel::describe(a);
+    if (a[2] >= NV_DST_VOICE && a[2] < NV_DST_VOICE + NV_VK_N) {     // (a VOICE knob: its name, not its key)
+        const std::string num = "\xe2\x86\x92 " + std::to_string(a[2]);
+        const size_t at = t.find(num);
+        if (at != std::string::npos)
+            t.replace(at, num.size(), std::string("\xe2\x86\x92 voice ") + nv_host::VK_NAMES[a[2] - NV_DST_VOICE]);
+    }
+    return copy_out(t, out, cap);
 }
 void nv_host_route_add(nv_host *h, const int *r7)
 {
