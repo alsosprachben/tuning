@@ -456,7 +456,7 @@ typedef struct {
        ph_eta the bridge's take, ph_cl steel's lengthwise speed, ph_share the
        wound core's mass share at A0 and the bass break, ph_q / ph_modes the
        lengthwise modes'; the string's scale is dz_scale..dz_tbelow */
-    int ph_phys, ph_modes;
+    int ph_phys, ph_modes, ph_sel;
     double ph_eta, ph_cl, ph_share[2], ph_q;
     /* THE SINGLE STRING'S MODES (GrandPianoProperties.polarization): under
        pol_below Hz, each partial a fast mode and a tail of two -- pol_tab's

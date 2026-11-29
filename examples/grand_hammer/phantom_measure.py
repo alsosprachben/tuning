@@ -32,10 +32,12 @@ import robust_ladder as RL  # noqa: E402
 
 # (PIANO=upright: VSCO 2's upright on program 1, its keys a major third apart)
 PIANO = os.environ.get("PIANO", "grand")
+# (PIANO=cp80: Sullivan's CP-80 on program 2, its keys)
 KEYS = ((21, 25, 29, 33, 37, 41, 45, 49, 53, 57, 61, 65, 69, 73, 77, 81, 85) if PIANO == "upright"
+        else tuple(sorted(U._cp80_map())) if PIANO == "cp80"
         else (22, 26, 30, 36, 40, 46, 52, 58, 64, 70, 76, 84, 90, 96))
-PROGRAM = 1 if PIANO == "upright" else 0
-REF = "upright" if PIANO == "upright" else "steinway"
+PROGRAM = {"upright": 1, "cp80": 2}.get(PIANO, 0)
+REF = {"upright": "upright", "cp80": "cp80"}.get(PIANO, "steinway")
 DYNS = {1: 40, 2: 80, 3: 120}
 EDGES = 400.0 * 2.0 ** (np.arange(0, 11) / 2.0)        # 400 Hz - 12.8 kHz
 A, B_ = 0.06, 0.5

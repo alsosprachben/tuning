@@ -22,8 +22,11 @@ os.environ.setdefault("TUNING_REFLECT", "0")
 import tonelib as T  # noqa: E402
 import upright_fit as U  # noqa: E402
 
-C = T.UprightPianoProperties
-KEYS = (21, 25, 29, 33, 37, 45, 53, 61, 69, 77, 81)
+# (PIANO=cp80: the electric grand on program 2 against Sullivan's CP-80, each take at its layer's velocity)
+PIANO = os.environ.get("PIANO", "upright")
+C = T.ElectricGrandProperties if PIANO == "cp80" else T.UprightPianoProperties
+KEYS = (27, 34, 42, 50, 57, 63, 68, 76, 85, 97) if PIANO == "cp80" else (21, 25, 29, 33, 37, 45, 53, 61, 69, 77, 81)
+PROGRAM = 2 if PIANO == "cp80" else 1
 
 
 def main(argv):
@@ -35,22 +38,22 @@ def main(argv):
     A.NOTE_S = 4.0
     gap, rest = np.zeros(int(A.GAP_S * A.SR)), np.zeros(int(0.8 * A.SR))
     keep = {n: getattr(C, n) for n in after}
-    U.REF[0] = "upright"
+    U.REF[0] = PIANO
     R = U.recordings(dyn)
     parts = []
-    for k in KEYS:
+    for k in [k for k in KEYS if k in R]:
         trio = [A.fit_note(*U.load(R[k]))]
         for v in (before, after):
             for n, x in v.items():
                 setattr(C, n, tuple(x) if isinstance(x, list) else x)
-            trio.append(A.fit_note(*U.render(1, k, U.VEL[dyn], 4.5)))
+            trio.append(A.fit_note(*U.render(PROGRAM, k, U.vel_for(k, dyn), 4.5)))
         for i, x in enumerate(trio):
             parts += [x, gap if i < 2 else rest]
         print(k, "done", flush=True)
     for n, x in keep.items():
         setattr(C, n, x)
     x = np.concatenate(parts)
-    write_wav(os.path.join(out, "upright_ab_dyn%d.wav" % dyn), np.stack([x, x], 1), A.SR)
+    write_wav(os.path.join(out, "%s_ab_dyn%d.wav" % (PIANO, dyn)), np.stack([x, x], 1), A.SR)
     return 0
 
 

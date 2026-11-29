@@ -40,14 +40,16 @@ os.environ.setdefault("TUNING_MASTER_DB", "-14")
 
 # (PIANO=upright: UprightPianoProperties on program 1 against VSCO 2's upright, its keys a major third apart)
 PIANO = os.environ.get("PIANO", "grand")
+# (PIANO=cp80: ElectricGrandProperties on program 2 against Greg Sullivan's CP-80, every key it has, each
+#  layer at its own velocity -- upright_fit.vel_for -- and a key missing a layer left out of it)
 KEYS = ((21, 25, 29, 33, 37, 41, 45, 49, 53, 57, 61, 65, 69, 73, 77, 81, 85, 89, 93) if PIANO == "upright"
-        else (22, 26, 30, 36, 40, 46, 52, 58, 64, 70, 76, 84, 90, 96))
-PROGRAM = 1 if PIANO == "upright" else 0
+        else tuple(sorted(__import__("upright_fit")._cp80_map())) if PIANO == "cp80" else (22, 26, 30, 36, 40, 46, 52, 58, 64, 70, 76, 84, 90, 96))
+PROGRAM = {"upright": 1, "cp80": 2}.get(PIANO, 0)
 
 
 def _cls():
     import tonelib as T
-    return T.UprightPianoProperties if PIANO == "upright" else T.GrandPianoProperties
+    return {"upright": T.UprightPianoProperties, "cp80": T.ElectricGrandProperties}.get(PIANO, T.GrandPianoProperties)
 DYNS = {1: 40, 2: 80, 3: 120}
 CURVE_KEYS = (52, 64, 66, 68, 72)
 CURVE_VELS = tuple(range(32, 121, 8))
@@ -66,6 +68,17 @@ PARAMS = [("hammer_u10_mm", 0.1, 3.0), ("hammer_logk_slope", 0.2, 1.6),
           # it sat 0.22 mm under C4's felt and every blow, the softest too,
           # met it -- the brightness flat with velocity, 2026-11-28)
           ("hammer_core_edge_mm", 0.0, 6.0)]
+if PIANO == "cp80":
+    # (an electric grand: no board to radiate through (its low cut off), no lid, and the leather hammer it
+    #  was fitted with has no worn layer -- those left as they are)
+    PARAMS = [q for q in PARAMS if q[0] not in ("board_low_hz", "board_low_order", "lid_db", "hammer_core_mm",
+                                               "hammer_core_logk", "hammer_core_edge_mm")]
+    # (...and leather's exponent is low: 1.3-1.9 at its fit, under the felts' range)
+    PARAMS = [("hammer_p_lo", 1.0, 4.5) if q[0] == "hammer_p_lo" else ("hammer_p_hi", 1.2, 5.0) if q[0] == "hammer_p_hi"
+              else q for q in PARAMS]
+    # (...and its hammer near rigid -- 0.005 mm under 10 N at its fit: the squeeze in log10 mm, so the fit
+    #  can keep it so or soften it by decades)
+    PARAMS = [("hammer_log_u10", -3.0, 0.5) if q[0] == "hammer_u10_mm" else q for q in PARAMS]
 LOG = os.environ.get("FIT_LOG", os.path.join(HERE, "grand_stiff_fit.log"))
 
 
@@ -87,6 +100,8 @@ def _setup(vals):
     import tonelib as T
     G = _cls()
     d = dict(zip([n for n, _, _ in PARAMS], [float(v) for v in vals]))
+    if "hammer_log_u10" in d:
+        d["hammer_u10_mm"] = 10.0 ** d.pop("hammer_log_u10")
     for n, v in d.items():
         if n != "hammer_u10_mm":
             setattr(G, n, v)
@@ -108,25 +123,33 @@ def _job(args):
 
 
 def targets():
+    """{(key, dyn): the take's bands}, and VEL[(key, dyn)] the velocity ours plays it at"""
     import upright_fit as U
-    U.REF[0] = "upright" if PIANO == "upright" else "steinway"
+    U.REF[0] = {"upright": "upright", "cp80": "cp80"}.get(PIANO, "steinway")
     out = {}
     for d in DYNS:
         R = U.recordings(d)
         for k in KEYS:
+            if k not in R:
+                continue
             x, sr = U.load(R[k])
             out[(k, d)] = bands(x, sr)
+            VEL[(k, d)] = U.vel_for(k, d) if PIANO == "cp80" else DYNS[d]
     return out
 
 
+VEL = {}
+
+
 def score(vals, pool, tgt, detail=False):
-    jobs = [(vals, "b", k, v) for k in KEYS for d, v in DYNS.items()]
+    pairs = sorted(tgt)
+    jobs = [(vals, "b", k, VEL[(k, d)]) for k, d in pairs]
     jobs += [(vals, "c", k, v) for k in CURVE_KEYS for v in CURVE_VELS]
     res = pool.map(_job, jobs)
-    nb = len(KEYS) * len(DYNS)
+    nb = len(pairs)
     spec = 0.0
     per = {}
-    for (_, _, k, v), b, d in zip(jobs[:nb], res[:nb], [d for k in KEYS for d in DYNS]):
+    for (_, _, k, v), b, d in zip(jobs[:nb], res[:nb], [d for _, d in pairs]):
         t = tgt[(k, d)]
         # (weighted by the LOUDER of the two -- ours bright where the take is
         # quiet counts, which weighting by the take let pass: the soft notes
@@ -156,10 +179,11 @@ def score(vals, pool, tgt, detail=False):
 
 def residuals(vals, pool, tgt):
     """every band's weighted error, ours less the take's (score's), as one vector"""
-    jobs = [(vals, "b", k, v) for k in KEYS for d, v in DYNS.items()]
+    pairs = sorted(tgt)
+    jobs = [(vals, "b", k, VEL[(k, d)]) for k, d in pairs]
     res = pool.map(_job, jobs)
     out = []
-    for (_, _, k, v), b, d in zip(jobs, res, [d for k in KEYS for d in DYNS]):
+    for (_, _, k, v), b, d in zip(jobs, res, [d for _, d in pairs]):
         t = tgt[(k, d)]
         w = np.clip((np.maximum(t, b) + 40.0) / 20.0, 0.0, 1.0)
         w = w * (EDGES[1:] > 0.85 * 440.0 * 2.0 ** ((k - 69) / 12.0))
@@ -180,7 +204,8 @@ def main_lsq(argv):
     from scipy.optimize import least_squares
     import tonelib as T
     G = _cls()
-    x0 = np.array([u10_of(G) if n == "hammer_u10_mm" else getattr(G, n) for n, _, _ in PARAMS], float)
+    x0 = np.array([u10_of(G) if n == "hammer_u10_mm" else np.log10(u10_of(G)) if n == "hammer_log_u10"
+                   else getattr(G, n) for n, _, _ in PARAMS], float)
     if "--resume" in argv and os.path.exists(LOG):
         rows = [json.loads(l) for l in open(LOG) if l.startswith("{")]
         if rows:
@@ -207,9 +232,9 @@ def main_lsq(argv):
     print("FINAL spectrum %.3f kinks %.3f" % (sp, kk))
     print("above 1 kHz, ours less Steinway (v40/v80/v120):")
     for k in KEYS:
-        print("  key %d: %s" % (k, " ".join("%+5.1f" % per[(k, d)] for d in DYNS)))
+        print("  key %d: %s" % (k, " ".join(("%+5.1f" % per[(k, d)]) if (k, d) in per else "   . " for d in DYNS)))
     _setup(vals)
-    out = {n: float(v) for (n, _, _), v in zip(PARAMS, vals) if n != "hammer_u10_mm"}
+    out = {n: float(v) for (n, _, _), v in zip(PARAMS, vals) if n not in ("hammer_u10_mm", "hammer_log_u10")}
     out["hammer_logk"] = float(G.hammer_logk)
     print("VALS " + json.dumps(out))
 
@@ -247,7 +272,7 @@ def main(argv):
     print("FINAL %.3f spectrum %.3f kinks %.3f" % (tot, sp, kk))
     print("above 1 kHz, ours less Steinway (v40/v80/v120):")
     for k in KEYS:
-        print("  key %d: %s" % (k, " ".join("%+5.1f" % per[(k, d)] for d in DYNS)))
+        print("  key %d: %s" % (k, " ".join(("%+5.1f" % per[(k, d)]) if (k, d) in per else "   . " for d in DYNS)))
     for k, c in curves.items():
         print("  curve %d steps: %s" % (k, " ".join("%+.1f" % v for v in np.diff(c))))
     print("VALS " + json.dumps({n: float(v) for (n, _, _), v in zip(PARAMS, best[1])}))

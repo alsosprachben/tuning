@@ -11,10 +11,11 @@ from scipy.optimize import least_squares
 KEYSET = set(int(a) for a in os.environ.get('TS_KEYS', '22,24,26,28,30').split(','))
 # (PIANO=upright: VSCO 2's upright at dyn 2 and program 1, its keys a major third apart, TS_KEYS of them)
 PIANO = os.environ.get('PIANO', 'grand')
-if PIANO == 'upright':
-    U.REF[0] = 'upright'
+# (PIANO=cp80: Sullivan's CP-80 at its middle layer, program 2 at that layer's velocity)
+if PIANO in ('upright', 'cp80'):
+    U.REF[0] = PIANO
     _UR = U.recordings(2)
-keys = [(str(k), k) for k in sorted(_UR) if k in KEYSET] if PIANO == 'upright' else [(nm, k) for nm, k in [('A#0', 22), ('C1', 24), ('D1', 26), ('E1', 28), ('F#1', 30), ('G#1', 32), ('A#1', 34), ('C2', 36), ('D2', 38), ('E2', 40), ('F#2', 42), ('G#2', 44), ('A#2', 46), ('C3', 48)] if k in KEYSET]
+keys = [(str(k), k) for k in sorted(_UR) if k in KEYSET] if PIANO in ('upright', 'cp80') else [(nm, k) for nm, k in [('A#0', 22), ('C1', 24), ('D1', 26), ('E1', 28), ('F#1', 30), ('G#1', 32), ('A#1', 34), ('C2', 36), ('D2', 38), ('E2', 40), ('F#2', 42), ('G#2', 44), ('A#2', 46), ('C3', 48)] if k in KEYSET]
 BANDS = ((0, 50), (50, 75), (75, 110), (110, 160), (160, 240), (240, 360), (360, 540), (540, 800), (800, 1200), (1200, 1800), (1800, 2700), (2700, 4000))
 def fit2(t, d, floor):
     m = (t >= 0.1) & (t <= 8.0) & (d > floor + 8)
@@ -41,13 +42,14 @@ def run(who, render):
     rows = []
     for nm, k in keys:
         if render:
-            x, sr = U.render(1 if PIANO == 'upright' else 0, k, 80, secs=10.0)
+            x, sr = U.render({'upright': 1, 'cp80': 2}.get(PIANO, 0), k, U.vel_for(k, 2) if PIANO == 'cp80' else 80, secs=10.0)
         else:
-            x, sr = U.load(_UR[k] if PIANO == 'upright' else os.path.join(U.STEINWAY, 'JHPiano_NoSus_Close_%s_vl3_rr1.wav' % nm))
+            x, sr = U.load(_UR[k] if PIANO in ('upright', 'cp80') else os.path.join(U.STEINWAY, 'JHPiano_NoSus_Close_%s_vl3_rr1.wav' % nm))
         _, f0, B = RL.ladder(x, sr, k)
         tr = BP.tracks(x, sr, f0, B)
         floor = np.median([np.median(d[-20:]) for _, (_, _, d) in tr.items()])
-        p = (T.UprightPianoProperties if PIANO == 'upright' else T.GrandPianoProperties)(f0, attack_volume=(80 / 127) ** 2)
+        p = {'upright': T.UprightPianoProperties, 'cp80': T.ElectricGrandProperties}.get(PIANO, T.GrandPianoProperties)(
+            f0, attack_volume=(80 / 127) ** 2)
         for n, (fn, t, d) in tr.items():
             r = fit2(t, d, floor)
             if r is None: continue

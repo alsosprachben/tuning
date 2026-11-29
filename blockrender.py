@@ -7230,7 +7230,7 @@ def _note_phantoms_py(em, props, nt, transverse, emit_partial):
                 fph = fa+fb
                 if fph >= SR/2: break
                 g = coupling*va*vb*(1.0 if a==bb else 2.0)*props.radiation_gain(fph)
-                if phys: g *= props.phantom_long_response(fph, fL)
+                if phys: g *= props.phantom_long_response(fph, fL, a + bb + 2)
                 elif _ipow: g *= ((a + 1) * (bb + 1) / _iref) ** _ipow
                 if g < floor: continue
                 dph = da+db_; lrp = math.log(T.db_ratio(dph)) if dph>0 else 0.0

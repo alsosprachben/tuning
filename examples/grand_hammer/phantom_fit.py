@@ -27,9 +27,10 @@ import tonelib as T  # noqa: E402
 import upright_fit as U  # noqa: E402
 import phantom_measure as PM  # noqa: E402
 
-FIT_KEYS = (21, 29, 37, 45, 49, 53, 57, 61, 65, 69, 77) if PM.PIANO == "upright" else (22, 30, 36, 46, 52, 58, 64, 70, 76)
+FIT_KEYS = ((21, 29, 37, 45, 49, 53, 57, 61, 65, 69, 77) if PM.PIANO == "upright"
+            else tuple(k for k in PM.KEYS if k <= 85) if PM.PIANO == "cp80" else (22, 30, 36, 46, 52, 58, 64, 70, 76))
 DYNS = {1: 40, 3: 120}
-C = T.UprightPianoProperties if PM.PIANO == "upright" else T.GrandPianoProperties
+C = {"upright": T.UprightPianoProperties, "cp80": T.ElectricGrandProperties}.get(PM.PIANO, T.GrandPianoProperties)
 _REAL = {}
 
 
@@ -39,7 +40,10 @@ def real():
         for d, v in DYNS.items():
             R = U.recordings(d)
             for k in FIT_KEYS:
-                _REAL[(k, v)] = PM.measure(*U.load(R[k]), k, transfer=True)
+                if k not in R:
+                    continue
+                # (each take at its own layer's velocity where the reference has one: the CP-80's)
+                _REAL[(k, U.vel_for(k, d) if PM.PIANO == "cp80" else v)] = PM.measure(*U.load(R[k]), k, transfer=True)
     return _REAL
 
 

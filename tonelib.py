@@ -4785,6 +4785,15 @@ class GrandPianoProperties(InharmonicStringProperties):
     phantom_core_share = (0.09, 0.5)      # a wound string's core share of its mass, at A0 and at the bass break
     phantom_long_q = 60.0
     phantom_long_modes = 8
+    # ...AND WHICH MODE A PAIR DRIVES (phantom_selection; Bank & Sujbert, JASA
+    # 117, 2005): the stretch force is the product of the two mode shapes along
+    # the string, d/dx (dy/dx)^2, which projects on lengthwise mode m + n only --
+    # a pair's sum f_m + f_n always far under its own mode (m + n) f_L, no sum
+    # singled out. False: every pair through every mode (phantom_long_modes,
+    # compliance 1/k^2), which lets the sum nearest the first lengthwise mode
+    # ring out alone -- on the electric grand's short case, one mode shared by
+    # every bass string, a lone partial 27 dB under the note (Ben, 2026-11-28)
+    phantom_selection = False
 
     def phantom_physics(self, f0):
         """(the pair coupling, the first lengthwise mode Hz) for a note at f0,
@@ -4814,10 +4823,16 @@ class GrandPianoProperties(InharmonicStringProperties):
         x = M / (2.0 * ms)
         return self.phantom_eta * r * r * v0 / (2.0 * cT) * (x / (1.0 + x)), cL / (2.0 * L)
 
-    def phantom_long_response(self, f, fL):
-        """|the lengthwise modes' response| at f, 1 at rest (tone.c phantom_long_response)."""
-        re = im = norm = 0.0
+    def phantom_long_response(self, f, fL, k_pair=0):
+        """|the lengthwise modes' response| at f, 1 at rest (tone.c phantom_long_response);
+        with phantom_selection, mode k_pair's alone (the pair's m + n)."""
         q = self.phantom_long_q
+        if self.phantom_selection and k_pair > 0:
+            x = f / (k_pair * fL)
+            dre = 1.0 - x * x
+            dim = x / q
+            return 1.0 / (dre * dre + dim * dim) ** 0.5
+        re = im = norm = 0.0
         for k in range(1, int(self.phantom_long_modes) + 1):
             x = f / (k * fL)
             w = 1.0 / (k * k)
@@ -6091,13 +6106,25 @@ class ElectricGrandProperties(GrandPianoProperties):
     """
     # (the grand's felt as it was before its 2026-11-28 refit -- this instrument keeps its own)
     hammer_core_logk = 16.29327
-    hammer_logk_curve = 0.031751
+    hammer_logk_curve = 0.050099
     board_low_hz = 82.5496
     # (the deep bass's partial scatter and boost were measured on the Steinway B: none here)
     bass_decay_boost = 0.0
     partial_decay_scatter_dbps = 0.0
     partial_level_scatter_db = 0.0
-    polar_below_hz = 0.0
+    # ITS OWN PHANTOMS (the grand's law on its strings; phantom_fit.py PIANO=cp80): the grand's numbers 23.1
+    # dB rms -- on its short case every bass string is cut to 1.25 m and shares one lengthwise mode, which
+    # rang a lone sum out of each low note (Ben heard them); each pair now drives its own mode alone
+    phantom_selection = True          # (each pair through its own lengthwise mode: no lone sum ringing out)
+    # (refitted under it: 19.3 dB rms -- 16.9 without, where the shared mode's peaks met some real phantoms)
+    phantom_eta = 0.995256
+    phantom_long_q = 313.417
+    phantom_core_share = (0.09856, 1.0)
+    # THE SINGLE STRINGS' MODES (polarization; 2026-11-28, Sullivan's D#1, A#1, B1 and F#2 at their middle
+    # layer, twostage_fit.py PIANO=cp80): its own table -- under 360 Hz slow (2-4 dB/s) into large tails,
+    # over it fast (9-34) into small ones, as its takes are; on its single strings (under 95 Hz)
+    polar_below_hz = 95.0
+    polar_table = [(61.0, 1.197, 0.291, 0.895), (91.0, 0.131, 0.236, 0.007), (133.0, 0.513, 0.655, 0.493), (196.0, 0.182, 0.819, 0.389), (294.0, 0.386, 0.364, 0.453), (441.0, 1.385, 0.29, 0.502), (657.0, 0.692, 0.367, 0.188), (980.0, 1.451, 0.26, 0.52), (1470.0, 1.72, 0.215, 0.06), (2205.0, 1.653, 0.327, 0.052), (3286.0, 1.636, 0.317, 0.104)]   # (its early factors corrected once by ours/the takes', the zing's decay in the base)
     b_table = ()                  # (the Steinway's measured stiffness: not this instrument's)
 
     # L = C/f until the case runs out. C from a grand's C4 string, 0.62 m.
@@ -6144,6 +6171,10 @@ class ElectricGrandProperties(GrandPianoProperties):
     # product of two partials' amplitudes, so they scale as the SQUARE of this.
     # Inheriting the acoustic grand's 0.0718 leaves the voice 3.5 dB under one;
     # solved against the measurement it wants 0.0885.
+
+    # THE HAMMER REFITTED ON THE STIFF STRING (2026-11-28, grand_stiff_fit.py --lsq PIANO=cp80: every one of
+    # Sullivan's 23 keys at its own layers' velocities): 7.1 dB rms from 8.4; still the near-rigid leather
+    # (0.007 mm under 10 N) -- a soft felt tied it (7.2) but broke the touch (its level law is this hammer's)
 
     def inharmonicity_coefficient_for_frequency(self, frequency):
         # ...OR ITS OWN, MEASURED (measured_B: (wound k, p), (plain k, p), the
@@ -6284,15 +6315,15 @@ class ElectricGrandProperties(GrandPianoProperties):
     hammer_model = True
     hammer_core_mm = 0.0
     hammer_core_edge_mm = 0.0
-    hammer_alpha = 0.05
-    hammer_logk = 9.6239
-    hammer_logk_slope = 0.31274
-    hammer_p_lo = 1.2896
-    hammer_p_hi = 1.9163
-    hammer_speed_lo = 0.33345          # the softest blow slower: soft middle notes 7-11 dB bright at 0.6
-    tonal_dampening = 1.3488
+    hammer_alpha = 0.153192
+    hammer_logk = 9.425778
+    hammer_logk_slope = 0.296898
+    hammer_p_lo = 1.307895
+    hammer_p_hi = 1.881986
+    hammer_speed_lo = 0.359173   # the softest blow slower: soft middle notes 7-11 dB bright at 0.6
+    tonal_dampening = 1.446256
     # THE NODES: a hard narrow hammer's notch does not fill with force
-    strike_depth = 0.84976
+    strike_depth = 0.539108
     strike_point = 0.12309
     strike_fill_fraction = 0.0
     bridge_corner_hz = 2970.0

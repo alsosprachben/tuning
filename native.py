@@ -149,7 +149,7 @@ class VoiceSnap(ctypes.Structure):
                 ('partial_cents_scatter', C), ('stretch_exact', I), ('wound_decay_by_force', I),
                 ('bass_decay_boost', C), ('bass_decay_hz', C * 2), ('pd_scatter', C), ('pd_scatter_hz', C * 2),
                 ('pl_scatter', C), ('pl_scatter_hz', C * 2), ('hm_stiff', I), ('hm_sb', C),
-                ('ph_phys', I), ('ph_modes', I), ('ph_eta', C), ('ph_cl', C), ('ph_share', C * 2), ('ph_q', C),
+                ('ph_phys', I), ('ph_modes', I), ('ph_sel', I), ('ph_eta', C), ('ph_cl', C), ('ph_share', C * 2), ('ph_q', C),
                 ('pol_n', I), ('pol_fund', I), ('pol_below', C), ('pol_tab', (C * 4) * 16), ('pol_beat', C * 2),
                 ('pol_split', C * 2), ('pol_spread', C), ('pol_fund_v', C * 3)]
 
@@ -2747,6 +2747,7 @@ def snapshot(props):
     s.ph_phys = int(bool(getattr(p, 'phantom_physical', False)))
     if s.ph_phys:
         s.ph_modes = int(p.phantom_long_modes)
+        s.ph_sel = int(bool(getattr(p, 'phantom_selection', False)))
         s.ph_eta, s.ph_cl, s.ph_q = float(p.phantom_eta), float(p.phantom_wave_speed), float(p.phantom_long_q)
         s.ph_share[:] = [float(x) for x in p.phantom_core_share]
         s.dz_scale, s.dz_lmax, s.dz_t, s.dz_tb, s.dz_tbelow = p._string_scale()

@@ -1922,9 +1922,16 @@ static double phantom_physics(const VoiceSnap *v, double f0, double *fl)
 }
 
 /* GrandPianoProperties.phantom_long_response */
-static double phantom_long_response(const VoiceSnap *v, double f, double fL)
+static double phantom_long_response(const VoiceSnap *v, double f, double fL, int k_pair)
 {
-    double re = 0.0, im = 0.0, norm = 0.0, q = v->ph_q;
+    double q = v->ph_q;
+    if (v->ph_sel && k_pair > 0) {             /* (the pair's own mode, m + n: phantom_selection) */
+        double x = f / (k_pair * fL);
+        double dre = 1.0 - x * x;
+        double dim = x / q;
+        return 1.0 / pow(dre * dre + dim * dim, 0.5);
+    }
+    double re = 0.0, im = 0.0, norm = 0.0;
     for (int k = 1; k <= v->ph_modes; k++) {
         double x = f / (k * fL);
         double w = 1.0 / (double)(k * k);
@@ -1978,7 +1985,7 @@ int nv_phantom(const VoiceSnap *v, const ToneIn *t, const double *trans, int ntr
                 break;
             double g = coupling * va * vb * (a == b ? 1.0 : 2.0) * nv_radiation_gain(v, fph, 0.0, 0);
             if (phys)                              /* the lengthwise modes */
-                g *= phantom_long_response(v, fph, fL);
+                g *= phantom_long_response(v, fph, fL, a + b + 2);
             else if (v->phantom_index_power != 0.0)    /* the pair's wavenumbers */
                 g *= pow((double)((a + 1) * (b + 1)) / v->phantom_index_ref, v->phantom_index_power);
             if (g < floor_)
