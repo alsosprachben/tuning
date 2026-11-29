@@ -733,5 +733,8 @@
  "on pure octaves the routes are one tuning (but three octaves: Helmholtz's bridge)": "con octavas puras los caminos son una sola afinación (salvo tres octavas: el puente de Helmholtz)",
  "none: three octaves join the chains (on pure octaves, Helmholtz's)": "ninguno: tres octavas unen las cadenas (con octavas puras, el de Helmholtz)",
  "Historical temperaments": "Temperamentos históricos",
- "Clavitone variants": "Variantes Clavitone"
+ "Clavitone variants": "Variantes Clavitone",
+ "BODY": "CAJA",
+ "Where the string is plucked. By the bridge, bright and thin; toward the soundhole and the neck, round and hollow.": "Dónde se pulsa la cuerda. Junto al puente, brillante y delgado; hacia la boca y el mástil, redondo y hueco.",
+ "The body's size, by its lowest resonance. A bigger box is lower and boomier; a smaller one, tighter.": "El tamaño de la caja, por su resonancia más grave. Una caja mayor suena más grave y retumbante; una menor, más tensa."
 }

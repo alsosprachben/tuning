@@ -413,9 +413,20 @@ J voicing_of(nv_host *h, int row)
             lo = cap[i] / 3.0, hi = cap[i] * 6.0, lg = true;
             snprintf(t, sizeof t, "x%.2f", v[i] / std::max(1e-12, cap[i]));
             break;
-        case NV_VK_PLUCK:   // (where the quills pluck: every rank's by the same ratio, the lower 8''s shown)
-            lo = 0.05, hi = 0.2, lg = true;
-            snprintf(t, sizeof t, "1/%.1f", 1.0 / std::max(1e-6, v[i]));
+        case NV_VK_PLUCK:
+            if (have >> NV_VK_BODY & 1) {
+                // (an acoustic guitar's: a whole share of the string, 1/20 to 1/3 -- live.cpp's rint)
+                lo = 1.0 / 20.0, hi = 1.0 / 3.0, lg = true;
+                snprintf(t, sizeof t, "1/%.0f", std::max(3.0, rint(1.0 / std::max(1e-6, v[i]))));
+            } else {
+                // (where the quills pluck: every rank's by the same ratio, the lower 8''s shown)
+                lo = 0.05, hi = 0.2, lg = true;
+                snprintf(t, sizeof t, "1/%.1f", 1.0 / std::max(1e-6, v[i]));
+            }
+            break;
+        case NV_VK_BODY:    // (the box's lowest resonance, Hz: a third smaller to two thirds bigger)
+            lo = cap[i] * 0.6, hi = cap[i] * 1.6, lg = true;
+            snprintf(t, sizeof t, "%.0f Hz", v[i]);
             break;
         case NV_VK_DAMPER:  // (the jacks' felts: a fifth of the program's time to five times it)
             lo = cap[i] / 5.0, hi = cap[i] * 5.0, lg = true;

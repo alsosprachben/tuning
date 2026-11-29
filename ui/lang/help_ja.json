@@ -3668,8 +3668,8 @@
   "t": "音色"
  },
  "voice/intro": {
-  "en": "The selected part's instrument as the physics it is modelled by: each knob a physical part of it, in its own units. Each starts at the voice's own value. Turn one and the part's sound is built again through it, which takes a second or two; the notes after that have it. Double-tap a knob to put it back. A new program puts every knob back. Pianos, electric pianos, electric guitars and basses, and harpsichords have knobs first.",
-  "t": "選んだパートの楽器を、そのモデルの物理として表示します。各ノブは楽器の物理的な一部で、それぞれの単位で示します。どれも音色本来の値から始まります。ノブを回すとパートの音がそれで作り直され、1〜2秒かかります。その後の音から反映されます。ノブをダブルタップで元に戻します。新しいプログラムではすべてのノブが戻ります。まずピアノ、エレクトリックピアノ、エレキギターとベース、チェンバロにノブが付きます。"
+  "en": "The selected part's instrument as the physics it is modelled by: each knob a physical part of it, in its own units. Each starts at the voice's own value. Turn one and the part's sound is built again through it, which takes a second or two; the notes after that have it. Double-tap a knob to put it back. A new program puts every knob back. Pianos, electric pianos, acoustic and electric guitars, basses, and harpsichords have knobs first.",
+  "t": "選んだパートの楽器を、そのモデルの物理として表示します。各ノブは楽器の物理的な一部で、それぞれの単位で示します。どれも音色本来の値から始まります。ノブを回すとパートの音がそれで作り直され、1〜2秒かかります。その後の音から反映されます。ノブをダブルタップで元に戻します。新しいプログラムではすべてのノブが戻ります。まずピアノ、エレクトリックピアノ、アコースティックギターとエレキギター、ベース、チェンバロにノブが付きます。"
  },
  "voice/terms/0/1": {
   "en": "The hammer felt's stiffness, against the program's own (x1). Harder felt is brighter; softer is darker.",
@@ -3747,17 +3747,9 @@
   "en": "The guitar's tone pot, as its dial reads: 10 full up, the coil as the program has it; turned down, the pot lets the 22 nF capacitor across the pickup, which joins the cable's and lowers the pickup's resonance -- the highs go, and at 0 a honk is left near 0.7 kHz (on a bass a little higher). Worked out from each guitar's coil.",
   "t": "ギターのトーンポット（ダイヤルの目盛りどおり）。10は全開で、プログラムどおりのコイル。絞ると22 nFのコンデンサーがピックアップにかかり、ケーブルの容量に加わってピックアップの共振を下げます。高音が消え、0では0.7 kHz付近の鼻にかかった音が残ります（ベースではやや高め）。各ギターのコイルから計算しています。"
  },
- "voice/terms/17/1": {
-  "en": "Puts every knob back to the voice's own value.",
-  "t": "すべてのノブを音色本来の値に戻します。"
- },
  "voice/terms/15/1": {
-  "en": "Where the harpsichord's quills pluck the strings, as a share of the string's length from its end (1/8.7: an 8.7th of the way along), the lower 8''s shown; every register's jacks move by the same ratio, so the 4' and the nasal upper 8' keep their places against it. Near the end is nasal and bright, further along round and full. The partials with a node there are not plucked.",
-  "t": "チェンバロの爪が弦をはじく位置。弦の端からの弦長の割合（1/8.7：8.7分の1の位置）で、下段8'の値を表示します。各レジスターのジャックは同じ比率で動くので、4'と鼻にかかった上段8'はそれに対する位置を保ちます。端に近いと鼻にかかって明るく、内側ほど丸く豊か。そこに節をもつ倍音ははじかれません。"
- },
- "voice/terms/16/1": {
-  "en": "How long the felts on the jacks take to stop a string when the key comes up, every register's: the time to take the first 20 dB. Four real harpsichords measured 19 to 68 ms; a worn or loose felt is slower, and the note rings on after the key.",
-  "t": "鍵盤が戻ったとき、ジャックのフェルトが弦を止めるまでの時間（全レジスター）。最初の20 dBまでの時間です。実際のチェンバロ4台で19〜68 msでした。すり減ったり緩んだフェルトは遅く、鍵盤を離したあとも音が残ります。"
+  "en": "Where the harpsichord's quills pluck the strings, as a share of the string's length from its end (1/8.7: an 8.7th of the way along), the lower 8''s shown; every register's jacks move by the same ratio, so the 4' and the nasal upper 8' keep their places against it. Near the end is nasal and bright, further along round and full. The partials with a node there are not plucked. On an acoustic guitar, where the finger or pick takes the string, from 1/20 by the bridge to 1/3 over the neck, in whole shares: bright and thin by the bridge, round and hollow toward the neck.",
+  "t": "チェンバロの爪が弦をはじく位置。弦の端からの弦長の割合（1/8.7：8.7分の1の位置）で、下段8'の値を表示します。各レジスターのジャックは同じ比率で動くので、4'と鼻にかかった上段8'はそれに対する位置を保ちます。端に近いと鼻にかかって明るく、内側ほど丸く豊か。そこに節をもつ倍音ははじかれません。 アコースティックギターでは、指やピックが弦をはじく位置。ブリッジ寄りの1/20からネック上の1/3まで、整数分の一刻み。ブリッジ寄りは明るく細く、ネック寄りは丸くうつろに。"
  },
  "tuning/terms/10/0": {
   "en": "A4 for every tuning",
@@ -3838,5 +3830,17 @@
  "tn:key/terms/7/1": {
   "en": "However a tuning is made, at most 4 of its 12 thirds can be pure and at most 8 within half a comma (proved for pure octaves with no fifth wider than pure).",
   "t": "どう作った調律でも、12の3度のうち純正にできるのは最大4、半コンマ以内は最大8（純正オクターブで、純正より広い5度がない場合に証明済み）。"
+ },
+ "voice/terms/18/1": {
+  "en": "Puts every knob back to the voice's own value.",
+  "t": "すべてのノブを音色本来の値に戻します。"
+ },
+ "voice/terms/17/1": {
+  "en": "How long the felts on the jacks take to stop a string when the key comes up, every register's: the time to take the first 20 dB. Four real harpsichords measured 19 to 68 ms; a worn or loose felt is slower, and the note rings on after the key.",
+  "t": "鍵盤が戻ったとき、ジャックのフェルトが弦を止めるまでの時間（全レジスター）。最初の20 dBまでの時間です。実際のチェンバロ4台で19〜68 msでした。すり減ったり緩んだフェルトは遅く、鍵盤を離したあとも音が残ります。"
+ },
+ "voice/terms/16/1": {
+  "en": "An acoustic guitar's body, by its lowest resonance in Hz: every resonance of the box and the air coupling under it move together. Lower is a bigger box, boomier and slower to speak; higher, a smaller one, tighter and brighter.",
+  "t": "アコースティックギターのボディ。最も低い共鳴（Hz）で表示します。箱のすべての共鳴とその下の空気との結合が一緒に動きます。低いほど大きな箱で、豊かに響き立ち上がりが遅く、高いほど小さな箱で、締まって明るくなります。"
  }
 }

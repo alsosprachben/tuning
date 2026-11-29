@@ -733,5 +733,8 @@
  "on pure octaves the routes are one tuning (but three octaves: Helmholtz's bridge)": "en octaves pures les chemins sont un seul accord (sauf trois octaves : le pont de Helmholtz)",
  "none: three octaves join the chains (on pure octaves, Helmholtz's)": "aucun : trois octaves relient les chaînes (en octaves pures, celui de Helmholtz)",
  "Historical temperaments": "Tempéraments historiques",
- "Clavitone variants": "Variantes Clavitone"
+ "Clavitone variants": "Variantes Clavitone",
+ "BODY": "CAISSE",
+ "Where the string is plucked. By the bridge, bright and thin; toward the soundhole and the neck, round and hollow.": "Où la corde est pincée. Près du chevalet, clair et mince ; vers la rosace et le manche, rond et creux.",
+ "The body's size, by its lowest resonance. A bigger box is lower and boomier; a smaller one, tighter.": "La taille de la caisse, par sa résonance la plus grave. Plus grande, plus grave et plus ronflante ; plus petite, plus serrée."
 }

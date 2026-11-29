@@ -45,13 +45,17 @@ inline void voice_card(App &a, bool open)
 }
 
 // a knob's words as the engine says them (uiapi's voicing_of), for a value being turned
-inline std::string voice_words(const std::string &name, double v, double cap)
+inline std::string voice_words(const std::string &name, double v, double cap, bool guitar = false)
 {
     char t[48];
     if (name == "felt")
         snprintf(t, sizeof t, "x%.2g", std::pow(10.0, v - cap));
     else if (name == "felt_left")
         snprintf(t, sizeof t, "%.2f mm", v);
+    else if (name == "pluck" && guitar)    // (an acoustic guitar's: a whole share of the string, live.cpp's rint)
+        snprintf(t, sizeof t, "1/%.0f", std::max(3.0, std::rint(1.0 / std::max(1e-6, v))));
+    else if (name == "body")
+        snprintf(t, sizeof t, "%.0f Hz", v);
     else if (name == "strike" || name == "pick" || name == "pluck")
         snprintf(t, sizeof t, "1/%.1f", 1.0 / std::max(1e-6, v));
     else if (name == "unison")
@@ -92,10 +96,13 @@ inline const char *voice_label(const std::string &name)
     if (name == "tone") return N_("TONE");
     if (name == "pluck") return N_("PLUCK");
     if (name == "damper") return N_("DAMPER");
+    if (name == "body") return N_("BODY");
     return N_("PICKUP");
 }
-inline const char *voice_about(const std::string &name)
+inline const char *voice_about(const std::string &name, bool guitar = false)
 {
+    if (name == "pluck" && guitar) return N_("Where the string is plucked. By the bridge, bright and thin; toward the soundhole and the neck, round and hollow.");
+    if (name == "body") return N_("The body's size, by its lowest resonance. A bigger box is lower and boomier; a smaller one, tighter.");
     if (name == "felt") return N_("The hammer felt's stiffness. Harder is brighter.");
     if (name == "felt_left") return N_("Soft felt over a worn hammer's hard layer. Thin, a hard blow reaches it and rings bright.");
     if (name == "strike") return N_("Where the hammer meets the string. Each place silences its own partials.");
@@ -151,6 +158,9 @@ inline void draw_voice(App &a)
     const float ky = PH ? 172 + KS / 2 : IP ? 300 + KS / 2 : 470 + KS / 2;
     bool any_own = false;
     const double now = ImGui::GetTime();
+    bool guitar = false;                // (an acoustic guitar's knobs: its BODY among them -- PLUCK its own words)
+    for (const J &k : ks->a)
+        guitar = guitar || str(&k, "name") == "body";
     for (int i = 0; i < n; i++) {
         const J &k = ks->a[(size_t)i];
         const int kn = (int)num(&k, "k", -1);
@@ -182,7 +192,7 @@ inline void draw_voice(App &a)
             v01 = dg->second;
         const double shown = from01(v01);
         const int f = knob(a, id.c_str(), cx, ky, KS, v01, T(voice_label(name)),
-                           voice_words(name, dg != drag.end() ? shown : v, cap), false, {}, cw - 10, own);
+                           voice_words(name, dg != drag.end() ? shown : v, cap, guitar), false, {}, cw - 10, own);
         if (f & K_ACTIVE)
             drag[kn] = v01;
         if ((f & K_ENDED) || ((f & K_CHANGED) && !(f & K_ACTIVE))) {
@@ -202,7 +212,7 @@ inline void draw_voice(App &a)
         }
         {                                   // (what it is, under it)
             const float ay = ky + KS / 2 + 14 + 2 * (a.lh(14) + 2) + (PH ? 6 : 10);
-            const auto ls = wrap(a, a.font, 14, T(voice_about(name)), cw - 16);
+            const auto ls = wrap(a, a.font, 14, T(voice_about(name, guitar)), cw - 16);
             const float room = (PH ? card_y1(a) - 46 : IP ? card_y1(a) - 70 : 960) - ay;
             const size_t most = (size_t)std::max(1.0f, room / (a.lh(14) + 2));
             for (size_t j = 0; j < ls.size() && j < most; j++)

@@ -33,7 +33,7 @@ RANGE = {PK.HAMMER: (-1.0, 0.0, 1.0), PK.WEAR: (0.3, 1.0, 2.5), PK.STRIKE: (0.1,
          PK.PICKUP: (0.6, 1.3, 1.8), PK.TINE: (0.0, 0.3, 1.2), PK.GAP: (0.5, 1.5, 2.5),
          PK.SWING: (0.4, 1.4, 2.2), PK.TONEBAR: (0.2, 2.0, 3.5), PK.REED: (0.0, 0.25, 1.0),
          PK.PICK: (0.05, None, 0.3), PK.STRINGS: (0.4, 2.0, 5.0), PK.TONE: (0.004, 0.1, 0.5),
-         PK.PLUCK: (0.05, None, 0.2), PK.DAMPER: (0.3, 2.0, 5.0)}
+         PK.PLUCK: (0.05, None, 0.2), PK.DAMPER: (0.3, 2.0, 5.0), PK.BODY: (0.6, 1.3, 1.6)}
 
 
 def settings(i, v0):
@@ -67,13 +67,13 @@ def main():
     d.nv_harmonic_decay.argtypes = [ctypes.c_void_p, ctypes.c_int]
     d.nv_voicing_apply_organ.restype = None
     d.nv_voicing_apply_organ.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_int]
-    # (the pianos and electric pianos, GM 0-5; the electric guitars and basses, 26-37)
-    voices = [(p, PM.property_class_for_note(p, 60)) for p in list(range(7)) + list(range(26, 38))]
+    # (the pianos and electric pianos, GM 0-5; the acoustic guitars, 24-25; the electric guitars and basses, 26-37)
+    voices = [(p, PM.property_class_for_note(p, 60)) for p in list(range(7)) + list(range(24, 38))]
     voices = [(p, c) for p, c in voices if PK.knobs_of(c)]
     # (the variations with classes of their own: Honky-tonk 2 and the like)
     seen = {c for _, c in voices}
     for (p, v), _ in sorted(PM.VARIATIONS.items(), key=lambda kv: kv[0]) if hasattr(PM, 'VARIATIONS') else ():
-        if not (p <= 6 or 26 <= p <= 37) or v >= 4096:
+        if not (p <= 6 or 24 <= p <= 37) or v >= 4096:
             continue
         try:
             c = PM.variation_class(p, v)

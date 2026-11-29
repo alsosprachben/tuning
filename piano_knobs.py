@@ -47,13 +47,23 @@ TONE = 14
 # felts take to stop a string (release_valve_time: VCSL's four harpsichords
 # 19-68 ms, four regulations) -- every rank's, and the free strings'
 PLUCK, DAMPER = 15, 16
-N_KNOBS = 17
+# THE ACOUSTIC GUITARS' (a NylonGuitarProperties -- the classical, the
+# steel-string, the 12-string, the mandolin, the ukulele -- played natively):
+# PLUCK again, where the finger or pick takes the string (1/plucked_harmonic,
+# a share of the string: the comb's null at that harmonic -- by the bridge
+# bright and thin, toward the neck round and hollow); STRINGS the strings'
+# loss (harmonic_decay_db: nylon eats its highs, fresh steel rings); and BODY,
+# the box's size (its lowest resonance, Hz: every formant, antiformant, the
+# body trim and the air-coupling cutoff moved by one ratio -- a bigger box,
+# lower and boomier)
+BODY = 17
+N_KNOBS = 18
 # (their names in a session -- nv_host::VK_NAMES -- and on the VOICE card:
 # FELT the felt's stiffness, log10 of its K; FELT LEFT the soft felt over a
 # worn hammer's hard layer, mm at the worn keys -- thin, a soft felt bottoms
 # out on it and brightens; thick, a fresh hammer that never does)
 NAMES = ('felt', 'felt_left', 'strike', 'unison', 'lid', 'board', 'pickup',
-         'tine', 'gap', 'swing', 'tonebar', 'reed', 'pick', 'strings', 'tone', 'pluck', 'damper')
+         'tine', 'gap', 'swing', 'tonebar', 'reed', 'pick', 'strings', 'tone', 'pluck', 'damper', 'body')
 # (how a knob's value moves the class: an offset, or a ratio)
 OFFSET = frozenset((HAMMER, LID, TINE, REED))
 
@@ -91,6 +101,15 @@ def _string_loss(cls):
     return 'harmonic_decay_db'
 
 
+def _acoustic(cls):
+    """An acoustic guitar as the engine plays it: a NylonGuitarProperties on
+    its pluck comb (native.py's VoiceSnap.ac_gtr)."""
+    import tonelib as T
+    import native as N
+    return (isinstance(cls, type) and issubclass(cls, T.NylonGuitarProperties) and bool(cls.plucked_harmonic)
+            and not cls.strike_point and not N.electric_voice(cls))
+
+
 def _harpsi(cls):
     """A registered harpsichord: its stops ranks of their own strings
     (the engine's organ with choirs)."""
@@ -107,6 +126,11 @@ def knobs_of(cls):
             out[PLUCK] = float(cls.strike_point)
         if cls.release_valve_time:
             out[DAMPER] = float(cls.release_valve_time)
+        return out
+    if _acoustic(cls):
+        out = {PLUCK: 1.0 / float(cls.plucked_harmonic), BODY: float(cls.formants[0][0])}
+        if cls.harmonic_decay_db > 0.0:
+            out[STRINGS] = float(cls.harmonic_decay_db)
         return out
     if _guitar(cls):
         # (no PICK where a slap or pop drives the string into its frets: the
@@ -218,7 +242,20 @@ def _attrs(base, t, mask):
     if mask >> TONE & 1:
         a['tone_turn'] = base.tone_turn * t[TONE]
     if mask >> PLUCK & 1:
-        a['strike_point'] = base.strike_point * t[PLUCK]
+        if _acoustic(base):
+            # (a whole share of the string, 1/3 down: the comb's terms change at each
+            # whole harmonic, and under 3 it has none -- live.cpp's rint)
+            a['plucked_harmonic'] = max(3.0, float(round(base.plucked_harmonic / t[PLUCK])))
+        else:
+            a['strike_point'] = base.strike_point * t[PLUCK]
+    if mask >> BODY & 1:
+        r = t[BODY]
+        a['formants'] = tuple((f * r, w * r, g) for f, w, g in base.formants)
+        a['antiformants'] = tuple((f * r, w * r, g) for f, w, g in base.antiformants)
+        if base.body_trim_db:
+            a['body_trim_db'] = tuple((f * r, db) for f, db in base.body_trim_db)
+        if base.bell_cutoff_hz:
+            a['bell_cutoff_hz'] = base.bell_cutoff_hz * r
     if mask >> DAMPER & 1:
         a['release_valve_time'] = base.release_valve_time * t[DAMPER]
     if _harpsi(base) and mask & (1 << PLUCK | 1 << DAMPER):
@@ -268,7 +305,7 @@ _MADE = {}
 def piano_class(base, t, mask):
     """base with transforms (t, mask) applied: a subclass, made once (its
     section_salt_name kept, so its draws are base's)."""
-    if not mask or not (_family(base) or _ep(base) or _guitar(base) or _harpsi(base)):
+    if not mask or not (_family(base) or _ep(base) or _guitar(base) or _harpsi(base) or _acoustic(base)):
         return base
     key = (base, tuple(t), mask)
     got = _MADE.get(key)

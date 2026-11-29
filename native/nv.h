@@ -183,6 +183,11 @@ typedef struct {
     int fbody, n_fm, n_afm, n_bt;
     double formant_floor, fm[16][3], afm[8][3], bt[32][2];
     double comb[257];
+    /* AN ACOUSTIC GUITAR's (a NylonGuitarProperties: the VOICE card's PLUCK,
+       STRINGS, BODY): ac_gtr set, and its comb's plucked_harmonic and
+       pluck_dampening, to make comb[] again where PLUCK moves (nv_voicing_apply) */
+    int ac_gtr;
+    double pl_harm, pl_damp;
     /* A SECTION (SectionMixin, on a kind 4 voice: the bowed strings): sect_n
        players, each a few cents off its neighbours (unison_voices), with a
        vibrato of its own (voice_vibrato, sect_vib) and its own entry
@@ -2120,12 +2125,13 @@ const NoteClass *nv_variant(const NoteClass *k, int code);
    jacks' felts, release_valve_time; the free strings' reg_release) -- both
    ratios, the ranks' on a copy of the organ (nv_voicing_apply_organ) */
 enum { NV_VK_HAMMER, NV_VK_WEAR, NV_VK_STRIKE, NV_VK_UNISON, NV_VK_LID, NV_VK_BOARD, NV_VK_PICKUP,
-       NV_VK_TINE, NV_VK_GAP, NV_VK_SWING, NV_VK_TONEBAR, NV_VK_REED, NV_VK_PICK, NV_VK_STRINGS, NV_VK_TONE, NV_VK_PLUCK, NV_VK_DAMPER, NV_VK_N };
+       NV_VK_TINE, NV_VK_GAP, NV_VK_SWING, NV_VK_TONEBAR, NV_VK_REED, NV_VK_PICK, NV_VK_STRINGS, NV_VK_TONE, NV_VK_PLUCK, NV_VK_DAMPER, NV_VK_BODY, NV_VK_N };
 static inline int nv_voicing_offset(int i)
 {
     return i == NV_VK_HAMMER || i == NV_VK_LID || i == NV_VK_TINE || i == NV_VK_REED;
 }
 int nv_voicing_knobs(const NoteClass *k, double *v0);
+void nv_pluck_comb(VoiceSnap *v);           /* (voice.c: tonelib._pluck_comb into v->comb) */
 void nv_voicing_apply(NoteClass *d, const double *t, int mask);
 int nv_voicing_id(const double *t, int mask);
 /* ...and with a part's own tuning (a tuner name's id, nv_tuner_id; 0 none):

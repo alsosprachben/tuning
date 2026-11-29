@@ -13,6 +13,9 @@ Brightness is the spectrum's centroid over a note's first 0.4 s.
 
     python3 examples/voicing_live_check.py EXPORT.nvx [PROGRAM]
 
+PROGRAM 24 or 25 (the nylon, the steel-string): STRINGS, PLUCK and BODY; plucked
+by the bridge, brighter; the strings dead, darker late; the body bigger, darker.
+
 PROGRAM 27 or 33 (an electric guitar, a bass): PICK, STRINGS and TONE; the
 pick at the bridge, brighter; the strings dead, darker; the tone pot all the
 way down, darker.
@@ -118,14 +121,14 @@ def main(argv):
     v = call({"call": "voicing", "row": 0})["voicing"]
     names = [k["name"] for k in v["knobs"]]
     want = {0: ["felt", "felt_left", "strike", "unison", "lid", "board"], 4: ["tine", "gap", "swing", "tonebar"],
-            6: ["pluck", "damper"]}.get(
+            6: ["pluck", "damper"], 24: ["strings", "pluck", "body"], 25: ["strings", "pluck", "body"]}.get(
         prog, ["pick", "strings", "tone"])
     ok = names == want and not any(k["own"] for k in v["knobs"])
     ok = ok and all(abs(k["v"] - k["v0"]) < 1e-12 and k["lo"] <= k["v"] <= k["hi"] for k in v["knobs"])
     print("the voice's knobs:", ", ".join("%s %s" % (k["name"], k["text"]) for k in v["knobs"]), "ok" if ok else "WRONG")
     bad += not ok
     kn = {k["name"]: k for k in v["knobs"]}
-    keys = {0: (60, 84), 4: (48, 60, 72), 6: (48, 60, 72)}.get(prog, (40, 52, 64) if prog < 32 else (28, 40))
+    keys = {0: (60, 84), 4: (48, 60, 72), 6: (48, 60, 72), 24: (40, 52, 64), 25: (40, 52, 64)}.get(prog, (40, 52, 64) if prog < 32 else (28, 40))
     base = {key: bright(strike(key)) for key in keys}
     print("plain: brightness %s" % ", ".join("key %d %.0f Hz" % kv for kv in base.items()))
 
@@ -161,8 +164,11 @@ def main(argv):
         settle()
 
     if prog == 0:
-        case("felt harder", 0, kn["felt"]["v0"] + 1.0, 84, False)
-        case("lid shut", 4, -9.0, 84, True)
+        # (at C4: since the 2026-11-28 refit the grand's worn layer sits buried under a soft
+        # felt, so the felt is V-shaped -- softer reaches the layer and brightens -- and at
+        # C6 a harder felt barely moves it; the lid's shelf from 2.5 kHz shows at C4 too)
+        case("felt harder", 0, kn["felt"]["v0"] + 1.0, 60, False)
+        case("lid shut", 4, -9.0, 60, True)
         case("board lower", 5, kn["board"]["v0"] * 0.5, 60, True)
     elif prog == 6:
         case("pluck nasal", 15, 0.05, 60, False)
@@ -198,6 +204,11 @@ def main(argv):
         call({"call": "voicing_forget", "row": 0, "k": -1})
         render(0.1)
         settle()
+    elif prog in (24, 25):
+        g = keys[1]
+        case("pluck at bridge", 15, 1.0 / 16.0, g, False)
+        case("strings dead", 13, kn["strings"]["v0"] * 5.0, g, True, late=True)
+        case("body bigger", 17, kn["body"]["v0"] * 0.6, keys[0], True)
     elif prog != 4:
         g = keys[1]
         case("pick at bridge", 12, 0.06, g, False)
@@ -213,8 +224,10 @@ def main(argv):
     print("put back: brightness %s  %s" % (", ".join("key %d %.0f Hz" % kv for kv in after.items()), "ok" if ok else "WRONG"))
     bad += not ok
     # A PROGRAM CHANGE is another instrument: its knobs go (as its cabinet does)
-    k4 = {0: 4, 4: 9}.get(prog, 12)
-    call({"call": "voicing_set", "row": 0, "k": k4, "v": {0: -6.0, 4: kn["swing"]["v0"] * 1.5 if prog == 4 else 0.0}.get(prog, 0.1)})
+    k4 = {0: 4, 4: 9, 24: 17, 25: 17}.get(prog, 12)
+    call({"call": "voicing_set", "row": 0, "k": k4, "v": {0: -6.0, 4: kn["swing"]["v0"] * 1.5 if prog == 4 else 0.0,
+                                                          24: kn["body"]["v0"] * 0.8 if prog in (24, 25) else 0.0,
+                                                          25: kn["body"]["v0"] * 0.8 if prog in (24, 25) else 0.0}.get(prog, 0.1)})
     settle(k4)
     d.nv_host_midi(h, bytes([0xC0, prog]), 2)
     render(0.2)

@@ -2933,6 +2933,17 @@ int nv_voicing_knobs(const NoteClass *k, double *v0)
         }
         return m;
     }
+    if (s.kind == 4 && s.ac_gtr) {
+        // (an acoustic guitar: where it is plucked, its strings' loss, its body's size -- piano_knobs')
+        int m = 1 << NV_VK_PLUCK | 1 << NV_VK_BODY;
+        v0[NV_VK_PLUCK] = 1.0 / s.pl_harm;
+        v0[NV_VK_BODY] = s.fm[0][0];
+        if (s.harmonic_decay_db > 0.0) {
+            m |= 1 << NV_VK_STRINGS;
+            v0[NV_VK_STRINGS] = s.harmonic_decay_db;
+        }
+        return m;
+    }
     if (s.kind == 4 && s.elec && !s.clav) {
         // (an electric guitar or bass: where the pick strikes, the strings' loss)
         // (no PICK on a slap's or pop's fret contact, no STRINGS on a
@@ -3051,6 +3062,29 @@ void nv_voicing_apply(NoteClass *d, const double *t, int mask)
         s.board_high_hz *= t[NV_VK_BOARD];
     if (mask >> NV_VK_PICKUP & 1)
         s.bridge_corner_hz *= t[NV_VK_PICKUP];
+    if (s.kind == 4 && s.ac_gtr) {
+        // (an acoustic guitar's: the comb made again at the new plucking point, a
+        // whole share of the string, 1/3 down -- piano_knobs._attrs, Python's round()
+        // as rint; every resonance of the box by one ratio)
+        if (mask >> NV_VK_PLUCK & 1) {
+            const double p = rint(s.pl_harm / t[NV_VK_PLUCK]);
+            s.pl_harm = p > 3.0 ? p : 3.0;
+            nv_pluck_comb(&s);
+        }
+        if (mask >> NV_VK_STRINGS & 1)
+            s.harmonic_decay_db *= t[NV_VK_STRINGS];
+        if (mask >> NV_VK_BODY & 1) {
+            const double r = t[NV_VK_BODY];
+            for (int i = 0; i < s.n_fm; i++)
+                s.fm[i][0] *= r, s.fm[i][1] *= r;
+            for (int i = 0; i < s.n_afm; i++)
+                s.afm[i][0] *= r, s.afm[i][1] *= r;
+            for (int i = 0; i < s.n_bt; i++)
+                s.bt[i][0] *= r;
+            s.bell_cutoff_hz *= r;
+        }
+        return;
+    }
     if (s.kind == 4 && s.elec) {
         // (an electric guitar's: the pick at the open string, the template
         // note's as its fret has it; the loss its decay law reads)

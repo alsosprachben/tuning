@@ -94,6 +94,7 @@ class VoiceSnap(ctypes.Structure):
                 ('formant_scale', C), ('formant_morph', C), ('breath_volume', C), ('mb', (C * 2) * 128),
                 ('fbody', I), ('n_fm', I), ('n_afm', I), ('n_bt', I), ('formant_floor', C), ('fm', (C * 3) * 16),
                 ('afm', (C * 3) * 8), ('bt', (C * 2) * 32), ('comb', C * 257),
+                ('ac_gtr', I), ('pl_harm', C), ('pl_damp', C),
                 ('sect_n', I), ('sect_vib', I), ('sect_seats', I), ('sect_spread_cents', C), ('sect_vib_cents', C),
                 ('sect_vib_hz', C * 2), ('sect_onset_ms', C), ('sect_ofm', C), ('sect_dx', C * 16),
                 ('n_pts', I), ('n_ptg', I), ('low_set', I), ('n_low', I), ('pts_n', I * 8), ('pts_hz', C * 8), ('pts_g', (C * 64) * 8),
@@ -2483,6 +2484,9 @@ def snapshot(props):
         # (a reed's has none, nor a quill's: its comb is the strike point's)
         for h in range(1, min(256, int(p.max_harmonic)) + 1 if not (reed_voice(type(p)) or p.strike_point) else 0):
             s.comb[h] = T._pluck_comb(p.plucked_harmonic, p.pluck_dampening, h)
+        if isinstance(p, T.NylonGuitarProperties) and p.plucked_harmonic and not p.strike_point:
+            # (an acoustic guitar: its comb's settings, for the VOICE card's PLUCK -- piano_knobs)
+            s.ac_gtr, s.pl_harm, s.pl_damp = 1, float(p.plucked_harmonic), float(p.pluck_dampening)
         s.bore_corner_hz, s.bore_order = p.bore_corner_hz, p.bore_order
         s.bell_cutoff_hz, s.bell_order = p.bell_cutoff_hz or 0.0, p.bell_order
         s.bore_norm = p._bore_norm() if p.bore_corner_hz else 0.0     # (read only through a bore)

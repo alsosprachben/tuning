@@ -733,5 +733,8 @@
  "on pure octaves the routes are one tuning (but three octaves: Helmholtz's bridge)": "純正オクターブでは経路は同じ調律（3オクターブはヘルムホルツの橋）",
  "none: three octaves join the chains (on pure octaves, Helmholtz's)": "なし：3オクターブが鎖をつなぐ（純正オクターブではヘルムホルツの橋）",
  "Historical temperaments": "歴史的音律",
- "Clavitone variants": "Clavitoneの変種"
+ "Clavitone variants": "Clavitoneの変種",
+ "BODY": "ボディ",
+ "Where the string is plucked. By the bridge, bright and thin; toward the soundhole and the neck, round and hollow.": "弦をはじく位置。ブリッジ寄りは明るく細く、サウンドホールやネック寄りは丸くうつろに。",
+ "The body's size, by its lowest resonance. A bigger box is lower and boomier; a smaller one, tighter.": "ボディの大きさ（最も低い共鳴で表示）。大きいほど低く豊かに響き、小さいほど締まった音に。"
 }

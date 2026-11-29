@@ -992,6 +992,23 @@ static double py_fsum(const double *x, int n)
     return r;
 }
 
+/* tonelib._pluck_comb, the comb an acoustic guitar's snapshot holds
+   (native.py: comb[h] for h to min(256, max_harmonic)), made again from
+   its plucked_harmonic and pluck_dampening -- the VOICE card's PLUCK */
+void nv_pluck_comb(VoiceSnap *v)
+{
+    const double P = v->pl_harm, d = v->pl_damp;
+    const int top = v->max_harmonic < 256 ? v->max_harmonic : 256;
+    double terms[256];
+    for (int h = 1; h <= top; h++) {
+        int n = 0;
+        for (int th = 1; th < (int)P; th++)
+            if (h % th)
+                terms[n++] = pow((P - th) / P, d);
+        v->comb[h] = n ? py_fsum(terms, n) : 0.0;
+    }
+}
+
 /* tonelib.section_onset: how late player index is, in seconds */
 double nv_section_onset(long long salt, long long midi, int index, double width_ms)
 {
