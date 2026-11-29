@@ -144,7 +144,7 @@ def main(argv):
             40: ["body", "bow", "players", "spread", "vibrato"], 48: ["body", "bow", "players", "spread", "vibrato"],
             56: ["buzz", "cup", "bell", "bore", "cup_width", "throat", "shape"], 57: ["buzz", "cup", "bell", "bore", "cup_width", "throat", "shape"], 60: ["buzz", "cup", "bell", "bore", "cup_width", "throat", "shape"],
             61: ["players", "spread", "vibrato"] + ["buzz", "cup", "bell", "bore", "cup_width", "throat", "shape"],
-            65: ["throat", "lay", "baffle"]}.get(
+            65: ["throat", "lay", "baffle"], 73: ["jet"]}.get(
         prog, ["pick", "strings", "tone"])
     ok = names == want and not any(k["own"] for k in v["knobs"])
     ok = ok and all(abs(k["v"] - k["v0"]) < 1e-12 and k["lo"] <= k["v"] <= k["hi"] for k in v["knobs"])
@@ -152,7 +152,7 @@ def main(argv):
     bad += not ok
     kn = {k["name"]: k for k in v["knobs"]}
     keys = {0: (60, 84), 4: (48, 60, 72), 6: (48, 60, 72), 24: (40, 52, 64), 25: (40, 52, 64), 40: (55, 67, 79),
-            48: (55, 67, 79), 56: (60, 67, 74), 57: (43, 50, 57), 60: (50, 57, 64), 61: (48, 60, 72), 65: (61, 68, 75)}.get(prog, (40, 52, 64) if prog < 32 else (28, 40))
+            48: (55, 67, 79), 56: (60, 67, 74), 57: (43, 50, 57), 60: (50, 57, 64), 61: (48, 60, 72), 65: (61, 68, 75), 73: (67, 72, 79)}.get(prog, (40, 52, 64) if prog < 32 else (28, 40))
     base = {key: bright(strike(key)) for key in keys}
     print("plain: brightness %s" % ", ".join("key %d %.0f Hz" % kv for kv in base.items()))
 
@@ -204,8 +204,9 @@ def main(argv):
     bowed = prog in (40, 48)
     brass = 56 <= prog <= 61
     sax = prog == 65
+    flute = prog == 73
     sect = prog in (40, 48, 61)
-    base_h = {key: steady(key) for key in keys} if bowed or brass or sax else {}
+    base_h = {key: steady(key) for key in keys} if bowed or brass or sax or flute else {}
     g = keys[1]
 
     def level(x):
@@ -424,6 +425,18 @@ def main(argv):
         call({"call": "voicing_forget", "row": 0, "k": -1})
         render(0.1)
         settle()
+    elif flute:
+        # (Fletcher & Douglas's jet: centred, the even harmonics go; far off centre, brighter)
+        def h2(x):
+            """the 2nd harmonic re the 1st, dB, of the steady part"""
+            f1 = 440.0 * 2 ** ((g - 69) / 12.0)
+            N_ = 4 * len(x)
+            sp = np.abs(np.fft.rfft(x * np.hanning(len(x)), N_))
+            f = np.fft.rfftfreq(N_, 1.0 / sr)
+            a = [sp[(f > f1 * (k - 0.2)) & (f < f1 * (k + 0.2))].max() for k in (1, 2)]
+            return float(20 * np.log10(a[1] / a[0]))
+        knob("jet centred", 31, 0.0, lambda a, b: (h2(b) < h2(a) - 6.0, "h2 %.1f dB re h1 (plain %.1f)" % (h2(b), h2(a))))
+        knob("jet far off", 31, 2.0, brighter(1.02))
     elif sax:
         # (Ozdemir et al.'s measured mouthpiece: a long lay, a high baffle brighter; an open throat darker)
         knob("lay long", 29, 24.0, brighter(1.01))       # (the measured +4%, softened through the body: +1.5%)
@@ -443,25 +456,25 @@ def main(argv):
         case("swing wider", 9, kn["swing"]["v0"] * 1.8, 60, False)
         case("pickup closer", 8, kn["gap"]["v0"] * 0.5, 48, False)
         case("tone bar up", 10, kn["tonebar"]["v0"] * 4.0, 72, False, 0.05)
-    after = {key: steady(key) if bowed or brass or sax else bright(strike(key)) for key in keys}
+    after = {key: steady(key) if bowed or brass or sax or flute else bright(strike(key)) for key in keys}
     v = call({"call": "voicing", "row": 0})["voicing"]
     # (a section's: its players' vibratos run on, so no two strikes are alike --
     # its plain notes' steady brightness spans some 30%: the knobs' state is the check)
     # (a section's steady brightness wanders even over three takes -- the violins'
     # key 55 from 450 to 650 Hz across one session's runs, its players' vibratos
     # running on: the knobs' state is the check there, the brightness a gross one)
-    ref, tol = (base_h, 0.5) if sect else (base_h, 0.02) if brass or sax else (base, 0.01)
+    ref, tol = (base_h, 0.5) if sect else (base_h, 0.02) if brass or sax or flute else (base, 0.01)
     ok = all(abs(after[k] - ref[k]) < tol * ref[k] for k in ref) and not any(x["own"] for x in v["knobs"])
     print("put back: brightness %s  %s" % (", ".join("key %d %.0f Hz" % kv for kv in after.items()), "ok" if ok else "WRONG"))
     bad += not ok
     # A PROGRAM CHANGE is another instrument: its knobs go (as its cabinet does)
-    k4 = {0: 4, 4: 9, 24: 17, 25: 17, 40: 18, 48: 18, 65: 29}.get(prog, 22 if brass else 12)
+    k4 = {0: 4, 4: 9, 24: 17, 25: 17, 40: 18, 48: 18, 65: 29, 73: 31}.get(prog, 22 if brass else 12)
     call({"call": "voicing_set", "row": 0, "k": k4, "v": {0: -6.0, 4: kn["swing"]["v0"] * 1.5 if prog == 4 else 0.0,
                                                           24: kn["body"]["v0"] * 0.8 if prog in (24, 25) else 0.0,
                                                           25: kn["body"]["v0"] * 0.8 if prog in (24, 25) else 0.0,
                                                           40: kn["bow"]["v0"] + 0.4 if prog in (40, 48) else 0.0,
                                                           48: kn["bow"]["v0"] + 0.4 if prog in (40, 48) else 0.0}.get(
-        prog, kn["buzz"]["v0"] + 0.4 if brass else 23.0 if sax else 0.1)})
+        prog, kn["buzz"]["v0"] + 0.4 if brass else 23.0 if sax else 1.0 if flute else 0.1)})
     settle(k4)
     d.nv_host_midi(h, bytes([0xC0, prog]), 2)
     render(0.2)

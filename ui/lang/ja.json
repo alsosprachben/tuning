@@ -793,5 +793,7 @@
  "BAFFLE": "バッフル",
  "The mouthpiece's throat into the neck. An open 8 mm throat is much darker; 7 mm is the brightest.": "ネックへ向かうスロート。開いた8mmはずっと暗く、7mmが最も明るい。",
  "The length of the mouthpiece's facing. A longer lay is brighter and blows more freely.": "レイの長さ。長いほど明るく、息が楽に通る。",
- "The baffle's height over the reed. High is bright and cutting; flat is round.": "リード上のバッフルの高さ。高いと明るく鋭く、平らだと丸い。"
+ "The baffle's height over the reed. High is bright and cutting; flat is round.": "リード上のバッフルの高さ。高いと明るく鋭く、平らだと丸い。",
+ "JET OFFSET": "ジェット位置",
+ "Where the air jet meets the edge. Centred, the even harmonics go: hollow, a recorder's. Off centre, fuller.": "息の流れがエッジに当たる位置。中心では偶数倍音が消え、リコーダーのように中空に。ずらすと豊かに。"
 }

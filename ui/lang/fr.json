@@ -793,5 +793,7 @@
  "BAFFLE": "BAFFLE",
  "The mouthpiece's throat into the neck. An open 8 mm throat is much darker; 7 mm is the brightest.": "Le grain vers le bocal. Ouvert à 8 mm, bien plus sombre ; 7 mm, le plus clair.",
  "The length of the mouthpiece's facing. A longer lay is brighter and blows more freely.": "La longueur de la table. Plus longue, plus claire et plus libre.",
- "The baffle's height over the reed. High is bright and cutting; flat is round.": "La hauteur du baffle au-dessus de l'anche. Haut, clair et tranchant ; plat, rond."
+ "The baffle's height over the reed. High is bright and cutting; flat is round.": "La hauteur du baffle au-dessus de l'anche. Haut, clair et tranchant ; plat, rond.",
+ "JET OFFSET": "DÉCALAGE DU JET",
+ "Where the air jet meets the edge. Centred, the even harmonics go: hollow, a recorder's. Off centre, fuller.": "Où le jet d'air rencontre le bord. Centré, les harmoniques pairs disparaissent : creux, comme une flûte à bec. Décentré, plus plein."
 }

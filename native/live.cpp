@@ -3064,6 +3064,9 @@ int nv_voicing_range(int i, nv_vkmask have, const double *cap, const double *v0,
     case NV_VK_BAFFLE:  // (its baffle's height, mm: flat to the 5 built)
         lo = 0.0, hi = 5.0;
         break;
+    case NV_VK_JET:     // (a jet's edge offset, in its half-widths: centred to 2)
+        lo = 0.0, hi = 2.0;
+        break;
     case NV_VK_SHAPE:   // (its cup, a bowl to a V)
         lo = 0.0, hi = 1.0;
         break;
@@ -3107,6 +3110,11 @@ nv_vkmask nv_voicing_knobs(const NoteClass *k, double *v0)
             v0[NV_VK_DAMPER] = k->release_valve_time;
         }
         return m;
+    }
+    if (s.kind == 4 && s.jet_set) {
+        // (a jet-driven voice: its edge's offset -- piano_knobs')
+        v0[NV_VK_JET] = s.jet_y;
+        return NV_VK_BIT(NV_VK_JET);
     }
     if (s.kind == 4 && s.sax_set) {
         // (a saxophone: its mouthpiece's lay, baffle, throat -- piano_knobs')
@@ -3286,6 +3294,12 @@ void nv_voicing_apply(NoteClass *d, const double *t, nv_vkmask mask)
         s.board_high_hz *= t[NV_VK_BOARD];
     if (mask >> NV_VK_PICKUP & 1)
         s.bridge_corner_hz *= t[NV_VK_PICKUP];
+    if (s.kind == 4 && s.jet_set) {
+        // (a jet's edge moved, held within 0-2: each note's series by jet_ratio)
+        if (mask >> NV_VK_JET & 1)
+            s.jet_y = std::min(2.0, std::max(0.0, s.jet_y + t[NV_VK_JET]));
+        return;
+    }
     if (s.kind == 4 && s.sax_set) {
         // (a saxophone's mouthpiece: the measured slope, the new one's less the
         // voice's own -- piano_knobs._attrs; the baffle never under 0)

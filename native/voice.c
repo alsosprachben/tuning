@@ -304,6 +304,48 @@ static double eg_pickup_gain(const VoiceSnap *v, int h)
     return g;
 }
 
+/* tonelib.jet_source / jet_ratio (Fletcher & Douglas 1980): harmonic n of a
+   jet's flow into the pipe, the edge y jet half-widths off its centre, the
+   swing 2 -- the same sum, kept for the last two edges a thread asked of */
+#define JET_SWING 2.0
+#define JET_M 256
+#define JET_FLOOR 0.01
+#define JET_NMAX 128
+static double jet_source_n(int n, double y)
+{
+    double s = 0.0;
+    for (int j = 0; j < JET_M; j++) {
+        double th = 2.0 * PI * j / JET_M;
+        double x = tanh(y + JET_SWING * sin(th));
+        s += x * ((n % 2) ? sin(n * th) : cos(n * th));
+    }
+    return fabs(2.0 * s / JET_M);
+}
+static double jet_source(int n, double y)
+{
+    static _Thread_local double cy[2];
+    static _Thread_local double cu[2][JET_NMAX + 1];
+    static _Thread_local int ok[2], next;
+    if (n < 1 || n > JET_NMAX)
+        return jet_source_n(n, y);
+    for (int i = 0; i < 2; i++)
+        if (ok[i] && cy[i] == y)
+            return cu[i][n];
+    int i = next;
+    next = 1 - next;
+    cy[i] = y;
+    for (int k = 1; k <= JET_NMAX; k++)
+        cu[i][k] = jet_source_n(k, y);
+    ok[i] = 1;
+    return cu[i][n];
+}
+static double jet_ratio(int n, double y, double y0)
+{
+    double u = jet_source(n, y), f = JET_FLOOR * jet_source(1, y);
+    double u0 = jet_source(n, y0), f0 = JET_FLOOR * jet_source(1, y0);
+    return (u > f ? u : f) / (u0 > f0 ? u0 : f0);
+}
+
 double nv_series_volume(const VoiceSnap *v, int harmonic)
 {
     if (v->n_hvt) {                             /* SynthProperties: mode_gains, a played pipe's measured series */
@@ -426,6 +468,8 @@ double nv_series_volume(const VoiceSnap *v, int harmonic)
             r /= lp_div(v, harmonic);
         if (harmonic % 2 == 0 && v->even_db_set)
             r *= pow(10.0, v->even_harmonic_db / 20.0);
+        if (v->jet_set && v->jet_y != v->jet_y0)    /* a jet's edge moved: jet_ratio */
+            r *= jet_ratio(harmonic, v->jet_y, v->jet_y0);
         return r;
     }
     if (v->kind == 3) {                         /* the pluck comb at plucked_harmonic 0: whole */

@@ -3624,8 +3624,8 @@
   "t": "音色"
  },
  "voice/intro": {
-  "en": "The selected part's instrument as the physics it is modelled by: each knob a physical part of it, in its own units. Each starts at the voice's own value. Turn one and the part's sound is built again through it, which takes a second or two; the notes after that have it. Double-tap a knob to put it back. A new program puts every knob back. Pianos, electric pianos, acoustic and electric guitars, basses, harpsichords, the bowed strings, the brass and the saxophones have knobs first.",
-  "t": "選んだパートの楽器を、そのモデルの物理として表示します。各ノブは楽器の物理的な一部で、それぞれの単位で示します。どれも音色本来の値から始まります。ノブを回すとパートの音がそれで作り直され、1〜2秒かかります。その後の音から反映されます。ノブをダブルタップで元に戻します。新しいプログラムではすべてのノブが戻ります。まずピアノ、エレクトリックピアノ、アコースティックギターとエレキギター、ベース、チェンバロ、弓奏弦楽器、金管楽器、サクソフォンにノブが付きます。"
+  "en": "The selected part's instrument as the physics it is modelled by: each knob a physical part of it, in its own units. Each starts at the voice's own value. Turn one and the part's sound is built again through it, which takes a second or two; the notes after that have it. Double-tap a knob to put it back. A new program puts every knob back. Pianos, electric pianos, acoustic and electric guitars, basses, harpsichords, the bowed strings, the brass, the saxophones and the flutes have knobs first.",
+  "t": "選んだパートの楽器を、そのモデルの物理として表示します。各ノブは楽器の物理的な一部で、それぞれの単位で示します。どれも音色本来の値から始まります。ノブを回すとパートの音がそれで作り直され、1〜2秒かかります。その後の音から反映されます。ノブをダブルタップで元に戻します。新しいプログラムではすべてのノブが戻ります。まずピアノ、エレクトリックピアノ、アコースティックギターとエレキギター、ベース、チェンバロ、弓奏弦楽器、金管楽器、サクソフォン、フルートにノブが付きます。"
  },
  "voice/terms/0/1": {
   "en": "The hammer felt's stiffness, against the program's own (x1). Harder felt is brighter; softer is darker.",
@@ -3847,18 +3847,6 @@
   "en": "The saxophone mouthpiece's baffle, its height over the reed just inside the tip, 0 (flat) to 5 mm. Measured in the same study: a high baffle is the brightest and most cutting, the rock and funk mouthpiece; flat to medium is round. The tip opening and the chamber, measured too, did not change the brightness, so they are not here.",
   "t": "サクソフォンのマウスピースのバッフル（先端のすぐ内側でのリード上の高さ、0（平ら）〜5mm）。同じ研究での測定では、高いバッフルが最も明るく鋭く、ロックやファンクのマウスピースです。平らから中くらいは丸く響きます。ティップオープニングとチャンバーも測定されましたが明るさは変わらなかったため、ここにはありません。"
  },
- "voice/terms/32/1": {
-  "en": "Under a brass instrument's knobs, chips for the sizes makers build -- each family's mouthpieces (from the makers' published dimensions), bores and bells -- and setups that set them together as known players had them, each described only as based on public knowledge of the setup that player has played -- never as their signature model. A chip lights where the knobs stand at it; turn a knob and you are between sizes.",
-  "t": "金管楽器のノブの下には、メーカーが作るサイズのチップがあります。各ファミリーのマウスピース（メーカーが公表している寸法による）、ボア、ベル、そして著名な奏者が使っていた組み合わせをまとめて設定するセットアップです。セットアップは、その奏者が使ってきたセットアップについて公に知られている情報に基づくものとしてのみ説明し、シグネチャーモデルとは呼びません。ノブがその値にあるとチップが点灯し、ノブを回すとサイズの中間になります。"
- },
- "voice/terms/33/1": {
-  "en": "Puts every knob back to the voice's own value.",
-  "t": "すべてのノブを音色本来の値に戻します。"
- },
- "voice/terms/31/1": {
-  "en": "Any knob can follow a controller: on the CONTROL card, a new route's VOICE row puts a knob, slider or pedal on one of the selected part's knobs, its travel across the knob's range. For a sequencer, every knob also answers the VOICE NRPN: NRPN MSB 48 (hex 30), LSB the knob's number, then the data entry's coarse and fine bytes (14 bits) across the knob's range. Either way the voice is built again once the controller has rested for 0.15 s -- a sweep is one rebuild, not many, and the notes after it have it. The numbers: FELT 0, FELT LEFT 1, STRIKE POINT 2, UNISON 3, LID 4, SOUNDBOARD 5, PICKUP 6, TINE OFFSET 7, PICKUP GAP 8, HAMMER SWING 9, TONE BAR 10, REED OFFSET 11, PICK 12, STRING AGE 13, TONE 14, PLUCK 15, DAMPER 16, BODY 17, BOW 18, PLAYERS 19, SPREAD 20, VIBRATO 21, BUZZ 22, CUP DEPTH 23, BELL 24, BORE 25, CUP WIDTH 26, THROAT 27, CUP SHAPE 28, LAY 29, BAFFLE 30.",
-  "t": "どのノブもコントローラーに追従できます。CONTROLカードで新しいルートのVOICE行を使うと、つまみ・スライダー・ペダルを選択中のパートのノブに割り当て、その可動域がノブの範囲全体に対応します。シーケンサーからは、各ノブがVOICE NRPNにも応答します。NRPN MSB 48（16進30）、LSBにノブ番号、続いてデータエントリーの粗・細バイト（14ビット）でノブの範囲を指定します。いずれの場合も、コントローラーが0.15秒止まった時点で音が作り直されます。一度のスイープで作り直しは一回だけで、その後の音から反映されます。番号：FELT 0, FELT LEFT 1, STRIKE POINT 2, UNISON 3, LID 4, SOUNDBOARD 5, PICKUP 6, TINE OFFSET 7, PICKUP GAP 8, HAMMER SWING 9, TONE BAR 10, REED OFFSET 11, PICK 12, STRING AGE 13, TONE 14, PLUCK 15, DAMPER 16, BODY 17, BOW 18, PLAYERS 19, SPREAD 20, VIBRATO 21, BUZZ 22, CUP DEPTH 23, BELL 24, BORE 25, CUP WIDTH 26, THROAT 27, CUP SHAPE 28, LAY 29, BAFFLE 30。"
- },
  "ct:new/terms/9/0": {
   "en": "KEEP THE ORIGINAL TOO",
   "t": "元の働きも残す"
@@ -3907,8 +3895,24 @@
   "en": "HOW",
   "t": "方法"
  },
- "voice/terms/31/0": {
+ "voice/terms/33/1": {
+  "en": "Under a brass instrument's knobs, chips for the sizes makers build -- each family's mouthpieces (from the makers' published dimensions), bores and bells -- and setups that set them together as known players had them, each described only as based on public knowledge of the setup that player has played -- never as their signature model. A chip lights where the knobs stand at it; turn a knob and you are between sizes.",
+  "t": "金管楽器のノブの下には、メーカーが作るサイズのチップがあります。各ファミリーのマウスピース（メーカーが公表している寸法による）、ボア、ベル、そして著名な奏者が使っていた組み合わせをまとめて設定するセットアップです。セットアップは、その奏者が使ってきたセットアップについて公に知られている情報に基づくものとしてのみ説明し、シグネチャーモデルとは呼びません。ノブがその値にあるとチップが点灯し、ノブを回すとサイズの中間になります。"
+ },
+ "voice/terms/34/1": {
+  "en": "Puts every knob back to the voice's own value.",
+  "t": "すべてのノブを音色本来の値に戻します。"
+ },
+ "voice/terms/32/1": {
+  "en": "Any knob can follow a controller: on the CONTROL card, a new route's VOICE row puts a knob, slider or pedal on one of the selected part's knobs, its travel across the knob's range. For a sequencer, every knob also answers the VOICE NRPN: NRPN MSB 48 (hex 30), LSB the knob's number, then the data entry's coarse and fine bytes (14 bits) across the knob's range. Either way the voice is built again once the controller has rested for 0.15 s -- a sweep is one rebuild, not many, and the notes after it have it. The numbers: FELT 0, FELT LEFT 1, STRIKE POINT 2, UNISON 3, LID 4, SOUNDBOARD 5, PICKUP 6, TINE OFFSET 7, PICKUP GAP 8, HAMMER SWING 9, TONE BAR 10, REED OFFSET 11, PICK 12, STRING AGE 13, TONE 14, PLUCK 15, DAMPER 16, BODY 17, BOW 18, PLAYERS 19, SPREAD 20, VIBRATO 21, BUZZ 22, CUP DEPTH 23, BELL 24, BORE 25, CUP WIDTH 26, THROAT 27, CUP SHAPE 28, LAY 29, BAFFLE 30, JET OFFSET 31.",
+  "t": "どのノブもコントローラーに追従できます。CONTROLカードで新しいルートのVOICE行を使うと、つまみ・スライダー・ペダルを選択中のパートのノブに割り当て、その可動域がノブの範囲全体に対応します。シーケンサーからは、各ノブがVOICE NRPNにも応答します。NRPN MSB 48（16進30）、LSBにノブ番号、続いてデータエントリーの粗・細バイト（14ビット）でノブの範囲を指定します。いずれの場合も、コントローラーが0.15秒止まった時点で音が作り直されます。一度のスイープで作り直しは一回だけで、その後の音から反映されます。番号：FELT 0, FELT LEFT 1, STRIKE POINT 2, UNISON 3, LID 4, SOUNDBOARD 5, PICKUP 6, TINE OFFSET 7, PICKUP GAP 8, HAMMER SWING 9, TONE BAR 10, REED OFFSET 11, PICK 12, STRING AGE 13, TONE 14, PLUCK 15, DAMPER 16, BODY 17, BOW 18, PLAYERS 19, SPREAD 20, VIBRATO 21, BUZZ 22, CUP DEPTH 23, BELL 24, BORE 25, CUP WIDTH 26, THROAT 27, CUP SHAPE 28, LAY 29, BAFFLE 30, JET OFFSET 31。"
+ },
+ "voice/terms/32/0": {
   "en": "FROM MIDI",
   "t": "MIDIから"
+ },
+ "voice/terms/31/1": {
+  "en": "A flute's air jet against the edge of the embouchure hole (a recorder's against its labium), as the edge's offset from the jet's centre, in the jet's half-widths. From Fletcher & Douglas's jet model (JASA 1980), confirmed on an adjustable organ pipe: centred (0), the jet blows equally in and out and the even harmonics vanish -- hollow, the voicing of a modern recorder; off centre they come back and the odd ones move, the 3rd dipping near 1. Players shape a flute's colour this way with the lips. The voice's own is 0.5.",
+  "t": "フルートの息の流れ（ジェット）が歌口のエッジに当たる位置（リコーダーではラビウム）。エッジがジェットの中心面からどれだけずれているかを、ジェットの半幅単位で表します。Fletcher & Douglas のジェットモデル（JASA 1980、可変オルガンパイプで確認）によれば、中心（0）ではジェットが内と外に等しく吹き込み、偶数倍音が消えます。現代のリコーダーのような中空の音です。中心からずれると偶数倍音が戻り、奇数倍音も動き、第3倍音は1付近で弱まります。奏者は唇でこうしてフルートの音色を作ります。この音色の本来の値は0.5です。"
  }
 }

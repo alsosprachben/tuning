@@ -93,7 +93,13 @@ BORE_EXP = 0.33131049811958256      # log(1.1) / log(4/3)
 # source slope, measured. LAY and THROAT ratios, BAFFLE an offset (a flat
 # baffle is 0 mm)
 LAY, BAFFLE = 29, 30
-N_KNOBS = 31
+# THE FLUTES' (a jet-driven voice: SynthProperties.jet_offset -- the flutes,
+# recorders, whistles): JET, the edge's offset from the jet's centre plane in
+# the jet's half-widths (tonelib.jet_ratio, Fletcher & Douglas 1980: centred,
+# the even harmonics go -- hollow, a recorder's; off centre they come, and the
+# odd ones move), an offset, held within 0-2
+JET = 31
+N_KNOBS = 32
 # (their names in a session -- nv_host::VK_NAMES -- and on the VOICE card:
 # FELT the felt's stiffness, log10 of its K; FELT LEFT the soft felt over a
 # worn hammer's hard layer, mm at the worn keys -- thin, a soft felt bottoms
@@ -101,9 +107,9 @@ N_KNOBS = 31
 NAMES = ('felt', 'felt_left', 'strike', 'unison', 'lid', 'board', 'pickup',
          'tine', 'gap', 'swing', 'tonebar', 'reed', 'pick', 'strings', 'tone', 'pluck', 'damper', 'body',
          'bow', 'players', 'spread', 'vibrato', 'buzz', 'cup', 'bell', 'bore', 'cup_width', 'throat', 'shape',
-         'lay', 'baffle')
+         'lay', 'baffle', 'jet')
 # (how a knob's value moves the class: an offset, or a ratio)
-OFFSET = frozenset((HAMMER, LID, TINE, REED, BOW, SPREAD, BUZZ, SHAPE, BAFFLE))
+OFFSET = frozenset((HAMMER, LID, TINE, REED, BOW, SPREAD, BUZZ, SHAPE, BAFFLE, JET))
 
 _BOARD = {'GrandPianoProperties': 0, 'UprightPianoProperties': 1, 'ElectricGrandProperties': 2}
 
@@ -168,6 +174,12 @@ def _sax(cls):
     return isinstance(cls, type) and N.sax_voice(cls)
 
 
+def _jet(cls):
+    """A jet-driven voice as the engine plays it (native.py's VoiceSnap.jet_set)."""
+    import native as N
+    return isinstance(cls, type) and N.jet_voice(cls)
+
+
 def _section(cls):
     """A section of several players (SectionMixin): its PLAYERS, SPREAD, VIBRATO."""
     import tonelib as T
@@ -197,6 +209,8 @@ def knobs_of(cls):
         if cls.formants:
             out[BODY] = float(cls.formants[0][0])
         return out
+    if _jet(cls):
+        return {JET: float(cls.jet_offset)}
     if _sax(cls):
         lay, baffle, throat = cls.sax_mp
         return {LAY: float(lay), BAFFLE: float(baffle), THROAT: float(throat)}
@@ -370,6 +384,9 @@ def _attrs(base, t, mask):
         a['effort_tilt'] = base.effort_tilt * k
         if base.effort_tilt_up is not None:
             a['effort_tilt_up'] = base.effort_tilt_up * k
+    if mask >> JET & 1 and _jet(base):
+        # (the jet's edge moved, held within 0-2 -- live.cpp's nv_voicing_apply)
+        a['jet_offset'] = min(2.0, max(0.0, base.jet_offset + t[JET]))
     if _sax(base) and mask & (1 << LAY | 1 << BAFFLE | 1 << THROAT):
         # (the saxophone's mouthpiece: its measured slope, the new one's less the
         # voice's own -- live.cpp's nv_voicing_apply; the baffle never under 0)
@@ -444,7 +461,7 @@ def piano_class(base, t, mask):
     """base with transforms (t, mask) applied: a subclass, made once (its
     section_salt_name kept, so its draws are base's)."""
     if not mask or not (_family(base) or _ep(base) or _guitar(base) or _harpsi(base) or _acoustic(base)
-                        or _bowed(base) or _brass(base) or _sax(base)):
+                        or _bowed(base) or _brass(base) or _sax(base) or _jet(base)):
         return base
     key = (base, tuple(t), mask)
     got = _MADE.get(key)

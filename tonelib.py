@@ -9,7 +9,7 @@ import os
 import toolchain as _TC
 import random as _random
 import re as _re
-from math import exp as _exp, log as _log, sin as _sin, cos as _cos, pi as _pi, sqrt as _sqrt
+from math import exp as _exp, log as _log, sin as _sin, cos as _cos, pi as _pi, sqrt as _sqrt, tanh as _tanh
 from math import floor as _floor, ldexp as _ldexp
 verbose = os.environ.get("TUNING_VERBOSE", "") not in ("", "0")
 
@@ -1039,6 +1039,44 @@ def sax_mp_slope(mp):
             c = cs[1] + (cs[2] - cs[1]) * (x - xs[1]) / (xs[2] - xs[1])
         s += -_log(c / SAX_MP_MEAN) / SAX_MP_K
     return s
+
+
+# THE JET's SOURCE SPECTRUM (Fletcher & Douglas, "Harmonic generation in organ
+# pipes, recorders, and flutes", JASA 68, 767, 1980; refs/flute_physics): the
+# jet's flow into the pipe is U(t) = V0 (1 + tanh((y0 + a sin wt) / b)), its
+# bell-shaped profile distorting a sinusoidal swing a into harmonics -- odd ones
+# from the swing, EVEN ones only as the edge sits off the jet's centre plane by
+# y0 (centred, they vanish: "a completely symmetrical relationship reduces the
+# generated amplitude of the second harmonic by a large factor"; their organ
+# pipe confirmed it). Harmonic n's amplitude, the swing at a = 2b (their fit to
+# the pipe), summed over JET_M points of the period -- the same sum in C
+# (voice.c jet_source) -- and held at JET_FLOOR of the first: the small
+# Bernoulli term they set aside turns the zeros into minima.
+JET_SWING = 2.0
+JET_M = 256
+JET_FLOOR = 0.01
+_JET_U = {}
+
+
+def jet_source(n, y):
+    """|U_n| for edge offset y (in jet half-widths b), at the swing a = 2b."""
+    key = (n, y)
+    got = _JET_U.get(key)
+    if got is None:
+        s = 0.0
+        for j in range(JET_M):
+            th = 2.0 * _pi * j / JET_M
+            x = _tanh(y + JET_SWING * _sin(th))
+            s += x * (_sin(n * th) if n % 2 else _cos(n * th))
+        got = _JET_U[key] = abs(2.0 * s / JET_M)
+    return got
+
+
+def jet_ratio(n, y, y_ref):
+    """harmonic n's change with the edge moved from y_ref to y (each floored)."""
+    u = max(jet_source(n, y), JET_FLOOR * jet_source(1, y))
+    u0 = max(jet_source(n, y_ref), JET_FLOOR * jet_source(1, y_ref))
+    return u / u0
 
 class SynthProperties:
     # dB of attenuation for EVEN harmonics, or None to use odd_only absolutely.
@@ -3140,6 +3178,9 @@ class SynthProperties:
             v /= (1.0 + (f / self.lowpass_hz) ** (2 * self.lowpass_order)) ** 0.5
         if harmonic % 2 == 0 and self.even_harmonic_db is not None:
             v *= 10.0 ** (self.even_harmonic_db / 20.0)
+        if self.jet_offset is not None and self.jet_offset != self.jet_offset_ref:
+            # (a jet's edge moved from the voice's own: jet_ratio, Fletcher & Douglas)
+            v *= jet_ratio(harmonic, self.jet_offset, self.jet_offset_ref)
         return v
 
     def touch_leak_modes(self, top=48):
@@ -3409,6 +3450,10 @@ class SynthProperties:
     bore_in = 0.0
     bell_in = 0.0
     brass_family = None         # (brass_sizes' family whose standard sizes it takes)
+    # A JET-DRIVEN VOICE's edge offset, in jet half-widths (jet_ratio): the
+    # VOICE card's JET OFFSET; jet_offset_ref the voice's own. None: no jet
+    jet_offset = None
+    jet_offset_ref = None
 
     def bore_gain(self, partial_hz):
         g = 1.0
@@ -28270,6 +28315,20 @@ class OpenPipeProperties(StoppedPipeProperties):
     # organ, pan flute, ocarina and blown bottle are left alone for the same
     # reason: same physics, no reference, and the organ corpus is already
     # approved by ear.
+    # THE JET's EDGE OFFSET (the VOICE card's JET OFFSET: tonelib.jet_ratio,
+    # Fletcher & Douglas 1980), in the jet's half-widths: Iowa's players are not
+    # measured, so taken a little off centre, as a flute is played -- 0.5 (a
+    # centred jet, 0, takes the even harmonics away: a modern recorder's voicing)
+    # EFFORT, MEASURED (examples/reed_effort_fit.py, Iowa's Flute.nonvib runs at
+    # pp, mf and ff, 70 pairs): the flute OPENS from pp to mf, +0.346 dB of tilt
+    # per dB of level, and then barely moves -- -0.083 above mf (a jet blown
+    # harder adds harmonics until the note saturates); flat above C6. Ben, the
+    # swell heard both ways: "Flute sounds plausible to me." Its relatives that
+    # are not flutes -- the recorder, the shakuhachi's family, the vessel flutes
+    # -- are reset where they begin; the alto and bass flutes carry their own.
+    effort_tilt = 0.346
+    effort_tilt_up = -0.083
+    jet_offset = jet_offset_ref = 0.5
     sustain_jitter = 0.2
 
     # HARMONIC, MEASURED. A sounding pipe is mode-locked: the jet drives every
@@ -28329,6 +28388,10 @@ class VesselFluteProperties(OpenPipeProperties):
     fall-off a resonator gives, and a low ceiling because there is nothing up
     there to render. If a reference ever turns up, this is the class to fit.
     """
+    # (not a transverse flute: OpenPipeProperties' measured effort law is the
+    # flute's -- none here, as before)
+    effort_tilt = 0.0
+    effort_tilt_up = None
     odd_only = False
     even_harmonic_db = None
     # Steep: a Helmholtz resonance does not feed a series the way a tube does.
@@ -28698,6 +28761,10 @@ class RecorderProperties(OpenPipeProperties):
     loud passage would simply play sharp. The attack bloom below is the part of
     it that is honestly velocity-scaled, being a transient that settles.
     """
+    # (not a transverse flute: OpenPipeProperties' measured effort law is the
+    # flute's -- none here, as before)
+    effort_tilt = 0.0
+    effort_tilt_up = None
     # A narrow cylindrical bore, and a duct that puts the jet where it belongs:
     # strong fundamental, and less of the upper development a flute gets from a
     # jet the player is steering.
@@ -28876,6 +28943,10 @@ class ShakuhachiProperties(OpenPipeProperties):
     recorder's pressure-sharpening does: it is a gesture the player makes, not a
     property of the note. Left for whoever wires a breath controller.
     """
+    # (not a transverse flute: OpenPipeProperties' measured effort law is the
+    # flute's -- none here, as before)
+    effort_tilt = 0.0
+    effort_tilt_up = None
     # MEASURED (examples/wind_fit.py --voice=shakuhachi): UncleSigmund's
     # (CC BY 3.0) and gonzooka's (CC0) playing, 49 stable notes. The rich
     # series and the breath blurring every partial were the theory; these two
@@ -29055,6 +29126,11 @@ class AltoFluteProperties(OpenPipeProperties):
     which is what "they share their physics" predicts. It is here because it is
     the right instrument for G3-A#3, not because it rescues the numbers.
     """
+    # EFFORT, MEASURED (Iowa's AltoFlute runs): +0.129 dB of tilt per dB to mf;
+    # its ff takes no louder than its mf, so above mf the flute's law is not
+    # claimed -- one law both ways
+    effort_tilt = 0.129
+    effort_tilt_up = None
     bore_corner_hz = 1947.7
     bell_cutoff_hz = 205.1
     bell_order = 3.635
@@ -29069,6 +29145,9 @@ class BassFluteProperties(OpenPipeProperties):
     this 5.54/5.27. A bigger tube radiates less top, which is the one thing the
     concert flute's corner cannot express when simply transposed down.
     """
+    # EFFORT, MEASURED (Iowa's BassFlute runs, 63 pairs): +0.244 to mf, +0.053 above
+    effort_tilt = 0.244
+    effort_tilt_up = 0.053
     bore_corner_hz = 1156.9
     bell_cutoff_hz = 160.4
     bell_order = 3.135
