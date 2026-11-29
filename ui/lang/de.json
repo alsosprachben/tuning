@@ -736,5 +736,12 @@
  "Clavitone variants": "Clavitone-Varianten",
  "BODY": "KORPUS",
  "Where the string is plucked. By the bridge, bright and thin; toward the soundhole and the neck, round and hollow.": "Wo die Saite angezupft wird. Am Steg hell und dünn, zum Schallloch und Hals hin rund und hohl.",
- "The body's size, by its lowest resonance. A bigger box is lower and boomier; a smaller one, tighter.": "Die Größe des Korpus, an seiner tiefsten Resonanz. Ein größerer klingt tiefer und dröhnender, ein kleinerer straffer."
+ "The body's size, by its lowest resonance. A bigger box is lower and boomier; a smaller one, tighter.": "Die Größe des Korpus, an seiner tiefsten Resonanz. Ein größerer klingt tiefer und dröhnender, ein kleinerer straffer.",
+ "BOW": "BOGEN",
+ "PLAYERS": "SPIELER",
+ "VIBRATO": "VIBRATO",
+ "The bow on the string. Pressed near the bridge, bright and edgy; light over the fingerboard, sweet and veiled.": "Der Bogen auf der Saite. Nah am Steg mit Druck hell und scharf; leicht über dem Griffbrett süß und verschleiert.",
+ "How many play the part, from a soloist to a full section. The section stays as loud.": "Wie viele den Part spielen, vom Solisten bis zur vollen Gruppe. Die Gruppe bleibt gleich laut.",
+ "How far apart the players are in tune. Wider is a bigger, looser section.": "Wie weit die Spieler auseinander gestimmt sind. Weiter ist eine größere, lockerere Gruppe.",
+ "How deep the players' own vibrato is at rest. The mod wheel adds to it.": "Wie tief das eigene Vibrato der Spieler in Ruhe ist. Das Modulationsrad kommt hinzu."
 }

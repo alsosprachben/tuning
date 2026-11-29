@@ -3668,8 +3668,8 @@
   "t": "音色"
  },
  "voice/intro": {
-  "en": "The selected part's instrument as the physics it is modelled by: each knob a physical part of it, in its own units. Each starts at the voice's own value. Turn one and the part's sound is built again through it, which takes a second or two; the notes after that have it. Double-tap a knob to put it back. A new program puts every knob back. Pianos, electric pianos, acoustic and electric guitars, basses, and harpsichords have knobs first.",
-  "t": "選んだパートの楽器を、そのモデルの物理として表示します。各ノブは楽器の物理的な一部で、それぞれの単位で示します。どれも音色本来の値から始まります。ノブを回すとパートの音がそれで作り直され、1〜2秒かかります。その後の音から反映されます。ノブをダブルタップで元に戻します。新しいプログラムではすべてのノブが戻ります。まずピアノ、エレクトリックピアノ、アコースティックギターとエレキギター、ベース、チェンバロにノブが付きます。"
+  "en": "The selected part's instrument as the physics it is modelled by: each knob a physical part of it, in its own units. Each starts at the voice's own value. Turn one and the part's sound is built again through it, which takes a second or two; the notes after that have it. Double-tap a knob to put it back. A new program puts every knob back. Pianos, electric pianos, acoustic and electric guitars, basses, harpsichords and the bowed strings have knobs first.",
+  "t": "選んだパートの楽器を、そのモデルの物理として表示します。各ノブは楽器の物理的な一部で、それぞれの単位で示します。どれも音色本来の値から始まります。ノブを回すとパートの音がそれで作り直され、1〜2秒かかります。その後の音から反映されます。ノブをダブルタップで元に戻します。新しいプログラムではすべてのノブが戻ります。まずピアノ、エレクトリックピアノ、アコースティックギターとエレキギター、ベース、チェンバロ、弓奏弦楽器にノブが付きます。"
  },
  "voice/terms/0/1": {
   "en": "The hammer felt's stiffness, against the program's own (x1). Harder felt is brighter; softer is darker.",
@@ -3831,16 +3831,32 @@
   "en": "However a tuning is made, at most 4 of its 12 thirds can be pure and at most 8 within half a comma (proved for pure octaves with no fifth wider than pure).",
   "t": "どう作った調律でも、12の3度のうち純正にできるのは最大4、半コンマ以内は最大8（純正オクターブで、純正より広い5度がない場合に証明済み）。"
  },
- "voice/terms/18/1": {
-  "en": "Puts every knob back to the voice's own value.",
-  "t": "すべてのノブを音色本来の値に戻します。"
- },
  "voice/terms/17/1": {
   "en": "How long the felts on the jacks take to stop a string when the key comes up, every register's: the time to take the first 20 dB. Four real harpsichords measured 19 to 68 ms; a worn or loose felt is slower, and the note rings on after the key.",
   "t": "鍵盤が戻ったとき、ジャックのフェルトが弦を止めるまでの時間（全レジスター）。最初の20 dBまでの時間です。実際のチェンバロ4台で19〜68 msでした。すり減ったり緩んだフェルトは遅く、鍵盤を離したあとも音が残ります。"
  },
  "voice/terms/16/1": {
-  "en": "An acoustic guitar's body, by its lowest resonance in Hz: every resonance of the box and the air coupling under it move together. Lower is a bigger box, boomier and slower to speak; higher, a smaller one, tighter and brighter.",
-  "t": "アコースティックギターのボディ。最も低い共鳴（Hz）で表示します。箱のすべての共鳴とその下の空気との結合が一緒に動きます。低いほど大きな箱で、豊かに響き立ち上がりが遅く、高いほど小さな箱で、締まって明るくなります。"
+  "en": "An acoustic guitar's body, by its lowest resonance in Hz: every resonance of the box and the air coupling under it move together. Lower is a bigger box, boomier and slower to speak; higher, a smaller one, tighter and brighter. On a violin, viola, cello or bass the same, shown by its first resonance: a violin's is its bridge hill.",
+  "t": "アコースティックギターのボディ。最も低い共鳴（Hz）で表示します。箱のすべての共鳴とその下の空気との結合が一緒に動きます。低いほど大きな箱で、豊かに響き立ち上がりが遅く、高いほど小さな箱で、締まって明るくなります。ヴァイオリン、ヴィオラ、チェロ、コントラバスでも同じで、最初の共鳴で表示します（ヴァイオリンでは駒の山）。"
+ },
+ "voice/terms/22/1": {
+  "en": "Puts every knob back to the voice's own value.",
+  "t": "すべてのノブを音色本来の値に戻します。"
+ },
+ "voice/terms/18/1": {
+  "en": "The bow on the string, as the slope of the string's own spectrum in dB an octave. Pressed close to the bridge, the corner the bow makes in the string is sharp and the upper partials stand up: bright and edgy. Light over the fingerboard it rounds, and they fall away: sweet and veiled.",
+  "t": "弦に当たる弓。弦のスペクトルの傾き（dB/オクターブ）で表示します。駒の近くで強く押すと、弓が弦に作る角が鋭くなり、高い倍音が立ちます。明るく鋭い音です。指板の上で軽く弾くと角が丸まり、倍音が落ちます。甘くくぐもった音です。"
+ },
+ "voice/terms/19/1": {
+  "en": "How many players the part has: 1 a soloist, the program's own a section, up to 16. A section's players are a few cents apart, each with a vibrato, an entry and a desk of their own. The section stays as loud whatever the count: players add in power.",
+  "t": "パートの奏者の数。1はソリスト、プログラム本来の値はセクションで、最大16。セクションの奏者は互いに数セントずれ、それぞれ自分のヴィブラート、入り、譜面台を持ちます。人数を変えてもセクションの音量は変わりません。奏者はパワーで加算されます。"
+ },
+ "voice/terms/20/1": {
+  "en": "How far apart the players are in tune, in cents either way. 0 all in tune with each other; wider is a bigger, looser section, its beating faster. With one player it does nothing.",
+  "t": "奏者どうしの音程のずれ（上下のセント）。0は全員がそろい、広いほど大きくゆるいセクションになり、うなりが速くなります。奏者が1人なら効果はありません。"
+ },
+ "voice/terms/21/1": {
+  "en": "The depth of each player's own vibrato at rest, in cents either way; each plays at a rate of their own. The mod wheel adds to it.",
+  "t": "各奏者自身のヴィブラートの静止時の深さ（上下のセント）。速さは奏者ごとに異なります。モジュレーションホイールがこれに加わります。"
  }
 }

@@ -428,6 +428,22 @@ J voicing_of(nv_host *h, int row)
             lo = cap[i] * 0.6, hi = cap[i] * 1.6, lg = true;
             snprintf(t, sizeof t, "%.0f Hz", v[i]);
             break;
+        case NV_VK_BOW:     // (the bow's contact: the string spectrum's slope, dB an octave -- over the fingerboard to by the bridge)
+            lo = cap[i] - 0.8, hi = cap[i] + 0.6;
+            snprintf(t, sizeof t, "%.1f dB/oct", 6.0206 * v[i]);
+            break;
+        case NV_VK_PLAYERS: // (how many play the part: one to sixteen -- live.cpp's rint)
+            lo = 1.0, hi = 16.0;
+            snprintf(t, sizeof t, "%.0f", std::max(1.0, std::min(16.0, rint(v[i]))));
+            break;
+        case NV_VK_SPREAD:  // (the desks' cents apart: in tune to three times the program's)
+            lo = 0.0, hi = std::max(20.0, 3.0 * cap[i]);
+            snprintf(t, sizeof t, "%.1f c", v[i]);
+            break;
+        case NV_VK_VIBRATO: // (the players' resting depth: a quarter of the program's to three times it)
+            lo = cap[i] / 4.0, hi = cap[i] * 3.0, lg = true;
+            snprintf(t, sizeof t, "%.0f c", v[i]);
+            break;
         case NV_VK_DAMPER:  // (the jacks' felts: a fifth of the program's time to five times it)
             lo = cap[i] / 5.0, hi = cap[i] * 5.0, lg = true;
             snprintf(t, sizeof t, "%.0f ms", 1000.0 * v[i]);

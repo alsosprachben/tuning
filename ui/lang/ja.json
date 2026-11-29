@@ -736,5 +736,12 @@
  "Clavitone variants": "Clavitoneの変種",
  "BODY": "ボディ",
  "Where the string is plucked. By the bridge, bright and thin; toward the soundhole and the neck, round and hollow.": "弦をはじく位置。ブリッジ寄りは明るく細く、サウンドホールやネック寄りは丸くうつろに。",
- "The body's size, by its lowest resonance. A bigger box is lower and boomier; a smaller one, tighter.": "ボディの大きさ（最も低い共鳴で表示）。大きいほど低く豊かに響き、小さいほど締まった音に。"
+ "The body's size, by its lowest resonance. A bigger box is lower and boomier; a smaller one, tighter.": "ボディの大きさ（最も低い共鳴で表示）。大きいほど低く豊かに響き、小さいほど締まった音に。",
+ "BOW": "弓",
+ "PLAYERS": "奏者",
+ "VIBRATO": "ヴィブラート",
+ "The bow on the string. Pressed near the bridge, bright and edgy; light over the fingerboard, sweet and veiled.": "弦に当たる弓。駒の近くで強く押すと明るく鋭く、指板の上で軽く弾くと甘くくぐもります。",
+ "How many play the part, from a soloist to a full section. The section stays as loud.": "パートを弾く人数。ソリストからフルセクションまで。音量は変わりません。",
+ "How far apart the players are in tune. Wider is a bigger, looser section.": "奏者どうしの音程のずれ。広いほど大きくゆるいセクションになります。",
+ "How deep the players' own vibrato is at rest. The mod wheel adds to it.": "奏者自身のヴィブラートの静止時の深さ。モジュレーションホイールがこれに加わります。"
 }

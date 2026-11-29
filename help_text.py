@@ -371,7 +371,7 @@ HELP = {
               "its own units. Each starts at the voice's own value. Turn one and the part's sound is built again "
               "through it, which takes a second or two; the notes after that have it. Double-tap a knob to put it "
               "back. A new program puts every knob back. Pianos, electric pianos, acoustic and electric guitars, basses, "
-              "and harpsichords have knobs first.",
+              "harpsichords and the bowed strings have knobs first.",
      'terms': [['FELT', "The hammer felt's stiffness, against the program's own (x1). Harder felt is brighter; softer "
                         "is darker."],
                ['FELT LEFT', "How much soft felt is left over a worn hammer's hard layer, in millimetres. Thin, a "
@@ -392,8 +392,12 @@ HELP = {
                ['STRING AGE', "How fast the strings lose their highs, against the program's own (x1): the string's own loss, the part that grows with frequency. Below x1, fresh strings that ring bright; above, old strings going dead. On the basses it is the winding's loss, where grime and wear sit."],
                ['TONE', "The guitar's tone pot, as its dial reads: 10 full up, the coil as the program has it; turned down, the pot lets the 22 nF capacitor across the pickup, which joins the cable's and lowers the pickup's resonance -- the highs go, and at 0 a honk is left near 0.7 kHz (on a bass a little higher). Worked out from each guitar's coil."],
                ['PLUCK', "Where the harpsichord's quills pluck the strings, as a share of the string's length from its end (1/8.7: an 8.7th of the way along), the lower 8''s shown; every register's jacks move by the same ratio, so the 4' and the nasal upper 8' keep their places against it. Near the end is nasal and bright, further along round and full. The partials with a node there are not plucked. On an acoustic guitar, where the finger or pick takes the string, from 1/20 by the bridge to 1/3 over the neck, in whole shares: bright and thin by the bridge, round and hollow toward the neck."],
-               ['BODY', "An acoustic guitar's body, by its lowest resonance in Hz: every resonance of the box and the air coupling under it move together. Lower is a bigger box, boomier and slower to speak; higher, a smaller one, tighter and brighter."],
+               ['BODY', "An acoustic guitar's body, by its lowest resonance in Hz: every resonance of the box and the air coupling under it move together. Lower is a bigger box, boomier and slower to speak; higher, a smaller one, tighter and brighter. On a violin, viola, cello or bass the same, shown by its first resonance: a violin's is its bridge hill."],
                ['DAMPER', "How long the felts on the jacks take to stop a string when the key comes up, every register's: the time to take the first 20 dB. Four real harpsichords measured 19 to 68 ms; a worn or loose felt is slower, and the note rings on after the key."],
+               ['BOW', "The bow on the string, as the slope of the string's own spectrum in dB an octave. Pressed close to the bridge, the corner the bow makes in the string is sharp and the upper partials stand up: bright and edgy. Light over the fingerboard it rounds, and they fall away: sweet and veiled."],
+               ['PLAYERS', "How many players the part has: 1 a soloist, the program's own a section, up to 16. A section's players are a few cents apart, each with a vibrato, an entry and a desk of their own. The section stays as loud whatever the count: players add in power."],
+               ['SPREAD', "How far apart the players are in tune, in cents either way. 0 all in tune with each other; wider is a bigger, looser section, its beating faster. With one player it does nothing."],
+               ['VIBRATO', "The depth of each player's own vibrato at rest, in cents either way; each plays at a rate of their own. The mod wheel adds to it."],
                ['ALL AS THE VOICE', "Puts every knob back to the voice's own value."]]},
     'piano:pedals': {'title': 'Pedals',
      'intro': 'Tap a pedal to press it; tap again to let it up.',

@@ -3668,8 +3668,8 @@
   "t": "Voix"
  },
  "voice/intro": {
-  "en": "The selected part's instrument as the physics it is modelled by: each knob a physical part of it, in its own units. Each starts at the voice's own value. Turn one and the part's sound is built again through it, which takes a second or two; the notes after that have it. Double-tap a knob to put it back. A new program puts every knob back. Pianos, electric pianos, acoustic and electric guitars, basses, and harpsichords have knobs first.",
-  "t": "L'instrument de la partie choisie tel que la physique le modélise : chaque bouton une partie physique de l'instrument, dans ses propres unités. Chacun part de la valeur propre de la voix. En tourner un reconstruit le son de la partie avec lui, ce qui prend une ou deux secondes ; les notes suivantes l'ont. Touchez deux fois un bouton pour le remettre. Un nouveau programme remet tous les boutons. Les pianos, les pianos électriques, les guitares acoustiques et électriques, les basses et les clavecins ont des boutons en premier."
+  "en": "The selected part's instrument as the physics it is modelled by: each knob a physical part of it, in its own units. Each starts at the voice's own value. Turn one and the part's sound is built again through it, which takes a second or two; the notes after that have it. Double-tap a knob to put it back. A new program puts every knob back. Pianos, electric pianos, acoustic and electric guitars, basses, harpsichords and the bowed strings have knobs first.",
+  "t": "L'instrument de la partie choisie tel que la physique le modélise : chaque bouton une partie physique de l'instrument, dans ses propres unités. Chacun part de la valeur propre de la voix. En tourner un reconstruit le son de la partie avec lui, ce qui prend une ou deux secondes ; les notes suivantes l'ont. Touchez deux fois un bouton pour le remettre. Un nouveau programme remet tous les boutons. Les pianos, les pianos électriques, les guitares acoustiques et électriques, les basses, les clavecins et les cordes frottées ont des boutons en premier."
  },
  "voice/terms/0/1": {
   "en": "The hammer felt's stiffness, against the program's own (x1). Harder felt is brighter; softer is darker.",
@@ -3831,16 +3831,32 @@
   "en": "However a tuning is made, at most 4 of its 12 thirds can be pure and at most 8 within half a comma (proved for pure octaves with no fifth wider than pure).",
   "t": "Quelle que soit la façon de faire un accord, au plus 4 de ses 12 tierces peuvent être pures et au plus 8 à moins d'un demi-comma (démontré pour des octaves pures sans quinte plus large que pure)."
  },
- "voice/terms/18/1": {
-  "en": "Puts every knob back to the voice's own value.",
-  "t": "Remet chaque bouton à la valeur propre de la voix."
- },
  "voice/terms/17/1": {
   "en": "How long the felts on the jacks take to stop a string when the key comes up, every register's: the time to take the first 20 dB. Four real harpsichords measured 19 to 68 ms; a worn or loose felt is slower, and the note rings on after the key.",
   "t": "Le temps que mettent les feutres des sautereaux à arrêter une corde quand la touche remonte, dans chaque registre : le temps des 20 premiers dB. Quatre vrais clavecins ont mesuré de 19 à 68 ms ; un feutre usé ou lâche est plus lent, et la note continue de sonner après la touche."
  },
  "voice/terms/16/1": {
-  "en": "An acoustic guitar's body, by its lowest resonance in Hz: every resonance of the box and the air coupling under it move together. Lower is a bigger box, boomier and slower to speak; higher, a smaller one, tighter and brighter.",
-  "t": "La caisse d'une guitare acoustique, par sa résonance la plus grave en Hz : toutes les résonances de la caisse et le couplage de l'air en dessous bougent ensemble. Plus grave, une caisse plus grande, plus ronflante et plus lente à parler ; plus aiguë, une plus petite, plus serrée et plus claire."
+  "en": "An acoustic guitar's body, by its lowest resonance in Hz: every resonance of the box and the air coupling under it move together. Lower is a bigger box, boomier and slower to speak; higher, a smaller one, tighter and brighter. On a violin, viola, cello or bass the same, shown by its first resonance: a violin's is its bridge hill.",
+  "t": "La caisse d'une guitare acoustique, par sa résonance la plus grave en Hz : toutes les résonances de la caisse et le couplage de l'air en dessous bougent ensemble. Plus grave, une caisse plus grande, plus ronflante et plus lente à parler ; plus aiguë, une plus petite, plus serrée et plus claire. Sur un violon, un alto, un violoncelle ou une contrebasse de même, montrée par sa première résonance : celle du violon est sa colline du chevalet."
+ },
+ "voice/terms/22/1": {
+  "en": "Puts every knob back to the voice's own value.",
+  "t": "Remet chaque bouton à la valeur propre de la voix."
+ },
+ "voice/terms/18/1": {
+  "en": "The bow on the string, as the slope of the string's own spectrum in dB an octave. Pressed close to the bridge, the corner the bow makes in the string is sharp and the upper partials stand up: bright and edgy. Light over the fingerboard it rounds, and they fall away: sweet and veiled.",
+  "t": "L'archet sur la corde, comme la pente du spectre de la corde en dB par octave. Appuyé près du chevalet, le coin que l'archet forme dans la corde est vif et les partiels aigus ressortent : clair et mordant. Léger sur la touche, il s'arrondit et ils retombent : doux et voilé."
+ },
+ "voice/terms/19/1": {
+  "en": "How many players the part has: 1 a soloist, the program's own a section, up to 16. A section's players are a few cents apart, each with a vibrato, an entry and a desk of their own. The section stays as loud whatever the count: players add in power.",
+  "t": "Combien de musiciens jouent la partie : 1 un soliste, la valeur propre du programme un pupitre, jusqu'à 16. Les musiciens d'un pupitre sont à quelques cents les uns des autres, chacun avec son vibrato, son attaque et sa place. Le pupitre reste aussi fort quel que soit le nombre : les musiciens s'additionnent en puissance."
+ },
+ "voice/terms/20/1": {
+  "en": "How far apart the players are in tune, in cents either way. 0 all in tune with each other; wider is a bigger, looser section, its beating faster. With one player it does nothing.",
+  "t": "De combien les musiciens s'écartent en justesse, en cents de part et d'autre. 0 tous justes entre eux ; plus large, un pupitre plus grand et plus lâche, aux battements plus rapides. Avec un seul musicien, sans effet."
+ },
+ "voice/terms/21/1": {
+  "en": "The depth of each player's own vibrato at rest, in cents either way; each plays at a rate of their own. The mod wheel adds to it.",
+  "t": "La profondeur du vibrato propre à chaque musicien au repos, en cents de part et d'autre ; chacun à sa propre vitesse. La molette de modulation s'y ajoute."
  }
 }

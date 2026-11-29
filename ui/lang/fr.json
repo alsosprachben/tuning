@@ -736,5 +736,12 @@
  "Clavitone variants": "Variantes Clavitone",
  "BODY": "CAISSE",
  "Where the string is plucked. By the bridge, bright and thin; toward the soundhole and the neck, round and hollow.": "Où la corde est pincée. Près du chevalet, clair et mince ; vers la rosace et le manche, rond et creux.",
- "The body's size, by its lowest resonance. A bigger box is lower and boomier; a smaller one, tighter.": "La taille de la caisse, par sa résonance la plus grave. Plus grande, plus grave et plus ronflante ; plus petite, plus serrée."
+ "The body's size, by its lowest resonance. A bigger box is lower and boomier; a smaller one, tighter.": "La taille de la caisse, par sa résonance la plus grave. Plus grande, plus grave et plus ronflante ; plus petite, plus serrée.",
+ "BOW": "ARCHET",
+ "PLAYERS": "MUSICIENS",
+ "VIBRATO": "VIBRATO",
+ "The bow on the string. Pressed near the bridge, bright and edgy; light over the fingerboard, sweet and veiled.": "L'archet sur la corde. Appuyé près du chevalet, clair et mordant ; léger sur la touche, doux et voilé.",
+ "How many play the part, from a soloist to a full section. The section stays as loud.": "Combien jouent la partie, d'un soliste à un pupitre complet. Le pupitre reste aussi fort.",
+ "How far apart the players are in tune. Wider is a bigger, looser section.": "De combien les musiciens s'écartent en justesse. Plus large, un pupitre plus grand et plus lâche.",
+ "How deep the players' own vibrato is at rest. The mod wheel adds to it.": "La profondeur du vibrato propre aux musiciens au repos. La molette de modulation s'y ajoute."
 }

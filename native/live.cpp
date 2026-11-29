@@ -2915,6 +2915,18 @@ const NoteClass *nv_variant(const NoteClass *k, int code)
     return nv_cab_variant(nv_pk_variant(k, (code >> 4) & 7), code & 15);
 }
 
+// (BODY: every resonance of the box by one ratio -- piano_knobs._attrs')
+static void nv_body_scale(VoiceSnap *s, double r)
+{
+    for (int i = 0; i < s->n_fm; i++)
+        s->fm[i][0] *= r, s->fm[i][1] *= r;
+    for (int i = 0; i < s->n_afm; i++)
+        s->afm[i][0] *= r, s->afm[i][1] *= r;
+    for (int i = 0; i < s->n_bt; i++)
+        s->bt[i][0] *= r;
+    s->bell_cutoff_hz *= r;
+}
+
 int nv_voicing_knobs(const NoteClass *k, double *v0)
 {
     if (!k)
@@ -2930,6 +2942,20 @@ int nv_voicing_knobs(const NoteClass *k, double *v0)
         if (k->release_valve_set && k->release_valve_time != 0.0) {
             m |= 1 << NV_VK_DAMPER;
             v0[NV_VK_DAMPER] = k->release_valve_time;
+        }
+        return m;
+    }
+    if (s.kind == 4 && s.bowed) {
+        // (a bowed string: the bow's contact, the players, their spread and
+        // vibrato, the box's size where it has resonances -- piano_knobs')
+        int m = 1 << NV_VK_BOW | 1 << NV_VK_PLAYERS | 1 << NV_VK_SPREAD | 1 << NV_VK_VIBRATO;
+        v0[NV_VK_BOW] = -k->init.tonal_dampening;
+        v0[NV_VK_PLAYERS] = s.sect_n;
+        v0[NV_VK_SPREAD] = s.sect_spread_cents;
+        v0[NV_VK_VIBRATO] = s.sect_vib_cents;
+        if (s.n_fm > 0) {
+            m |= 1 << NV_VK_BODY;
+            v0[NV_VK_BODY] = s.fm[0][0];
         }
         return m;
     }
@@ -3062,6 +3088,35 @@ void nv_voicing_apply(NoteClass *d, const double *t, int mask)
         s.board_high_hz *= t[NV_VK_BOARD];
     if (mask >> NV_VK_PICKUP & 1)
         s.bridge_corner_hz *= t[NV_VK_PICKUP];
+    if (s.kind == 4 && s.bowed) {
+        // (a bowed string's: the spectrum's slope; a whole number of players,
+        // 1-16 (Python's round as rint), the section as loud as it was, their
+        // desks seated again as native.py's _section_desks seats them; the
+        // spread never under 0; the box as an acoustic guitar's)
+        if (mask >> NV_VK_BOW & 1)
+            d->init.tonal_dampening -= t[NV_VK_BOW];
+        if (mask >> NV_VK_PLAYERS & 1) {
+            const int n0 = s.sect_n;
+            const int n = (int)std::max(1.0, std::min(16.0, rint(n0 * t[NV_VK_PLAYERS])));
+            d->init.initial_gain *= pow((double)n0 / (double)n, 0.5);
+            s.sect_n = n;
+            s.sect_seats = s.sect_w != 0.0 && n > 1;
+            for (int i = 0; i < 16; i++)
+                s.sect_dx[i] = 0.0;
+            for (int i = 0; s.sect_seats && i < n; i++) {
+                PyRandom r;
+                pyr_seed(&r, 0x5EA7 + (long long)i * 7919 + s.section_salt * 65537);
+                s.sect_dx[i] = s.sect_w * ((2.0 * i / (double)(n - 1)) - 1.0 + pyr_uniform(&r, -0.5, 0.5) / n);
+            }
+        }
+        if (mask >> NV_VK_SPREAD & 1)
+            s.sect_spread_cents = std::max(0.0, s.sect_spread_cents + t[NV_VK_SPREAD]);
+        if (mask >> NV_VK_VIBRATO & 1)
+            s.sect_vib_cents *= t[NV_VK_VIBRATO];
+        if (mask >> NV_VK_BODY & 1)
+            nv_body_scale(&s, t[NV_VK_BODY]);
+        return;
+    }
     if (s.kind == 4 && s.ac_gtr) {
         // (an acoustic guitar's: the comb made again at the new plucking point, a
         // whole share of the string, 1/3 down -- piano_knobs._attrs, Python's round()
@@ -3073,16 +3128,8 @@ void nv_voicing_apply(NoteClass *d, const double *t, int mask)
         }
         if (mask >> NV_VK_STRINGS & 1)
             s.harmonic_decay_db *= t[NV_VK_STRINGS];
-        if (mask >> NV_VK_BODY & 1) {
-            const double r = t[NV_VK_BODY];
-            for (int i = 0; i < s.n_fm; i++)
-                s.fm[i][0] *= r, s.fm[i][1] *= r;
-            for (int i = 0; i < s.n_afm; i++)
-                s.afm[i][0] *= r, s.afm[i][1] *= r;
-            for (int i = 0; i < s.n_bt; i++)
-                s.bt[i][0] *= r;
-            s.bell_cutoff_hz *= r;
-        }
+        if (mask >> NV_VK_BODY & 1)
+            nv_body_scale(&s, t[NV_VK_BODY]);
         return;
     }
     if (s.kind == 4 && s.elec) {

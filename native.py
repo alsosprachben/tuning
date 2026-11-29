@@ -94,7 +94,7 @@ class VoiceSnap(ctypes.Structure):
                 ('formant_scale', C), ('formant_morph', C), ('breath_volume', C), ('mb', (C * 2) * 128),
                 ('fbody', I), ('n_fm', I), ('n_afm', I), ('n_bt', I), ('formant_floor', C), ('fm', (C * 3) * 16),
                 ('afm', (C * 3) * 8), ('bt', (C * 2) * 32), ('comb', C * 257),
-                ('ac_gtr', I), ('pl_harm', C), ('pl_damp', C),
+                ('ac_gtr', I), ('pl_harm', C), ('pl_damp', C), ('bowed', I), ('sect_w', C),
                 ('sect_n', I), ('sect_vib', I), ('sect_seats', I), ('sect_spread_cents', C), ('sect_vib_cents', C),
                 ('sect_vib_hz', C * 2), ('sect_onset_ms', C), ('sect_ofm', C), ('sect_dx', C * 16),
                 ('n_pts', I), ('n_ptg', I), ('low_set', I), ('n_low', I), ('pts_n', I * 8), ('pts_hz', C * 8), ('pts_g', (C * 64) * 8),
@@ -1168,6 +1168,15 @@ def ep_kind(cls):
     return 0
 
 
+def bowed_voice(cls):
+    """A bowed string: the violin family, a string section (a
+    BowedStringProperties not a synth's or a voice's, whose classes inherit
+    it) -- its VOICE card's knobs, piano_knobs (VoiceSnap.bowed)."""
+    import tonelib as T
+    return (issubclass(cls, T.BowedStringProperties)
+            and not issubclass(cls, (T.SawtoothSynthProperties, T.VocalProperties)))
+
+
 def ep_voice(cls):
     """Whether native/voice.c plays cls as an electric piano (kind 5): a
     pickup it knows (ep_kind), its layers native/epiano.cpp's -- the tonebar
@@ -1855,6 +1864,7 @@ def _section_desks(s, p):
     place: the note's is added): sect_seats, sect_dx."""
     import random
     n = int(p.section_players)
+    s.sect_w = float(p.section_width_m)
     s.sect_seats = int(bool(p.section_width_m) and n > 1)
     if s.sect_seats:
         w = p.section_width_m
@@ -2585,6 +2595,7 @@ def snapshot(props):
             s.sect_onset_ms = p.section_onset_ms
             s.sect_ofm = getattr(p, 'unison_onset_fraction_max', 0.25)
             _section_desks(s, p)
+            s.bowed = int(bowed_voice(type(p)))
     elif s.kind == 5:
         # an electric piano: its pickup, swing, fit and tonebar (the note's
         # layers its init's; the prototype's here)

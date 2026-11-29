@@ -57,15 +57,26 @@ PLUCK, DAMPER = 15, 16
 # body trim and the air-coupling cutoff moved by one ratio -- a bigger box,
 # lower and boomier)
 BODY = 17
-N_KNOBS = 18
+# THE BOWED STRINGS' (the violin family and the string sections, played
+# natively: native.bowed_voice): BODY again where the box has its resonances;
+# BOW the bow's contact -- the slope of the string's own spectrum, the
+# Helmholtz corner's sharpness: by the bridge, pressed, bright; over the
+# fingerboard, light, sweet (-tonal_dampening, an offset: right is brighter);
+# PLAYERS how many play the part (section_players, 1-16, the section's
+# loudness kept: each player sqrt(n0/n) of the gain); SPREAD how far apart
+# the desks play in tune (section_spread_cents, an offset: a soloist's 0 can
+# open); VIBRATO the players' resting depth (section_vibrato_cents)
+BOW, PLAYERS, SPREAD, VIBRATO = 18, 19, 20, 21
+N_KNOBS = 22
 # (their names in a session -- nv_host::VK_NAMES -- and on the VOICE card:
 # FELT the felt's stiffness, log10 of its K; FELT LEFT the soft felt over a
 # worn hammer's hard layer, mm at the worn keys -- thin, a soft felt bottoms
 # out on it and brightens; thick, a fresh hammer that never does)
 NAMES = ('felt', 'felt_left', 'strike', 'unison', 'lid', 'board', 'pickup',
-         'tine', 'gap', 'swing', 'tonebar', 'reed', 'pick', 'strings', 'tone', 'pluck', 'damper', 'body')
+         'tine', 'gap', 'swing', 'tonebar', 'reed', 'pick', 'strings', 'tone', 'pluck', 'damper', 'body',
+         'bow', 'players', 'spread', 'vibrato')
 # (how a knob's value moves the class: an offset, or a ratio)
-OFFSET = frozenset((HAMMER, LID, TINE, REED))
+OFFSET = frozenset((HAMMER, LID, TINE, REED, BOW, SPREAD))
 
 _BOARD = {'GrandPianoProperties': 0, 'UprightPianoProperties': 1, 'ElectricGrandProperties': 2}
 
@@ -110,6 +121,13 @@ def _acoustic(cls):
             and not cls.strike_point and not N.electric_voice(cls))
 
 
+def _bowed(cls):
+    """A bowed string -- the violin family, a string section -- as the engine
+    plays it (native.py's VoiceSnap.bowed)."""
+    import native as N
+    return isinstance(cls, type) and N.bowed_voice(cls)
+
+
 def _harpsi(cls):
     """A registered harpsichord: its stops ranks of their own strings
     (the engine's organ with choirs)."""
@@ -126,6 +144,12 @@ def knobs_of(cls):
             out[PLUCK] = float(cls.strike_point)
         if cls.release_valve_time:
             out[DAMPER] = float(cls.release_valve_time)
+        return out
+    if _bowed(cls):
+        out = {BOW: -float(cls.tonal_dampening), PLAYERS: float(cls.section_players),
+               SPREAD: float(cls.section_spread_cents), VIBRATO: float(cls.section_vibrato_cents)}
+        if cls.formants:
+            out[BODY] = float(cls.formants[0][0])
         return out
     if _acoustic(cls):
         out = {PLUCK: 1.0 / float(cls.plucked_harmonic), BODY: float(cls.formants[0][0])}
@@ -258,6 +282,18 @@ def _attrs(base, t, mask):
             a['bell_cutoff_hz'] = base.bell_cutoff_hz * r
     if mask >> DAMPER & 1:
         a['release_valve_time'] = base.release_valve_time * t[DAMPER]
+    if mask >> BOW & 1:
+        a['tonal_dampening'] = base.tonal_dampening - t[BOW]
+    if mask >> PLAYERS & 1:
+        # (a whole number of players, 1-16 -- live.cpp's rint -- and the
+        # section as loud as it was: they add in power)
+        n = max(1, min(16, int(round(base.section_players * t[PLAYERS]))))
+        a['section_players'] = n
+        a['initial_gain'] = base.initial_gain * (base.section_players / n) ** 0.5
+    if mask >> SPREAD & 1:
+        a['section_spread_cents'] = max(0.0, base.section_spread_cents + t[SPREAD])
+    if mask >> VIBRATO & 1:
+        a['section_vibrato_cents'] = base.section_vibrato_cents * t[VIBRATO]
     if _harpsi(base) and mask & (1 << PLUCK | 1 << DAMPER):
         # (its other ranks' strings, each its own class: the same moves --
         # live.cpp nv_voicing_apply_organ's, on the organ's pipes)
@@ -305,7 +341,8 @@ _MADE = {}
 def piano_class(base, t, mask):
     """base with transforms (t, mask) applied: a subclass, made once (its
     section_salt_name kept, so its draws are base's)."""
-    if not mask or not (_family(base) or _ep(base) or _guitar(base) or _harpsi(base) or _acoustic(base)):
+    if not mask or not (_family(base) or _ep(base) or _guitar(base) or _harpsi(base) or _acoustic(base)
+                        or _bowed(base)):
         return base
     key = (base, tuple(t), mask)
     got = _MADE.get(key)

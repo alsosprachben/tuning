@@ -56,6 +56,14 @@ inline std::string voice_words(const std::string &name, double v, double cap, bo
         snprintf(t, sizeof t, "1/%.0f", std::max(3.0, std::rint(1.0 / std::max(1e-6, v))));
     else if (name == "body")
         snprintf(t, sizeof t, "%.0f Hz", v);
+    else if (name == "bow")
+        snprintf(t, sizeof t, "%.1f dB/oct", 6.0206 * v);
+    else if (name == "players")
+        snprintf(t, sizeof t, "%.0f", std::max(1.0, std::min(16.0, std::rint(v))));
+    else if (name == "spread")
+        snprintf(t, sizeof t, "%.1f c", v);
+    else if (name == "vibrato")
+        snprintf(t, sizeof t, "%.0f c", v);
     else if (name == "strike" || name == "pick" || name == "pluck")
         snprintf(t, sizeof t, "1/%.1f", 1.0 / std::max(1e-6, v));
     else if (name == "unison")
@@ -97,12 +105,20 @@ inline const char *voice_label(const std::string &name)
     if (name == "pluck") return N_("PLUCK");
     if (name == "damper") return N_("DAMPER");
     if (name == "body") return N_("BODY");
+    if (name == "bow") return N_("BOW");
+    if (name == "players") return N_("PLAYERS");
+    if (name == "spread") return N_("SPREAD");
+    if (name == "vibrato") return N_("VIBRATO");
     return N_("PICKUP");
 }
 inline const char *voice_about(const std::string &name, bool guitar = false)
 {
     if (name == "pluck" && guitar) return N_("Where the string is plucked. By the bridge, bright and thin; toward the soundhole and the neck, round and hollow.");
     if (name == "body") return N_("The body's size, by its lowest resonance. A bigger box is lower and boomier; a smaller one, tighter.");
+    if (name == "bow") return N_("The bow on the string. Pressed near the bridge, bright and edgy; light over the fingerboard, sweet and veiled.");
+    if (name == "players") return N_("How many play the part, from a soloist to a full section. The section stays as loud.");
+    if (name == "spread") return N_("How far apart the players are in tune. Wider is a bigger, looser section.");
+    if (name == "vibrato") return N_("How deep the players' own vibrato is at rest. The mod wheel adds to it.");
     if (name == "felt") return N_("The hammer felt's stiffness. Harder is brighter.");
     if (name == "felt_left") return N_("Soft felt over a worn hammer's hard layer. Thin, a hard blow reaches it and rings bright.");
     if (name == "strike") return N_("Where the hammer meets the string. Each place silences its own partials.");

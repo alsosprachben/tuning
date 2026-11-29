@@ -188,6 +188,11 @@ typedef struct {
        pluck_dampening, to make comb[] again where PLUCK moves (nv_voicing_apply) */
     int ac_gtr;
     double pl_harm, pl_damp;
+    /* A BOWED STRING's (native.bowed_voice: the VOICE card's BOW, PLAYERS,
+       SPREAD, VIBRATO and BODY): bowed set, and the section's width
+       (section_width_m), to seat its desks again where PLAYERS moves */
+    int bowed;
+    double sect_w;
     /* A SECTION (SectionMixin, on a kind 4 voice: the bowed strings): sect_n
        players, each a few cents off its neighbours (unison_voices), with a
        vibrato of its own (voice_vibrato, sect_vib) and its own entry
@@ -2123,12 +2128,18 @@ const NoteClass *nv_variant(const NoteClass *k, int code);
    organ with choirs: its ranks strings of their own): PLUCK (every jack's
    pluck point, strike_point, the host's and every pipe's), DAMPER (the
    jacks' felts, release_valve_time; the free strings' reg_release) -- both
-   ratios, the ranks' on a copy of the organ (nv_voicing_apply_organ) */
+   ratios, the ranks' on a copy of the organ (nv_voicing_apply_organ).
+   THE BOWED STRINGS' (bowed on a kind 4 voice): BOW (the bow's contact,
+   -tonal_dampening: an offset), PLAYERS (sect_n, 1-16, the gain kept),
+   SPREAD (the desks' cents apart: an offset), VIBRATO (the players' depth),
+   and BODY as an acoustic guitar's */
 enum { NV_VK_HAMMER, NV_VK_WEAR, NV_VK_STRIKE, NV_VK_UNISON, NV_VK_LID, NV_VK_BOARD, NV_VK_PICKUP,
-       NV_VK_TINE, NV_VK_GAP, NV_VK_SWING, NV_VK_TONEBAR, NV_VK_REED, NV_VK_PICK, NV_VK_STRINGS, NV_VK_TONE, NV_VK_PLUCK, NV_VK_DAMPER, NV_VK_BODY, NV_VK_N };
+       NV_VK_TINE, NV_VK_GAP, NV_VK_SWING, NV_VK_TONEBAR, NV_VK_REED, NV_VK_PICK, NV_VK_STRINGS, NV_VK_TONE, NV_VK_PLUCK, NV_VK_DAMPER, NV_VK_BODY,
+       NV_VK_BOW, NV_VK_PLAYERS, NV_VK_SPREAD, NV_VK_VIBRATO, NV_VK_N };
 static inline int nv_voicing_offset(int i)
 {
-    return i == NV_VK_HAMMER || i == NV_VK_LID || i == NV_VK_TINE || i == NV_VK_REED;
+    return i == NV_VK_HAMMER || i == NV_VK_LID || i == NV_VK_TINE || i == NV_VK_REED || i == NV_VK_BOW
+           || i == NV_VK_SPREAD;
 }
 int nv_voicing_knobs(const NoteClass *k, double *v0);
 void nv_pluck_comb(VoiceSnap *v);           /* (voice.c: tonelib._pluck_comb into v->comb) */
