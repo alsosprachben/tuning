@@ -53,7 +53,12 @@ def _cls():
 DYNS = {1: 40, 2: 80, 3: 120}
 CURVE_KEYS = (52, 64, 66, 68, 72)
 CURVE_VELS = tuple(range(32, 121, 8))
-EDGES = 50.0 * 2.0 ** (np.arange(0, 16) / 2.0)         # 50 Hz .. 9.1 kHz
+# (FIT_EDGE_LO=20: the half octaves from 20 Hz -- from 50 the bottom three
+#  keys' fundamentals (A#0 29, D1 37, F#1 46 Hz) were never in the fit, and it
+#  made the board's low cut gentle, taking 15-20 dB off their strongest
+#  partials at 70-90 Hz; 2026-11-28)
+_EDGE_LO = float(os.environ.get("FIT_EDGE_LO", "50"))
+EDGES = _EDGE_LO * 2.0 ** (np.arange(0, 1 + int(round(2 * np.log2(9100.0 / _EDGE_LO)))) / 2.0)   # .. 9.1 kHz
 WIN = 0.4
 
 # (attribute, low, high): the felt, its memory, its blow, the worn layer
@@ -79,6 +84,9 @@ if PIANO == "cp80":
     # (...and its hammer near rigid -- 0.005 mm under 10 N at its fit: the squeeze in log10 mm, so the fit
     #  can keep it so or soften it by decades)
     PARAMS = [("hammer_log_u10", -3.0, 0.5) if q[0] == "hammer_u10_mm" else q for q in PARAMS]
+# (FIT_ONLY=a,b: only those settings fitted, the rest held as the class has them)
+if os.environ.get("FIT_ONLY"):
+    PARAMS = [q for q in PARAMS if q[0] in os.environ["FIT_ONLY"].split(",")]
 LOG = os.environ.get("FIT_LOG", os.path.join(HERE, "grand_stiff_fit.log"))
 
 

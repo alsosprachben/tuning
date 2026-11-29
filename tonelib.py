@@ -5476,11 +5476,14 @@ class GrandPianoProperties(InharmonicStringProperties):
     # THE PHANTOMS FROM THE STRING (phantom_physical; 2026-11-28,
     # examples/grand_hammer/phantom_fit.py: each sum over its parents'
     # product against VCSL's Steinway, A#0-E5 soft and loud -- 16.2 dB rms
-    # under the old taper, 7.3 here)
+    # under the old taper, 7.3 on the old felt; refitted on the new felt
+    # under phantom_selection, each pair through its own lengthwise mode
+    # m + n: 13.2, against 14.3 summing every mode)
     phantom_physical = True
-    phantom_eta = 0.178599
-    phantom_long_q = 2000.0
-    phantom_core_share = (0.0926, 0.5667)
+    phantom_selection = True
+    phantom_eta = 0.344259
+    phantom_long_q = 1183.11
+    phantom_core_share = (0.4974, 0.6108)
     hammer_logk = 10.414954
     hammer_logk_slope = 1.050643
     hammer_logk_curve = 0.12966
@@ -5694,12 +5697,13 @@ class UprightPianoProperties(GrandPianoProperties):
     partial_decay_scatter_dbps = 0.0
     partial_level_scatter_db = 0.0
     # ITS OWN PHANTOMS (phantom_physical, the grand's law on its own strings;
-    # phantom_fit.py PIANO=upright on its refitted felt: 19.1 dB rms -- the
-    # grand's numbers 19.4, the old taper 20.2: the upright's fit the law
-    # less well than the grand's 7.3; 2026-11-28)
-    phantom_eta = 0.22227
-    phantom_long_q = 1832.44
-    phantom_core_share = (0.09406, 0.5676)
+    # phantom_fit.py PIANO=upright on its refitted felt, under the grand's
+    # phantom_selection -- each pair through its own lengthwise mode: 18.6
+    # dB rms, against 19.1 summing every mode, the old taper 20.2; the
+    # upright fits the law less well than the grand's 13.2; 2026-11-28)
+    phantom_eta = 0.64316
+    phantom_long_q = 909.963
+    phantom_core_share = (0.2897, 0.6595)
     # THE SINGLE STRINGS' MODES (polarization; 2026-11-28, VSCO 2's A0, C#1 and
     # F1 at dyn 2, each partial fitted as a fast stage and a wavering tail,
     # examples/grand_hammer/twostage_fit.py with PIANO=upright): its own table

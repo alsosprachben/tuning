@@ -23,10 +23,13 @@ import tonelib as T  # noqa: E402
 import upright_fit as U  # noqa: E402
 
 # (PIANO=cp80: the electric grand on program 2 against Sullivan's CP-80, each take at its layer's velocity)
+# (PIANO=grand: the grand on program 0 against VCSL's Steinway, A#0-A#4)
 PIANO = os.environ.get("PIANO", "upright")
-C = T.ElectricGrandProperties if PIANO == "cp80" else T.UprightPianoProperties
-KEYS = (27, 34, 42, 50, 57, 63, 68, 76, 85, 97) if PIANO == "cp80" else (21, 25, 29, 33, 37, 45, 53, 61, 69, 77, 81)
-PROGRAM = 2 if PIANO == "cp80" else 1
+C = {"cp80": T.ElectricGrandProperties, "grand": T.GrandPianoProperties}.get(PIANO, T.UprightPianoProperties)
+KEYS = {"cp80": (27, 34, 42, 50, 57, 63, 68, 76, 85, 97), "grand": (22, 26, 30, 36, 46, 52, 58, 64, 70)}.get(
+    PIANO, (21, 25, 29, 33, 37, 45, 53, 61, 69, 77, 81))
+PROGRAM = {"cp80": 2, "grand": 0}.get(PIANO, 1)
+REF = {"grand": "steinway"}.get(PIANO, PIANO)
 
 
 def main(argv):
@@ -38,7 +41,7 @@ def main(argv):
     A.NOTE_S = 4.0
     gap, rest = np.zeros(int(A.GAP_S * A.SR)), np.zeros(int(0.8 * A.SR))
     keep = {n: getattr(C, n) for n in after}
-    U.REF[0] = PIANO
+    U.REF[0] = REF
     R = U.recordings(dyn)
     parts = []
     for k in [k for k in KEYS if k in R]:
