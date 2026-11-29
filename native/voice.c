@@ -593,7 +593,7 @@ double nv_harmonic_volume(const VoiceSnap *v, int harmonic)
     double s = nv_harmonic_volume_base(v, harmonic);
     if (v->crs_ltilt != 0.0 && harmonic > 1)
         s = s * pow(10.0, -v->crs_ltilt * log2((double)harmonic) / 20.0);
-    if (v->pl_scatter != 0.0 && harmonic > 1 && s != 0.0) {    /* the deep bass's level, partial by partial */
+    if (v->pl_scatter != 0.0 && harmonic >= (v->pl_scatter_from > 1 ? v->pl_scatter_from : 2) && s != 0.0) {    /* the deep bass's level, partial by partial */
         double f0 = v->frequency_x * pow(2.0, v->octave_position);
         double w = register_w(f0, v->pl_scatter_hz);
         if (w != 0.0) {

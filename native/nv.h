@@ -447,6 +447,7 @@ typedef struct {
     double bass_decay_boost, bass_decay_hz[2];
     double pd_scatter, pd_scatter_hz[2];
     double pl_scatter, pl_scatter_hz[2];
+    int pl_scatter_from;      /* the first partial scattered (partial_level_scatter_from; 0: the 2nd) */
     /* THE STRING THE HAMMER MEETS STIFF (hammer.contact_stiff; hammer_stiff_string):
        hm_sb hammer.gains' sb -- 0 the ideal string; B at the key's nominal pitch,
        negative where the class's law is first order */

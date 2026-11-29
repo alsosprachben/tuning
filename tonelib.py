@@ -5144,6 +5144,11 @@ class GrandPianoProperties(InharmonicStringProperties):
     partial_decay_scatter_dbps = 0.25
     partial_decay_scatter_hz = (51.91, 65.41)
     partial_level_scatter_db = 7.9
+    # (from the 4th partial: the bottom keys' strongest partial is their 2nd or 3rd in every take -- A#0's
+    #  3rd, D1's and F#1's 2nd, each the take's loudest -- the board's unevenness above them; drawn from the
+    #  2nd, A#0's 2nd-6th fell 9-14 dB, D1's 2nd 14 and F#1's 3rd 19, the low end gone and the fundamental
+    #  standing alone over it -- Ben: "the low end seems a bit removed", 2026-11-28)
+    partial_level_scatter_from = 4
     partial_level_scatter_hz = (51.91, 261.63)
 
     # THE SINGLE STRING's MODES (Ben, 2026-11-28: the deep bass's partials
@@ -5403,7 +5408,7 @@ class GrandPianoProperties(InharmonicStringProperties):
 
     def harmonic_volume(self, harmonic):
         r = self._harmonic_volume(harmonic)
-        if r and self.partial_level_scatter_db and harmonic > 1:
+        if r and self.partial_level_scatter_db and harmonic >= self.partial_level_scatter_from:
             f0 = self.frequency_x * (2.0 ** self.octave_position)
             w = self._register_w(f0, self.partial_level_scatter_hz)
             if w:

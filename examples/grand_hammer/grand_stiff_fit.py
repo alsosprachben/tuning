@@ -212,8 +212,11 @@ def main_lsq(argv):
     from scipy.optimize import least_squares
     import tonelib as T
     G = _cls()
+    # (FIT_START={json}: settings put on the class before the fit starts from it)
+    for n, v in json.loads(os.environ.get("FIT_START", "{}")).items():
+        setattr(G, n, v)
     x0 = np.array([u10_of(G) if n == "hammer_u10_mm" else np.log10(u10_of(G)) if n == "hammer_log_u10"
-                   else getattr(G, n) for n, _, _ in PARAMS], float)
+                   else (getattr(G, n) if getattr(G, n) is not None else 1.0) for n, _, _ in PARAMS], float)
     if "--resume" in argv and os.path.exists(LOG):
         rows = [json.loads(l) for l in open(LOG) if l.startswith("{")]
         if rows:
@@ -251,7 +254,7 @@ def main(argv):
     maxfev = int(next((a for a in argv[1:] if a.isdigit()), 300))
     import tonelib as T
     G = _cls()
-    x0 = np.array([getattr(G, n) for n, _, _ in PARAMS], float)
+    x0 = np.array([getattr(G, n) if getattr(G, n) is not None else 1.0 for n, _, _ in PARAMS], float)
     if "--resume" in argv and os.path.exists(LOG):
         rows = [json.loads(l) for l in open(LOG) if l.startswith("{")]
         if rows:

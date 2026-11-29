@@ -148,7 +148,7 @@ class VoiceSnap(ctypes.Structure):
                 ('phantom_index_power', C), ('phantom_index_ref', C), ('hm_phase', I),
                 ('partial_cents_scatter', C), ('stretch_exact', I), ('wound_decay_by_force', I),
                 ('bass_decay_boost', C), ('bass_decay_hz', C * 2), ('pd_scatter', C), ('pd_scatter_hz', C * 2),
-                ('pl_scatter', C), ('pl_scatter_hz', C * 2), ('hm_stiff', I), ('hm_sb', C),
+                ('pl_scatter', C), ('pl_scatter_hz', C * 2), ('pl_scatter_from', I), ('hm_stiff', I), ('hm_sb', C),
                 ('ph_phys', I), ('ph_modes', I), ('ph_sel', I), ('ph_eta', C), ('ph_cl', C), ('ph_share', C * 2), ('ph_q', C),
                 ('pol_n', I), ('pol_fund', I), ('pol_below', C), ('pol_tab', (C * 4) * 16), ('pol_beat', C * 2),
                 ('pol_split', C * 2), ('pol_spread', C), ('pol_fund_v', C * 3)]
@@ -2723,6 +2723,7 @@ def snapshot(props):
     s.pd_scatter_hz[:] = [float(x) for x in getattr(p, 'partial_decay_scatter_hz', (0.0, 0.0))]
     s.pl_scatter = float(getattr(p, 'partial_level_scatter_db', 0.0) or 0.0)
     s.pl_scatter_hz[:] = [float(x) for x in getattr(p, 'partial_level_scatter_hz', (0.0, 0.0))]
+    s.pl_scatter_from = int(getattr(p, 'partial_level_scatter_from', 2) or 2)
     # (the hammer's string stiff: its sb at the prototype's nominal pitch -- each note's own made in nv_voice_init)
     s.hm_stiff = int(bool(getattr(p, 'hammer_stiff_string', False)) and bool(getattr(p, 'hammer_model', False)))
     if s.hm_stiff:
