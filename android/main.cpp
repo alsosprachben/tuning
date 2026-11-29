@@ -74,6 +74,87 @@ static std::string apk_asset(const char *name)
     return "fd:" + std::to_string(fd) + ":" + std::to_string((long long)start) + ":" + std::to_string((long long)len);
 }
 
+// THE UI FILES (fonts, help, about) out of the APK into DIR/ui: assets/ui.list
+// names them (a stamp first, the build's); copied when the stamp differs
+static void unpack_ui(const std::string &dir)
+{
+    JNIEnv *env = (JNIEnv *)SDL_GetAndroidJNIEnv();
+    jobject act = (jobject)SDL_GetAndroidActivity();
+    if (!env || !act)
+        return;
+    jclass cls = env->GetObjectClass(act);
+    jobject jam = env->CallObjectMethod(act, env->GetMethodID(cls, "getAssets", "()Landroid/content/res/AssetManager;"));
+    AAssetManager *am = jam ? AAssetManager_fromJava(env, jam) : nullptr;
+    auto read_asset = [&](const std::string &name, std::string &out) {
+        AAsset *a = am ? AAssetManager_open(am, name.c_str(), AASSET_MODE_STREAMING) : nullptr;
+        if (!a)
+            return false;
+        out.assign((const char *)AAsset_getBuffer(a), (size_t)AAsset_getLength(a));
+        AAsset_close(a);
+        return true;
+    };
+    std::string list;
+    if (read_asset("ui.list", list)) {
+        const std::string stamp = list.substr(0, list.find('\n'));
+        std::string have;
+        if (FILE *f = fopen((dir + "/ui/.stamp").c_str(), "r")) {
+            char b[256] = {0};
+            have = fgets(b, sizeof b, f) ? b : "";
+            fclose(f);
+            while (!have.empty() && have.back() == '\n')
+                have.pop_back();
+        }
+        if (have != stamp) {
+            size_t at = list.find('\n') + 1, n = 0;
+            while (at < list.size()) {
+                const size_t e = list.find('\n', at);
+                const std::string rel = list.substr(at, e == std::string::npos ? std::string::npos : e - at);
+                at = e == std::string::npos ? list.size() : e + 1;
+                if (rel.empty())
+                    continue;
+                std::string body;
+                if (!read_asset("ui/" + rel, body))
+                    continue;
+                const std::string out = dir + "/ui/" + rel;
+                for (size_t k = dir.size() + 1; (k = out.find('/', k + 1)) != std::string::npos;)
+                    mkdir(out.substr(0, k).c_str(), 0755);
+                if (FILE *f = fopen(out.c_str(), "wb")) {
+                    fwrite(body.data(), 1, body.size(), f);
+                    fclose(f);
+                    n++;
+                }
+            }
+            if (FILE *f = fopen((dir + "/ui/.stamp").c_str(), "w")) {
+                fprintf(f, "%s\n", stamp.c_str());
+                fclose(f);
+            }
+            fprintf(stderr, "clavitone: the UI's %zu files unpacked (%s)\n", n, stamp.c_str());
+        }
+    }
+    if (jam)
+        env->DeleteLocalRef(jam);
+    env->DeleteLocalRef(cls);
+    env->DeleteLocalRef(act);
+}
+
+// the log's last line (what stopped it), for the message box
+static std::string last_line(const std::string &path)
+{
+    std::string last, l;
+    if (FILE *f = fopen(path.c_str(), "r")) {
+        char b[1024];
+        while (fgets(b, sizeof b, f)) {
+            l = b;
+            while (!l.empty() && l.back() == '\n')
+                l.pop_back();
+            if (!l.empty())
+                last = l;
+        }
+        fclose(f);
+    }
+    return last;
+}
+
 int main(int argc, char *argv[])
 {
     (void)argc;
@@ -93,6 +174,7 @@ int main(int argc, char *argv[])
         if (FILE *f = freopen(lg.c_str(), "w", stderr))
             setvbuf(f, nullptr, _IOLBF, 0);
     }
+    unpack_ui(d);
     setenv("NV_PATCH_SIZES", "1", 1);
     setenv("NV_UI_DIR", d.c_str(), 1);              // (ui/ -- fonts, help, about -- pushed beside the data)
     const std::string music = d + "/Music";
@@ -132,5 +214,11 @@ int main(int argc, char *argv[])
     for (auto &s : a)
         av.push_back(&s[0]);
     av.push_back(nullptr);
-    return nvlive_main((int)a.size(), av.data());
+    const int r = nvlive_main((int)a.size(), av.data());
+    if (r != 0) {                               // (a start that failed says why, not just a closed window)
+        fflush(stderr);
+        const std::string m = "Clavitone stopped (" + std::to_string(r) + "): " + last_line(d + "/nvlive.log");
+        SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Clavitone", m.c_str(), nullptr);
+    }
+    return r;
 }

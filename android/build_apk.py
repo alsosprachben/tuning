@@ -23,7 +23,8 @@ javac, d8, aapt2, zipalign, apksigner) -- for one ABI or several.
      pushed beside the data instead (a pushed one wins over the APK's):
          adb push ~/nvx/live.nvx /sdcard/Android/data/com.clavitone.app/files/
 
---install: adb install -r, then push ui/ (the fonts, help, about) beside the data.
+The UI's files (fonts, help, about) ride in assets/ui, unpacked on the first start.
+--install: adb install -r (and push ui/ beside the data, for a test before a rebuild).
 Out: android/build/clavitone.apk. ANDROID_HOME the SDK (~/Android/Sdk)."""
 import glob
 import os
@@ -118,12 +119,23 @@ def apk(abis, exports):
     shutil.copy(dx, stage)
     for abi in abis:
         shutil.copytree(os.path.join(OUT, "lib", abi), os.path.join(stage, "lib", abi))
-    names = ["classes.dex", "lib"]
+    names = ["classes.dex", "lib", "assets"]
+    # THE UI's files (fonts, help, about) as assets, and their list -- its first
+    # line a stamp of them -- unpacked by main.cpp on the first start after an update
+    import hashlib
+    ui = os.path.join(ROOT, "ui")
+    rels = sorted(os.path.relpath(os.path.join(dp, f), ui) for dp, _, fs in os.walk(ui) for f in fs)
+    h = hashlib.sha256()
+    for r in rels:
+        h.update(r.encode())
+        with open(os.path.join(ui, r), "rb") as f:
+            h.update(f.read())
+    shutil.copytree(ui, os.path.join(stage, "assets", "ui"))
+    with open(os.path.join(stage, "assets", "ui.list"), "w") as f:
+        f.write(h.hexdigest()[:16] + "\n" + "".join(r + "\n" for r in rels))
     if exports:
-        os.makedirs(os.path.join(stage, "assets"))
         for name, path in exports.items():
             os.symlink(os.path.abspath(path), os.path.join(stage, "assets", name))
-        names.append("assets")
     subprocess.check_call(["zip", "-q", "-r", "-0", unaligned] + names, cwd=stage)
     # (every stored entry on a 16 KB page: the libraries for Android 15's pages,
     #  the exports so their maps start on one -- exportfile.h maps any start, but

@@ -620,6 +620,10 @@ inline void on_xcpu(int) { demote(); }
 // rtsched.rtkit_promote: busctl, naming the pid, so it works from any process
 inline std::string rtkit(long pid, long t, int prio)
 {
+#ifdef __ANDROID__
+    (void)pid; (void)t; (void)prio;
+    return "no rtkit on Android";               // (no busctl, no D-Bus: AAudio's own thread is high priority)
+#endif
     std::string a[] = {"busctl", "--system", "call", "org.freedesktop.RealtimeKit1",
                        "/org/freedesktop/RealtimeKit1", "org.freedesktop.RealtimeKit1",
                        "MakeThreadRealtimeWithPID", "ttu", std::to_string(pid), std::to_string(t),
