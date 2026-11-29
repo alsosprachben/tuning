@@ -667,7 +667,8 @@ def _setting_words(src, attrs, nm=""):
     cls = P.PROGRAM_CLASS.get(src)
     own = lambda a: getattr(cls, a, None) if cls else None
     out = []
-    for a, v in attrs.items():
+    # (an electric piano's swing first: harder or mellower says the most)
+    for a, v in sorted(attrs.items(), key=lambda av: av[0] != "pickup_deflection"):
         o = own(a)
         more = (o is not None and isinstance(v, (int, float)) and isinstance(o, (int, float)) and v > o)
         if a == "key_pan_spread":
@@ -726,6 +727,13 @@ def _setting_words(src, attrs, nm=""):
             out.append("legato")
         elif a == "pickup_deflection":
             out.append("harder, more bark" if more else "mellower")
+        elif a == "pickup_gap":
+            out.append("pickups back" if more else "pickups close")
+        elif a == "pickup_offset":
+            if getattr(cls, "tonebar_gains", ()):           # (the Rhodes: off the pole's centre, rounder)
+                out.append("rounder tine" if more else "bell tine")
+            else:                                           # (the Wurlitzer: nearer the plate, barkier)
+                out.append("rounder reed" if more else "brighter reed")
         elif a in ("chiff_volume", "strike_noise_slope", "strike_noise_len_s", "strike_noise_tail"):
             out.append("sharper attack")
         elif a == "bar_modes":

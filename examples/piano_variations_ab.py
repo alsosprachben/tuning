@@ -12,8 +12,10 @@ variation_desc.py ahead of this tree's on the path.
 
 Writes OUT/NN_name_{before,after}.mp3 (and the plain voices once), and
 OUT/ab.mp3: per variation, plain / before / after, a second apart.
+PIANO=ep: the electric pianos' variations instead (Hard, Mellow, Silent and
+St.Soft Rhodes; E.Piano 3 and Hard FM EP on the Wurlitzer).
 
-    python3 examples/piano_variations_ab.py OUT [REV]
+    [PIANO=ep] python3 examples/piano_variations_ab.py OUT [REV]
 """
 import os
 import subprocess
@@ -32,6 +34,15 @@ TONES = [
 ]
 PLAIN = {"piano1d": "piano1", "mild": "piano1", "european": "piano1",
          "pop": "upright", "rock": "upright", "dance": "upright"}
+# ...and the electric pianos' (PIANO=ep): the Rhodes' hard, mellow, silent and
+# soft; the Wurlitzer's two harder
+if os.environ.get('PIANO') == 'ep':
+    TONES = [
+        ("rhodes", 0, 0, 4), ("hard", 0, 25, 4), ("mellow", 0, 26, 4), ("silent", 0, 10, 4), ("soft", 2, 8, 4),
+        ("wurli", 0, 0, 5), ("ep3", 0, 1, 5), ("hardfm", 0, 24, 5),
+    ]
+    PLAIN = {"hard": "rhodes", "mellow": "rhodes", "silent": "rhodes", "soft": "rhodes",
+             "ep3": "wurli", "hardfm": "wurli"}
 
 
 def phrase(path, cc32, bank, prog):

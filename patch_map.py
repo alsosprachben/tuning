@@ -1478,6 +1478,7 @@ def palm_mute(s):
 # (the dark and bright pianos as positions of the VOICE card's knobs)
 from tonelib import GrandPianoProperties as _GRAND, UprightPianoProperties as _UPRIGHT   # noqa: E402
 from piano_knobs import voicing as _PV                                                  # noqa: E402
+from tonelib import RhodesProperties as _RHODES, WurlitzerProperties as _WURLI          # noqa: E402
 
 SC88_CHEAP = {
     (0, 8): ("Piano 1w", ("set", 0, dict(key_pan_spread=WIDE))),
@@ -1604,12 +1605,18 @@ SC88_CHEAP = {
     # the voice's own physical controls -- tonal_dampening (how fast the top
     # dies: down is harder, brighter), the valve's drive, the attack (x4 at
     # +1), a mute's decay, layers -- for Ben's ear, as tier 2's were
-    # (the fitted electric pianos' brightness is the tine's swing past the
-    # pickup, pickup_deflection; a vibraphone's its bar's mode levels, which a
-    # harder mallet lifts: tonal_dampening moves neither)
-    (4, 25): ("Hard Rhodes", ("set", 4, dict(pickup_deflection=1.12))),
-    (4, 26): ("MellwRhodes", ("set", 4, dict(pickup_deflection=0.45))),
-    (5, 24): ("Hard FM EP", ("set", 5, dict(pickup_deflection=1.46))),
+    # (the electric pianos as the VOICE card's knobs, piano_knobs.voicing --
+    # a technician's voicing: HARD the pickups set in close (GAP x0.7, 1.1 mm)
+    # and the hammer's swing a little wider, the tine's bark; MELLOW the
+    # pickups backed off (x1.6, 2.5 mm), the tine further off the pole's
+    # centre (TINE +0.3: the fundamental, round) and the swing narrower; the
+    # reed piano harder: its swing wider and the reed nearer the plate's plane
+    # (REED -0.17: its bark, the even harmonics). A vibraphone's brightness is
+    # its bar's mode levels, which a harder mallet lifts: tonal_dampening
+    # moves neither)
+    (4, 25): ("Hard Rhodes", ("set", 4, _PV(_RHODES, gap=0.7, swing=1.1))),
+    (4, 26): ("MellwRhodes", ("set", 4, _PV(_RHODES, gap=1.6, tine=0.3, swing=0.6))),
+    (5, 24): ("Hard FM EP", ("set", 5, _PV(_WURLI, swing=1.3, reed=-0.17))),
     (11, 1): ("Hard Vibe", ("set", 11, dict(bar_modes=((1, 1.0), (4, 0.75), (10, 0.25))))),
     # the concert cimbalom: a bigger dulcimer, longer ringing, harder hammers
     (15, 8): ("Cimbalom", ("set", 15, dict(decay_db=4.5, tonal_dampening=0.65))),
@@ -1882,10 +1889,10 @@ SC88_CHEAP = {
     (23, 16): ("Bandoneon 3", ("layer", ((23, 0, 0.0), (23, 12, -3.0)))),
     # --- THE SC-88 PRO's OTHER KEYBOARDS (2026-10-26) -----------------------
     (0, 24): ("Piano + Str.", ("layer", ((0, 0, 0.0), (48, 0, -6.0)))),
-    # the Rhodes through the chorus, softly (the tine's swing small), and
-    # through the distortion
+    # the Rhodes through the chorus; hushed (the hammer's swing small, x0.4,
+    # and the pickups backed off, x1.3); and through the distortion
     (4, 9): ("Cho. E.Piano", ("set", 4, dict(insertion_efx=((0x01, 0x42), {})))),
-    (4, 10): ("SilentRhodes", ("set", 4, dict(pickup_deflection=0.35))),
+    (4, 10): ("SilentRhodes", ("set", 4, _PV(_RHODES, gap=1.3, swing=0.4))),
     (4, 17): ("Dist E.Piano", ("set", 4, dict(insertion_efx=((0x01, 0x11), {})))),
     # the harpsichord's other registers (bit 0 8', 1 the upper 8', 2 4', 3
     # the lute): 8' and 4'
@@ -2352,8 +2359,9 @@ SC8850_CHEAP = {
                                            insertion_efx=((0x01, 0x10), {})))),
     (1, 9): ("Rock Piano w", ("set", 1, dict(_PV(_UPRIGHT, felt=0.3, felt_left=0.3), key_pan_spread=WIDE,
                                              insertion_efx=((0x01, 0x10), {})))),
-    # the Wurlitzer harder, and two a few cents apart
-    (5, 1): ("E.Piano 3", ("set", 5, dict(pickup_deflection=1.2))),
+    # the Wurlitzer harder (its swing x1.15 and the reed nearer the plate's
+    # plane, REED -0.1; Hard FM EP's x1.3, -0.17), and two a few cents apart
+    (5, 1): ("E.Piano 3", ("set", 5, _PV(_WURLI, swing=1.15, reed=-0.1))),
     (5, 9): ("Detuned EP 3", ("set", 5, dict(detuned_pair=(-8.0, 8.0)))),
     # the harpsichord's two 8's
     (6, 2): ("Harpsichord3", ("set", 6, dict(default_stops=0b11))),
@@ -2961,8 +2969,9 @@ MAP_TONES = {
     # coming in on a hard hit
     (1, 4, 16): ("E.Piano 1v", ("layer", ((4, 0, 0.0), (4, 12, -9.0, 100, 127)))),
     (1, 5, 16): ("E.Piano 2v", ("layer", ((5, 0, 0.0), (5, 12, -9.0, 100, 127)))),
-    (2, 4, 8): ("St.Soft EP", ("set", 4, {"key_pan_spread": 0.5,
-                                          "sound_bias": {"brightness": -0.35}})),
+    # (soft: the pickups backed off, x1.4, the tine a little off the pole's
+    # centre, +0.15, the swing x0.85 -- Mellow Rhodes' way, not as far)
+    (2, 4, 8): ("St.Soft EP", ("set", 4, dict(_PV(_RHODES, gap=1.4, tine=0.15, swing=0.85), key_pan_spread=0.5))),
     # THE SC-88Pro MAP'S OWN under numbers the SC-88 used (the SC-8850 keeps
     # them, and GM 2 names them): readings of their names, for Ben's ear.
     # THE FORTEPIANO (Ben, 2026-11-28): "Pf", pianoforte -- the one tone of
