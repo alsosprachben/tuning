@@ -2,7 +2,8 @@
 """CLAVITONE FOR ANDROID: the APK, built with the SDK's own tools (no Gradle:
 javac, d8, aapt2, zipalign, apksigner) -- for one ABI or several.
 
-    python3 android/build_apk.py [arm64-v8a] [x86_64] [--install]
+    python3 android/build_apk.py [arm64-v8a] [x86_64] [--install] [--no-exports]
+                                 [--live=~/nvx/live.nvx] [--file=~/nvx/file.nvx]
 
   1. the engine and its UI as static archives (native.build_android) and SDL3
      for the ABI, shared (examples/third_party.py android)
@@ -14,9 +15,15 @@ javac, d8, aapt2, zipalign, apksigner) -- for one ABI or several.
   4. the manifest linked (aapt2), the dex and the libraries added, aligned and
      signed with a debug key (~/.android/debug.keystore, made once)
 
---install: adb install -r, then push ui/ (the fonts, help, about) beside the
-data -- the 1.3 GB export is pushed separately:
-    adb push ~/nvx/live.nvx /sdcard/Android/data/com.clavitone.app/files/
+  5. THE EXPORTS in it: assets/live.nvx and assets/file.nvx (the Files card's
+     best quality), stored and aligned to 16 KB pages -- the engine maps them
+     where they lie in the installed APK (android/main.cpp, native/exportfile.h),
+     no copy on the phone. ~2.6 GB: an APK to sideload; the Play Store's limit
+     (200 MB) wants asset packs. --no-exports: the small APK, the exports
+     pushed beside the data instead (a pushed one wins over the APK's):
+         adb push ~/nvx/live.nvx /sdcard/Android/data/com.clavitone.app/files/
+
+--install: adb install -r, then push ui/ (the fonts, help, about) beside the data.
 Out: android/build/clavitone.apk. ANDROID_HOME the SDK (~/Android/Sdk)."""
 import glob
 import os
@@ -93,32 +100,42 @@ def keystore():
     return ks
 
 
-def apk(abis):
+def apk(abis, exports):
+    """the APK; exports: {asset name: path} stored in assets/"""
     os.makedirs(OUT, exist_ok=True)
     for abi in abis:
         libmain(abi)
     dx = dex()
     jar = os.path.join(SDK, "platforms", "android-%d" % API, "android.jar")
-    base = os.path.join(OUT, "base.apk")
-    subprocess.check_call([tool("aapt2"), "link", "-o", base, "--manifest", os.path.join(HERE, "AndroidManifest.xml"),
+    unaligned = os.path.join(OUT, "unaligned.apk")
+    subprocess.check_call([tool("aapt2"), "link", "-o", unaligned, "--manifest", os.path.join(HERE, "AndroidManifest.xml"),
                            "-I", jar, "--min-sdk-version", "29", "--target-sdk-version", str(API)])
-    # the dex and the libraries in (zip -0: libraries stored, as extractNativeLibs is not relied on)
+    # the dex, the libraries and the exports in (zip -0: all stored -- libraries as
+    # extractNativeLibs is not relied on, the exports to be mapped; the exports linked, not copied)
     stage = os.path.join(OUT, "stage")
     shutil.rmtree(stage, ignore_errors=True)
     os.makedirs(stage)
     shutil.copy(dx, stage)
     for abi in abis:
         shutil.copytree(os.path.join(OUT, "lib", abi), os.path.join(stage, "lib", abi))
-    unaligned = os.path.join(OUT, "unaligned.apk")
-    shutil.copy(base, unaligned)
-    subprocess.check_call(["zip", "-q", "-r", "-0", unaligned, "classes.dex", "lib"], cwd=stage)
+    names = ["classes.dex", "lib"]
+    if exports:
+        os.makedirs(os.path.join(stage, "assets"))
+        for name, path in exports.items():
+            os.symlink(os.path.abspath(path), os.path.join(stage, "assets", name))
+        names.append("assets")
+    subprocess.check_call(["zip", "-q", "-r", "-0", unaligned] + names, cwd=stage)
+    # (every stored entry on a 16 KB page: the libraries for Android 15's pages,
+    #  the exports so their maps start on one -- exportfile.h maps any start, but
+    #  a NoteClass wants its alignment)
     aligned = os.path.join(OUT, "aligned.apk")
-    subprocess.check_call([tool("zipalign"), "-f", "-P", "16", "4", unaligned, aligned])
+    subprocess.check_call([tool("zipalign"), "-f", "-P", "16", "16384", unaligned, aligned])
+    os.remove(unaligned)
     out = os.path.join(OUT, "clavitone.apk")
     subprocess.check_call([tool("apksigner"), "sign", "--ks", keystore(), "--ks-pass", "pass:android",
                            "--key-pass", "pass:android", "--out", out, aligned])
-    for f in (base, unaligned, aligned):
-        os.remove(f)
+    os.remove(aligned)
+    shutil.rmtree(stage, ignore_errors=True)
     print(out)
     return out
 
@@ -136,7 +153,15 @@ def install(path):
 
 def main(argv):
     abis = [a for a in argv[1:] if a in N.ANDROID_CPU] or ["arm64-v8a"]
-    out = apk(abis)
+    opt = dict(a[2:].split("=", 1) for a in argv[1:] if a.startswith("--") and "=" in a)
+    exports = {}
+    if "--no-exports" not in argv:
+        for name, key in (("live.nvx", "live"), ("file.nvx", "file")):
+            p = os.path.expanduser(opt.get(key, "~/nvx/" + name))
+            if not os.path.exists(p):
+                sys.exit("no %s at %s (--%s=PATH, or --no-exports)" % (name, p, key))
+            exports[name] = p
+    out = apk(abis, exports)
     if "--install" in argv:
         install(out)
     return 0

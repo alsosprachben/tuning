@@ -48,6 +48,7 @@
 
 #include "session.h"
 #include "nvenv.h"
+#include "exportfile.h"
 
 extern "C" {
 int nv_pocket_rfft(const double *x, int n, double *out);
@@ -70,26 +71,21 @@ struct Map {
     size_t n = 0;
     bool open(const std::string &path)
     {
-        int fd = ::open(path.c_str(), O_RDONLY);
-        if (fd < 0)
+        nvx::Window w;                  // (a path, or a window of an open file: Android's APK)
+        if (!nvx::open_window(path.c_str(), w))
             return false;
-        struct stat st;
-        if (fstat(fd, &st) != 0 || st.st_size <= 0) {
-            close(fd);
-            return false;
-        }
-        void *m = mmap(nullptr, (size_t)st.st_size, PROT_READ, MAP_PRIVATE, fd, 0);
-        close(fd);
-        if (m == MAP_FAILED)
+        void *m = nvx::map(w, PROT_READ);
+        nvx::close_window(w);
+        if (!m)
             return false;
         p = (const uint8_t *)m;
-        n = (size_t)st.st_size;
+        n = (size_t)w.len;
         return true;
     }
     ~Map()
     {
         if (p)
-            munmap((void *)p, n);
+            nvx::unmap(p, n);
     }
 };
 
@@ -158,7 +154,9 @@ static bool parse_rooms(const uint8_t *rb, size_t len, std::vector<Room> &rooms,
 // section is kept), kept where it parses whole
 static bool export_rooms(const std::string &path, std::vector<Room> &rooms, std::vector<double> &dev)
 {
-    FILE *f = fopen(path.c_str(), "rb");
+    nvx::Window w;                              // (a path, or a window of an open file: Android's APK)
+    FILE *f = nvx::open_window(path.c_str(), w) ? nvx::fopen_window(w) : nullptr;
+    nvx::close_window(w);
     if (!f)
         return false;
     // A FILE EXPORT's rooms: its trailer (the body, its length, b"NVROOMS\0")

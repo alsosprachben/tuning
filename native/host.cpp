@@ -1,6 +1,7 @@
 // host.cpp -- the native live host in libnative (host.h): today the
 // export's reader, moved from nvlive.cpp whole; nvlive's main() follows.
 #include "nvenv.h"
+#include "exportfile.h"
 #include <algorithm>
 #include <array>
 #include <atomic>
@@ -37,6 +38,7 @@
 #endif
 #include <sys/stat.h>
 #include "hostint.h"
+#include "exportfile.h"
 #include "rtjoin.h"
 #ifdef __APPLE__
 #include <mach/mach.h>
@@ -68,19 +70,18 @@ namespace nvh {
 
 bool read_export(const char *path, Export &E)
 {
-    FILE *f = fopen(path, "rb");
+    // (a path, or a window of an open file: Android's APK, exportfile.h)
+    nvx::Window w;
+    FILE *f = nvx::open_window(path, w) ? nvx::fopen_window(w) : nullptr;
     // THE FILE MAPPED, copy on write: the classes and organs (nine tenths of
     // it) used where they lie, only the pages a session touches in memory
     if (f) {
-        struct stat st;
-        if (fstat(fileno(f), &st) == 0 && st.st_size > 0) {
-            void *m = mmap(nullptr, (size_t)st.st_size, PROT_READ | PROT_WRITE, MAP_PRIVATE, fileno(f), 0);
-            if (m != MAP_FAILED) {
-                E.map = m;
-                E.map_n = (size_t)st.st_size;
-            }
+        if (void *m = nvx::map(w, PROT_READ | PROT_WRITE)) {
+            E.map = m;
+            E.map_n = (size_t)w.len;
         }
     }
+    nvx::close_window(w);
     auto in_map = [&](long off, size_t n) -> unsigned char * {
         return E.map && off >= 0 && (size_t)off + n <= E.map_n ? (unsigned char *)E.map + off : nullptr;
     };
@@ -1329,7 +1330,10 @@ int nv_host::open(int argc, char **argv)
     // from the export, and --pedal-key's -- a key held as the sustain pedal,
     // pushed into (aftertouch) to lower the dampers
     // ...or, once the panel has edited them, the routes kept beside the export
-    routes_file = std::string(argv[1]) + ".routes";
+    // (an export read from a window of the APK: beside it is no folder -- NV_ROUTES_FILE names one)
+    export_path = argv[1];
+    routes_file = !strncmp(argv[1], "fd:", 3) && getenv("NV_ROUTES_FILE") ? std::string(getenv("NV_ROUTES_FILE"))
+                                                                         : std::string(argv[1]) + ".routes";
     if (FILE *rf = fopen(routes_file.c_str(), "r")) {
         E.routes.clear();
         std::array<int, 7> a;
@@ -4864,7 +4868,7 @@ void nv_host::teardown()
         caches.clear();
     }
     if (E.map) {
-        munmap(E.map, E.map_n);
+        nvx::unmap(E.map, E.map_n);
         E.map = nullptr;
         E.map_n = 0;
     }

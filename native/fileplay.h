@@ -844,7 +844,7 @@ struct Render {
         st.o["std_map"] = sess::integer(mp);
         std::string sjs;
         put(sjs, st);
-        const std::string live_export = h->routes_file.substr(0, h->routes_file.size() - 7);
+        const std::string live_export = h->export_path;
         {
             std::lock_guard<std::mutex> lk(mu);
             kind = k;

@@ -64,6 +64,7 @@
 #include "relocate.h"
 #include "gpufile.h"
 #include "nvenv.h"
+#include "exportfile.h"
 #include <atomic>
 #include <cstdarg>
 #include <memory>
@@ -606,7 +607,7 @@ struct Export {
     ~Export()
     {
         if (map)
-            munmap((void *)map, (size_t)maplen);
+            nvx::unmap(map, (size_t)maplen);
     }
     std::vector<double> k, freq, trim;
     std::vector<ClassRef> classes;
@@ -658,9 +659,12 @@ struct Export {
 
 static bool read_export(const char *path, Export &E)
 {
-    FILE *f = fopen(path, "rb");
-    if (!f)
+    nvx::Window w;                          // (a path, or a window of an open file: Android's APK)
+    FILE *f = nvx::open_window(path, w) ? nvx::fopen_window(w) : nullptr;
+    if (!f) {
+        nvx::close_window(w);
         return false;
+    }
     char magic[4];
     int nk, csz, ncls;
     bool ok = fread(magic, 1, 4, f) == 4 && !memcmp(magic, "NVX1", 4) && fread(&nk, 4, 1, f) == 1
@@ -678,8 +682,9 @@ static bool read_export(const char *path, Export &E)
             const long off = ftell(f);
             fseek(f, 0, SEEK_END);
             len = ftell(f);
-            m = len > off ? mmap(nullptr, (size_t)len, PROT_READ | PROT_WRITE, MAP_PRIVATE, fileno(f), 0)
-                          : MAP_FAILED;
+            m = len > off && len == w.len ? nvx::map(w, PROT_READ | PROT_WRITE) : nullptr;
+            if (!m)
+                m = MAP_FAILED;
             ok = m != MAP_FAILED && off + (long)csz * ncls <= len && off % alignof(NoteClass) == 0;
             if (ok)                         // (no readahead: a class's few fields, not the classes around it)
                 madvise(m, (size_t)len, MADV_RANDOM);
@@ -910,6 +915,7 @@ static bool read_export(const char *path, Export &E)
         }
     }
     fclose(f);
+    nvx::close_window(w);
     // THE ROOMS, from the end: the body, its length, b"NVROOMS\0" (an export
     // without them: the one room it was made in)
     if (ok && E.map && E.maplen >= 16 && !memcmp(E.map + E.maplen - 8, "NVROOMS", 8)) {
@@ -5681,9 +5687,14 @@ static int run(int argc, char **argv)
             gpuf = gpuf_own.get();
             std::string why = gpuf->open(dir, (int)SR, nv_reloc_kernels(dir));
             if (!why.empty()) {
-                fprintf(stderr, "nvrender: --gpu: %s\n", why.c_str());
-                quit(1);
+                // (no GPU -- a phone without OpenCL, an emulator: the stream's windows on the
+                //  CPU, as a render without --gpu streams them; the same sound, slower)
+                fprintf(stderr, "nvrender: --gpu: %s: the CPU\n", why.c_str());
+                gpuf_own.reset();
+                gpuf = nullptr;
             }
+        }
+        if (gpuf) {
             gpuf->bend_levels(BLr.empty() ? nullptr : BLr.data(), (long)nr, (long)nblk + 1);
             if (spectra)                        // (a Spectra-Tone's rows drawn on the GPU: its table in the setup's builds)
                 gpuf->cone_table(E.spec);

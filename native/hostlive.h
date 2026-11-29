@@ -1311,6 +1311,7 @@ struct nv_host {
     std::string gopt;
     bool pipe;
     std::string routes_file;
+    std::string export_path;            // (argv[1]: a path, or an APK's window -- exportfile.h)
     void * router;
     std::string pks;
     std::array<int, 7> pedal_route;
