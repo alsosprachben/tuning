@@ -29829,6 +29829,15 @@ class SaxophoneProperties(ConicalReedProperties):
     """
     formants = ((870.0, 400.0, 1.0), (1850.0, 700.0, 0.6), (3100.0, 900.0, 0.1))
     antiformants = ((1300.0, 400.0, 0.3),)
+    # EFFORT, MEASURED (examples/reed_effort_fit.py, 2026-11-29): Iowa's
+    # AltoSax and SopSax NoVib runs at pp, mf and ff, matched note for note --
+    # the alto 0.36 dB of tilt per dB of level (0.62 in its low register, 0.11
+    # at the top), the soprano 0.70; one class plays the family, so the two
+    # fitted together, 122 pairs: 0.452 (bootstrap 90%: 0.38-0.53). It had none,
+    # and a note was the same colour at every velocity; Ben, the swell heard
+    # both ways: "Effort sounds much more natural." Live, it is how far
+    # aftertouch opens the note.
+    effort_tilt = 0.452
     tonal_dampening = 1.40
     octave_dampening = 0.00
     formant_floor = 0.65
