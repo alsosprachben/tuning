@@ -38,7 +38,7 @@ RANGE = {PK.HAMMER: (-1.0, 0.0, 1.0), PK.WEAR: (0.3, 1.0, 2.5), PK.STRIKE: (0.1,
          PK.VIBRATO: (0.25, 0.5, 3.0), PK.BUZZ: (-1.0, 0.4, 1.0), PK.CUP: (0.8, 1.15, 1.3),
          PK.BELL: (0.75, 1.1, 1.35), PK.BORE: (0.9, 1.02, 1.1), PK.CUP_WIDTH: (0.9, 1.05, 1.1),
          PK.THROAT: (0.85, 1.1, 1.25), PK.SHAPE: (-0.5, 0.3, 1.0), PK.LAY: (0.85, 1.07, 1.15),
-         PK.BAFFLE: (-4.0, 1.0, 2.0), PK.JET: (-0.5, 0.5, 1.5)}
+         PK.BAFFLE: (-4.0, 1.0, 2.0), PK.JET: (-0.5, 0.5, 1.5), PK.AIR: (-12.0, 6.0, 15.0)}
 
 
 def settings(i, v0):
@@ -49,7 +49,7 @@ def settings(i, v0):
             continue
         if i == PK.HAMMER:
             out.append(v0 + x + 0.25)
-        elif i in (PK.BOW, PK.SPREAD, PK.BUZZ, PK.SHAPE, PK.BAFFLE, PK.JET):     # (SHAPE's first under 0 and last over 1: the clamp)     # (offsets; SPREAD's first under 0: the floor)
+        elif i in (PK.BOW, PK.SPREAD, PK.BUZZ, PK.SHAPE, PK.BAFFLE, PK.JET, PK.AIR):     # (SHAPE's first under 0 and last over 1: the clamp)     # (offsets; SPREAD's first under 0: the floor)
             out.append(v0 + x)
         elif i == PK.PLAYERS:               # (players, absolute: a soloist to a full section)
             out.append(x)
@@ -136,6 +136,17 @@ def main():
                 nbm = NC.from_buffer_copy(nb)
                 d.nv_voicing_apply(ctypes.byref(nbm), D7(*t), mask)
                 moved, bright = 0.0, []
+                if i == PK.AIR:
+                    # (the breath lives on the class, not the note: its wash and its
+                    # tables, the engine's moved copy against the Python class's export)
+                    fa = [na.sustain_jitter, na.init.sustain_jitter] + list(na.bn_db[:na.n_bn]) + \
+                         [x for x in na.bn_low[:na.n_bn] if x == x]
+                    fb = [nbm.sustain_jitter, nbm.init.sustain_jitter] + list(nbm.bn_db[:nbm.n_bn]) + \
+                         [x for x in nbm.bn_low[:nbm.n_bn] if x == x]
+                    asked += 1
+                    if fa != fb:
+                        bad += 1
+                        print(who, base.__name__, "air %.4g: the breath differs" % val, fa[:4], fb[:4])
                 if PK._harpsi(base):
                     # (a harpsichord's other ranks: the organ's pipes, moved on a
                     # copy as nv_voice_variant moves them, against Python's)

@@ -795,5 +795,7 @@
  "The length of the mouthpiece's facing. A longer lay is brighter and blows more freely.": "レイの長さ。長いほど明るく、息が楽に通る。",
  "The baffle's height over the reed. High is bright and cutting; flat is round.": "リード上のバッフルの高さ。高いと明るく鋭く、平らだと丸い。",
  "JET OFFSET": "ジェット位置",
- "Where the air jet meets the edge. Centred, the even harmonics go: hollow, a recorder's. Off centre, fuller.": "息の流れがエッジに当たる位置。中心では偶数倍音が消え、リコーダーのように中空に。ずらすと豊かに。"
+ "Where the air jet meets the edge. Centred, the even harmonics go: hollow, a recorder's. Off centre, fuller.": "息の流れがエッジに当たる位置。中心では偶数倍音が消え、リコーダーのように中空に。ずらすと豊かに。",
+ "AIR": "エアー",
+ "How much breath is heard with the tone, against the voice's own. Up, airy; down, pure.": "音と一緒に聞こえる息の量（本来の値に対して）。上げると息っぽく、下げると純粋に。"
 }

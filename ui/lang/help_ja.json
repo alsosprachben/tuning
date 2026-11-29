@@ -3895,24 +3895,28 @@
   "en": "HOW",
   "t": "方法"
  },
- "voice/terms/33/1": {
-  "en": "Under a brass instrument's knobs, chips for the sizes makers build -- each family's mouthpieces (from the makers' published dimensions), bores and bells -- and setups that set them together as known players had them, each described only as based on public knowledge of the setup that player has played -- never as their signature model. A chip lights where the knobs stand at it; turn a knob and you are between sizes.",
-  "t": "金管楽器のノブの下には、メーカーが作るサイズのチップがあります。各ファミリーのマウスピース（メーカーが公表している寸法による）、ボア、ベル、そして著名な奏者が使っていた組み合わせをまとめて設定するセットアップです。セットアップは、その奏者が使ってきたセットアップについて公に知られている情報に基づくものとしてのみ説明し、シグネチャーモデルとは呼びません。ノブがその値にあるとチップが点灯し、ノブを回すとサイズの中間になります。"
- },
- "voice/terms/34/1": {
-  "en": "Puts every knob back to the voice's own value.",
-  "t": "すべてのノブを音色本来の値に戻します。"
- },
- "voice/terms/32/1": {
-  "en": "Any knob can follow a controller: on the CONTROL card, a new route's VOICE row puts a knob, slider or pedal on one of the selected part's knobs, its travel across the knob's range. For a sequencer, every knob also answers the VOICE NRPN: NRPN MSB 48 (hex 30), LSB the knob's number, then the data entry's coarse and fine bytes (14 bits) across the knob's range. Either way the voice is built again once the controller has rested for 0.15 s -- a sweep is one rebuild, not many, and the notes after it have it. The numbers: FELT 0, FELT LEFT 1, STRIKE POINT 2, UNISON 3, LID 4, SOUNDBOARD 5, PICKUP 6, TINE OFFSET 7, PICKUP GAP 8, HAMMER SWING 9, TONE BAR 10, REED OFFSET 11, PICK 12, STRING AGE 13, TONE 14, PLUCK 15, DAMPER 16, BODY 17, BOW 18, PLAYERS 19, SPREAD 20, VIBRATO 21, BUZZ 22, CUP DEPTH 23, BELL 24, BORE 25, CUP WIDTH 26, THROAT 27, CUP SHAPE 28, LAY 29, BAFFLE 30, JET OFFSET 31.",
-  "t": "どのノブもコントローラーに追従できます。CONTROLカードで新しいルートのVOICE行を使うと、つまみ・スライダー・ペダルを選択中のパートのノブに割り当て、その可動域がノブの範囲全体に対応します。シーケンサーからは、各ノブがVOICE NRPNにも応答します。NRPN MSB 48（16進30）、LSBにノブ番号、続いてデータエントリーの粗・細バイト（14ビット）でノブの範囲を指定します。いずれの場合も、コントローラーが0.15秒止まった時点で音が作り直されます。一度のスイープで作り直しは一回だけで、その後の音から反映されます。番号：FELT 0, FELT LEFT 1, STRIKE POINT 2, UNISON 3, LID 4, SOUNDBOARD 5, PICKUP 6, TINE OFFSET 7, PICKUP GAP 8, HAMMER SWING 9, TONE BAR 10, REED OFFSET 11, PICK 12, STRING AGE 13, TONE 14, PLUCK 15, DAMPER 16, BODY 17, BOW 18, PLAYERS 19, SPREAD 20, VIBRATO 21, BUZZ 22, CUP DEPTH 23, BELL 24, BORE 25, CUP WIDTH 26, THROAT 27, CUP SHAPE 28, LAY 29, BAFFLE 30, JET OFFSET 31。"
- },
- "voice/terms/32/0": {
-  "en": "FROM MIDI",
-  "t": "MIDIから"
- },
  "voice/terms/31/1": {
   "en": "A flute's air jet against the edge of the embouchure hole (a recorder's against its labium), as the edge's offset from the jet's centre, in the jet's half-widths. From Fletcher & Douglas's jet model (JASA 1980), confirmed on an adjustable organ pipe: centred (0), the jet blows equally in and out and the even harmonics vanish -- hollow, the voicing of a modern recorder; off centre they come back and the odd ones move, the 3rd dipping near 1. Players shape a flute's colour this way with the lips. The voice's own is 0.5.",
   "t": "フルートの息の流れ（ジェット）が歌口のエッジに当たる位置（リコーダーではラビウム）。エッジがジェットの中心面からどれだけずれているかを、ジェットの半幅単位で表します。Fletcher & Douglas のジェットモデル（JASA 1980、可変オルガンパイプで確認）によれば、中心（0）ではジェットが内と外に等しく吹き込み、偶数倍音が消えます。現代のリコーダーのような中空の音です。中心からずれると偶数倍音が戻り、奇数倍音も動き、第3倍音は1付近で弱まります。奏者は唇でこうしてフルートの音色を作ります。この音色の本来の値は0.5です。"
+ },
+ "voice/terms/34/1": {
+  "en": "Under a brass instrument's knobs, chips for the sizes makers build -- each family's mouthpieces (from the makers' published dimensions), bores and bells -- and setups that set them together as known players had them, each described only as based on public knowledge of the setup that player has played -- never as their signature model. A chip lights where the knobs stand at it; turn a knob and you are between sizes.",
+  "t": "金管楽器のノブの下には、メーカーが作るサイズのチップがあります。各ファミリーのマウスピース（メーカーが公表している寸法による）、ボア、ベル、そして著名な奏者が使っていた組み合わせをまとめて設定するセットアップです。セットアップは、その奏者が使ってきたセットアップについて公に知られている情報に基づくものとしてのみ説明し、シグネチャーモデルとは呼びません。ノブがその値にあるとチップが点灯し、ノブを回すとサイズの中間になります。"
+ },
+ "voice/terms/35/1": {
+  "en": "Puts every knob back to the voice's own value.",
+  "t": "すべてのノブを音色本来の値に戻します。"
+ },
+ "voice/terms/33/1": {
+  "en": "Any knob can follow a controller: on the CONTROL card, a new route's VOICE row puts a knob, slider or pedal on one of the selected part's knobs, its travel across the knob's range. For a sequencer, every knob also answers the VOICE NRPN: NRPN MSB 48 (hex 30), LSB the knob's number, then the data entry's coarse and fine bytes (14 bits) across the knob's range. Either way the voice is built again once the controller has rested for 0.15 s -- a sweep is one rebuild, not many, and the notes after it have it. The numbers: FELT 0, FELT LEFT 1, STRIKE POINT 2, UNISON 3, LID 4, SOUNDBOARD 5, PICKUP 6, TINE OFFSET 7, PICKUP GAP 8, HAMMER SWING 9, TONE BAR 10, REED OFFSET 11, PICK 12, STRING AGE 13, TONE 14, PLUCK 15, DAMPER 16, BODY 17, BOW 18, PLAYERS 19, SPREAD 20, VIBRATO 21, BUZZ 22, CUP DEPTH 23, BELL 24, BORE 25, CUP WIDTH 26, THROAT 27, CUP SHAPE 28, LAY 29, BAFFLE 30, JET OFFSET 31, AIR 32.",
+  "t": "どのノブもコントローラーに追従できます。CONTROLカードで新しいルートのVOICE行を使うと、つまみ・スライダー・ペダルを選択中のパートのノブに割り当て、その可動域がノブの範囲全体に対応します。シーケンサーからは、各ノブがVOICE NRPNにも応答します。NRPN MSB 48（16進30）、LSBにノブ番号、続いてデータエントリーの粗・細バイト（14ビット）でノブの範囲を指定します。いずれの場合も、コントローラーが0.15秒止まった時点で音が作り直されます。一度のスイープで作り直しは一回だけで、その後の音から反映されます。番号：FELT 0, FELT LEFT 1, STRIKE POINT 2, UNISON 3, LID 4, SOUNDBOARD 5, PICKUP 6, TINE OFFSET 7, PICKUP GAP 8, HAMMER SWING 9, TONE BAR 10, REED OFFSET 11, PICK 12, STRING AGE 13, TONE 14, PLUCK 15, DAMPER 16, BODY 17, BOW 18, PLAYERS 19, SPREAD 20, VIBRATO 21, BUZZ 22, CUP DEPTH 23, BELL 24, BORE 25, CUP WIDTH 26, THROAT 27, CUP SHAPE 28, LAY 29, BAFFLE 30, JET OFFSET 31, AIR 32。"
+ },
+ "voice/terms/33/0": {
+  "en": "FROM MIDI",
+  "t": "MIDIから"
+ },
+ "voice/terms/32/1": {
+  "en": "The breath heard with the tone, in dB against the voice's own. Each flute here was fitted with its breath: the concert flute's sustained wash to Iowa's flute (the spectrum between its harmonics, 65 dB under the first), the recorder's, pan flute's, shakuhachi's, whistle's, ocarina's and bottle's breath tables to their own recordings. AIR raises or lowers that breath as it was fitted, every band alike: up, an airy, breathy player; down toward a pure tone.",
+  "t": "音と一緒に聞こえる息の量。この音色本来の値に対するdBで表します。ここのフルート類はそれぞれ息も含めて合わせてあります。コンサートフルートの持続する息はアイオワのフルート（倍音の間のスペクトル、第1倍音の65dB下）に、リコーダー・パンフルート・尺八・ホイッスル・オカリナ・ボトルの息のテーブルはそれぞれの録音に合わせました。エアーはその息を合わせたとおりの形のまま、全帯域を同じだけ上げ下げします。上げると息の多い奏者に、下げると純粋な音に近づきます。"
  }
 }

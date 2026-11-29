@@ -3895,24 +3895,28 @@
   "en": "HOW",
   "t": "CÓMO"
  },
- "voice/terms/33/1": {
-  "en": "Under a brass instrument's knobs, chips for the sizes makers build -- each family's mouthpieces (from the makers' published dimensions), bores and bells -- and setups that set them together as known players had them, each described only as based on public knowledge of the setup that player has played -- never as their signature model. A chip lights where the knobs stand at it; turn a knob and you are between sizes.",
-  "t": "Bajo los mandos de un instrumento de metal, botones con los tamaños que fabrican los constructores -- las boquillas de cada familia (según las medidas publicadas por los fabricantes), calibres y campanas -- y configuraciones que los ajustan juntos como los tenían músicos conocidos, cada una descrita solo como basada en lo que se sabe públicamente del equipo que ha tocado ese músico, nunca como su modelo signature. Un botón se ilumina donde los mandos están en él; gira un mando y quedas entre tamaños."
- },
- "voice/terms/34/1": {
-  "en": "Puts every knob back to the voice's own value.",
-  "t": "Devuelve cada mando al valor propio de la voz."
- },
- "voice/terms/32/1": {
-  "en": "Any knob can follow a controller: on the CONTROL card, a new route's VOICE row puts a knob, slider or pedal on one of the selected part's knobs, its travel across the knob's range. For a sequencer, every knob also answers the VOICE NRPN: NRPN MSB 48 (hex 30), LSB the knob's number, then the data entry's coarse and fine bytes (14 bits) across the knob's range. Either way the voice is built again once the controller has rested for 0.15 s -- a sweep is one rebuild, not many, and the notes after it have it. The numbers: FELT 0, FELT LEFT 1, STRIKE POINT 2, UNISON 3, LID 4, SOUNDBOARD 5, PICKUP 6, TINE OFFSET 7, PICKUP GAP 8, HAMMER SWING 9, TONE BAR 10, REED OFFSET 11, PICK 12, STRING AGE 13, TONE 14, PLUCK 15, DAMPER 16, BODY 17, BOW 18, PLAYERS 19, SPREAD 20, VIBRATO 21, BUZZ 22, CUP DEPTH 23, BELL 24, BORE 25, CUP WIDTH 26, THROAT 27, CUP SHAPE 28, LAY 29, BAFFLE 30, JET OFFSET 31.",
-  "t": "Cualquier mando puede seguir a un controlador: en la tarjeta CONTROL, la fila VOICE de una ruta nueva pone una perilla, un deslizador o un pedal sobre uno de los mandos de la parte seleccionada, su recorrido a lo largo del rango del mando. Para un secuenciador, cada mando responde también al NRPN VOICE: NRPN MSB 48 (hex 30), LSB el número del mando, y luego los bytes grueso y fino del data entry (14 bits) a lo largo del rango. En ambos casos la voz se reconstruye cuando el controlador lleva 0,15 s quieto: un barrido es una reconstrucción, no muchas, y las notas siguientes la tienen. Los números: FELT 0, FELT LEFT 1, STRIKE POINT 2, UNISON 3, LID 4, SOUNDBOARD 5, PICKUP 6, TINE OFFSET 7, PICKUP GAP 8, HAMMER SWING 9, TONE BAR 10, REED OFFSET 11, PICK 12, STRING AGE 13, TONE 14, PLUCK 15, DAMPER 16, BODY 17, BOW 18, PLAYERS 19, SPREAD 20, VIBRATO 21, BUZZ 22, CUP DEPTH 23, BELL 24, BORE 25, CUP WIDTH 26, THROAT 27, CUP SHAPE 28, LAY 29, BAFFLE 30, JET OFFSET 31."
- },
- "voice/terms/32/0": {
-  "en": "FROM MIDI",
-  "t": "DESDE MIDI"
- },
  "voice/terms/31/1": {
   "en": "A flute's air jet against the edge of the embouchure hole (a recorder's against its labium), as the edge's offset from the jet's centre, in the jet's half-widths. From Fletcher & Douglas's jet model (JASA 1980), confirmed on an adjustable organ pipe: centred (0), the jet blows equally in and out and the even harmonics vanish -- hollow, the voicing of a modern recorder; off centre they come back and the odd ones move, the 3rd dipping near 1. Players shape a flute's colour this way with the lips. The voice's own is 0.5.",
   "t": "El chorro de aire de la flauta contra el filo de la embocadura (en la flauta dulce, contra su bisel), como el desplazamiento del filo respecto al plano central del chorro, en medias anchuras del chorro. Según el modelo de chorro de Fletcher y Douglas (JASA 1980), confirmado en un tubo de órgano ajustable: centrado (0), el chorro sopla igual hacia dentro que hacia fuera y los armónicos pares desaparecen -- hueco, la voz de una flauta dulce moderna; descentrado vuelven y los impares se mueven, el 3.º baja cerca de 1. Así moldean los flautistas el color con los labios. El valor propio de la voz es 0,5."
+ },
+ "voice/terms/34/1": {
+  "en": "Under a brass instrument's knobs, chips for the sizes makers build -- each family's mouthpieces (from the makers' published dimensions), bores and bells -- and setups that set them together as known players had them, each described only as based on public knowledge of the setup that player has played -- never as their signature model. A chip lights where the knobs stand at it; turn a knob and you are between sizes.",
+  "t": "Bajo los mandos de un instrumento de metal, botones con los tamaños que fabrican los constructores -- las boquillas de cada familia (según las medidas publicadas por los fabricantes), calibres y campanas -- y configuraciones que los ajustan juntos como los tenían músicos conocidos, cada una descrita solo como basada en lo que se sabe públicamente del equipo que ha tocado ese músico, nunca como su modelo signature. Un botón se ilumina donde los mandos están en él; gira un mando y quedas entre tamaños."
+ },
+ "voice/terms/35/1": {
+  "en": "Puts every knob back to the voice's own value.",
+  "t": "Devuelve cada mando al valor propio de la voz."
+ },
+ "voice/terms/33/1": {
+  "en": "Any knob can follow a controller: on the CONTROL card, a new route's VOICE row puts a knob, slider or pedal on one of the selected part's knobs, its travel across the knob's range. For a sequencer, every knob also answers the VOICE NRPN: NRPN MSB 48 (hex 30), LSB the knob's number, then the data entry's coarse and fine bytes (14 bits) across the knob's range. Either way the voice is built again once the controller has rested for 0.15 s -- a sweep is one rebuild, not many, and the notes after it have it. The numbers: FELT 0, FELT LEFT 1, STRIKE POINT 2, UNISON 3, LID 4, SOUNDBOARD 5, PICKUP 6, TINE OFFSET 7, PICKUP GAP 8, HAMMER SWING 9, TONE BAR 10, REED OFFSET 11, PICK 12, STRING AGE 13, TONE 14, PLUCK 15, DAMPER 16, BODY 17, BOW 18, PLAYERS 19, SPREAD 20, VIBRATO 21, BUZZ 22, CUP DEPTH 23, BELL 24, BORE 25, CUP WIDTH 26, THROAT 27, CUP SHAPE 28, LAY 29, BAFFLE 30, JET OFFSET 31, AIR 32.",
+  "t": "Cualquier mando puede seguir a un controlador: en la tarjeta CONTROL, la fila VOICE de una ruta nueva pone una perilla, un deslizador o un pedal sobre uno de los mandos de la parte seleccionada, su recorrido a lo largo del rango del mando. Para un secuenciador, cada mando responde también al NRPN VOICE: NRPN MSB 48 (hex 30), LSB el número del mando, y luego los bytes grueso y fino del data entry (14 bits) a lo largo del rango. En ambos casos la voz se reconstruye cuando el controlador lleva 0,15 s quieto: un barrido es una reconstrucción, no muchas, y las notas siguientes la tienen. Los números: FELT 0, FELT LEFT 1, STRIKE POINT 2, UNISON 3, LID 4, SOUNDBOARD 5, PICKUP 6, TINE OFFSET 7, PICKUP GAP 8, HAMMER SWING 9, TONE BAR 10, REED OFFSET 11, PICK 12, STRING AGE 13, TONE 14, PLUCK 15, DAMPER 16, BODY 17, BOW 18, PLAYERS 19, SPREAD 20, VIBRATO 21, BUZZ 22, CUP DEPTH 23, BELL 24, BORE 25, CUP WIDTH 26, THROAT 27, CUP SHAPE 28, LAY 29, BAFFLE 30, JET OFFSET 31, AIR 32."
+ },
+ "voice/terms/33/0": {
+  "en": "FROM MIDI",
+  "t": "DESDE MIDI"
+ },
+ "voice/terms/32/1": {
+  "en": "The breath heard with the tone, in dB against the voice's own. Each flute here was fitted with its breath: the concert flute's sustained wash to Iowa's flute (the spectrum between its harmonics, 65 dB under the first), the recorder's, pan flute's, shakuhachi's, whistle's, ocarina's and bottle's breath tables to their own recordings. AIR raises or lowers that breath as it was fitted, every band alike: up, an airy, breathy player; down toward a pure tone.",
+  "t": "El aliento que se oye con el tono, en dB frente al valor propio de la voz. Cada flauta aquí se ajustó con su aliento: el soplo sostenido de la flauta travesera a la flauta de Iowa (el espectro entre sus armónicos, 65 dB bajo el primero), las tablas de aliento de la flauta dulce, la de Pan, el shakuhachi, el silbato, la ocarina y la botella a sus propias grabaciones. AIRE sube o baja ese aliento tal como se ajustó, cada banda por igual: arriba, un intérprete con mucho aire; abajo, hacia un tono puro."
  }
 }

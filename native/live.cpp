@@ -3067,6 +3067,9 @@ int nv_voicing_range(int i, nv_vkmask have, const double *cap, const double *v0,
     case NV_VK_JET:     // (a jet's edge offset, in its half-widths: centred to 2)
         lo = 0.0, hi = 2.0;
         break;
+    case NV_VK_AIR:     // (the breath, dB against the voice's own: none to a lot more)
+        lo = -24.0, hi = 18.0;
+        break;
     case NV_VK_SHAPE:   // (its cup, a bowl to a V)
         lo = 0.0, hi = 1.0;
         break;
@@ -3111,10 +3114,18 @@ nv_vkmask nv_voicing_knobs(const NoteClass *k, double *v0)
         }
         return m;
     }
-    if (s.kind == 4 && s.jet_set) {
-        // (a jet-driven voice: its edge's offset -- piano_knobs')
-        v0[NV_VK_JET] = s.jet_y;
-        return NV_VK_BIT(NV_VK_JET);
+    if (s.kind == 4 && (s.jet_set || s.air_set)) {
+        // (a jet-driven voice: its edge's offset; a flute's breath, 0 dB its own -- piano_knobs')
+        nv_vkmask m = 0;
+        if (s.jet_set) {
+            m |= NV_VK_BIT(NV_VK_JET);
+            v0[NV_VK_JET] = s.jet_y;
+        }
+        if (s.air_set) {
+            m |= NV_VK_BIT(NV_VK_AIR);
+            v0[NV_VK_AIR] = 0.0;
+        }
+        return m;
     }
     if (s.kind == 4 && s.sax_set) {
         // (a saxophone: its mouthpiece's lay, baffle, throat -- piano_knobs')
@@ -3294,10 +3305,21 @@ void nv_voicing_apply(NoteClass *d, const double *t, nv_vkmask mask)
         s.board_high_hz *= t[NV_VK_BOARD];
     if (mask >> NV_VK_PICKUP & 1)
         s.bridge_corner_hz *= t[NV_VK_PICKUP];
-    if (s.kind == 4 && s.jet_set) {
-        // (a jet's edge moved, held within 0-2: each note's series by jet_ratio)
+    if (s.kind == 4 && (s.jet_set || s.air_set)) {
+        // (a jet's edge moved, held within 0-2: each note's series by jet_ratio;
+        // the breath by t dB -- the wash's level, every band of its tables)
         if (mask >> NV_VK_JET & 1)
             s.jet_y = std::min(2.0, std::max(0.0, s.jet_y + t[NV_VK_JET]));
+        if (mask >> NV_VK_AIR & 1) {
+            const double k = pow(10.0, t[NV_VK_AIR] / 20.0);
+            d->init.sustain_jitter *= k;
+            d->sustain_jitter *= k;
+            for (int i = 0; i < d->n_bn; i++)
+                d->bn_db[i] += t[NV_VK_AIR];
+            for (int i = 0; d->bn_low_set && i < d->n_bn; i++)
+                if (d->bn_low[i] == d->bn_low[i])     // (NaN where the low register has none)
+                    d->bn_low[i] += t[NV_VK_AIR];
+        }
         return;
     }
     if (s.kind == 4 && s.sax_set) {

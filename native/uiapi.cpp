@@ -446,6 +446,9 @@ J voicing_of(nv_host *h, int row)
         case NV_VK_BAFFLE:  // (its baffle's height, mm: flat to the 5 built)
             snprintf(t, sizeof t, "%.1f mm", v[i]);
             break;
+        case NV_VK_AIR:     // (the breath, dB against the voice's own)
+            snprintf(t, sizeof t, "%+.0f dB", v[i]);
+            break;
         case NV_VK_JET:     // (a jet's edge offset, in its half-widths)
             snprintf(t, sizeof t, v[i] < 0.005 ? "centred" : "%.2f", v[i]);
             break;

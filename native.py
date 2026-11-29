@@ -96,7 +96,7 @@ class VoiceSnap(ctypes.Structure):
                 ('afm', (C * 3) * 8), ('bt', (C * 2) * 32), ('comb', C * 257),
                 ('ac_gtr', I), ('pl_harm', C), ('pl_damp', C), ('bowed', I), ('sect_w', C), ('brass', I), ('mp_set', I), ('mp', C * 5), ('mp0', C * 5),
                 ('bore_in', C), ('bell_in', C), ('brass_fam', I),
-                ('sax_set', I), ('sax_mp', C * 3), ('jet_set', I), ('jet_y', C), ('jet_y0', C),
+                ('sax_set', I), ('sax_mp', C * 3), ('jet_set', I), ('jet_y', C), ('jet_y0', C), ('air_set', I),
                 ('sect_n', I), ('sect_vib', I), ('sect_seats', I), ('sect_spread_cents', C), ('sect_vib_cents', C),
                 ('sect_vib_hz', C * 2), ('sect_onset_ms', C), ('sect_ofm', C), ('sect_dx', C * 16),
                 ('n_pts', I), ('n_ptg', I), ('low_set', I), ('n_low', I), ('pts_n', I * 8), ('pts_hz', C * 8), ('pts_g', (C * 64) * 8),
@@ -1187,6 +1187,15 @@ def jet_voice(cls):
     # shakuhachi's, a whistle's -- so the jet's source would move nothing there)
     return (getattr(cls, 'jet_offset', None) is not None and wind_voice(cls) and cls.mode_gains is None
             and not measured_series(cls) and not bore_table(cls))
+
+
+def air_voice(cls):
+    """A flute-family voice with its fitted breath -- the concert flute's wash
+    (sustain_jitter), the others' tables the engine plays (breath_noise) -- its
+    VOICE card's AIR, piano_knobs (VoiceSnap.air_set)."""
+    import tonelib as T
+    return (issubclass(cls, (T.OpenPipeProperties, T.PanFluteProperties)) and wind_voice(cls)
+            and (cls.sustain_jitter > 0.0 or breath_noise(cls)))
 
 
 def sax_voice(cls):
@@ -2470,6 +2479,7 @@ def snapshot(props):
             s.pd_max_hz, s.pd_dbs, s.pd_share = (float(p.prompt_max_hz), float(p.prompt_dbs),
                                                  float(p.aftersound_share))
         s.brass = int(brass_voice(type(p)))
+        s.air_set = int(air_voice(type(p)))     # (a flute's breath: the VOICE card's AIR)
         if jet_voice(type(p)):                  # (a jet's edge offset, the voice's own)
             s.jet_set, s.jet_y, s.jet_y0 = 1, float(p.jet_offset), float(p.jet_offset_ref)
         if sax_voice(type(p)):                  # (a saxophone's mouthpiece: lay, baffle, throat)

@@ -215,6 +215,7 @@ typedef struct {
        tonelib.jet_ratio where they differ (voice.c jet_ratio) */
     int jet_set;
     double jet_y, jet_y0;
+    int air_set;        /* (a flute's fitted breath: the VOICE card's AIR -- native.air_voice) */
     /* A SECTION (SectionMixin, on a kind 4 voice: the bowed strings): sect_n
        players, each a few cents off its neighbours (unison_voices), with a
        vibrato of its own (voice_vibrato, sect_vib) and its own entry
@@ -2183,12 +2184,13 @@ typedef unsigned long long nv_vkmask;
 int nv_voicing_range(int i, nv_vkmask have, const double *cap, const double *v0, double *lo, double *hi);
 enum { NV_VK_HAMMER, NV_VK_WEAR, NV_VK_STRIKE, NV_VK_UNISON, NV_VK_LID, NV_VK_BOARD, NV_VK_PICKUP,
        NV_VK_TINE, NV_VK_GAP, NV_VK_SWING, NV_VK_TONEBAR, NV_VK_REED, NV_VK_PICK, NV_VK_STRINGS, NV_VK_TONE, NV_VK_PLUCK, NV_VK_DAMPER, NV_VK_BODY,
-       NV_VK_BOW, NV_VK_PLAYERS, NV_VK_SPREAD, NV_VK_VIBRATO, NV_VK_BUZZ, NV_VK_CUP, NV_VK_BELL, NV_VK_BORE, NV_VK_CUP_WIDTH, NV_VK_THROAT, NV_VK_SHAPE, NV_VK_LAY, NV_VK_BAFFLE, NV_VK_JET, NV_VK_N };
+       NV_VK_BOW, NV_VK_PLAYERS, NV_VK_SPREAD, NV_VK_VIBRATO, NV_VK_BUZZ, NV_VK_CUP, NV_VK_BELL, NV_VK_BORE, NV_VK_CUP_WIDTH, NV_VK_THROAT, NV_VK_SHAPE, NV_VK_LAY, NV_VK_BAFFLE, NV_VK_JET, NV_VK_AIR, NV_VK_N };
 static inline int nv_voicing_offset(int i)
 {
     return i == NV_VK_HAMMER || i == NV_VK_LID || i == NV_VK_TINE || i == NV_VK_REED || i == NV_VK_BOW
            || i == NV_VK_SPREAD || i == NV_VK_BUZZ
-           || i == NV_VK_SHAPE || i == NV_VK_BAFFLE || i == NV_VK_JET;
+           || i == NV_VK_SHAPE || i == NV_VK_BAFFLE || i == NV_VK_JET
+           || i == NV_VK_AIR;
 }
 nv_vkmask nv_voicing_knobs(const NoteClass *k, double *v0);
 void nv_pluck_comb(VoiceSnap *v);           /* (voice.c: tonelib._pluck_comb into v->comb) */
