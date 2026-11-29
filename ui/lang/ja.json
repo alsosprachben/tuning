@@ -788,5 +788,10 @@
  "SETUPS": "セットアップ",
  "MOUTHPIECE": "マウスピース",
  "A %.2f mm cup, %.2f mm deep, a %.2f mm throat (its maker likens it to: %s).": "カップ径 %.2f mm、深さ %.2f mm、スロート %.2f mm（メーカーによる比較：%s）。",
- "A small, very shallow cup for the extreme high register. Based on public knowledge of the setup Bill Chase played.": "超高音域向けの小さく非常に浅いカップ。ビル・チェイスが使っていたセットアップについて公に知られている情報に基づきます。"
+ "A small, very shallow cup for the extreme high register. Based on public knowledge of the setup Bill Chase played.": "超高音域向けの小さく非常に浅いカップ。ビル・チェイスが使っていたセットアップについて公に知られている情報に基づきます。",
+ "LAY": "レイ",
+ "BAFFLE": "バッフル",
+ "The mouthpiece's throat into the neck. An open 8 mm throat is much darker; 7 mm is the brightest.": "ネックへ向かうスロート。開いた8mmはずっと暗く、7mmが最も明るい。",
+ "The length of the mouthpiece's facing. A longer lay is brighter and blows more freely.": "レイの長さ。長いほど明るく、息が楽に通る。",
+ "The baffle's height over the reed. High is bright and cutting; flat is round.": "リード上のバッフルの高さ。高いと明るく鋭く、平らだと丸い。"
 }

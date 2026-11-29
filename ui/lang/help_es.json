@@ -3668,8 +3668,8 @@
   "t": "Voz"
  },
  "voice/intro": {
-  "en": "The selected part's instrument as the physics it is modelled by: each knob a physical part of it, in its own units. Each starts at the voice's own value. Turn one and the part's sound is built again through it, which takes a second or two; the notes after that have it. Double-tap a knob to put it back. A new program puts every knob back. Pianos, electric pianos, acoustic and electric guitars, basses, harpsichords, the bowed strings and the brass have knobs first.",
-  "t": "El instrumento de la parte elegida como la física con que está modelado: cada mando una parte física de él, en sus propias unidades. Cada uno empieza en el valor propio de la voz. Al girar uno, el sonido de la parte se construye de nuevo con él, lo que tarda un segundo o dos; las notas siguientes ya lo tienen. Toca dos veces un mando para devolverlo. Un programa nuevo devuelve todos los mandos. Los pianos, los pianos eléctricos, las guitarras acústicas y eléctricas, los bajos, los claves, las cuerdas frotadas y los metales tienen mandos primero."
+  "en": "The selected part's instrument as the physics it is modelled by: each knob a physical part of it, in its own units. Each starts at the voice's own value. Turn one and the part's sound is built again through it, which takes a second or two; the notes after that have it. Double-tap a knob to put it back. A new program puts every knob back. Pianos, electric pianos, acoustic and electric guitars, basses, harpsichords, the bowed strings, the brass and the saxophones have knobs first.",
+  "t": "El instrumento de la parte elegida como la física con que está modelado: cada mando una parte física de él, en sus propias unidades. Cada uno empieza en el valor propio de la voz. Al girar uno, el sonido de la parte se construye de nuevo con él, lo que tarda un segundo o dos; las notas siguientes ya lo tienen. Toca dos veces un mando para devolverlo. Un programa nuevo devuelve todos los mandos. Los pianos, los pianos eléctricos, las guitarras acústicas y eléctricas, los bajos, los claves, las cuerdas frotadas, los metales y los saxofones tienen mandos primero."
  },
  "voice/terms/0/1": {
   "en": "The hammer felt's stiffness, against the program's own (x1). Harder felt is brighter; softer is darker.",
@@ -3876,18 +3876,26 @@
   "t": "El diámetro de la copa de la boquilla por el interior del aro, en milímetros. Más ancha contiene más aire -- más grande y oscura -- y deja vibrar más labio; más estrecha es más brillante y firme, la elección de los primeros trompetas."
  },
  "voice/terms/27/1": {
-  "en": "The mouthpiece's throat, the narrowest place in it, in millimetres (a #27 drill is 3.66 mm). The throat is the resonator's neck: open, it pops higher, freer and broader to blow; tight, more resistance, and the tone gathers under the popping note.",
-  "t": "La garganta de la boquilla, su punto más estrecho, en milímetros (una broca n.º 27 son 3,66 mm). Es el cuello del resonador: abierta, resuena más aguda, más libre y amplia al soplar; cerrada, más resistencia, y el tono se concentra bajo la nota de resonancia."
+  "en": "The mouthpiece's throat, the narrowest place in it, in millimetres (a #27 drill is 3.66 mm). The throat is the resonator's neck: open, it pops higher, freer and broader to blow; tight, more resistance, and the tone gathers under the popping note. On a saxophone, the throat into the neck, 6 to 8 mm: measured on 27 mouthpieces (Ozdemir et al. 2021), 7 mm is the brightest and an open 8 mm throat much darker.",
+  "t": "La garganta de la boquilla, su punto más estrecho, en milímetros (una broca n.º 27 son 3,66 mm). Es el cuello del resonador: abierta, resuena más aguda, más libre y amplia al soplar; cerrada, más resistencia, y el tono se concentra bajo la nota de resonancia. En un saxofón, la garganta hacia el tudel, de 6 a 8 mm: medida en 27 boquillas (Ozdemir et al. 2021), 7 mm es la más brillante y una garganta abierta de 8 mm mucho más oscura."
  },
  "voice/terms/28/1": {
   "en": "The cup's shape, from a bowl to a V. A bowl meets its throat at an edge and rings, a focused, brilliant peak; a V funnels into it, damped and broad -- a flugelhorn's and a horn's. A V holds less air for its depth, so it also pops higher.",
   "t": "La forma de la copa, de cuenco a V. Un cuenco se une a la garganta con una arista y resuena, un pico concentrado y brillante; una V entra en embudo, amortiguada y amplia, como la del fliscorno y la trompa. Una V contiene menos aire para su profundidad, así que también resuena más aguda."
  },
  "voice/terms/29/1": {
+  "en": "The saxophone mouthpiece's lay, the length of the facing the reed closes against, 18 to 24 mm. Measured on 27 mouthpieces blown by an artificial mouth (Ozdemir et al., Acta Acustica 2021), it moves brightness the most of anything in a mouthpiece: a longer lay is brighter, and blows more freely.",
+  "t": "La tabla de la boquilla de saxofón, la longitud de la superficie contra la que cierra la caña, de 18 a 24 mm. Medida en 27 boquillas sopladas por una boca artificial (Ozdemir et al., Acta Acustica 2021), es lo que más mueve el brillo: una tabla más larga es más brillante y sopla con más libertad."
+ },
+ "voice/terms/30/1": {
+  "en": "The saxophone mouthpiece's baffle, its height over the reed just inside the tip, 0 (flat) to 5 mm. Measured in the same study: a high baffle is the brightest and most cutting, the rock and funk mouthpiece; flat to medium is round. The tip opening and the chamber, measured too, did not change the brightness, so they are not here.",
+  "t": "El deflector (baffle) de la boquilla de saxofón, su altura sobre la caña justo detrás de la punta, de 0 (plano) a 5 mm. Medido en el mismo estudio: un deflector alto es el más brillante e incisivo, la boquilla de rock y funk; de plano a medio suena redondo. La abertura de punta y la cámara, también medidas, no cambiaron el brillo, así que no están aquí."
+ },
+ "voice/terms/31/1": {
   "en": "Under a brass instrument's knobs, chips for the sizes makers build -- each family's mouthpieces (from the makers' published dimensions), bores and bells -- and setups that set them together as known players had them, each described only as based on public knowledge of the setup that player has played -- never as their signature model. A chip lights where the knobs stand at it; turn a knob and you are between sizes.",
   "t": "Bajo los mandos de un instrumento de metal, botones con los tamaños que fabrican los constructores -- las boquillas de cada familia (según las medidas publicadas por los fabricantes), calibres y campanas -- y configuraciones que los ajustan juntos como los tenían músicos conocidos, cada una descrita solo como basada en lo que se sabe públicamente del equipo que ha tocado ese músico, nunca como su modelo signature. Un botón se ilumina donde los mandos están en él; gira un mando y quedas entre tamaños."
  },
- "voice/terms/30/1": {
+ "voice/terms/32/1": {
   "en": "Puts every knob back to the voice's own value.",
   "t": "Devuelve cada mando al valor propio de la voz."
  }

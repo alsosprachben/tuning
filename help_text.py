@@ -371,7 +371,7 @@ HELP = {
               "its own units. Each starts at the voice's own value. Turn one and the part's sound is built again "
               "through it, which takes a second or two; the notes after that have it. Double-tap a knob to put it "
               "back. A new program puts every knob back. Pianos, electric pianos, acoustic and electric guitars, basses, "
-              "harpsichords, the bowed strings and the brass have knobs first.",
+              "harpsichords, the bowed strings, the brass and the saxophones have knobs first.",
      'terms': [['FELT', "The hammer felt's stiffness, against the program's own (x1). Harder felt is brighter; softer "
                         "is darker."],
                ['FELT LEFT', "How much soft felt is left over a worn hammer's hard layer, in millimetres. Thin, a "
@@ -403,8 +403,10 @@ HELP = {
                ['BELL', "The bell's diameter, in inches; the notches under it are the sizes makers build. Below its cutoff the flare sends the sound back down the tube rather than out, and the cutoff goes as one over the bell's size: a bigger bell radiates more of the low partials, fuller and rounder; a smaller one is thinner and more direct. The note stays as loud."],
                ['BORE', "The bore, in inches -- the tubing's inside diameter, the size makers name (a trumpet's M .453, ML .459, L .462). A narrower bore brightens more as the player pushes: the wave steepens more in a narrower tube (a quarter narrower acts as a tenth more brassiness, Myers et al.); a larger bore stays broader and opens up. Played live, the push is aftertouch: leaning on the key opens the note."],
                ['CUP WIDTH', "The mouthpiece cup's diameter across the rim's inside, in millimetres. Wider holds more air -- bigger and darker -- and leaves more lip free to vibrate; narrower is brighter and tighter, the lead players' choice."],
-               ['THROAT', "The mouthpiece's throat, the narrowest place in it, in millimetres (a #27 drill is 3.66 mm). The throat is the resonator's neck: open, it pops higher, freer and broader to blow; tight, more resistance, and the tone gathers under the popping note."],
+               ['THROAT', "The mouthpiece's throat, the narrowest place in it, in millimetres (a #27 drill is 3.66 mm). The throat is the resonator's neck: open, it pops higher, freer and broader to blow; tight, more resistance, and the tone gathers under the popping note. On a saxophone, the throat into the neck, 6 to 8 mm: measured on 27 mouthpieces (Ozdemir et al. 2021), 7 mm is the brightest and an open 8 mm throat much darker."],
                ['CUP SHAPE', "The cup's shape, from a bowl to a V. A bowl meets its throat at an edge and rings, a focused, brilliant peak; a V funnels into it, damped and broad -- a flugelhorn's and a horn's. A V holds less air for its depth, so it also pops higher."],
+               ['LAY', "The saxophone mouthpiece's lay, the length of the facing the reed closes against, 18 to 24 mm. Measured on 27 mouthpieces blown by an artificial mouth (Ozdemir et al., Acta Acustica 2021), it moves brightness the most of anything in a mouthpiece: a longer lay is brighter, and blows more freely."],
+               ['BAFFLE', "The saxophone mouthpiece's baffle, its height over the reed just inside the tip, 0 (flat) to 5 mm. Measured in the same study: a high baffle is the brightest and most cutting, the rock and funk mouthpiece; flat to medium is round. The tip opening and the chamber, measured too, did not change the brightness, so they are not here."],
                ['SETUPS', "Under a brass instrument's knobs, chips for the sizes makers build -- each family's mouthpieces (from the makers' published dimensions), bores and bells -- and setups that set them together as known players had them, each described only as based on public knowledge of the setup that player has played -- never as their signature model. A chip lights where the knobs stand at it; turn a knob and you are between sizes."],
                ['ALL AS THE VOICE', "Puts every knob back to the voice's own value."]]},
     'piano:pedals': {'title': 'Pedals',

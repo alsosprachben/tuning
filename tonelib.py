@@ -1001,6 +1001,45 @@ def _resonant_lowpass(f, fp, q):
     b = u / q
     return 1.0 / _sqrt(a * a + b * b)
 
+
+# THE SAXOPHONE MOUTHPIECE'S BRIGHTNESS, MEASURED (Ozdemir, Chatziioannou,
+# Verlinden, Cascini & Pamies-Vila, "Towards 3D printed saxophone mouthpiece
+# personalization", Acta Acustica 5, 46, 2021; CC BY 4.0; refs/sax_mouthpiece):
+# 27 printed alto mouthpieces on an artificial mouth, nine dimensions at three
+# levels (an L27 array), the spectral centroid of the mouthpiece pressure (35
+# partials of E5). Three moved it significantly -- the LAY's length, the
+# THROAT's size and the BAFFLE's height (their Table A.7) -- each level's mean
+# read off their Fig. 9c (to some 20 Hz), the grand mean 5030 Hz:
+#   lay     18, 21, 24 mm     4520, 5160, 5390 Hz
+#   baffle   0,  3,  5 mm     4950, 4720, 5390 Hz
+#   throat   6,  7,  8 mm     5180, 5360, 4520 Hz
+# (the chamber and the tip opening did not, at p 0.29 and 0.26). Between
+# levels linear, as their model takes it; held at the ends of what was built.
+# A centroid moves the reed's own spectrum -- what they measured, inside the
+# mouthpiece -- so each becomes a change of the source's slope (tonal_
+# dampening): -ln(c / 5030) / SAX_MP_K, SAX_MP_K the slope's pull on the
+# centroid where their spectra sit (35 partials of 659 Hz, h^-1.089 for a
+# 5030 Hz centroid: dln c / dx = -1.16487). Added, as their main effects are.
+SAX_MP_CURVES = (((18.0, 21.0, 24.0), (4520.0, 5160.0, 5390.0)),
+                 ((0.0, 3.0, 5.0), (4950.0, 4720.0, 5390.0)),
+                 ((6.0, 7.0, 8.0), (5180.0, 5360.0, 4520.0)))
+SAX_MP_MEAN = 5030.0
+SAX_MP_K = 1.16487
+
+
+def sax_mp_slope(mp):
+    """The source slope (tonal_dampening's units) a saxophone mouthpiece
+    (lay, baffle, throat, mm) adds -- native/live.cpp nv_sax_mp_slope."""
+    s = 0.0
+    for x, (xs, cs) in zip(mp, SAX_MP_CURVES):
+        x = min(xs[2], max(xs[0], x))
+        if x <= xs[1]:
+            c = cs[0] + (cs[1] - cs[0]) * (x - xs[0]) / (xs[1] - xs[0])
+        else:
+            c = cs[1] + (cs[2] - cs[1]) * (x - xs[1]) / (xs[2] - xs[1])
+        s += -_log(c / SAX_MP_MEAN) / SAX_MP_K
+    return s
+
 class SynthProperties:
     # dB of attenuation for EVEN harmonics, or None to use odd_only absolutely.
     # See series_volume(): a real stopped pipe suppresses its even harmonics,
@@ -29067,6 +29106,17 @@ class ConicalReedProperties(FormantBody, CylindricalReedProperties):
     near 500 -- which no monotonic 1/n^d can produce. Getting the even harmonics
     back is the larger half of the error; the formant is the remaining half.
     """
+    # EFFORT, MEASURED: THE OBOE's (programs 68-69 play this class), by
+    # examples/reed_effort_fit.py on Iowa's Oboe runs at pp, mf and ff --
+    # steady soft (pp->mf -0.048 dB of tilt per dB of level, none to speak
+    # of) and opening when pushed (mf->ff +0.249: effort_tilt_up). Few notes
+    # matched (38 pairs, r weak), so heard before it went in: Ben, the swell
+    # both ways, "The bassoon effort is more audible than the oboe effort, but
+    # I suppose that makes sense." Its relatives that are not oboes (the
+    # bagpipes, the shanai's family) are reset where they begin; the bassoon
+    # and the saxophone carry their own.
+    effort_tilt = -0.048
+    effort_tilt_up = 0.249
     odd_only = False
     # FITTED across Bb3B3, C4B4 and C5B5: RMS 10.14 -> 4.55 dB.
     tonal_dampening = 1.6
@@ -29110,6 +29160,10 @@ class ShanaiProperties(ConicalReedProperties):
     seeded from the conical reed this bank has already fitted -- the Highland
     chanter's (BagpipeProperties) -- and fitted from there.
     """
+    # (not an oboe: ConicalReedProperties' effort law is the oboe's, measured;
+    # the shanai's family -- the hichiriki, the pungi -- none, as before)
+    effort_tilt = 0.0
+    effort_tilt_up = None
     # A SLUR: the player never stopped blowing, so the breath takes the
     # legato attack too (breath_noise_slur), as BreathyTnr.'s does
     breath_noise_slur = True
@@ -29354,6 +29408,10 @@ class BagpipeProperties(ConicalReedProperties):
     than 440, but the drones are tuned to the chanter rather than to a fork, so
     what matters here is the interval and not the reference.)
     """
+    # (not an oboe: ConicalReedProperties' measured effort law is the oboe's --
+    # a chanter's reed is not blown harder; none, as before)
+    effort_tilt = 0.0
+    effort_tilt_up = None
     # A SLUR: the player never stopped blowing, so the breath takes the
     # legato attack too (breath_noise_slur), as BreathyTnr.'s does
     breath_noise_slur = True
@@ -29791,6 +29849,12 @@ class BassoonProperties(ConicalReedProperties):
     4th harmonic, 524 Hz, 19.3 dB above the fundamental at C3. Same conical
     family, an octave and a half lower formant, which is the whole difference
     between the two voices."""
+    # EFFORT, MEASURED (examples/reed_effort_fit.py, Iowa's Bassoon pp/mf/ff,
+    # 36 pairs): +0.176 dB of tilt per dB to mf, +0.664 above it -- it opens
+    # when pushed, as a double reed does. Ben, heard: more audible than the
+    # oboe's, "but I suppose that makes sense."
+    effort_tilt = 0.176
+    effort_tilt_up = 0.664
     # Fitted to the Iowa bassoon at C3 AND C4: 7.9 dB rms across both, where a
     # single resonance managed only 10.5 dB on one register alone.
     #
@@ -29838,7 +29902,13 @@ class SaxophoneProperties(ConicalReedProperties):
     # both ways: "Effort sounds much more natural." Live, it is how far
     # aftertouch opens the note.
     effort_tilt = 0.452
+    effort_tilt_up = None           # (one law, both ways: not the oboe's above mf)
     tonal_dampening = 1.40
+    # ITS MOUTHPIECE (the VOICE card's LAY, BAFFLE, THROAT; sax_mp_slope):
+    # (lay, baffle height, throat, mm). Iowa's players' are not published:
+    # taken as the middle of what Ozdemir et al. built -- 21 mm, 3 mm, 7 mm
+    # (their reference, a commercial alto mouthpiece, had a 22 mm lay)
+    sax_mp = (21.0, 3.0, 7.0)
     octave_dampening = 0.00
     formant_floor = 0.65
     bore_corner_hz = 5500.0

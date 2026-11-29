@@ -59,7 +59,7 @@ inline std::string voice_words(const std::string &name, double v, double cap, bo
         snprintf(t, sizeof t, "%.0f Hz", v);
     else if (name == "bow" || name == "buzz")
         snprintf(t, sizeof t, "%.1f dB/oct", 6.0206 * v);
-    else if (name == "cup")
+    else if (name == "cup" || name == "lay" || name == "baffle")
         snprintf(t, sizeof t, "%.1f mm", v);
     else if (name == "cup_width" || name == "throat")
         snprintf(t, sizeof t, "%.2f mm", v);
@@ -127,10 +127,15 @@ inline const char *voice_label(const std::string &name)
     if (name == "shape") return N_("CUP SHAPE");
     if (name == "bell") return N_("BELL");
     if (name == "bore") return N_("BORE");
+    if (name == "lay") return N_("LAY");
+    if (name == "baffle") return N_("BAFFLE");
     return N_("PICKUP");
 }
-inline const char *voice_about(const std::string &name, bool guitar = false)
+inline const char *voice_about(const std::string &name, bool guitar = false, bool sax = false)
 {
+    if (name == "throat" && sax) return N_("The mouthpiece's throat into the neck. An open 8 mm throat is much darker; 7 mm is the brightest.");
+    if (name == "lay") return N_("The length of the mouthpiece's facing. A longer lay is brighter and blows more freely.");
+    if (name == "baffle") return N_("The baffle's height over the reed. High is bright and cutting; flat is round.");
     if (name == "pluck" && guitar) return N_("Where the string is plucked. By the bridge, bright and thin; toward the soundhole and the neck, round and hollow.");
     if (name == "body") return N_("The body's size, by its lowest resonance. A bigger box is lower and boomier; a smaller one, tighter.");
     if (name == "bow") return N_("The bow on the string. Pressed near the bridge, bright and edgy; light over the fingerboard, sweet and veiled.");
@@ -332,8 +337,11 @@ inline void draw_voice(App &a)
     bool any_own = false;
     const double now = ImGui::GetTime();
     bool guitar = false;                // (an acoustic guitar's knobs: its BODY among them -- PLUCK its own words)
-    for (const J &k : ks->a)
+    bool sax = false;                   // (a saxophone's knobs: its LAY among them -- THROAT its own words)
+    for (const J &k : ks->a) {
         guitar = guitar || str(&k, "name") == "body";
+        sax = sax || str(&k, "name") == "lay";
+    }
     // (a brass instrument's standard sizes: its family's chips, under the knobs, in
     // place of the knobs' words -- brass_sizes.py, nui/brasssizes.h)
     const int fam = (int)num(&V.st, "brass_family", 0);
@@ -389,7 +397,7 @@ inline void draw_voice(App &a)
         }
         if (!chips) {                       // (what it is, under it)
             const float ay = ky + KS / 2 + 14 + 2 * (a.lh(14) + 2) + (PH ? 6 : 10);
-            const auto ls = wrap(a, a.font, 14, T(voice_about(name, guitar)), cw - 16);
+            const auto ls = wrap(a, a.font, 14, T(voice_about(name, guitar, sax)), cw - 16);
             const float room = (PH ? card_y1(a) - 46 : IP ? card_y1(a) - 70 : 960) - ay;
             const size_t most = (size_t)std::max(1.0f, room / (a.lh(14) + 2));
             for (size_t j = 0; j < ls.size() && j < most; j++)

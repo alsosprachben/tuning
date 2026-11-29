@@ -3668,8 +3668,8 @@
   "t": "音色"
  },
  "voice/intro": {
-  "en": "The selected part's instrument as the physics it is modelled by: each knob a physical part of it, in its own units. Each starts at the voice's own value. Turn one and the part's sound is built again through it, which takes a second or two; the notes after that have it. Double-tap a knob to put it back. A new program puts every knob back. Pianos, electric pianos, acoustic and electric guitars, basses, harpsichords, the bowed strings and the brass have knobs first.",
-  "t": "選んだパートの楽器を、そのモデルの物理として表示します。各ノブは楽器の物理的な一部で、それぞれの単位で示します。どれも音色本来の値から始まります。ノブを回すとパートの音がそれで作り直され、1〜2秒かかります。その後の音から反映されます。ノブをダブルタップで元に戻します。新しいプログラムではすべてのノブが戻ります。まずピアノ、エレクトリックピアノ、アコースティックギターとエレキギター、ベース、チェンバロ、弓奏弦楽器、金管楽器にノブが付きます。"
+  "en": "The selected part's instrument as the physics it is modelled by: each knob a physical part of it, in its own units. Each starts at the voice's own value. Turn one and the part's sound is built again through it, which takes a second or two; the notes after that have it. Double-tap a knob to put it back. A new program puts every knob back. Pianos, electric pianos, acoustic and electric guitars, basses, harpsichords, the bowed strings, the brass and the saxophones have knobs first.",
+  "t": "選んだパートの楽器を、そのモデルの物理として表示します。各ノブは楽器の物理的な一部で、それぞれの単位で示します。どれも音色本来の値から始まります。ノブを回すとパートの音がそれで作り直され、1〜2秒かかります。その後の音から反映されます。ノブをダブルタップで元に戻します。新しいプログラムではすべてのノブが戻ります。まずピアノ、エレクトリックピアノ、アコースティックギターとエレキギター、ベース、チェンバロ、弓奏弦楽器、金管楽器、サクソフォンにノブが付きます。"
  },
  "voice/terms/0/1": {
   "en": "The hammer felt's stiffness, against the program's own (x1). Harder felt is brighter; softer is darker.",
@@ -3876,18 +3876,26 @@
   "t": "リムの内側で測ったマウスピースのカップの直径（mm）。広いと空気を多く含んで大きく暗く、唇もより多く振動できます。狭いと明るく引き締まり、リードトランペット奏者が選ぶサイズです。"
  },
  "voice/terms/27/1": {
-  "en": "The mouthpiece's throat, the narrowest place in it, in millimetres (a #27 drill is 3.66 mm). The throat is the resonator's neck: open, it pops higher, freer and broader to blow; tight, more resistance, and the tone gathers under the popping note.",
-  "t": "マウスピースのスロート（最も細い部分、mm。27番ドリルは3.66mm）。共鳴器の首にあたり、広いと共鳴が高くなって自由で広く吹け、狭いと抵抗が増し、音色が共鳴音の下にまとまります。"
+  "en": "The mouthpiece's throat, the narrowest place in it, in millimetres (a #27 drill is 3.66 mm). The throat is the resonator's neck: open, it pops higher, freer and broader to blow; tight, more resistance, and the tone gathers under the popping note. On a saxophone, the throat into the neck, 6 to 8 mm: measured on 27 mouthpieces (Ozdemir et al. 2021), 7 mm is the brightest and an open 8 mm throat much darker.",
+  "t": "マウスピースのスロート（最も細い部分、mm。27番ドリルは3.66mm）。共鳴器の首にあたり、広いと共鳴が高くなって自由で広く吹け、狭いと抵抗が増し、音色が共鳴音の下にまとまります。サクソフォンでは、ネックへ向かうスロート（6〜8mm）。27本のマウスピースでの測定（Ozdemirら2021）では、7mmが最も明るく、開いた8mmのスロートはずっと暗くなります。"
  },
  "voice/terms/28/1": {
   "en": "The cup's shape, from a bowl to a V. A bowl meets its throat at an edge and rings, a focused, brilliant peak; a V funnels into it, damped and broad -- a flugelhorn's and a horn's. A V holds less air for its depth, so it also pops higher.",
   "t": "カップの形（ボウルからVまで）。ボウルは角でスロートにつながって鳴り、集中した輝かしいピークになります。Vは漏斗状に流れ込み、減衰して幅広く、フリューゲルホルンやホルンの形です。Vは同じ深さでも空気が少ないため、共鳴も高くなります。"
  },
  "voice/terms/29/1": {
+  "en": "The saxophone mouthpiece's lay, the length of the facing the reed closes against, 18 to 24 mm. Measured on 27 mouthpieces blown by an artificial mouth (Ozdemir et al., Acta Acustica 2021), it moves brightness the most of anything in a mouthpiece: a longer lay is brighter, and blows more freely.",
+  "t": "サクソフォンのマウスピースのレイ（リードが閉じる面の長さ、18〜24mm）。人工の口で吹いた27本のマウスピースでの測定（Ozdemirら、Acta Acustica 2021）では、マウスピースの中で最も明るさを動かします。長いレイほど明るく、息が楽に通ります。"
+ },
+ "voice/terms/30/1": {
+  "en": "The saxophone mouthpiece's baffle, its height over the reed just inside the tip, 0 (flat) to 5 mm. Measured in the same study: a high baffle is the brightest and most cutting, the rock and funk mouthpiece; flat to medium is round. The tip opening and the chamber, measured too, did not change the brightness, so they are not here.",
+  "t": "サクソフォンのマウスピースのバッフル（先端のすぐ内側でのリード上の高さ、0（平ら）〜5mm）。同じ研究での測定では、高いバッフルが最も明るく鋭く、ロックやファンクのマウスピースです。平らから中くらいは丸く響きます。ティップオープニングとチャンバーも測定されましたが明るさは変わらなかったため、ここにはありません。"
+ },
+ "voice/terms/31/1": {
   "en": "Under a brass instrument's knobs, chips for the sizes makers build -- each family's mouthpieces (from the makers' published dimensions), bores and bells -- and setups that set them together as known players had them, each described only as based on public knowledge of the setup that player has played -- never as their signature model. A chip lights where the knobs stand at it; turn a knob and you are between sizes.",
   "t": "金管楽器のノブの下には、メーカーが作るサイズのチップがあります。各ファミリーのマウスピース（メーカーが公表している寸法による）、ボア、ベル、そして著名な奏者が使っていた組み合わせをまとめて設定するセットアップです。セットアップは、その奏者が使ってきたセットアップについて公に知られている情報に基づくものとしてのみ説明し、シグネチャーモデルとは呼びません。ノブがその値にあるとチップが点灯し、ノブを回すとサイズの中間になります。"
  },
- "voice/terms/30/1": {
+ "voice/terms/32/1": {
   "en": "Puts every knob back to the voice's own value.",
   "t": "すべてのノブを音色本来の値に戻します。"
  }

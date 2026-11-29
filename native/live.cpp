@@ -2954,6 +2954,26 @@ static void nv_section_apply(NoteClass *d, const double *t, int mask)
         s.sect_vib_cents *= t[NV_VK_VIBRATO];
 }
 
+// tonelib.sax_mp_slope: a saxophone mouthpiece's measured brightness as the
+// source's slope (Ozdemir et al. 2021's lay, baffle and throat, level means)
+double nv_sax_mp_slope(const double *mp)
+{
+    static const double XS[3][3] = {{18.0, 21.0, 24.0}, {0.0, 3.0, 5.0}, {6.0, 7.0, 8.0}};
+    static const double CS[3][3] = {{4520.0, 5160.0, 5390.0}, {4950.0, 4720.0, 5390.0}, {5180.0, 5360.0, 4520.0}};
+    double s = 0.0;
+    for (int i = 0; i < 3; i++) {
+        const double *xs = XS[i], *cs = CS[i];
+        double x = std::min(xs[2], std::max(xs[0], mp[i]));
+        double c;
+        if (x <= xs[1])
+            c = cs[0] + (cs[1] - cs[0]) * (x - xs[0]) / (xs[1] - xs[0]);
+        else
+            c = cs[1] + (cs[2] - cs[1]) * (x - xs[1]) / (xs[2] - xs[1]);
+        s += -log(c / 5030.0) / 1.16487;
+    }
+    return s;
+}
+
 int nv_voicing_knobs(const NoteClass *k, double *v0)
 {
     if (!k)
@@ -2971,6 +2991,13 @@ int nv_voicing_knobs(const NoteClass *k, double *v0)
             v0[NV_VK_DAMPER] = k->release_valve_time;
         }
         return m;
+    }
+    if (s.kind == 4 && s.sax_set) {
+        // (a saxophone: its mouthpiece's lay, baffle, throat -- piano_knobs')
+        v0[NV_VK_LAY] = s.sax_mp[0];
+        v0[NV_VK_BAFFLE] = s.sax_mp[1];
+        v0[NV_VK_THROAT] = s.sax_mp[2];
+        return 1 << NV_VK_LAY | 1 << NV_VK_BAFFLE | 1 << NV_VK_THROAT;
     }
     if (s.kind == 4 && s.brass) {
         // (a brass instrument: the lips' buzz, the bell, the bore, the
@@ -3143,6 +3170,22 @@ void nv_voicing_apply(NoteClass *d, const double *t, int mask)
         s.board_high_hz *= t[NV_VK_BOARD];
     if (mask >> NV_VK_PICKUP & 1)
         s.bridge_corner_hz *= t[NV_VK_PICKUP];
+    if (s.kind == 4 && s.sax_set) {
+        // (a saxophone's mouthpiece: the measured slope, the new one's less the
+        // voice's own -- piano_knobs._attrs; the baffle never under 0)
+        double mp[3] = {s.sax_mp[0], s.sax_mp[1], s.sax_mp[2]};
+        if (mask >> NV_VK_LAY & 1)
+            mp[0] = mp[0] * t[NV_VK_LAY];
+        if (mask >> NV_VK_BAFFLE & 1)
+            mp[1] = std::max(0.0, mp[1] + t[NV_VK_BAFFLE]);
+        if (mask >> NV_VK_THROAT & 1)
+            mp[2] = mp[2] * t[NV_VK_THROAT];
+        if (mask & (1 << NV_VK_LAY | 1 << NV_VK_BAFFLE | 1 << NV_VK_THROAT)) {
+            d->init.tonal_dampening = d->init.tonal_dampening + (nv_sax_mp_slope(mp) - nv_sax_mp_slope(s.sax_mp));
+            s.sax_mp[0] = mp[0], s.sax_mp[1] = mp[1], s.sax_mp[2] = mp[2];
+        }
+        return;
+    }
     if (s.kind == 4 && s.brass) {
         // (a brass instrument's: the source's slope; the bell's cutoff, the
         // mouthpiece -- each note's bore norm nv_voice_init's from them,
@@ -3265,7 +3308,7 @@ const char *nv_tuner_name(int tid)
 }
 int nv_voicing_id_t(const double *t, int mask, int tid)
 {
-    mask &= (1 << NV_VK_N) - 1;
+    mask &= (int)((1u << NV_VK_N) - 1u);
     if (!mask && tid <= 0)
         return 0;
     std::array<double, NV_VK_N> a{};

@@ -86,16 +86,24 @@ BOW, PLAYERS, SPREAD, VIBRATO = 18, 19, 20, 21
 # strings'
 BUZZ, CUP, BELL, BORE, CUP_WIDTH, THROAT, SHAPE = 22, 23, 24, 25, 26, 27, 28
 BORE_EXP = 0.33131049811958256      # log(1.1) / log(4/3)
-N_KNOBS = 29
+# THE SAXOPHONES' (SaxophoneProperties, played natively): the mouthpiece's
+# LAY (its facing's length), BAFFLE (its height over the window) and THROAT
+# again (its bore into the neck) -- mm, the three Ozdemir et al. found to
+# move the brightness (tonelib.sax_mp_slope): each a change of the reed's
+# source slope, measured. LAY and THROAT ratios, BAFFLE an offset (a flat
+# baffle is 0 mm)
+LAY, BAFFLE = 29, 30
+N_KNOBS = 31
 # (their names in a session -- nv_host::VK_NAMES -- and on the VOICE card:
 # FELT the felt's stiffness, log10 of its K; FELT LEFT the soft felt over a
 # worn hammer's hard layer, mm at the worn keys -- thin, a soft felt bottoms
 # out on it and brightens; thick, a fresh hammer that never does)
 NAMES = ('felt', 'felt_left', 'strike', 'unison', 'lid', 'board', 'pickup',
          'tine', 'gap', 'swing', 'tonebar', 'reed', 'pick', 'strings', 'tone', 'pluck', 'damper', 'body',
-         'bow', 'players', 'spread', 'vibrato', 'buzz', 'cup', 'bell', 'bore', 'cup_width', 'throat', 'shape')
+         'bow', 'players', 'spread', 'vibrato', 'buzz', 'cup', 'bell', 'bore', 'cup_width', 'throat', 'shape',
+         'lay', 'baffle')
 # (how a knob's value moves the class: an offset, or a ratio)
-OFFSET = frozenset((HAMMER, LID, TINE, REED, BOW, SPREAD, BUZZ, SHAPE))
+OFFSET = frozenset((HAMMER, LID, TINE, REED, BOW, SPREAD, BUZZ, SHAPE, BAFFLE))
 
 _BOARD = {'GrandPianoProperties': 0, 'UprightPianoProperties': 1, 'ElectricGrandProperties': 2}
 
@@ -154,6 +162,12 @@ def _brass(cls):
     return isinstance(cls, type) and N.brass_voice(cls)
 
 
+def _sax(cls):
+    """A saxophone as the engine plays it, with its mouthpiece (native.py's VoiceSnap.sax_set)."""
+    import native as N
+    return isinstance(cls, type) and N.sax_voice(cls)
+
+
 def _section(cls):
     """A section of several players (SectionMixin): its PLAYERS, SPREAD, VIBRATO."""
     import tonelib as T
@@ -183,6 +197,9 @@ def knobs_of(cls):
         if cls.formants:
             out[BODY] = float(cls.formants[0][0])
         return out
+    if _sax(cls):
+        lay, baffle, throat = cls.sax_mp
+        return {LAY: float(lay), BAFFLE: float(baffle), THROAT: float(throat)}
     if _brass(cls):
         out = {BUZZ: -float(cls.tonal_dampening)}
         if cls.bell_in and cls.bell_cutoff_hz:
@@ -353,7 +370,20 @@ def _attrs(base, t, mask):
         a['effort_tilt'] = base.effort_tilt * k
         if base.effort_tilt_up is not None:
             a['effort_tilt_up'] = base.effort_tilt_up * k
-    if mask & (1 << CUP | 1 << CUP_WIDTH | 1 << THROAT | 1 << SHAPE):
+    if _sax(base) and mask & (1 << LAY | 1 << BAFFLE | 1 << THROAT):
+        # (the saxophone's mouthpiece: its measured slope, the new one's less the
+        # voice's own -- live.cpp's nv_voicing_apply; the baffle never under 0)
+        import tonelib as T
+        lay, baffle, throat = base.sax_mp
+        if mask >> LAY & 1:
+            lay = lay * t[LAY]
+        if mask >> BAFFLE & 1:
+            baffle = max(0.0, baffle + t[BAFFLE])
+        if mask >> THROAT & 1:
+            throat = throat * t[THROAT]
+        a['sax_mp'] = (lay, baffle, throat)
+        a['tonal_dampening'] = base.tonal_dampening + (T.sax_mp_slope(a['sax_mp']) - T.sax_mp_slope(base.sax_mp))
+    elif mask & (1 << CUP | 1 << CUP_WIDTH | 1 << THROAT | 1 << SHAPE):
         # (the mouthpiece moved; its reference, the fitted one, kept -- live.cpp's
         # nv_voicing_apply: the shape within 0-1)
         cup, depth, throat, length, shape = base.mouthpiece
@@ -414,7 +444,7 @@ def piano_class(base, t, mask):
     """base with transforms (t, mask) applied: a subclass, made once (its
     section_salt_name kept, so its draws are base's)."""
     if not mask or not (_family(base) or _ep(base) or _guitar(base) or _harpsi(base) or _acoustic(base)
-                        or _bowed(base) or _brass(base)):
+                        or _bowed(base) or _brass(base) or _sax(base)):
         return base
     key = (base, tuple(t), mask)
     got = _MADE.get(key)

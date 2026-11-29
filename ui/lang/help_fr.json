@@ -3668,8 +3668,8 @@
   "t": "Voix"
  },
  "voice/intro": {
-  "en": "The selected part's instrument as the physics it is modelled by: each knob a physical part of it, in its own units. Each starts at the voice's own value. Turn one and the part's sound is built again through it, which takes a second or two; the notes after that have it. Double-tap a knob to put it back. A new program puts every knob back. Pianos, electric pianos, acoustic and electric guitars, basses, harpsichords, the bowed strings and the brass have knobs first.",
-  "t": "L'instrument de la partie choisie tel que la physique le modélise : chaque bouton une partie physique de l'instrument, dans ses propres unités. Chacun part de la valeur propre de la voix. En tourner un reconstruit le son de la partie avec lui, ce qui prend une ou deux secondes ; les notes suivantes l'ont. Touchez deux fois un bouton pour le remettre. Un nouveau programme remet tous les boutons. Les pianos, les pianos électriques, les guitares acoustiques et électriques, les basses, les clavecins, les cordes frottées et les cuivres ont des boutons en premier."
+  "en": "The selected part's instrument as the physics it is modelled by: each knob a physical part of it, in its own units. Each starts at the voice's own value. Turn one and the part's sound is built again through it, which takes a second or two; the notes after that have it. Double-tap a knob to put it back. A new program puts every knob back. Pianos, electric pianos, acoustic and electric guitars, basses, harpsichords, the bowed strings, the brass and the saxophones have knobs first.",
+  "t": "L'instrument de la partie choisie tel que la physique le modélise : chaque bouton une partie physique de l'instrument, dans ses propres unités. Chacun part de la valeur propre de la voix. En tourner un reconstruit le son de la partie avec lui, ce qui prend une ou deux secondes ; les notes suivantes l'ont. Touchez deux fois un bouton pour le remettre. Un nouveau programme remet tous les boutons. Les pianos, les pianos électriques, les guitares acoustiques et électriques, les basses, les clavecins, les cordes frottées, les cuivres et les saxophones ont des boutons en premier."
  },
  "voice/terms/0/1": {
   "en": "The hammer felt's stiffness, against the program's own (x1). Harder felt is brighter; softer is darker.",
@@ -3876,18 +3876,26 @@
   "t": "Le diamètre de la cuvette de l'embouchure à l'intérieur du bord, en millimètres. Plus large, elle contient plus d'air -- plus grande et plus sombre -- et laisse vibrer davantage de lèvre ; plus étroite, plus claire et plus serrée, le choix des trompettes lead."
  },
  "voice/terms/27/1": {
-  "en": "The mouthpiece's throat, the narrowest place in it, in millimetres (a #27 drill is 3.66 mm). The throat is the resonator's neck: open, it pops higher, freer and broader to blow; tight, more resistance, and the tone gathers under the popping note.",
-  "t": "Le grain de l'embouchure, son point le plus étroit, en millimètres (un foret n° 27 fait 3,66 mm). C'est le col du résonateur : ouvert, il résonne plus haut, plus libre et plus ample à souffler ; serré, plus de résistance, et le timbre se resserre sous la note de résonance."
+  "en": "The mouthpiece's throat, the narrowest place in it, in millimetres (a #27 drill is 3.66 mm). The throat is the resonator's neck: open, it pops higher, freer and broader to blow; tight, more resistance, and the tone gathers under the popping note. On a saxophone, the throat into the neck, 6 to 8 mm: measured on 27 mouthpieces (Ozdemir et al. 2021), 7 mm is the brightest and an open 8 mm throat much darker.",
+  "t": "Le grain de l'embouchure, son point le plus étroit, en millimètres (un foret n° 27 fait 3,66 mm). C'est le col du résonateur : ouvert, il résonne plus haut, plus libre et plus ample à souffler ; serré, plus de résistance, et le timbre se resserre sous la note de résonance. Sur un saxophone, le grain vers le bocal, de 6 à 8 mm : mesuré sur 27 becs (Ozdemir et al. 2021), 7 mm est le plus clair et un grain ouvert de 8 mm bien plus sombre."
  },
  "voice/terms/28/1": {
   "en": "The cup's shape, from a bowl to a V. A bowl meets its throat at an edge and rings, a focused, brilliant peak; a V funnels into it, damped and broad -- a flugelhorn's and a horn's. A V holds less air for its depth, so it also pops higher.",
   "t": "La forme de la cuvette, d'un bol à un V. Un bol rejoint le grain par une arête et résonne, un pic concentré et brillant ; un V y entre en entonnoir, amorti et large -- celui du bugle et du cor. Un V contient moins d'air pour sa profondeur, il résonne donc aussi plus haut."
  },
  "voice/terms/29/1": {
+  "en": "The saxophone mouthpiece's lay, the length of the facing the reed closes against, 18 to 24 mm. Measured on 27 mouthpieces blown by an artificial mouth (Ozdemir et al., Acta Acustica 2021), it moves brightness the most of anything in a mouthpiece: a longer lay is brighter, and blows more freely.",
+  "t": "La table du bec de saxophone, la longueur de la surface contre laquelle l'anche se ferme, de 18 à 24 mm. Mesurée sur 27 becs soufflés par une bouche artificielle (Ozdemir et al., Acta Acustica 2021), c'est ce qui déplace le plus la clarté : une table plus longue est plus claire et souffle plus librement."
+ },
+ "voice/terms/30/1": {
+  "en": "The saxophone mouthpiece's baffle, its height over the reed just inside the tip, 0 (flat) to 5 mm. Measured in the same study: a high baffle is the brightest and most cutting, the rock and funk mouthpiece; flat to medium is round. The tip opening and the chamber, measured too, did not change the brightness, so they are not here.",
+  "t": "Le baffle du bec de saxophone, sa hauteur au-dessus de l'anche juste après la pointe, de 0 (plat) à 5 mm. Mesuré dans la même étude : un baffle haut est le plus clair et le plus tranchant, le bec rock et funk ; plat à moyen sonne rond. L'ouverture et la chambre, mesurées aussi, ne changeaient pas la clarté et ne figurent donc pas ici."
+ },
+ "voice/terms/31/1": {
   "en": "Under a brass instrument's knobs, chips for the sizes makers build -- each family's mouthpieces (from the makers' published dimensions), bores and bells -- and setups that set them together as known players had them, each described only as based on public knowledge of the setup that player has played -- never as their signature model. A chip lights where the knobs stand at it; turn a knob and you are between sizes.",
   "t": "Sous les boutons d'un cuivre, des pastilles pour les tailles que fabriquent les facteurs -- les embouchures de chaque famille (d'après les cotes publiées par les fabricants), les perces et les pavillons -- et des réglages qui les placent ensemble comme des musiciens connus les avaient, chacun décrit seulement comme fondé sur ce que l'on sait publiquement du matériel qu'a joué ce musicien -- jamais comme son modèle signature. Une pastille s'allume là où les boutons sont dessus ; tournez un bouton et vous êtes entre deux tailles."
  },
- "voice/terms/30/1": {
+ "voice/terms/32/1": {
   "en": "Puts every knob back to the voice's own value.",
   "t": "Remet chaque bouton à la valeur propre de la voix."
  }

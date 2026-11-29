@@ -205,6 +205,11 @@ typedef struct {
     int mp_set;
     double mp[5], mp0[5], bore_in, bell_in;
     int brass_fam;      /* (its standard sizes' family, brass_sizes' order: 1 the first, 0 none) */
+    /* A SAXOPHONE's MOUTHPIECE (native.sax_voice: SaxophoneProperties.sax_mp):
+       its lay, baffle height, throat, mm -- the VOICE card's LAY, BAFFLE,
+       THROAT, each a measured change of the source's slope (nv_sax_mp_slope) */
+    int sax_set;
+    double sax_mp[3];
     /* A SECTION (SectionMixin, on a kind 4 voice: the bowed strings): sect_n
        players, each a few cents off its neighbours (unison_voices), with a
        vibrato of its own (voice_vibrato, sect_vib) and its own entry
@@ -2153,14 +2158,18 @@ const NoteClass *nv_variant(const NoteClass *k, int code);
    the bowed strings' */
 #define NV_BORE_EXP 0.33131049811958256
 void nv_mouthpiece_pop(const double *mp, double *fp, double *q);
+/* THE SAXOPHONES' (sax_set on a kind 4 voice): LAY, BAFFLE (an offset,
+   never under 0) and THROAT (shared with the brass's), the mouthpiece's mm --
+   the source's slope moved by tonelib.sax_mp_slope's measured curves */
+double nv_sax_mp_slope(const double *mp);
 enum { NV_VK_HAMMER, NV_VK_WEAR, NV_VK_STRIKE, NV_VK_UNISON, NV_VK_LID, NV_VK_BOARD, NV_VK_PICKUP,
        NV_VK_TINE, NV_VK_GAP, NV_VK_SWING, NV_VK_TONEBAR, NV_VK_REED, NV_VK_PICK, NV_VK_STRINGS, NV_VK_TONE, NV_VK_PLUCK, NV_VK_DAMPER, NV_VK_BODY,
-       NV_VK_BOW, NV_VK_PLAYERS, NV_VK_SPREAD, NV_VK_VIBRATO, NV_VK_BUZZ, NV_VK_CUP, NV_VK_BELL, NV_VK_BORE, NV_VK_CUP_WIDTH, NV_VK_THROAT, NV_VK_SHAPE, NV_VK_N };
+       NV_VK_BOW, NV_VK_PLAYERS, NV_VK_SPREAD, NV_VK_VIBRATO, NV_VK_BUZZ, NV_VK_CUP, NV_VK_BELL, NV_VK_BORE, NV_VK_CUP_WIDTH, NV_VK_THROAT, NV_VK_SHAPE, NV_VK_LAY, NV_VK_BAFFLE, NV_VK_N };
 static inline int nv_voicing_offset(int i)
 {
     return i == NV_VK_HAMMER || i == NV_VK_LID || i == NV_VK_TINE || i == NV_VK_REED || i == NV_VK_BOW
            || i == NV_VK_SPREAD || i == NV_VK_BUZZ
-           || i == NV_VK_SHAPE;
+           || i == NV_VK_SHAPE || i == NV_VK_BAFFLE;
 }
 int nv_voicing_knobs(const NoteClass *k, double *v0);
 void nv_pluck_comb(VoiceSnap *v);           /* (voice.c: tonelib._pluck_comb into v->comb) */

@@ -788,5 +788,10 @@
  "SETUPS": "CONFIGURACIONES",
  "MOUTHPIECE": "BOQUILLA",
  "A %.2f mm cup, %.2f mm deep, a %.2f mm throat (its maker likens it to: %s).": "Una copa de %.2f mm, %.2f mm de hondo, garganta de %.2f mm (su fabricante la compara con: %s).",
- "A small, very shallow cup for the extreme high register. Based on public knowledge of the setup Bill Chase played.": "Una copa pequeña y muy plana para el sobreagudo. Basada en lo que se sabe públicamente del equipo que tocaba Bill Chase."
+ "A small, very shallow cup for the extreme high register. Based on public knowledge of the setup Bill Chase played.": "Una copa pequeña y muy plana para el sobreagudo. Basada en lo que se sabe públicamente del equipo que tocaba Bill Chase.",
+ "LAY": "TABLA",
+ "BAFFLE": "DEFLECTOR",
+ "The mouthpiece's throat into the neck. An open 8 mm throat is much darker; 7 mm is the brightest.": "La garganta hacia el tudel. Abierta a 8 mm es mucho más oscura; 7 mm, la más brillante.",
+ "The length of the mouthpiece's facing. A longer lay is brighter and blows more freely.": "La longitud de la tabla. Más larga es más brillante y sopla con más libertad.",
+ "The baffle's height over the reed. High is bright and cutting; flat is round.": "La altura del deflector sobre la caña. Alto es brillante e incisivo; plano, redondo."
 }

@@ -96,6 +96,7 @@ class VoiceSnap(ctypes.Structure):
                 ('afm', (C * 3) * 8), ('bt', (C * 2) * 32), ('comb', C * 257),
                 ('ac_gtr', I), ('pl_harm', C), ('pl_damp', C), ('bowed', I), ('sect_w', C), ('brass', I), ('mp_set', I), ('mp', C * 5), ('mp0', C * 5),
                 ('bore_in', C), ('bell_in', C), ('brass_fam', I),
+                ('sax_set', I), ('sax_mp', C * 3),
                 ('sect_n', I), ('sect_vib', I), ('sect_seats', I), ('sect_spread_cents', C), ('sect_vib_cents', C),
                 ('sect_vib_hz', C * 2), ('sect_onset_ms', C), ('sect_ofm', C), ('sect_dx', C * 16),
                 ('n_pts', I), ('n_ptg', I), ('low_set', I), ('n_low', I), ('pts_n', I * 8), ('pts_hz', C * 8), ('pts_g', (C * 64) * 8),
@@ -1176,6 +1177,13 @@ def bowed_voice(cls):
     import tonelib as T
     return (issubclass(cls, T.BowedStringProperties)
             and not issubclass(cls, (T.SawtoothSynthProperties, T.VocalProperties)))
+
+
+def sax_voice(cls):
+    """A saxophone with its mouthpiece (SaxophoneProperties.sax_mp: lay,
+    baffle, throat) -- its VOICE card's knobs, piano_knobs (VoiceSnap.sax_set)."""
+    import tonelib as T
+    return issubclass(cls, T.SaxophoneProperties) and getattr(cls, 'sax_mp', None) is not None
 
 
 def brass_voice(cls):
@@ -2452,6 +2460,9 @@ def snapshot(props):
             s.pd_max_hz, s.pd_dbs, s.pd_share = (float(p.prompt_max_hz), float(p.prompt_dbs),
                                                  float(p.aftersound_share))
         s.brass = int(brass_voice(type(p)))
+        if sax_voice(type(p)):                  # (a saxophone's mouthpiece: lay, baffle, throat)
+            s.sax_set = 1
+            s.sax_mp[:] = [float(x) for x in p.sax_mp]
         if getattr(p, 'mouthpiece', None) is not None:     # (a brass voice's mouthpiece, its fitted one)
             s.mp_set = 1
             s.mp[:] = [float(x) for x in p.mouthpiece]

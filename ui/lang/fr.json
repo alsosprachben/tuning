@@ -788,5 +788,10 @@
  "SETUPS": "RÉGLAGES",
  "MOUTHPIECE": "EMBOUCHURE",
  "A %.2f mm cup, %.2f mm deep, a %.2f mm throat (its maker likens it to: %s).": "Une cuvette de %.2f mm, profonde de %.2f mm, un grain de %.2f mm (son fabricant la compare à : %s).",
- "A small, very shallow cup for the extreme high register. Based on public knowledge of the setup Bill Chase played.": "Une petite cuvette très plate pour le suraigu. D'après ce que l'on sait publiquement du matériel que jouait Bill Chase."
+ "A small, very shallow cup for the extreme high register. Based on public knowledge of the setup Bill Chase played.": "Une petite cuvette très plate pour le suraigu. D'après ce que l'on sait publiquement du matériel que jouait Bill Chase.",
+ "LAY": "TABLE",
+ "BAFFLE": "BAFFLE",
+ "The mouthpiece's throat into the neck. An open 8 mm throat is much darker; 7 mm is the brightest.": "Le grain vers le bocal. Ouvert à 8 mm, bien plus sombre ; 7 mm, le plus clair.",
+ "The length of the mouthpiece's facing. A longer lay is brighter and blows more freely.": "La longueur de la table. Plus longue, plus claire et plus libre.",
+ "The baffle's height over the reed. High is bright and cutting; flat is round.": "La hauteur du baffle au-dessus de l'anche. Haut, clair et tranchant ; plat, rond."
 }

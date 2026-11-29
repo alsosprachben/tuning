@@ -457,9 +457,20 @@ J voicing_of(nv_host *h, int row)
             lo = cap[i] * 0.9, hi = cap[i] * 1.1;
             snprintf(t, sizeof t, "%.2f mm", v[i]);
             break;
-        case NV_VK_THROAT:  // (its throat, mm: tight to open)
-            lo = cap[i] * 0.85, hi = cap[i] * 1.25;
+        case NV_VK_THROAT:  // (its throat, mm: tight to open -- a saxophone's, the 6-8 mm Ozdemir et al. built)
+            if (have >> NV_VK_LAY & 1)
+                lo = 6.0, hi = 8.0;
+            else
+                lo = cap[i] * 0.85, hi = cap[i] * 1.25;
             snprintf(t, sizeof t, "%.2f mm", v[i]);
+            break;
+        case NV_VK_LAY:     // (a saxophone mouthpiece's lay, mm: the 18-24 built and measured)
+            lo = 18.0, hi = 24.0;
+            snprintf(t, sizeof t, "%.1f mm", v[i]);
+            break;
+        case NV_VK_BAFFLE:  // (its baffle's height, mm: flat to the 5 built)
+            lo = 0.0, hi = 5.0;
+            snprintf(t, sizeof t, "%.1f mm", v[i]);
             break;
         case NV_VK_SHAPE:   // (its cup, a bowl to a V)
             lo = 0.0, hi = 1.0;

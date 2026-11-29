@@ -788,5 +788,10 @@
  "SETUPS": "SETUPS",
  "MOUTHPIECE": "MUNDSTÜCK",
  "A %.2f mm cup, %.2f mm deep, a %.2f mm throat (its maker likens it to: %s).": "Ein Kessel von %.2f mm, %.2f mm tief, Bohrung %.2f mm (sein Hersteller vergleicht ihn mit: %s).",
- "A small, very shallow cup for the extreme high register. Based on public knowledge of the setup Bill Chase played.": "Ein kleiner, sehr flacher Kessel für die extreme Höhe. Beruht auf öffentlich bekannten Angaben zum Setup, das Bill Chase spielte."
+ "A small, very shallow cup for the extreme high register. Based on public knowledge of the setup Bill Chase played.": "Ein kleiner, sehr flacher Kessel für die extreme Höhe. Beruht auf öffentlich bekannten Angaben zum Setup, das Bill Chase spielte.",
+ "LAY": "BAHN",
+ "BAFFLE": "STUFE",
+ "The mouthpiece's throat into the neck. An open 8 mm throat is much darker; 7 mm is the brightest.": "Die Bohrung zum S-Bogen. Offene 8 mm sind viel dunkler; 7 mm am hellsten.",
+ "The length of the mouthpiece's facing. A longer lay is brighter and blows more freely.": "Die Länge der Bahn. Länger ist heller und spricht freier an.",
+ "The baffle's height over the reed. High is bright and cutting; flat is round.": "Die Höhe der Stufe über dem Blatt. Hoch ist hell und schneidend; flach rund."
 }
