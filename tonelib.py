@@ -4896,6 +4896,14 @@ class GrandPianoProperties(InharmonicStringProperties):
     # 35), rolls off far higher (9.8 kHz, was 2.6), has no low-mid warmth boost
     # to speak of, and its felt cuts steeper above 3.5 kHz (order 4.2).
     board_low_hz = 116.503163   # sub-bass radiation roll-off (6 dB/oct below)
+    # UNDER THE BOARD'S LOWEST MODE (2026-11-28): radiation collapses -- the Steinway's A#0, D1 and F#1
+    # fundamentals (29-46 Hz) 30-40 dB under their strongest partial, C2's and E2's (65, 82 Hz) not; a steep
+    # cut of its own at board_floor_hz, beside the gentle board_low; 0: none. 50 Hz, 6th order: A#0's
+    # +18 dB over the take -> -11, D1's +20 -> +3, F#1's +28 -> +20, 70-100 Hz and C2 up as they were;
+    # the bands 8.7 -> 8.2 dB rms from 20 Hz. (Fitted free it ran to a broad 90 Hz cut that thinned the
+    # bottom keys' body again; 56-60 Hz took A#0 and D1 under the take.)
+    board_floor_hz = 50.0
+    board_floor_order = 6.0
 
     # --- Tension modulation (pitch drifts down as the note decays) ---
     # A struck string's large initial displacement stretches it, raising tension
@@ -5444,6 +5452,8 @@ class GrandPianoProperties(InharmonicStringProperties):
         high = 1.0 / (1.0 + (fn / self.board_high_hz) ** self.board_high_order)
         low = 1.0 / (1.0 + (self.board_low_hz / fn) ** (getattr(self, "board_low_order", None) or 2))
         g = body * high * low
+        if self.board_floor_hz:
+            g = g / (1.0 + (self.board_floor_hz / fn) ** self.board_floor_order)
         if self.lid_db:
             g = g * (1.0 + (10.0 ** (self.lid_db / 20.0) - 1.0) / (1.0 + (self.lid_hz / fn) ** self.lid_order))
         return g

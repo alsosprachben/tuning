@@ -541,6 +541,8 @@ static double soundboard_gain(const VoiceSnap *v, double fn)
     double low = 1.0 / (1.0 + pow(v->board_low_hz / fn,
                                   (v->board_kind == 1 || v->board_low_order > 0.0) ? v->board_low_order : 2.0));
     double g = body * high * low;
+    if (v->board_kind == 0 && v->board_floor_hz != 0.0)     /* under the board's lowest mode */
+        g = g / (1.0 + pow(v->board_floor_hz / fn, v->board_floor_order));
     if (v->board_kind == 0 && v->lid_db != 0.0)       /* the open lid */
         g = g * (1.0 + (pow(10.0, v->lid_db / 20.0) - 1.0) / (1.0 + pow(v->lid_hz / fn, v->lid_order)));
     return g;

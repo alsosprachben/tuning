@@ -68,7 +68,7 @@ PARAMS = [("hammer_u10_mm", 0.1, 3.0), ("hammer_logk_slope", 0.2, 1.6),
           ("hammer_alpha", 0.05, 0.95), ("strike_depth", 0.5, 1.0),
           ("hammer_core_mm", 0.0, 3.0), ("hammer_core_logk", 14.0, 18.5),
           ("hammer_logk_curve", -0.1, 0.2), ("lid_db", 0.0, 9.0),
-          ("board_low_hz", 15.0, 250.0), ("board_low_order", 0.5, 8.0),
+          ("board_low_hz", 15.0, 250.0), ("board_low_order", 0.5, 8.0), ("board_floor_hz", 20.0, 90.0), ("board_floor_order", 1.0, 12.0),
           # (the worn layer's depth away from its centre too: held at 1 mm,
           # it sat 0.22 mm under C4's felt and every blow, the softest too,
           # met it -- the brightness flat with velocity, 2026-11-28)
@@ -76,7 +76,7 @@ PARAMS = [("hammer_u10_mm", 0.1, 3.0), ("hammer_logk_slope", 0.2, 1.6),
 if PIANO == "cp80":
     # (an electric grand: no board to radiate through (its low cut off), no lid, and the leather hammer it
     #  was fitted with has no worn layer -- those left as they are)
-    PARAMS = [q for q in PARAMS if q[0] not in ("board_low_hz", "board_low_order", "lid_db", "hammer_core_mm",
+    PARAMS = [q for q in PARAMS if q[0] not in ("board_low_hz", "board_low_order", "board_floor_hz", "board_floor_order", "lid_db", "hammer_core_mm",
                                                "hammer_core_logk", "hammer_core_edge_mm")]
     # (...and leather's exponent is low: 1.3-1.9 at its fit, under the felts' range)
     PARAMS = [("hammer_p_lo", 1.0, 4.5) if q[0] == "hammer_p_lo" else ("hammer_p_hi", 1.2, 5.0) if q[0] == "hammer_p_hi"

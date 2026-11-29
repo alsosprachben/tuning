@@ -60,7 +60,7 @@ class VoiceSnap(ctypes.Structure):
                 ('phantom_coupling', C), ('phantom_register_power', C), ('phantom_ref_hz', C),
                 ('phantom_note_max_hz', C), ('phantom_gain_floor', C), ('phantom_max_order', I),
                 ('board_kind', I), ('board_low_order', C), ('bridge_gain', C), ('bridge_corner_hz', C),
-                ('bridge_order', C), ('bridge_force_power', C),
+                ('bridge_order', C), ('bridge_force_power', C), ('board_floor_hz', C), ('board_floor_order', C),
                 ('wound_below_hz', C), ('wound_corner_hz', C), ('wound_zing_db', C), ('wound_decay_db', C),
                 ('bridge_peak_db', C), ('bridge_peak_hz', C), ('bridge_peak_width', C),
                 ('decay_by_hz', I), ('decay_b1', C), ('decay_b3', C), ('decay_board_db', C), ('decay_board_hz', C),
@@ -2849,6 +2849,8 @@ def snapshot(props):
         s.board_low_order = p.board_low_order
     elif s.kind == 0 and s.board_kind == 0:
         s.board_low_order = float(getattr(p, "board_low_order", None) or 0.0)
+        s.board_floor_hz = float(getattr(p, 'board_floor_hz', 0.0) or 0.0)
+        s.board_floor_order = float(getattr(p, 'board_floor_order', 0.0) or 0.0)
     if s.kind == 0 and getattr(p, 'strike_curve', None):
         s.sp_curve_set = 1
         s.sp_curve[:] = [float(x) for x in p.strike_curve]
