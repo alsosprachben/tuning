@@ -2162,6 +2162,9 @@ void nv_mouthpiece_pop(const double *mp, double *fp, double *q);
    never under 0) and THROAT (shared with the brass's), the mouthpiece's mm --
    the source's slope moved by tonelib.sax_mp_slope's measured curves */
 double nv_sax_mp_slope(const double *mp);
+/* the knobs' mask: bit i knob i (NV_VK_BIT) -- 64 bits, the knobs past 31 */
+typedef unsigned long long nv_vkmask;
+#define NV_VK_BIT(i) (1ULL << (i))
 /* A VOICE KNOB FROM MIDI (Ben, 2026-11-29): a route's destination
    NV_DST_VOICE + knob (the router passes it as a continuous control past
    the MIDI range; the host takes it), and the VOICE NRPN -- MSB
@@ -2172,7 +2175,7 @@ double nv_sax_mp_slope(const double *mp);
 #define NV_DST_VOICE 0x4000
 #define NV_NRPN_VOICE 0x30
 #define NV_VOICE_SETTLE_S 0.15
-int nv_voicing_range(int i, int have, const double *cap, const double *v0, double *lo, double *hi);
+int nv_voicing_range(int i, nv_vkmask have, const double *cap, const double *v0, double *lo, double *hi);
 enum { NV_VK_HAMMER, NV_VK_WEAR, NV_VK_STRIKE, NV_VK_UNISON, NV_VK_LID, NV_VK_BOARD, NV_VK_PICKUP,
        NV_VK_TINE, NV_VK_GAP, NV_VK_SWING, NV_VK_TONEBAR, NV_VK_REED, NV_VK_PICK, NV_VK_STRINGS, NV_VK_TONE, NV_VK_PLUCK, NV_VK_DAMPER, NV_VK_BODY,
        NV_VK_BOW, NV_VK_PLAYERS, NV_VK_SPREAD, NV_VK_VIBRATO, NV_VK_BUZZ, NV_VK_CUP, NV_VK_BELL, NV_VK_BORE, NV_VK_CUP_WIDTH, NV_VK_THROAT, NV_VK_SHAPE, NV_VK_LAY, NV_VK_BAFFLE, NV_VK_N };
@@ -2182,13 +2185,13 @@ static inline int nv_voicing_offset(int i)
            || i == NV_VK_SPREAD || i == NV_VK_BUZZ
            || i == NV_VK_SHAPE || i == NV_VK_BAFFLE;
 }
-int nv_voicing_knobs(const NoteClass *k, double *v0);
+nv_vkmask nv_voicing_knobs(const NoteClass *k, double *v0);
 void nv_pluck_comb(VoiceSnap *v);           /* (voice.c: tonelib._pluck_comb into v->comb) */
-void nv_voicing_apply(NoteClass *d, const double *t, int mask);
-int nv_voicing_id(const double *t, int mask);
+void nv_voicing_apply(NoteClass *d, const double *t, nv_vkmask mask);
+int nv_voicing_id(const double *t, nv_vkmask mask);
 /* ...and with a part's own tuning (a tuner name's id, nv_tuner_id; 0 none):
    the part's settings, knobs and tuning, one id */
-int nv_voicing_id_t(const double *t, int mask, int tid);
+int nv_voicing_id_t(const double *t, nv_vkmask mask, int tid);
 int nv_voicing_tid(int vid);
 int nv_tuner_id(const char *name);          /* a name's id for as long as the process runs (0: "") */
 const char *nv_tuner_name(int tid);
@@ -2196,7 +2199,7 @@ const NoteClass *nv_voice_variant(const NoteClass *k, int vid);
 /* a harpsichord's organ, its ranks' pipes moved by knob transforms (t, mask)
    in place; and the organ o as setting vid has it (o itself where the
    setting moves none of its pipes) */
-void nv_voicing_apply_organ(struct OrganSpec *o, const double *t, int mask);
+void nv_voicing_apply_organ(struct OrganSpec *o, const double *t, nv_vkmask mask);
 const struct OrganSpec *nv_voice_organ(const struct OrganSpec *o, int vid);
 /* the organ a knob setting's copy o was made from (o itself if none) */
 const struct OrganSpec *nv_voice_organ_base(const struct OrganSpec *o);

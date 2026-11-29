@@ -67,15 +67,15 @@ def main():
         return 1
     NC = None
     D7 = ctypes.c_double * PK.N_KNOBS
-    d.nv_voicing_knobs.restype = ctypes.c_int
+    d.nv_voicing_knobs.restype = ctypes.c_ulonglong       # (nv_vkmask: 64 bits)
     d.nv_voicing_knobs.argtypes = [ctypes.c_void_p, ctypes.c_void_p]
     d.nv_voicing_apply.restype = None
-    d.nv_voicing_apply.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_int]
+    d.nv_voicing_apply.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_ulonglong]
     d.nv_noteclass_size.restype = ctypes.c_size_t
     d.nv_harmonic_decay.restype = ctypes.c_double
     d.nv_harmonic_decay.argtypes = [ctypes.c_void_p, ctypes.c_int]
     d.nv_voicing_apply_organ.restype = None
-    d.nv_voicing_apply_organ.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_int]
+    d.nv_voicing_apply_organ.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_ulonglong]
     # (the pianos and electric pianos, GM 0-5; the acoustic guitars, 24-25; the electric guitars and basses,
     # 26-37; the bowed strings, 40-44, 48-49 and the solo fiddle, 110; the brass, 56-61 -- and a section's
     # other keys' classes, a brass part's other instruments and the blends across their breaks)

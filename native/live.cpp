@@ -2931,7 +2931,7 @@ static void nv_body_scale(VoiceSnap *s, double r)
 // (Python's round as rint), the section as loud as it was, their desks
 // seated again as native.py's _section_desks seats them; the spread never
 // under 0)
-static void nv_section_apply(NoteClass *d, const double *t, int mask)
+static void nv_section_apply(NoteClass *d, const double *t, nv_vkmask mask)
 {
     VoiceSnap &s = d->tmpl;
     if (mask >> NV_VK_PLAYERS & 1) {
@@ -2978,7 +2978,7 @@ double nv_sax_mp_slope(const double *mp)
 // CC, the VOICE NRPN -- nv_host's): knob i of a class whose knobs are have,
 // its variation-0 value cap and its own v0; the low end, the high, and
 // whether it turns in the log domain (returned)
-int nv_voicing_range(int i, int have, const double *cap, const double *v0, double *lo_, double *hi_)
+int nv_voicing_range(int i, nv_vkmask have, const double *cap, const double *v0, double *lo_, double *hi_)
 {
     double lo = 0, hi = 1;
     bool lg = false;
@@ -3090,20 +3090,20 @@ int nv_voicing_range(int i, int have, const double *cap, const double *v0, doubl
     return lg ? 1 : 0;
 }
 
-int nv_voicing_knobs(const NoteClass *k, double *v0)
+nv_vkmask nv_voicing_knobs(const NoteClass *k, double *v0)
 {
     if (!k)
         return 0;
     const VoiceSnap &s = k->tmpl;
     if (k->organ && k->organ->n_choir > 0) {
         // (a registered harpsichord: where its quills pluck, its dampers)
-        int m = 0;
+        nv_vkmask m = 0;
         if (s.strike_point != 0.0) {
-            m |= 1 << NV_VK_PLUCK;
+            m |= NV_VK_BIT(NV_VK_PLUCK);
             v0[NV_VK_PLUCK] = s.strike_point;
         }
         if (k->release_valve_set && k->release_valve_time != 0.0) {
-            m |= 1 << NV_VK_DAMPER;
+            m |= NV_VK_BIT(NV_VK_DAMPER);
             v0[NV_VK_DAMPER] = k->release_valve_time;
         }
         return m;
@@ -3113,30 +3113,30 @@ int nv_voicing_knobs(const NoteClass *k, double *v0)
         v0[NV_VK_LAY] = s.sax_mp[0];
         v0[NV_VK_BAFFLE] = s.sax_mp[1];
         v0[NV_VK_THROAT] = s.sax_mp[2];
-        return 1 << NV_VK_LAY | 1 << NV_VK_BAFFLE | 1 << NV_VK_THROAT;
+        return NV_VK_BIT(NV_VK_LAY) | NV_VK_BIT(NV_VK_BAFFLE) | NV_VK_BIT(NV_VK_THROAT);
     }
     if (s.kind == 4 && s.brass) {
         // (a brass instrument: the lips' buzz, the bell, the bore, the
         // mouthpiece; a section's players -- piano_knobs')
-        int m = 1 << NV_VK_BUZZ;
+        nv_vkmask m = NV_VK_BIT(NV_VK_BUZZ);
         v0[NV_VK_BUZZ] = -k->init.tonal_dampening;
         if (s.bell_in != 0.0 && s.bell_cutoff_hz != 0.0) {
-            m |= 1 << NV_VK_BELL;
+            m |= NV_VK_BIT(NV_VK_BELL);
             v0[NV_VK_BELL] = s.bell_in;
         }
         if (s.bore_in != 0.0) {
-            m |= 1 << NV_VK_BORE;
+            m |= NV_VK_BIT(NV_VK_BORE);
             v0[NV_VK_BORE] = s.bore_in;
         }
         if (s.mp_set) {
-            m |= 1 << NV_VK_CUP | 1 << NV_VK_CUP_WIDTH | 1 << NV_VK_THROAT | 1 << NV_VK_SHAPE;
+            m |= NV_VK_BIT(NV_VK_CUP) | NV_VK_BIT(NV_VK_CUP_WIDTH) | NV_VK_BIT(NV_VK_THROAT) | NV_VK_BIT(NV_VK_SHAPE);
             v0[NV_VK_CUP] = s.mp[1];
             v0[NV_VK_CUP_WIDTH] = s.mp[0];
             v0[NV_VK_THROAT] = s.mp[2];
             v0[NV_VK_SHAPE] = s.mp[4];
         }
         if (s.sect_n > 1) {
-            m |= 1 << NV_VK_PLAYERS | 1 << NV_VK_SPREAD | 1 << NV_VK_VIBRATO;
+            m |= NV_VK_BIT(NV_VK_PLAYERS) | NV_VK_BIT(NV_VK_SPREAD) | NV_VK_BIT(NV_VK_VIBRATO);
             v0[NV_VK_PLAYERS] = s.sect_n;
             v0[NV_VK_SPREAD] = s.sect_spread_cents;
             v0[NV_VK_VIBRATO] = s.sect_vib_cents;
@@ -3146,24 +3146,24 @@ int nv_voicing_knobs(const NoteClass *k, double *v0)
     if (s.kind == 4 && s.bowed) {
         // (a bowed string: the bow's contact, the players, their spread and
         // vibrato, the box's size where it has resonances -- piano_knobs')
-        int m = 1 << NV_VK_BOW | 1 << NV_VK_PLAYERS | 1 << NV_VK_SPREAD | 1 << NV_VK_VIBRATO;
+        nv_vkmask m = NV_VK_BIT(NV_VK_BOW) | NV_VK_BIT(NV_VK_PLAYERS) | NV_VK_BIT(NV_VK_SPREAD) | NV_VK_BIT(NV_VK_VIBRATO);
         v0[NV_VK_BOW] = -k->init.tonal_dampening;
         v0[NV_VK_PLAYERS] = s.sect_n;
         v0[NV_VK_SPREAD] = s.sect_spread_cents;
         v0[NV_VK_VIBRATO] = s.sect_vib_cents;
         if (s.n_fm > 0) {
-            m |= 1 << NV_VK_BODY;
+            m |= NV_VK_BIT(NV_VK_BODY);
             v0[NV_VK_BODY] = s.fm[0][0];
         }
         return m;
     }
     if (s.kind == 4 && s.ac_gtr) {
         // (an acoustic guitar: where it is plucked, its strings' loss, its body's size -- piano_knobs')
-        int m = 1 << NV_VK_PLUCK | 1 << NV_VK_BODY;
+        nv_vkmask m = NV_VK_BIT(NV_VK_PLUCK) | NV_VK_BIT(NV_VK_BODY);
         v0[NV_VK_PLUCK] = 1.0 / s.pl_harm;
         v0[NV_VK_BODY] = s.fm[0][0];
         if (s.harmonic_decay_db > 0.0) {
-            m |= 1 << NV_VK_STRINGS;
+            m |= NV_VK_BIT(NV_VK_STRINGS);
             v0[NV_VK_STRINGS] = s.harmonic_decay_db;
         }
         return m;
@@ -3172,67 +3172,67 @@ int nv_voicing_knobs(const NoteClass *k, double *v0)
         // (an electric guitar or bass: where the pick strikes, the strings' loss)
         // (no PICK on a slap's or pop's fret contact, no STRINGS on a
         // feedback loop: piano_knobs.knobs_of's reasons)
-        int m = 0;
+        nv_vkmask m = 0;
         if (!s.fc_tab) {
-            m |= 1 << NV_VK_PICK;
+            m |= NV_VK_BIT(NV_VK_PICK);
             v0[NV_VK_PICK] = s.eg_sp;
         }
         const double x = s.sp_decay ? s.sp_wind : s.harmonic_decay_db;
         if (x > 0.0 && !s.fb_set) {
-            m |= 1 << NV_VK_STRINGS;
+            m |= NV_VK_BIT(NV_VK_STRINGS);
             v0[NV_VK_STRINGS] = x;
         }
         if (s.pk_res_hz != 0.0 && s.tone_r0 != 0.0) {
-            m |= 1 << NV_VK_TONE;
+            m |= NV_VK_BIT(NV_VK_TONE);
             v0[NV_VK_TONE] = s.tone_turn;
         }
         return m;
     }
     if (s.kind == 5 && (s.ep_kind == 1 || s.ep_kind == 2)) {
         // (an electric piano: its pickup's voicing and the hammer's swing)
-        int m = 0;
+        nv_vkmask m = 0;
         if (s.ep_kind == 1) {
-            m |= 1 << NV_VK_TINE | 1 << NV_VK_GAP;
+            m |= NV_VK_BIT(NV_VK_TINE) | NV_VK_BIT(NV_VK_GAP);
             v0[NV_VK_TINE] = s.ep_p[0];
             v0[NV_VK_GAP] = s.ep_p[1];
             if (s.n_tb > 0 && s.tb_g[0] > 0.0) {
-                m |= 1 << NV_VK_TONEBAR;
+                m |= NV_VK_BIT(NV_VK_TONEBAR);
                 v0[NV_VK_TONEBAR] = s.tb_g[0];
             }
         } else {
-            m |= 1 << NV_VK_REED;
+            m |= NV_VK_BIT(NV_VK_REED);
             v0[NV_VK_REED] = s.ep_p[0];
         }
         if (s.ep_defl > 0.0) {
-            m |= 1 << NV_VK_SWING;
+            m |= NV_VK_BIT(NV_VK_SWING);
             v0[NV_VK_SWING] = s.ep_defl;
         }
         return m;
     }
     if (s.kind != 0 || !s.hammer_model)
         return 0;
-    int m = 1 << NV_VK_HAMMER;
+    nv_vkmask m = NV_VK_BIT(NV_VK_HAMMER);
     v0[NV_VK_HAMMER] = s.hm_logk;
     if (s.hm_core_mm > 0.0 || s.hm_core_edge_mm > 0.0) {
-        m |= 1 << NV_VK_WEAR;
+        m |= NV_VK_BIT(NV_VK_WEAR);
         v0[NV_VK_WEAR] = s.hm_core_mm;
     }
-    m |= 1 << NV_VK_STRIKE;
+    m |= NV_VK_BIT(NV_VK_STRIKE);
     v0[NV_VK_STRIKE] = s.sp_curve_set ? 1.0 / s.sp_curve[0] : s.strike_point;
     if (k->detune_hi > 0.0) {
-        m |= 1 << NV_VK_UNISON;
+        m |= NV_VK_BIT(NV_VK_UNISON);
         v0[NV_VK_UNISON] = k->detune_hi;
     }
     if (s.board_kind == 0 && s.lid_db != 0.0) {
-        m |= 1 << NV_VK_LID;
+        m |= NV_VK_BIT(NV_VK_LID);
         v0[NV_VK_LID] = s.lid_db;
     }
     if (s.board_kind == 0 || s.board_kind == 1) {
-        m |= 1 << NV_VK_BOARD;
+        m |= NV_VK_BIT(NV_VK_BOARD);
         v0[NV_VK_BOARD] = s.board_high_hz;
     }
     if (s.board_kind == 2) {
-        m |= 1 << NV_VK_PICKUP;
+        m |= NV_VK_BIT(NV_VK_PICKUP);
         v0[NV_VK_PICKUP] = s.bridge_corner_hz;
     }
     return m;
@@ -3240,7 +3240,7 @@ int nv_voicing_knobs(const NoteClass *k, double *v0)
 
 // (piano_knobs.piano_class, in place: what each knob moves -- the class's
 // own fields, and its template's where a note's setup reads them from there)
-void nv_voicing_apply(NoteClass *d, const double *t, int mask)
+void nv_voicing_apply(NoteClass *d, const double *t, nv_vkmask mask)
 {
     double v0[NV_VK_N];
     mask &= nv_voicing_knobs(d, v0);
@@ -3296,7 +3296,7 @@ void nv_voicing_apply(NoteClass *d, const double *t, int mask)
             mp[1] = std::max(0.0, mp[1] + t[NV_VK_BAFFLE]);
         if (mask >> NV_VK_THROAT & 1)
             mp[2] = mp[2] * t[NV_VK_THROAT];
-        if (mask & (1 << NV_VK_LAY | 1 << NV_VK_BAFFLE | 1 << NV_VK_THROAT)) {
+        if (mask & (NV_VK_BIT(NV_VK_LAY) | NV_VK_BIT(NV_VK_BAFFLE) | NV_VK_BIT(NV_VK_THROAT))) {
             d->init.tonal_dampening = d->init.tonal_dampening + (nv_sax_mp_slope(mp) - nv_sax_mp_slope(s.sax_mp));
             s.sax_mp[0] = mp[0], s.sax_mp[1] = mp[1], s.sax_mp[2] = mp[2];
         }
@@ -3402,7 +3402,8 @@ size_t nv_noteclass_size(void) { return sizeof(NoteClass); }
 static std::mutex g_vc_mu;
 struct VcSet {
     std::array<double, NV_VK_N> t;
-    int mask, tid;
+    nv_vkmask mask;
+    int tid;
 };
 static std::vector<VcSet> g_vc_set(1);      // ([0] none)
 static std::vector<std::string> g_tn_set(1);    // (tuner names by id: [0] "")
@@ -3422,9 +3423,9 @@ const char *nv_tuner_name(int tid)
     std::lock_guard<std::mutex> lk(g_vc_mu);
     return tid > 0 && (size_t)tid < g_tn_set.size() ? g_tn_set[(size_t)tid].c_str() : "";
 }
-int nv_voicing_id_t(const double *t, int mask, int tid)
+int nv_voicing_id_t(const double *t, nv_vkmask mask, int tid)
 {
-    mask &= (int)((1u << NV_VK_N) - 1u);
+    mask &= NV_VK_N >= 64 ? ~0ULL : NV_VK_BIT(NV_VK_N) - 1ULL;
     if (!mask && tid <= 0)
         return 0;
     std::array<double, NV_VK_N> a{};
@@ -3440,7 +3441,7 @@ int nv_voicing_id_t(const double *t, int mask, int tid)
     g_vc_set.push_back(VcSet{a, mask, tid});
     return (int)g_vc_set.size() - 1;
 }
-int nv_voicing_id(const double *t, int mask) { return nv_voicing_id_t(t, mask, 0); }
+int nv_voicing_id(const double *t, nv_vkmask mask) { return nv_voicing_id_t(t, mask, 0); }
 int nv_voicing_tid(int vid)
 {
     std::lock_guard<std::mutex> lk(g_vc_mu);
@@ -3459,7 +3460,7 @@ static std::vector<std::unique_ptr<NoteClass>> g_vc_old;
 static std::map<std::pair<const OrganSpec *, int>, std::unique_ptr<OrganSpec>> g_vo_made;
 static std::map<const OrganSpec *, const OrganSpec *> g_vo_base;   // (a copy -> its organ)
 
-void nv_voicing_apply_organ(OrganSpec *o, const double *t, int mask)
+void nv_voicing_apply_organ(OrganSpec *o, const double *t, nv_vkmask mask)
 {
     // (piano_knobs._rank_class's: each rank's string, where it has the value)
     for (int i = 0; i < o->n_pipe; i++) {
@@ -3476,7 +3477,7 @@ static const OrganSpec *voice_organ(const OrganSpec *o, int vid)
 {
     if (!o || o->n_choir <= 0 || vid <= 0 || (size_t)vid >= g_vc_set.size())
         return o;
-    const int m = g_vc_set[(size_t)vid].mask & (1 << NV_VK_PLUCK | 1 << NV_VK_DAMPER);
+    const nv_vkmask m = g_vc_set[(size_t)vid].mask & (NV_VK_BIT(NV_VK_PLUCK) | NV_VK_BIT(NV_VK_DAMPER));
     if (!m)
         return o;
     auto &e = g_vo_made[std::make_pair(o, vid)];

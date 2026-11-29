@@ -4121,12 +4121,12 @@ void nv_host::set_pickup(size_t row, int choice)
 // A PART's KNOBS (a piano's): the setting against the class its variation
 // sounds at key 60 (piano_knobs.transforms) -- an offset for the felt and
 // the lid, a ratio for the rest -- named by an id (nv_voicing_id)
-int nv_host::voicing_vid(int p, int v, const std::array<double, NV_VK_N> &vk, int vmask, const std::string &own) const
+int nv_host::voicing_vid(int p, int v, const std::array<double, NV_VK_N> &vk, nv_vkmask vmask, const std::string &own) const
 {
     double v0[NV_VK_N], t[NV_VK_N] = {0};
     const NoteClass *k = cls60 ? cls60(p & 127, v & 4095) : nullptr;
-    const int have = k ? nv_voicing_knobs(k, v0) : 0;
-    int m = 0;
+    const nv_vkmask have = k ? nv_voicing_knobs(k, v0) : 0;
+    nv_vkmask m = 0;
     for (int i = 0; i < NV_VK_N; i++) {
         if (!((vmask & have) >> i & 1))
             continue;
@@ -4136,7 +4136,7 @@ int nv_host::voicing_vid(int p, int v, const std::array<double, NV_VK_N> &vk, in
             t[i] = vk[(size_t)i] / v0[i];
         else
             continue;
-        m |= 1 << i;
+        m |= NV_VK_BIT(i);
     }
     return nv_voicing_id_t(t, m, nv_tuner_id(own.c_str()));      // (...and the part's own tuning, by name)
 }
@@ -4149,12 +4149,12 @@ void nv_host::set_voicing(size_t row, int knob, double v, bool forget)
         if (row >= pats.size() || pats[row].gone || pats[row].drums)
             return;
         std::array<double, NV_VK_N> vk = pats[row].vk;
-        int vmask = pats[row].vmask;
+        nv_vkmask vmask = pats[row].vmask;
         if (forget)
-            vmask &= knob < 0 ? 0 : ~(1 << knob);
+            vmask &= knob < 0 ? 0 : ~NV_VK_BIT(knob);
         else if (knob >= 0) {
             vk[(size_t)knob] = v;
-            vmask |= 1 << knob;
+            vmask |= NV_VK_BIT(knob);
         }
         voicing_apply(row, vk, vmask);
     });
@@ -4207,10 +4207,10 @@ void nv_host::voice_settle()
                     continue;
                 const NoteClass *kc = cls60(pr & 127, var & 4095), *k0 = cls60(pr & 127, 0);
                 double v0[NV_VK_N] = {0}, c0[NV_VK_N] = {0}, cap[NV_VK_N] = {0};
-                const int have = kc ? nv_voicing_knobs(kc, v0) : 0;
+                const nv_vkmask have = kc ? nv_voicing_knobs(kc, v0) : 0;
                 if (!(have >> k & 1))
                     continue;
-                const int hc = k0 ? nv_voicing_knobs(k0, c0) : 0;
+                const nv_vkmask hc = k0 ? nv_voicing_knobs(k0, c0) : 0;
                 for (int j = 0; j < NV_VK_N; j++)
                     cap[j] = (hc >> j & 1) ? c0[j] : v0[j];
                 double lo, hi;
@@ -4229,17 +4229,17 @@ void nv_host::set_voicing_many(size_t row, const std::vector<std::pair<int, doub
         if (row >= pats.size() || pats[row].gone || pats[row].drums)
             return;
         std::array<double, NV_VK_N> vk = pats[row].vk;
-        int vmask = pats[row].vmask;
+        nv_vkmask vmask = pats[row].vmask;
         for (const auto &p : kv)
             if (p.first >= 0 && p.first < NV_VK_N) {
                 vk[(size_t)p.first] = p.second;
-                vmask |= 1 << p.first;
+                vmask |= NV_VK_BIT(p.first);
             }
         voicing_apply(row, vk, vmask);
     });
 }
 
-void nv_host::set_voicings(size_t row, const std::array<double, NV_VK_N> &vk, int vmask)
+void nv_host::set_voicings(size_t row, const std::array<double, NV_VK_N> &vk, nv_vkmask vmask)
 {
     if (!E.has_prog)
         return;
@@ -4324,7 +4324,7 @@ void nv_host::set_natural(bool on)
 }
 
 // (the part's knobs now these: its setting's id, and its patch rebuilt through it)
-void nv_host::voicing_apply(size_t row, const std::array<double, NV_VK_N> &vk, int vmask)
+void nv_host::voicing_apply(size_t row, const std::array<double, NV_VK_N> &vk, nv_vkmask vmask)
 {
     {
         PartAt &pa = pats[row];

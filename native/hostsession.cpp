@@ -716,7 +716,7 @@ void nv_host::apply_setup(const sess::J &setup, bool at_start)
                             if (const sess::J *x = vo->get(VK_NAMES[vi]))
                                 if (x->is(sess::J::NUM)) {
                                     sp.vk[(size_t)vi] = x->d();
-                                    sp.vmask |= 1 << vi;
+                                    sp.vmask |= NV_VK_BIT(vi);
                                 }
                 // ...AND ITS OWN TUNING (live's Part.own_tuner: absent, its voice's), in the same id
                 if (const sess::J *ot = sp.drums ? nullptr : pd.get("own_tuner"))
@@ -2012,18 +2012,19 @@ int nv_host_cabinet(nv_host *h, int row, int *chosen, int *now, int *offer, int 
         }
     return n;
 }
-int nv_host_voicing(nv_host *h, int row, double *v, double *v0, double *cap, int *own, int *building)
+unsigned long long nv_host_voicing(nv_host *h, int row, double *v, double *v0, double *cap, unsigned long long *own, int *building)
 {
     size_t i;
     if (!row_index(h, row, i))
-        return -1;
-    int p, var, vmask;
+        return 0;             // (no such part: no knobs)
+    int p, var;
+    nv_vkmask vmask;
     bool dr;
     std::array<double, NV_VK_N> vk;
     {
         std::lock_guard<std::mutex> lk(h->parts_mu);
         if (i >= h->pats.size())
-            return -1;
+            return 0;             // (no such part: no knobs)
         const nv_host::PartAt &pa = h->pats[i];
         const bool w = pa.want >= 0;
         p = w ? pa.want : pa.program;
@@ -2037,9 +2038,9 @@ int nv_host_voicing(nv_host *h, int row, double *v, double *v0, double *cap, int
     if (dr || !h->cls60)
         return 0;
     const NoteClass *k = h->cls60(p & 127, var & 4095), *kc = h->cls60(p & 127, 0);
-    const int have = k ? nv_voicing_knobs(k, v0) : 0;
+    const nv_vkmask have = k ? nv_voicing_knobs(k, v0) : 0;
     double c0[NV_VK_N];
-    const int hc = kc ? nv_voicing_knobs(kc, c0) : 0;
+    const nv_vkmask hc = kc ? nv_voicing_knobs(kc, c0) : 0;
     for (int j = 0; j < NV_VK_N; j++) {
         if (!(have >> j & 1))
             continue;

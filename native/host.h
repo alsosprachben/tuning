@@ -342,7 +342,7 @@ void nv_host_set_pickup(nv_host *h, int row, int choice);
    set, else the voice's), v0[] the voice's, cap[] its program's plain voice's
    (where the ranges sit), *own the mask set, *building its patch on its way;
    set one (in its units), or put it back to the voice's (knob -1: every one) */
-int nv_host_voicing(nv_host *h, int row, double *v, double *v0, double *cap, int *own, int *building);
+unsigned long long nv_host_voicing(nv_host *h, int row, double *v, double *v0, double *cap, unsigned long long *own, int *building);
 /* ...and the name of the patch those knobs are of (the one being built, while a program change is) */
 void nv_host_voicing_name(nv_host *h, int row, char *out, int cap);
 void nv_host_set_voicing(nv_host *h, int row, int knob, double v);

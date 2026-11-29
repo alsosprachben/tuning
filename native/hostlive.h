@@ -1206,7 +1206,8 @@ struct nv_host {
         // ITS KNOBS (a piano's: piano_knobs.py) -- each set one's value (vmask),
         // and the setting's id riding its variation key's bits 20-30 (0 none)
         std::array<double, NV_VK_N> vk{};
-        int vmask = 0, vid = 0;
+        nv_vkmask vmask = 0;
+        int vid = 0;
         // ITS OWN TUNING (live's Part.own_tuner: "" its voice's natural one,
         // "rig" the rig's, a tuner's name), in the setting's id with the knobs
         std::string own;
@@ -1618,7 +1619,7 @@ struct nv_host {
         int cab = -1;                       // (its cabinet, chosen: a CAB_CHOICES index, -1 none)
         int pk = -1;                        // (its pickup, chosen: a PICKUP_CHOICES index, -1 none)
         std::array<double, NV_VK_N> vk{};   // (its knobs: each set one's value, vmask which)
-        int vmask = 0;
+        nv_vkmask vmask = 0;
         std::string own;                    // (its own tuning: "" its voice's)
         std::vector<std::string> drawn;     // (an organ's stops by name: a session's or preset's; none the voice's)
     };
@@ -1644,8 +1645,8 @@ struct nv_host {
     // its patch rebuilt through the setting, as a cabinet rebuilds one
     void set_voicing(size_t row, int knob, double v, bool forget);
     void set_voicing_many(size_t row, const std::vector<std::pair<int, double>> &kv);   // (one rebuild)
-    void set_voicings(size_t row, const std::array<double, NV_VK_N> &vk, int vmask);     // (every knob at once: a session's)
-    void voicing_apply(size_t row, const std::array<double, NV_VK_N> &vk, int vmask);
+    void set_voicings(size_t row, const std::array<double, NV_VK_N> &vk, nv_vkmask vmask);     // (every knob at once: a session's)
+    void voicing_apply(size_t row, const std::array<double, NV_VK_N> &vk, nv_vkmask vmask);
     // (the knobs' names in a session: piano_knobs.NAMES)
     static constexpr const char *VK_NAMES[NV_VK_N] = {"felt", "felt_left", "strike", "unison", "lid", "board", "pickup",
                                                             "tine", "gap", "swing", "tonebar", "reed", "pick", "strings", "tone", "pluck", "damper",
@@ -1654,7 +1655,7 @@ struct nv_host {
                                                             "lay", "baffle"};
     // (variation key v of program p through knob values vk, vmask: the setting's
     //  id against its key-60 class -- 0 none, -1 no more ids)
-    int voicing_vid(int p, int v, const std::array<double, NV_VK_N> &vk, int vmask, const std::string &own = "") const;
+    int voicing_vid(int p, int v, const std::array<double, NV_VK_N> &vk, nv_vkmask vmask, const std::string &own = "") const;
     static int with_voice(int v, int vid) { return (v & 0xFFFFF) | (vid > 0 ? vid << 20 : 0); }
     void rotary_refresh();                          // (the host's copies from the parts': a CC82 may have moved them)
     std::chrono::steady_clock::time_point rotary_read{};
