@@ -3232,6 +3232,18 @@ int nv_voicing_range(int i, nv_vkmask have, const double *cap, const double *v0,
     case NV_VK_MOTOR:   // (a vibraphone's motor, Hz: slow to fast)
         lo = 1.0, hi = 12.0;
         break;
+    case NV_VK_MUSETTE: // (an accordion's wet reeds, cents at A4: dry to past a Scottish box's)
+        lo = 0.0, hi = std::max(35.0, 2.0 * cap[i]);
+        break;
+    case NV_VK_CASE:    // (the box's lid and grille, its corner Hz: a tone chamber's dark to open)
+        lo = cap[i] * 0.3, hi = cap[i] * 1.5, lg = true;
+        break;
+    case NV_VK_HANDS:   // (the harmonica's cupped hands, the cavity's Hz: tight to open)
+        lo = cap[i] * 0.6, hi = cap[i] * 1.6, lg = true;
+        break;
+    case NV_VK_OCTAVE:  // (the bandoneon's octave reed, dB on its level: near off to over)
+        lo = -24.0, hi = 9.0;
+        break;
     case NV_VK_SHAPE:   // (its cup, a bowl to a V)
         lo = 0.0, hi = 1.0;
         break;
@@ -3298,6 +3310,36 @@ nv_vkmask nv_voicing_knobs(const NoteClass *k, double *v0)
         if (k->release_valve_set && k->release_valve_time != 0.0 && k->damper_pedal && !k->one_shot) {
             m |= NV_VK_BIT(NV_VK_DAMPER);
             v0[NV_VK_DAMPER] = k->release_valve_time;
+        }
+        return m;
+    }
+    if (s.kind == 4 && s.reed) {
+        // (a free reed -- piano_knobs' _reed: an accordion's wet reeds, its
+        // case, its octave reed; a harmonica's hands; the hiss, 0 dB its own)
+        nv_vkmask m = 0;
+        if (s.n_bank > 0) {
+            for (int i = 0; i < s.n_bank && i < 4; i++)
+                if (s.bank_g[i] > 0.0 && s.bank_ratio[i] == 1.0 && s.bank_cents[i] != 0.0) {
+                    m |= NV_VK_BIT(NV_VK_MUSETTE);
+                    v0[NV_VK_MUSETTE] = fabs(s.bank_cents[i]);
+                    break;
+                }
+            m |= NV_VK_BIT(NV_VK_CASE);
+            v0[NV_VK_CASE] = s.bore_corner_hz;
+            for (int i = 0; i < s.n_bank && i < 4; i++)
+                if (s.bank_g[i] > 0.0 && s.bank_ratio[i] == 2.0) {
+                    m |= NV_VK_BIT(NV_VK_OCTAVE);
+                    v0[NV_VK_OCTAVE] = 0.0;
+                    break;
+                }
+        }
+        if (s.n_fm > 0) {
+            m |= NV_VK_BIT(NV_VK_HANDS);
+            v0[NV_VK_HANDS] = s.fm[0][0];
+        }
+        if (k->n_bn > 0) {
+            m |= NV_VK_BIT(NV_VK_AIR);
+            v0[NV_VK_AIR] = 0.0;
         }
         return m;
     }
@@ -3548,6 +3590,40 @@ void nv_voicing_apply(NoteClass *d, const double *t, nv_vkmask mask)
         return;
     }
     VoiceSnap &s = d->tmpl;
+    if (s.kind == 4 && s.reed) {
+        // A FREE REED's (piano_knobs._reed_attrs, operation for operation):
+        // the wet banks' cents and their slope by one ratio, the case's
+        // corner, the octave banks' level, the hands' cavity (the first
+        // formant and notch, Hz and width), the breath tables by t dB
+        if (mask >> NV_VK_MUSETTE & 1)
+            for (int i = 0; i < s.n_bank && i < 4; i++)
+                if (s.bank_g[i] > 0.0 && s.bank_ratio[i] == 1.0 && s.bank_cents[i] != 0.0) {
+                    s.bank_cents[i] = s.bank_cents[i] * t[NV_VK_MUSETTE];
+                    s.bank_oct[i] = s.bank_oct[i] * t[NV_VK_MUSETTE];
+                }
+        if (mask >> NV_VK_CASE & 1)
+            s.bore_corner_hz = s.bore_corner_hz * t[NV_VK_CASE];
+        if (mask >> NV_VK_OCTAVE & 1) {
+            const double g = pow(10.0, t[NV_VK_OCTAVE] / 20.0);
+            for (int i = 0; i < s.n_bank && i < 4; i++)
+                if (s.bank_g[i] > 0.0 && s.bank_ratio[i] == 2.0)
+                    s.bank_g[i] = s.bank_g[i] * g;
+        }
+        if (mask >> NV_VK_HANDS & 1) {
+            const double r = t[NV_VK_HANDS];
+            s.fm[0][0] = s.fm[0][0] * r, s.fm[0][1] = s.fm[0][1] * r;
+            if (s.n_afm > 0)
+                s.afm[0][0] = s.afm[0][0] * r, s.afm[0][1] = s.afm[0][1] * r;
+        }
+        if (mask >> NV_VK_AIR & 1) {
+            for (int i = 0; i < d->n_bn; i++)
+                d->bn_db[i] += t[NV_VK_AIR];
+            for (int i = 0; d->bn_low_set && i < d->n_bn; i++)
+                if (d->bn_low[i] == d->bn_low[i])
+                    d->bn_low[i] += t[NV_VK_AIR];
+        }
+        return;
+    }
     if (d->organ && d->organ->n_choir > 0) {
         // (a harpsichord's lower 8', the host's string; its other ranks' are
         // the organ's pipes: nv_voicing_apply_organ, on nv_voice_variant's copy)

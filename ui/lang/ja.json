@@ -826,5 +826,14 @@
  "The tuned tube or box under each bar, which carries its note: down, covered and thin; up, fuller.": "各音板の下で音を支える共鳴管や箱: 下げると塞いだような細い音、上げると豊かな音に。",
  "How fast the vibraphone's fans turn. The mod wheel sets how deep the pulse is.": "ビブラフォンのファンの回転の速さ。揺れの深さはモジュレーションホイールで決まる。",
  "How long it rings after the strike: from half to twice its own.": "打った後の余韻の長さ: 元の半分から2倍まで。",
- "How long the damper takes to stop the note after the key comes up.": "鍵盤を離してからダンパーが音を止めるまでの時間。"
+ "How long the damper takes to stop the note after the key comes up.": "鍵盤を離してからダンパーが音を止めるまでの時間。",
+ "MUSETTE": "ミュゼット",
+ "CASE": "ケース",
+ "HANDS": "ハンド",
+ "OCTAVE REED": "オクターブリード",
+ "How far the wet reeds are tuned from the dry one: 0 is dry, about 8 cents American, 16 French musette, past 25 Scottish.": "揺らぎのリードを乾いたリードからどれだけずらして調律するか：0はドライ、約8セントでアメリカン、16でフレンチ・ミュゼット、25以上でスコティッシュ。",
+ "The box's grille and lid over the reeds. Down, as a closed grille or a tone chamber: darker and softer. Up, open and bright.": "リードを覆うケースのグリルと蓋。下げると、閉じたグリルやトーンチェンバー（カソット）のように暗く柔らかく。上げると、開いて明るく。",
+ "The cavity the cupped hands make round the harmonica. Cupped tight, low and dark; opened out, higher and brighter.": "ハーモニカを包む手のひらが作る空洞。きつく包むと低く暗く、開くと高く明るく。",
+ "The level of the reed an octave above each note. Down, a darker, plainer tone; up, brighter and more piercing.": "各音の1オクターブ上のリードの音量。下げると暗く素朴な音、上げると明るく鋭い音。",
+ "The hiss of the air past the reeds and the valves' leak, against the voice's own.": "リードを抜ける空気の音とバルブの漏れ、音色本来のものに対して。"
 }

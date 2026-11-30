@@ -479,6 +479,18 @@ J voicing_of(nv_host *h, int row)
         case NV_VK_MOTOR:   // (a vibraphone's motor, Hz)
             snprintf(t, sizeof t, "%.1f Hz", v[i]);
             break;
+        case NV_VK_MUSETTE: // (an accordion's wet reeds, cents at A4: 0 dry)
+            snprintf(t, sizeof t, v[i] < 0.25 ? "dry" : "%.0f c", v[i]);
+            break;
+        case NV_VK_CASE:    // (the box's lid and grille, its corner)
+            snprintf(t, sizeof t, "%.1f kHz", v[i] / 1000.0);
+            break;
+        case NV_VK_HANDS:   // (the harmonica's cupped hands, the cavity's Hz)
+            snprintf(t, sizeof t, "%.0f Hz", v[i]);
+            break;
+        case NV_VK_OCTAVE:  // (the bandoneon's octave reed, dB on its level)
+            snprintf(t, sizeof t, "%+.0f dB", v[i]);
+            break;
         case NV_VK_JET:     // (a jet's edge offset, in its half-widths)
             snprintf(t, sizeof t, v[i] < 0.005 ? "centred" : "%.2f", v[i]);
             break;

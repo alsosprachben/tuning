@@ -826,5 +826,14 @@
  "The tuned tube or box under each bar, which carries its note: down, covered and thin; up, fuller.": "Die gestimmte Röhre oder der Kasten unter jedem Stab, der seinen Ton trägt: runter, abgedeckt und dünn; hoch, voller.",
  "How fast the vibraphone's fans turn. The mod wheel sets how deep the pulse is.": "Wie schnell sich die Flügel des Vibraphons drehen. Das Modulationsrad bestimmt die Tiefe des Pulsierens.",
  "How long it rings after the strike: from half to twice its own.": "Wie lange es nach dem Anschlag klingt: von der Hälfte bis zum Doppelten seines eigenen.",
- "How long the damper takes to stop the note after the key comes up.": "Wie lange der Dämpfer braucht, um den Ton nach dem Loslassen der Taste zu stoppen."
+ "How long the damper takes to stop the note after the key comes up.": "Wie lange der Dämpfer braucht, um den Ton nach dem Loslassen der Taste zu stoppen.",
+ "MUSETTE": "MUSETTE",
+ "CASE": "GEHÄUSE",
+ "HANDS": "HÄNDE",
+ "OCTAVE REED": "OKTAVSTIMME",
+ "How far the wet reeds are tuned from the dry one: 0 is dry, about 8 cents American, 16 French musette, past 25 Scottish.": "Wie weit die schwebenden Stimmzungen gegen die trockene gestimmt sind: 0 ist trocken, etwa 8 Cent amerikanisch, 16 französisches Musette, über 25 schottisch.",
+ "The box's grille and lid over the reeds. Down, as a closed grille or a tone chamber: darker and softer. Up, open and bright.": "Gitter und Deckel des Gehäuses über den Stimmzungen. Runter, wie ein geschlossenes Gitter oder ein Cassotto: dunkler und weicher. Hoch, offen und hell.",
+ "The cavity the cupped hands make round the harmonica. Cupped tight, low and dark; opened out, higher and brighter.": "Der Hohlraum, den die gewölbten Hände um die Mundharmonika bilden. Eng gewölbt, tief und dunkel; geöffnet, höher und heller.",
+ "The level of the reed an octave above each note. Down, a darker, plainer tone; up, brighter and more piercing.": "Die Lautstärke der Stimmzunge eine Oktave über jedem Ton. Runter, ein dunklerer, schlichterer Klang; hoch, heller und durchdringender.",
+ "The hiss of the air past the reeds and the valves' leak, against the voice's own.": "Das Rauschen der Luft an den Stimmzungen vorbei und das Lecken der Ventile, gegen das eigene der Stimme."
 }

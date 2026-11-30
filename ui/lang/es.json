@@ -826,5 +826,14 @@
  "The tuned tube or box under each bar, which carries its note: down, covered and thin; up, fuller.": "El tubo o la caja afinados bajo cada lámina, que sostienen su nota: abajo, tapado y delgado; arriba, más lleno.",
  "How fast the vibraphone's fans turn. The mod wheel sets how deep the pulse is.": "La velocidad a la que giran los ventiladores del vibráfono. La rueda de modulación fija la profundidad del pulso.",
  "How long it rings after the strike: from half to twice its own.": "Cuánto resuena tras el golpe: de la mitad al doble de lo suyo.",
- "How long the damper takes to stop the note after the key comes up.": "Cuánto tarda el apagador en detener la nota al soltar la tecla."
+ "How long the damper takes to stop the note after the key comes up.": "Cuánto tarda el apagador en detener la nota al soltar la tecla.",
+ "MUSETTE": "MUSETTE",
+ "CASE": "CAJA",
+ "HANDS": "MANOS",
+ "OCTAVE REED": "LENGÜETA DE OCTAVA",
+ "How far the wet reeds are tuned from the dry one: 0 is dry, about 8 cents American, 16 French musette, past 25 Scottish.": "Cuánto se afinan las lengüetas trémolo respecto a la seca: 0 es seco, unos 8 cents americano, 16 musette francés, más de 25 escocés.",
+ "The box's grille and lid over the reeds. Down, as a closed grille or a tone chamber: darker and softer. Up, open and bright.": "La rejilla y la tapa de la caja sobre las lengüetas. Abajo, como una rejilla cerrada o una cámara de tono (cassotto): más oscuro y suave. Arriba, abierto y brillante.",
+ "The cavity the cupped hands make round the harmonica. Cupped tight, low and dark; opened out, higher and brighter.": "La cavidad que forman las manos ahuecadas alrededor de la armónica. Muy cerradas, grave y oscuro; abiertas, más agudo y brillante.",
+ "The level of the reed an octave above each note. Down, a darker, plainer tone; up, brighter and more piercing.": "El nivel de la lengüeta una octava por encima de cada nota. Abajo, un tono más oscuro y llano; arriba, más brillante y penetrante.",
+ "The hiss of the air past the reeds and the valves' leak, against the voice's own.": "El siseo del aire al pasar por las lengüetas y la fuga de las válvulas, frente al propio de la voz."
 }

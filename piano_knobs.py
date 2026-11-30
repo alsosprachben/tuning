@@ -124,7 +124,20 @@ TUNE, MUFFLE, STICK, WIRES, TIP, RING, CLOSED = range(33, 40)
 # tube or box under the bar (dB on its fundamental); MOTOR a vibraphone's
 # fans (Hz: tremolo_hz); DAMPER its damper's time, where it has one
 MALLET, RESONATOR, MOTOR = range(40, 43)
-N_KNOBS = 43
+# THE FREE REEDS (Ben, 2026-11-30: the accordions, the bandoneon, the
+# harmonica -- native.reed_voice): MUSETTE how far the accordion's wet reeds
+# are tuned off the dry one, cents at A4 (reed_detune_cents and their slope
+# by octave, every wet bank by one ratio: an Italian box's M- and M+ stay
+# mirrored; 0 is dry); CASE the box's lid and grille over the reeds, the
+# corner where they take the top off, Hz (bore_corner_hz: lower is a closed
+# grille or a tone chamber -- a cassotto -- darker); HANDS the harmonica's
+# cupped hands, the cavity's resonance, Hz (its first formant and the notch
+# over it, by one ratio: cupped tight, low; opened, high); OCTAVE the
+# bandoneon's octave reed, dB on its level (reed_bank_gain of a bank an
+# octave up); AIR again, the reeds' hiss and the valves' leak (their
+# breath tables, dB)
+MUSETTE, CASE, HANDS, OCTAVE = range(43, 47)
+N_KNOBS = 47
 # (their names in a session -- nv_host::VK_NAMES -- and on the VOICE card:
 # FELT the felt's stiffness, log10 of its K; FELT LEFT the soft felt over a
 # worn hammer's hard layer, mm at the worn keys -- thin, a soft felt bottoms
@@ -133,10 +146,10 @@ NAMES = ('felt', 'felt_left', 'strike', 'unison', 'lid', 'board', 'pickup',
          'tine', 'gap', 'swing', 'tonebar', 'reed', 'pick', 'strings', 'tone', 'pluck', 'damper', 'body',
          'bow', 'players', 'spread', 'vibrato', 'buzz', 'cup', 'bell', 'bore', 'cup_width', 'throat', 'shape',
          'lay', 'baffle', 'jet', 'air', 'tune', 'muffle', 'stick', 'wires', 'tip', 'ring', 'closed',
-         'mallet', 'resonator', 'motor')
+         'mallet', 'resonator', 'motor', 'musette', 'case', 'hands', 'octave')
 # (how a knob's value moves the class: an offset, or a ratio)
 OFFSET = frozenset((HAMMER, LID, TINE, REED, BOW, SPREAD, BUZZ, SHAPE, BAFFLE, JET, AIR, STICK, WIRES, TIP,
-                    RESONATOR))
+                    RESONATOR, OCTAVE))
 # (a drum family's knobs: native.drum_family -- shell, kick, snare, cymbal, hat)
 _DRUM_KNOBS = {1: (TUNE, MUFFLE, STICK), 2: (TUNE, MUFFLE, STICK), 3: (TUNE, MUFFLE, STICK, WIRES),
                4: (TIP, RING), 5: (TIP, CLOSED)}
@@ -322,6 +335,77 @@ def _mallet_attrs(base, t, mask):
     return a
 
 
+def _reed(cls):
+    """A free reed as the engine plays it (native.reed_voice): the
+    accordions, the bandoneon, the harmonica -- not the harmonium's stops"""
+    import native as N
+    return isinstance(cls, type) and N.reed_voice(cls)
+
+
+def _banked(cls):
+    """An accordion's reed banks (AccordionProperties.unison_voices)"""
+    import native as N
+    return N._owner(cls, 'unison_voices') == 'AccordionProperties'
+
+
+def _wet(cls):
+    """the banks tuned off the dry reed, at its pitch (MUSETTE's)"""
+    return [i for i, (g, c, r) in enumerate(zip(cls.reed_bank_gain, cls.reed_detune_cents, cls.reed_bank_ratio))
+            if g > 0.0 and r == 1.0 and c != 0.0]
+
+
+def _octave_banks(cls):
+    """the banks an octave over the dry reed (OCTAVE's)"""
+    return [i for i, (g, r) in enumerate(zip(cls.reed_bank_gain, cls.reed_bank_ratio)) if g > 0.0 and r == 2.0]
+
+
+def _reed_knobs(cls):
+    import native as N
+    out = {}
+    if _banked(cls):
+        w = _wet(cls)
+        if w:
+            out[MUSETTE] = abs(float(cls.reed_detune_cents[w[0]]))
+        out[CASE] = float(cls.bore_corner_hz)
+        if _octave_banks(cls):
+            out[OCTAVE] = 0.0
+    if cls.formants:
+        out[HANDS] = float(cls.formants[0][0])
+    if N.breath_noise(cls):
+        out[AIR] = 0.0
+    return out
+
+
+def _reed_attrs(base, t, mask):
+    """A free reed's class attributes under its knobs (live.cpp
+    nv_voicing_apply's reed branch, operation for operation)."""
+    a = {}
+    have = _reed_knobs(base)
+    on = lambda i: mask >> i & 1 and i in have
+    if on(MUSETTE):
+        w = _wet(base)
+        slope = getattr(base, 'reed_detune_per_octave', None) or (0.0,) * len(base.reed_bank_gain)
+        a['reed_detune_cents'] = tuple(c * t[MUSETTE] if i in w else c for i, c in enumerate(base.reed_detune_cents))
+        a['reed_detune_per_octave'] = tuple(o * t[MUSETTE] if i in w else o for i, o in enumerate(slope))
+    if on(CASE):
+        a['bore_corner_hz'] = base.bore_corner_hz * t[CASE]
+    if on(OCTAVE):
+        g = 10.0 ** (t[OCTAVE] / 20.0)
+        o = _octave_banks(base)
+        a['reed_bank_gain'] = tuple(x * g if i in o else x for i, x in enumerate(base.reed_bank_gain))
+    if on(HANDS):
+        r = t[HANDS]
+        a['formants'] = tuple((f * r, w * r, x) if i == 0 else (f, w, x) for i, (f, w, x) in enumerate(base.formants))
+        a['antiformants'] = tuple((f * r, w * r, x) if i == 0 else (f, w, x)
+                                  for i, (f, w, x) in enumerate(base.antiformants))
+    if on(AIR):
+        if base.breath_noise_db:
+            a['breath_noise_db'] = tuple((hz, db + t[AIR]) for hz, db in base.breath_noise_db)
+        if getattr(base, 'breath_noise_low_db', None):
+            a['breath_noise_low_db'] = tuple((hz, db + t[AIR]) for hz, db in base.breath_noise_low_db)
+    return a
+
+
 def _jet(cls):
     """A jet-driven voice as the engine plays it (native.py's VoiceSnap.jet_set)."""
     import native as N
@@ -355,6 +439,8 @@ def knobs_of(cls):
         return {i: (0.0 if i in OFFSET else 1.0) for i in _DRUM_KNOBS[fam]}
     if _mallet(cls):
         return _mallet_knobs(cls)
+    if _reed(cls):
+        return _reed_knobs(cls)
     if _harpsi(cls):
         out = {}
         if cls.strike_point:
@@ -473,6 +559,8 @@ def _attrs(base, t, mask):
         return _drum_attrs(base, t, mask, fam)
     if _mallet(base):
         return _mallet_attrs(base, t, mask)
+    if _reed(base):
+        return _reed_attrs(base, t, mask)
     if mask >> HAMMER & 1:
         a['hammer_logk'] = base.hammer_logk + t[HAMMER]
     if mask >> WEAR & 1:
@@ -640,7 +728,7 @@ def piano_class(base, t, mask):
     section_salt_name kept, so its draws are base's)."""
     if not mask or not (_family(base) or _ep(base) or _guitar(base) or _harpsi(base) or _acoustic(base)
                         or _bowed(base) or _brass(base) or _sax(base) or _jet(base) or _air(base) or _drum(base)
-                        or _mallet(base)):
+                        or _mallet(base) or _reed(base)):
         return base
     key = (base, tuple(t), mask)
     got = _MADE.get(key)

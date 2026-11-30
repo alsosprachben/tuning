@@ -826,5 +826,14 @@
  "The tuned tube or box under each bar, which carries its note: down, covered and thin; up, fuller.": "Le tube ou la caisse accordés sous chaque lame, qui portent sa note : en bas, couvert et mince ; en haut, plus plein.",
  "How fast the vibraphone's fans turn. The mod wheel sets how deep the pulse is.": "La vitesse de rotation des palettes du vibraphone. La molette de modulation règle la profondeur de la pulsation.",
  "How long it rings after the strike: from half to twice its own.": "Combien de temps il résonne après la frappe : de la moitié au double du sien.",
- "How long the damper takes to stop the note after the key comes up.": "Le temps que met l'étouffoir à arrêter la note quand la touche remonte."
+ "How long the damper takes to stop the note after the key comes up.": "Le temps que met l'étouffoir à arrêter la note quand la touche remonte.",
+ "MUSETTE": "MUSETTE",
+ "CASE": "CAISSE",
+ "HANDS": "MAINS",
+ "OCTAVE REED": "ANCHE D'OCTAVE",
+ "How far the wet reeds are tuned from the dry one: 0 is dry, about 8 cents American, 16 French musette, past 25 Scottish.": "L'écart d'accord des anches battantes par rapport à l'anche sèche : 0 est sec, environ 8 cents américain, 16 musette française, au-delà de 25 écossais.",
+ "The box's grille and lid over the reeds. Down, as a closed grille or a tone chamber: darker and softer. Up, open and bright.": "La grille et le couvercle de la caisse au-dessus des anches. Vers le bas, comme une grille fermée ou une chambre de tonalité (cassotto) : plus sombre et plus doux. Vers le haut, ouvert et brillant.",
+ "The cavity the cupped hands make round the harmonica. Cupped tight, low and dark; opened out, higher and brighter.": "La cavité que forment les mains en coupe autour de l'harmonica. Bien fermées, grave et sombre ; ouvertes, plus aigu et plus brillant.",
+ "The level of the reed an octave above each note. Down, a darker, plainer tone; up, brighter and more piercing.": "Le niveau de l'anche à l'octave au-dessus de chaque note. Vers le bas, un son plus sombre et plus simple ; vers le haut, plus brillant et plus perçant.",
+ "The hiss of the air past the reeds and the valves' leak, against the voice's own.": "Le souffle de l'air passant les anches et la fuite des soupapes, par rapport à celui de la voix."
 }

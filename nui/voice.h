@@ -77,6 +77,12 @@ inline std::string voice_words(const std::string &name, double v, double cap, bo
         snprintf(t, sizeof t, "%+.0f dB", v);
     else if (name == "motor")
         snprintf(t, sizeof t, "%.1f Hz", v);
+    else if (name == "musette")
+        snprintf(t, sizeof t, v < 0.25 ? "dry" : "%.0f c", v);
+    else if (name == "hands")
+        snprintf(t, sizeof t, "%.0f Hz", v);
+    else if (name == "octave")
+        snprintf(t, sizeof t, "%+.0f dB", v);
     else if (name == "wires")
         snprintf(t, sizeof t, v <= -29.5 ? "off" : "%+.0f dB", v);
     else if (name == "tip")
@@ -156,11 +162,21 @@ inline const char *voice_label(const std::string &name)
     if (name == "mallet") return N_("MALLET");
     if (name == "resonator") return N_("RESONATOR");
     if (name == "motor") return N_("MOTOR");
+    if (name == "musette") return N_("MUSETTE");
+    if (name == "case") return N_("CASE");
+    if (name == "hands") return N_("HANDS");
+    if (name == "octave") return N_("OCTAVE REED");
     if (name == "baffle") return N_("BAFFLE");
     return N_("PICKUP");
 }
-inline const char *voice_about(const std::string &name, bool guitar = false, bool sax = false, bool mallet = false)
+inline const char *voice_about(const std::string &name, bool guitar = false, bool sax = false, bool mallet = false,
+                               bool reed = false)
 {
+    if (name == "musette") return N_("How far the wet reeds are tuned from the dry one: 0 is dry, about 8 cents American, 16 French musette, past 25 Scottish.");
+    if (name == "case") return N_("The box's grille and lid over the reeds. Down, as a closed grille or a tone chamber: darker and softer. Up, open and bright.");
+    if (name == "hands") return N_("The cavity the cupped hands make round the harmonica. Cupped tight, low and dark; opened out, higher and brighter.");
+    if (name == "octave") return N_("The level of the reed an octave above each note. Down, a darker, plainer tone; up, brighter and more piercing.");
+    if (name == "air" && reed) return N_("The hiss of the air past the reeds and the valves' leak, against the voice's own.");
     if (name == "mallet") return N_("The mallet's hardness, by how long it stays on the bar: harder, more of the upper modes; softer, rounder.");
     if (name == "resonator") return N_("The tuned tube or box under each bar, which carries its note: down, covered and thin; up, fuller.");
     if (name == "motor") return N_("How fast the vibraphone's fans turn. The mod wheel sets how deep the pulse is.");
@@ -381,7 +397,9 @@ inline void draw_voice(App &a)
     bool guitar = false;                // (an acoustic guitar's knobs: its BODY among them -- PLUCK its own words)
     bool sax = false;                   // (a saxophone's knobs: its LAY among them -- THROAT its own words)
     bool mallet = false;                // (a struck bar's: its MALLET among them -- RING and DAMPER its own words)
+    bool reed = false;                  // (a free reed's: its CASE or HANDS among them -- AIR its own words)
     for (const J &k : ks->a) {
+        reed = reed || str(&k, "name") == "case" || str(&k, "name") == "hands";
         guitar = guitar || str(&k, "name") == "body";
         sax = sax || str(&k, "name") == "lay";
         mallet = mallet || str(&k, "name") == "mallet";
@@ -441,7 +459,7 @@ inline void draw_voice(App &a)
         }
         if (!chips) {                       // (what it is, under it)
             const float ay = ky + KS / 2 + 14 + 2 * (a.lh(14) + 2) + (PH ? 6 : 10);
-            const auto ls = wrap(a, a.font, 14, T(voice_about(name, guitar, sax, mallet)), cw - 16);
+            const auto ls = wrap(a, a.font, 14, T(voice_about(name, guitar, sax, mallet, reed)), cw - 16);
             const float room = (PH ? card_y1(a) - 46 : IP ? card_y1(a) - 70 : 960) - ay;
             const size_t most = (size_t)std::max(1.0f, room / (a.lh(14) + 2));
             for (size_t j = 0; j < ls.size() && j < most; j++)
