@@ -1171,6 +1171,7 @@ for _i, (_nm, (_tp, _tb)) in enumerate(CM32P_SET):
 # GS 125.9 "Burst Noise": a hiss and low bursts, fitted to GeneralUser's own
 # (tonelib.SfxBurstNoiseProperties); at the SFX set's level until levelled
 from tonelib import SfxBurstNoiseProperties as _SBN
+from tonelib import SfxKittyToneProperties as _SKT
 VARIATIONS[(125, 9)] = _SBN
 VARIATION_TRIM_DB.setdefault((125, 9), KIT_TRIM_DB)
 
@@ -2288,7 +2289,7 @@ SC8850_CHEAP = {
     (121, 9): ("Trumpet Nz", ("rev", 38, 59)),
     (122, 7): ("Cricket", ("kit", 78, 60)),
     (123, 6): ("Growl 2", ("kit", 79, 60)),                  # the SFX 2 set's bear
-    (123, 7): ("Fancy Animal", ("kit", 77, 60)),
+    (123, 7): ("Fancy Animal", ("cls", _SKT, {})),   # the Kitty's meow, harmonic
     (123, 8): ("Seal", ("kit", 76, 60)),
     (124, 12): ("Scratch 3", ("kit", 82, 60)),
     (124, 13): ("Scratch 4", ("kit", 83, 60)),

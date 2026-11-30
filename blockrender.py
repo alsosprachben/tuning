@@ -3682,6 +3682,95 @@ def _prep_mpe_pitch(BCrows, BRrows, _mpe_member, _pitch_stream, nblk, notes):
     return _MPE_AT
 
 
+def contour_integral(pts, t):
+    """A CLASS's PITCH CONTOUR (tonelib.SynthProperties.pitch_contour): the
+    integral from the note's onset to t seconds of (its ratio - 1), the
+    ratio 2^(semitones/12), the points ((s, semitones), ...) joined straight
+    in semitones and held before the first and past the last -- in closed
+    form, a segment at a time, so a row's block means are exact and its phase
+    never drifts (native/bend.cpp's nv_contour_integral, operation for
+    operation). The points as the note plays them: from its first value."""
+    if t <= 0.0:
+        return 0.0
+    acc = 0.0
+    n = len(pts)
+    a = 0.0
+    u = pts[0][1]
+    # (held at the first value up to the first point)
+    if pts[0][0] > 0.0:
+        b = pts[0][0] if pts[0][0] < t else t
+        acc += (2.0 ** (u / 12.0) - 1.0) * (b - a)
+        a = b
+        if a >= t:
+            return acc
+    for i in range(n - 1):
+        s0, u0 = pts[i]
+        s1, u1 = pts[i + 1]
+        if s1 <= s0:
+            continue
+        if t <= s0:
+            break
+        b = s1 if s1 < t else t
+        ub = u0 + (u1 - u0) * (b - s0) / (s1 - s0)
+        if ub - u0 == 0.0:
+            acc += (2.0 ** (u0 / 12.0) - 1.0) * (b - s0)
+        else:
+            acc += (b - s0) * 12.0 / ((ub - u0) * 0.6931471805599453) * (2.0 ** (ub / 12.0) - 2.0 ** (u0 / 12.0)) - (b - s0)
+        a = b
+        if a >= t:
+            return acc
+    if a < pts[-1][0]:
+        a = pts[-1][0]
+    if t > a:                                   # (held at the last)
+        acc += (2.0 ** (pts[-1][1] / 12.0) - 1.0) * (t - a)
+    return acc
+
+
+def contour_row(pts, on, nblk, rg=None):
+    """A contour note's own bend row: (BR float32, BC float64) a block, the
+    contour from the note's onset ON (seconds) relative to its first value --
+    which goes into f0 -- times rg, the channel's gesture (bend_blocks' r),
+    where it bends. The block's mean ratio from the exact integral; C the
+    running sum of (r - 1) * BLK, as bend_blocks keeps it."""
+    s0 = pts[0][1]
+    rel = tuple((p[0], p[1] - s0) for p in pts)
+    BR = np.ones(nblk, np.float32)
+    BC = np.zeros(nblk, np.float64)
+    c = 0.0
+    prev = contour_integral(rel, 0.0 * BLK / SR - on)
+    for b in range(nblk):
+        nxt = contour_integral(rel, (b + 1) * BLK / SR - on)
+        rc = 1.0 + (nxt - prev) * SR / BLK
+        prev = nxt
+        rr = rc * float(rg[b]) if rg is not None else rc
+        BR[b] = rr
+        BC[b] = c
+        c = c + (rr - 1.0) * BLK
+    return BR, BC
+
+
+def _prep_class_contour(BCrows, BRrows, _BGEST, _PN_AT, nblk, notes):
+    """A CLASS's PITCH CONTOUR (tonelib pitch_contour: the meow's fall): each
+    such note's first value into f0 and a row of its own -- as MIDI 2.0's
+    per-note pitch keeps one (_PN_AT), so the fader, the wind and the row's
+    choice take it as they take those. A note with per-note pitch of its own
+    keeps that (native/nvrender.cpp the same)."""
+    for (ch, note, on, off, vel, _cvv, prog) in notes:
+        if isinstance(prog, DrumProgram) or (ch, note, on) in _PN_AT:
+            continue
+        cls = property_class_for_note(prog, note)
+        pts = tuple(getattr(cls, 'pitch_contour', ()) or ())
+        if not pts:
+            continue
+        rg = None
+        chev = _BGEST.get(ch, []) if getattr(cls, 'pitch_bendable', True) else []
+        if chev:
+            rg, _cg = bend_blocks(chev, nblk)
+        _r, _cc = contour_row(pts, on, nblk, rg)
+        row = len(BRrows); BRrows.append(_r); BCrows.append(_cc)
+        _PN_AT[(ch, note, on)] = (None, 2.0 ** (pts[0][1] / 12.0), row)
+
+
 def _prep_per_note_pitch(BCrows, BRrows, _BGEST, _F, _OTUN, _sys, nblk, notes):
     """MIDI 2.0 PER-NOTE PITCH: each note's absolute pitch and bend at onset,
     and a row of its own when it moves. Returns _PN_AT."""
@@ -8526,6 +8615,7 @@ def _prepare(path, tuner='hybrid440', sink=None, natural=None):
     wrow_of = _prep_wind_rows(BCrows, BRrows, _BLrows, _WROWS, nblk, wrow_key)
     _MPE_AT = _prep_mpe_pitch(BCrows, BRrows, _mpe_member, _pitch_stream, nblk, notes)
     _PN_AT = _prep_per_note_pitch(BCrows, BRrows, _BGEST, _F, _OTUN, _sys, nblk, notes)
+    _prep_class_contour(BCrows, BRrows, _BGEST, _PN_AT, nblk, notes)
     _SIREN_AT = _prep_siren(BCrows, BRrows, _BLrows, _F, _mpe_member, ats, ccs, nblk, notes, pts)
     _SCAN_CH = _prep_scanner_channels(BCrows, BRrows, ccs, nblk, notes)
     _LROW = _prep_channel_fader(BCrows, BRrows, _BLrows, _CMXEV, _MPE_AT, _PN_AT, _SCAN_CH, _SIREN_AT,

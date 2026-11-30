@@ -329,6 +329,7 @@ class NoteClass(ctypes.Structure):
                    ('n_mouth', I), ('mouth_seed', I), ('mouth_st', C * 3 * 16), ('mouth_cdf', C * 16),
                    ('mouth_wst', C * 3 * 16), ('mouth_dw', C * 2), ('mouth_glide', C),
                    ('efx_bus', I), ('bus_p', C * 12), ('fold_restrike', I), ('alias_sweep', C * 5),
+                   ('ct_n', I), ('ct_s', C * 16), ('ct_st', C * 16),
                       ('flam_record', I), ('n_rq', I), ('rec_per', C), ('rec_pr', C), ('rec_qx', C * 8), ('rec_qy', C * 8),
                       ('bn_oct', C), ('bn_ref', C), ('osr_n', I), ('osr_open', C * 8), ('osr_cap', C),
                       ('ng_set', I), ('ng_p', C * 12), ('sym_per_mode', I), ('sym_bw', C),
@@ -3895,6 +3896,13 @@ def note_class(cls):
         k.fold_restrike = int(bool(getattr(cls, 'fold_restrike', False)))     # (a gong: emit_partial's _fold_cls)
         _asw = getattr(cls, 'alias_sweep', None)                        # (an aliasing sweep's: _prep_alias_sweep's)
         k.alias_sweep[:] = [float(x) for x in _asw] if _asw else [0.0] * 5
+        _ct = tuple(getattr(cls, 'pitch_contour', ()) or ())   # (a pitch contour: the note's own row)
+        if len(_ct) > 16:
+            _NOTE[cls] = False              # (more points than the engine keeps: Python's)
+            return None
+        k.ct_n = len(_ct)
+        for _i, (_cs, _cst) in enumerate(_ct):
+            k.ct_s[_i], k.ct_st[_i] = float(_cs), float(_cst)
         k.chiff_max_valve_time = cls.chiff_max_valve_time
         k.release_valve_set = int(cls.release_valve_time is not None)
         k.release_valve_time = cls.release_valve_time or 0.0

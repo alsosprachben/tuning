@@ -3174,6 +3174,21 @@ struct Part {
             d.push_back(r);
         return d;
     }();
+    // THE CONTOURS' ROWS (live's contour_free, contour_st): a sounding contour
+    // note's row, its note's onset and contour, in the order struck (a dict's)
+    std::deque<int> contour_free = [] {
+        std::deque<int> d;
+        for (int r = NV_LIVE_WIND_ROWS + 33; r < NV_LIVE_WIND_ROWS + 33 + 32; r++)
+            d.push_back(r);
+        return d;
+    }();
+    struct ContourRow {
+        int row;
+        long long n_on;
+        int n;
+        double s[16], st[16];
+    };
+    std::vector<ContourRow> contour_st;
     // THE SIRENS (live's siren_st, siren_mem, siren_retire): (pid, ch, note)
     // the sounding note's rotor and rows, in the order struck (a dict's); a
     // rotor let go remembered with the sample it was, still turning; rows of a
@@ -6740,9 +6755,26 @@ struct Part {
         }
         {
             auto si = siren_find(SKey(pid, ch, note));      // a siren's slots on its rotor's row
-            if (si != siren_st.end() && !si->second.rows.empty())
+            if (si != siren_st.end() && !si->second.rows.empty()) {
                 for (long s : S.last_slots)
                     S.i4[I4_br][s] = si->second.rows[0];
+            } else if (T->ct_n > 0 && !contour_free.empty()) {
+                // A PITCH CONTOUR: a row of its own, at rest until the block writes it
+                const int row = contour_free.front();
+                contour_free.pop_front();
+                BRt[row] = 1.0f;
+                BCt[row] = 0.0;
+                BLt[2 * row] = BLt[2 * row + 1] = 1.0f;
+                for (long s : S.last_slots)
+                    S.i4[I4_br][s] = row;
+                ContourRow cr;
+                cr.row = row;
+                cr.n_on = n0;
+                cr.n = T->ct_n;
+                std::copy(T->ct_s, T->ct_s + 16, cr.s);
+                std::copy(T->ct_st, T->ct_st + 16, cr.st);
+                contour_st.push_back(cr);
+            }
         }
         std::vector<long> lslots[2] = {S.last_slots, {}};    // each layer's (live's _lslots)
         if (T->moog) {                      // a Moog note: its rows, the panel on it (Slab._moog_stamp)
@@ -7056,6 +7088,9 @@ struct Part {
             n += m[q] != 0;
         o.P = n;
         o.dur = T.dur; o.vel = T.vel; o.oneshot = T.oneshot; o.min_hold = T.min_hold;
+        o.ct_n = T.ct_n;
+        std::copy(T.ct_s, T.ct_s + 16, o.ct_s);
+        std::copy(T.ct_st, T.ct_st + 16, o.ct_st);
         o.moog = T.moog; o.ft_f0 = T.ft_f0; o.ft_pre = T.ft_pre;
         o.scatter_ms = 0.0;
         return o;
@@ -10671,6 +10706,32 @@ struct Part {
 
     // every sounding siren's rotor one callback on: its rows for this block
     // (the same model, the same steps, as nvrender's)
+    // every sounding contour note's row for this block (live's _contour_block):
+    // the block's exact mean of its contour, the phase the integral to the
+    // block's start; a row no slot rides any more free again, at rest
+    void contour_block(long long n0, long long frames)
+    {
+        for (size_t i = 0; i < contour_st.size();) {
+            const ContourRow &c = contour_st[i];
+            const int row = c.row;
+            bool rides = false;
+            for (long q = 0; q < S.cap && !rides; q++)
+                rides = S.busy[q] && S.i4[I4_br][q] == row;
+            if (!rides) {
+                BRt[row] = 1.0f;
+                BCt[row] = 0.0;
+                contour_free.push_back(row);
+                contour_st.erase(contour_st.begin() + i);
+                continue;
+            }
+            const double c0 = nv_contour_integral(c.s, c.st, c.n, (double)(n0 - c.n_on) / rate);
+            const double c1 = nv_contour_integral(c.s, c.st, c.n, (double)(n0 + frames - c.n_on) / rate);
+            BRt[row] = (float)(1.0 + (c1 - c0) * rate / (double)frames);
+            BCt[row] = c0 * rate;
+            i++;
+        }
+    }
+
     void siren_block(long long n0, long long frames)
     {
         const double dt = (double)frames / rate;
@@ -13042,9 +13103,10 @@ struct Part {
     // apart through synth_voice_xdec (synth_partials' _xdec_rows), and the
     // rows on a damper track after them through synth_voice_damp (sd)
     std::vector<float> G = std::vector<float>(1, 1.0f), Sx = std::vector<float>(1, 1.0f);
-    std::vector<float> BRt = std::vector<float>(NV_LIVE_WIND_ROWS + 33, 1.0f),
-                       BLt = std::vector<float>(2 * (NV_LIVE_WIND_ROWS + 33), 1.0f);
-    std::vector<double> BCt = std::vector<double>(NV_LIVE_WIND_ROWS + 33, 0.0);
+    // (...and after the sirens' 32, the contours' 32: live's CONTOUR_ROWS)
+    std::vector<float> BRt = std::vector<float>(NV_LIVE_WIND_ROWS + 33 + 32, 1.0f),
+                       BLt = std::vector<float>(2 * (NV_LIVE_WIND_ROWS + 33 + 32), 1.0f);
+    std::vector<double> BCt = std::vector<double>(NV_LIVE_WIND_ROWS + 33 + 32, 0.0);
     // (the Moog's tables: the slab's -- live.Slab's FT, KN and the mod rows)
     std::vector<float> &FT = S.FT, &KN = S.KN;
     std::vector<int32_t> &MPI = S.MPI, &MKI = S.MKI;
@@ -14464,6 +14526,8 @@ struct Part {
         damp_block(n0, blk);
         if (!mf_groups.empty())
             mf104_reap();
+        if (!contour_st.empty())
+            contour_block(n0, blk);             // the contours' rows (live's _contour_block, before the sirens')
         if (!siren_st.empty() || !siren_retire.empty())
             siren_block(n0, blk);               // the sirens' rotors (live's _siren_block, before the reap)
         S.reap(n0, blk);

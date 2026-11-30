@@ -48,6 +48,11 @@ struct Template {
     // note after all -- its rows to the key-up but those that decay on their
     // own (rof) -- the gate the least it plays (min_hold samples; 0 none)
     long long min_hold = 0;
+    // ITS PITCH CONTOUR (t["contour"]: pitch_contour relative to its first
+    // value, which the build put in f0): played into a row of the note's own
+    // (Part::contour_block); ct_n 0 none
+    int ct_n = 0;
+    double ct_s[16] = {}, ct_st[16] = {};
     // AN ORGAN'S KEY (t["ranks"]): the template sliced by rank -- each rank's
     // rows (their gate row, gr, the rank's index), stamped when it is drawn;
     // empty for a voice without ranks, P 0 for a rank with none here

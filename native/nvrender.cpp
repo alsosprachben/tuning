@@ -2013,7 +2013,12 @@ static int run(int argc, char **argv)
         std::vector<double> t, r;
         int mgr;
         int ch = -1;                        // (its note's channel: a chest's wind multiplies it there)
+        // (a class's PITCH CONTOUR: its class's points and the note's onset --
+        //  the row the contour's, times the gesture's events above: contour_row)
+        int ct = -1;
+        double ct_on = 0.0;
     };
+    std::set<std::tuple<int, int, double>> pn_done;   // (a note with per-note pitch: no contour over it)
     std::vector<MpeRow> prows;
     const int pbase = mbase + (int)mrows.size();
     if (!mpch.empty()) {
@@ -2186,6 +2191,43 @@ static int run(int argc, char **argv)
                 prows.push_back(pr);
             }
             nv_song_pn(song, c, note, on, p0, b0, row);
+            pn_done.insert(std::make_tuple(c, note, on));
+        }
+    }
+    // ...and a CLASS's PITCH CONTOUR (_prep_class_contour: the meow's fall):
+    // the note's first value into f0, the rest a row of its own among the
+    // per-note ones -- the channel's gesture times the contour, the fader its
+    // channel's (or its zone manager's). A note with per-note pitch keeps that.
+    {
+        const long nblk_c = (long)(((long long)(total * SR) + (long long)SR) / (long long)BLK + 2);
+        for (int i = 0, n = nv_midi_n_notes(midi); i < n; i++) {
+            int iv[5];
+            double dv[5];
+            nv_midi_note(midi, i, iv, dv);
+            if (iv[4])
+                continue;
+            const int c = iv[0], note = iv[1];
+            const double on = dv[0];
+            const int cq = meend_cls(i, iv);
+            if (cq < 0)
+                continue;
+            const NoteClass *K = (const NoteClass *)E.classes[cq].data();
+            if (K->ct_n <= 0 || pn_done.count(std::make_tuple(c, note, on)))
+                continue;
+            MpeRow pr;
+            pr.mgr = !fch_note.empty() && fch_note[i] >= 0 ? fch_note[i] : c;
+            pr.ch = c;
+            pr.ct = cq;
+            pr.ct_on = on;
+            if (K->bendable) {                  // (the channel's gesture, as bend_blocks has it)
+                int ne = nv_bend_gesture_ev(midi, E.k[K_BEND_SEMIS], c, nblk_c, nullptr, nullptr, 0);
+                pr.t.resize(ne);
+                pr.r.resize(ne);
+                nv_bend_gesture_ev(midi, E.k[K_BEND_SEMIS], c, nblk_c, pr.t.data(), pr.r.data(), ne);
+            }
+            const double row = (double)(pbase + (int)prows.size());
+            prows.push_back(pr);
+            nv_song_pn(song, c, note, on, NAN, pow(2.0, K->ct_st[0] / 12.0), row);
         }
     }
     for (int c = 0; c < 256; c++) {
@@ -3729,9 +3771,25 @@ static int run(int argc, char **argv)
                 }
         }
     }
-    for (size_t q = 0; q < prows.size(); q++)      // MPE's notes' rows (after the meends')
-        nv_bend_rows(prows[q].t.data(), prows[q].r.data(), (int)prows[q].t.size(), nblk, (int)BLK, SR,
-                     BRr.data() + ((size_t)pbase + q) * nblk, BCr.data() + ((size_t)pbase + q) * nblk);
+    for (size_t q = 0; q < prows.size(); q++) {    // MPE's notes' rows (after the meends')
+        float *BRq = BRr.data() + ((size_t)pbase + q) * nblk;
+        double *BCq = BCr.data() + ((size_t)pbase + q) * nblk;
+        if (prows[q].ct >= 0) {                     // (a contour's: the gesture's r times the contour)
+            const NoteClass *K = (const NoteClass *)E.classes[prows[q].ct].data();
+            std::vector<float> rg;
+            std::vector<double> cg;
+            if (!prows[q].t.empty()) {
+                rg.resize(nblk);
+                cg.resize(nblk);
+                nv_bend_rows(prows[q].t.data(), prows[q].r.data(), (int)prows[q].t.size(), nblk, (int)BLK, SR,
+                             rg.data(), cg.data());
+            }
+            nv_contour_row(K->ct_s, K->ct_st, K->ct_n, prows[q].ct_on, nblk, (int)BLK, SR,
+                           rg.empty() ? nullptr : rg.data(), BRq, BCq);
+            continue;
+        }
+        nv_bend_rows(prows[q].t.data(), prows[q].r.data(), (int)prows[q].t.size(), nblk, (int)BLK, SR, BRq, BCq);
+    }
     for (size_t q = 0; q < mrows.size(); q++) {    // the meends', last (no fader rides them: _LROW's _own)
         const Meend &m = mrows[q];
         std::vector<double> wt;

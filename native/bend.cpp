@@ -648,6 +648,70 @@ int nv_bend_stream(void *midi, int ch, int with_master, double bend_range, doubl
     return n;
 }
 
+// A CLASS's PITCH CONTOUR (blockrender.contour_integral, operation for
+// operation): the integral from the onset to t seconds of (2^(st/12) - 1),
+// the n points (s[i], st[i]) joined straight in semitones, held before the
+// first and past the last
+extern "C" double nv_contour_integral(const double *s, const double *st, int n, double t)
+{
+    if (t <= 0.0 || n <= 0)
+        return 0.0;
+    double acc = 0.0, a = 0.0;
+    const double u = st[0];
+    if (s[0] > 0.0) {
+        const double b = s[0] < t ? s[0] : t;
+        acc += (pow(2.0, u / 12.0) - 1.0) * (b - a);
+        a = b;
+        if (a >= t)
+            return acc;
+    }
+    for (int i = 0; i < n - 1; i++) {
+        const double s0 = s[i], u0 = st[i], s1 = s[i + 1], u1 = st[i + 1];
+        if (s1 <= s0)
+            continue;
+        if (t <= s0)
+            break;
+        const double b = s1 < t ? s1 : t;
+        const double ub = u0 + (u1 - u0) * (b - s0) / (s1 - s0);
+        if (ub - u0 == 0.0)
+            acc += (pow(2.0, u0 / 12.0) - 1.0) * (b - s0);
+        else
+            acc += (b - s0) * 12.0 / ((ub - u0) * 0.6931471805599453) * (pow(2.0, ub / 12.0) - pow(2.0, u0 / 12.0)) - (b - s0);
+        a = b;
+        if (a >= t)
+            return acc;
+    }
+    if (a < s[n - 1])
+        a = s[n - 1];
+    if (t > a)
+        acc += (pow(2.0, st[n - 1] / 12.0) - 1.0) * (t - a);
+    return acc;
+}
+
+// ...a contour note's own row (blockrender.contour_row): the contour from
+// the onset ON (seconds) relative to its first value, times rg (the
+// channel's gesture, nv_bend_rows' BR; NULL none) -- BR the block's exact
+// mean, BC the running sum of (r - 1) * blk
+extern "C" void nv_contour_row(const double *s, const double *st, int n, double on, long nblk, int blk, double sr,
+                               const float *rg, float *BR, double *BC)
+{
+    double rel[16];
+    const int m = n < 16 ? n : 16;
+    for (int i = 0; i < m; i++)
+        rel[i] = st[i] - st[0];
+    double c = 0.0;
+    double prev = nv_contour_integral(s, rel, m, 0.0 * blk / sr - on);
+    for (long b = 0; b < nblk; b++) {
+        const double nxt = nv_contour_integral(s, rel, m, (double)((b + 1) * (long)blk) / sr - on);
+        const double rc = 1.0 + (nxt - prev) * sr / blk;
+        prev = nxt;
+        const double rr = rg ? rc * (double)rg[b] : rc;
+        BR[b] = (float)rr;
+        BC[b] = c;
+        c = c + (rr - 1.0) * blk;
+    }
+}
+
 // bend_blocks over (t, ratio) events: a row's BR and BC (nblk each)
 void nv_bend_rows(const double *t, const double *r, int n, long nblk, int blk, double sr, float *BR, double *BC)
 {

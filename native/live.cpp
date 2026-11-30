@@ -678,6 +678,21 @@ static long long template_rows(const NoteClass *const *K, const NoteIn *tmpl, co
             auto it = mp.find(q);
             return it == mp.end() ? q : it->second;
         }, (void *)g_tmpl_cabk);
+    // A PITCH CONTOUR's first value into f0 (blockrender's _prep_class_contour
+    // in live's _raw_template: _PN_AT's b0), its row none -- the part plays
+    // the rest into a row of the note's own (Part::contour_block)
+    if (!kit)
+        for (int i = 0, n = nv_song_n_notes(song); i < n; i++) {
+            const int q = nv_song_kidx(song, i);
+            const NoteClass *k = q >= 0 ? K[q] : nullptr;
+            if (!k || k->ct_n <= 0)
+                continue;
+            long long c;
+            int iv[4];
+            double dv[2];
+            nv_song_get_note(song, i, &c, iv, dv);
+            nv_song_pn(song, c, iv[0], dv[0], NAN, pow(2.0, k->ct_st[0] / 12.0), -1.0);
+        }
     if (kit) {
         // AN EDITED DRUM KEY's: the one-note file's drum NRPNs, the song's
         // (nvrender's dedit pass) -- its pitch and pan as the file's note has them
@@ -2021,6 +2036,14 @@ struct Cache {
         }
         // ITS OWN DISTANCE (t["send"]: reverb_distance, the gunshot's)
         T.send = (nc && nc->rd_set) ? nc->reverb_dist : NAN;
+        // ITS PITCH CONTOUR (t["contour"]), relative to its first value
+        if (nc && nc->ct_n > 0) {
+            T.ct_n = nc->ct_n < 16 ? nc->ct_n : 16;
+            for (int q = 0; q < T.ct_n; q++) {
+                T.ct_s[q] = nc->ct_s[q];
+                T.ct_st[q] = nc->ct_st[q] - nc->ct_st[0];
+            }
+        }
         // A HELD TEXTURE IS A HELD NOTE (live's min_hold): its rows run until
         // the key is up, but those that decay on their own; its gate the least
         if (T.oneshot && nc->held_texture && nc->gate_time > 0.0) {

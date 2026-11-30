@@ -1154,6 +1154,12 @@ class SynthProperties:
     swell_gain_power = 1.0
     swell_hf_max     = 0.0
     swell_hf_ref_hz  = 1500.0
+    # A PITCH CONTOUR (blockrender.contour_integral; live's contour row): the
+    # note's pitch over time from its onset, ((seconds, semitones), ...),
+    # joined straight in semitones and held before the first point and past
+    # the last -- a meow's level then falling. Its first value is the note's
+    # pitch; the rest rides a bend row of the note's own. () none
+    pitch_contour = ()
 
     def shutter(self, freq, s):
         """Swell shutter for a registerable voice: how much a partial at `freq` is
@@ -33913,6 +33919,39 @@ class SfxKittyProperties(SfxThroatProperties):
     # (4.5, 5.1 kHz: the 4-8 kHz band had stood 12 dB short), the rest by LPC
     DRUM_MODES = ((0.64, -15.0, 4094.0), (1.2693, 11.0, 4094.0), (1.9122, 14.4, 4094.0), (2.5978, 5.9, 4094.0), (3.2079, 2.8, 4094.0), (3.9286, -7.4, 15065.0), (4.48, -16.3, 4094.0), (5.12, -18.3, 4094.0))
 
+
+
+class SfxKittyToneProperties(SfxWeatherProperties):
+    """GS 123.7, "Fancy Animal": the SFX kit's Kitty (SfxKittyProperties,
+    its meow) played from the keyboard -- as a HARMONIC SERIES, not a pulse
+    train. The meow pulsed is ~480 glottal pulses a note, each ringing its
+    eight formants: 7632 partials a note, 1.1 GB across the keyboard's 88
+    keys and 8 velocities (Ben: "an issue with building growls"). Its
+    formants sit on its own harmonics (LPC put the poles there), so the same
+    sound is ten sustained harmonics at the meow's pitch, their levels and
+    their darkening as the pitch falls FITTED to the pulse meow's own render
+    (examples/kitty_tone_fit.py), its pitch the meow's -- level, then falling
+    1.2 semitones at its end -- on the engine's PITCH CONTOUR (a row of the
+    note's own: blockrender.contour_integral), its length the meow's gate.
+    The SFX kit's Kitty key keeps the pulse meow (one key: small)."""
+    # 640 Hz at key 60 (the pulse meow's pitch where Fancy Animal played it)
+    mode_ratios = tuple(round(640.0 / 261.6255653005986 * k, 6) for k in range(1, 11))
+    max_harmonic = 10
+    # FITTED (examples/kitty_tone_fit.py): its onset's levels exact; its
+    # darkening on the engine's law (decay_db + harmonic_decay_db x ratio),
+    # h1-h8 -13..-24 dB/s against the pulse meow's -12..-26 (h4 the furthest:
+    # -18 against -26, its formant the one the falling pitch leaves)
+    mode_gains = (23.72, 434.5, 650.0, 282.2, 185.4, 30.88, 18.27, 13.33, 0.0, 0.0)
+    decay_db = 5.88
+    harmonic_decay_db = 0.3073
+    breath_noise_db = ()
+    grains = ()
+    attack_time = 0.04
+    release_valve_time = 0.02
+    release_fraction_max = None
+    gate_time = 0.75
+    tension_bend = 0.0
+    pitch_contour = ((0.0, 0.3), (0.2, 0.2), (0.45, 0.0), (0.62, -0.7), (0.75, -1.2))
 
 class SfxGrowlProperties(SfxThroatProperties):
     """GS 123.5, "Growl": a dog growling -- a throat pulsed as qubodup's

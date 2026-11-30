@@ -1670,6 +1670,11 @@ typedef struct NoteClass {
     // AN ALIASING SWEEP (alias_sweep: start Hz, end Hz, seconds, the
     // sampler's rate, harmonics; [4] 0 none): each harmonic its own folded row
     double alias_sweep[5];
+    // A PITCH CONTOUR (pitch_contour: blockrender.contour_integral): ct_n
+    // points (seconds, semitones), joined straight in semitones, held past
+    // its ends -- the note's own row (nvrender's prows; live's contour row)
+    int ct_n;
+    double ct_s[16], ct_st[16];
     // A RECORD's CLICKS (strike_flam_record: blockrender._record_clicks): one
     // timeline a revolution (rec_per s) at a time, a click clicking again a
     // revolution on with rec_pr's probability; their levels from rec_q's
@@ -1954,6 +1959,9 @@ int nv_midi_pn(void *p, int which, int ch, int note, double *t, double *v, int c
 void nv_bend_fader_channels(const int *fch, int n);
 int nv_bend_stream(void *midi, int ch, int with_master, double bend_range, double *t, double *r, int cap);
 void nv_bend_rows(const double *t, const double *r, int n, long nblk, int blk, double sr, float *BR, double *BC);
+double nv_contour_integral(const double *s, const double *st, int n, double t);
+void nv_contour_row(const double *s, const double *st, int n, double on, long nblk, int blk, double sr,
+                    const float *rg, float *BR, double *BC);
 void nv_song_note_table(void *s, long long ch, double t, int indian, double *out);
 /* NATURAL TUNINGS (blockrender.natural_for): on, the render's tuner's name,
    the tuner names the classes may name ('\n' between); a class's table code

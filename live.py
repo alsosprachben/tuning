@@ -138,6 +138,11 @@ WIND_ROWS = 128
 # siren note, two for the double siren's discs -- each rewritten every
 # callback by Live._siren_block from the note's own rotor
 SIREN_ROWS = 32
+# THE CONTOURS' ROWS (tonelib pitch_contour: a meow's fall): after the
+# sirens', a pool -- one row a sounding contour note, rewritten every
+# callback by Live._contour_block from the exact integral of its contour
+# (blockrender.contour_integral), free again once no slot rides it
+CONTOUR_ROWS = 32
 
 # ---- CC10, and what pan actually IS in this renderer ------------------------
 # NOT A PAN LAW. The file path puts CC10 into channel_pan, which TURNS the
@@ -1180,10 +1185,12 @@ class Slab:
         # one per (part, family), rewritten every callback by Live._wind_block:
         # this block's pitch ratio, the phase it has accrued to the block's
         # start, and its level at the block's two edges. The arrays never move.
-        self.BR = np.ones((WIND_ROWS + 1 + SIREN_ROWS, 1), np.float32)
-        self.BC = np.zeros((WIND_ROWS + 1 + SIREN_ROWS, 1), np.float64)
-        self.BL = np.ones((WIND_ROWS + 1 + SIREN_ROWS, 2), np.float32)
+        self.BR = np.ones((WIND_ROWS + 1 + SIREN_ROWS + CONTOUR_ROWS, 1), np.float32)
+        self.BC = np.zeros((WIND_ROWS + 1 + SIREN_ROWS + CONTOUR_ROWS, 1), np.float64)
+        self.BL = np.ones((WIND_ROWS + 1 + SIREN_ROWS + CONTOUR_ROWS, 2), np.float32)
         self.siren_free = collections.deque(range(WIND_ROWS + 1, WIND_ROWS + 1 + SIREN_ROWS))
+        _c0 = WIND_ROWS + 1 + SIREN_ROWS
+        self.contour_free = collections.deque(range(_c0, _c0 + CONTOUR_ROWS))
         self.sh = (0.06, 1.6, 3.5, 1500.0)
         self._prep_cache = None
         self.rate = 48000.0   # set by Live; needed by retune()
@@ -3967,6 +3974,11 @@ class Patch:
                 t["gof"] = None
             t["grate"] = float(_rate)
         t["send"] = getattr(self._voice_class(note), "reverb_distance", None)
+        # ...ITS PITCH CONTOUR (pitch_contour), relative to its first value
+        # (which the build put in f0): played into a row of the note's own
+        # (Live._contour_block), as the file renderers' _prep_class_contour
+        _ct = tuple(getattr(self._voice_class(note), "pitch_contour", ()) or ())
+        t["contour"] = tuple((p[0], p[1] - _ct[0][1]) for p in _ct) if _ct else None
         t["scatter_ms"] = getattr(self._voice_class(note), "section_onset_ms", 0.0) or 0.0
         # A HELD ROLL IS STRUCK AS IT GOES (percussion_map.RollSteps): one hit
         # kept -- the template's first, at its strongest ROLL_HIT_ROWS rows
@@ -4706,6 +4718,7 @@ class Live:
         self.siren_st = {}
         self.siren_mem = {}
         self.siren_retire = []
+        self.contour_st = {}             # row -> (the sample its note was struck at, its contour)
         self.ppress = {}                 # (ch, note) -> poly pressure, 0..1
         # THE HAMMOND SCANNER (scanner.py): a part's row, from the slab's pool,
         # written every callback off the absolute clock -- one sweep for every
@@ -7312,6 +7325,14 @@ class Live:
         _sst = self.siren_st.get((part.pid, ch, note))
         if _sst is not None and _sst["rows"]:
             self.slab.a["br"][np.asarray(self.slab.last_slots, np.int64)] = _sst["rows"][0]
+        elif tmpl.get("contour") and self.slab.contour_free:
+            # A PITCH CONTOUR: a row of its own, at rest until the block writes it
+            _crow = self.slab.contour_free.popleft()
+            self.slab.BR[_crow, 0] = 1.0
+            self.slab.BC[_crow, 0] = 0.0
+            self.slab.BL[_crow, 0] = self.slab.BL[_crow, 1] = 1.0
+            self.slab.a["br"][np.asarray(self.slab.last_slots, np.int64)] = _crow
+            self.contour_st[_crow] = (n0, tmpl["contour"])
         if tmpl.get("min_hold"):
             self.tex_on[(part.pid, ch, note)] = n0 + tmpl["min_hold"]     # the least it plays
             if tmpl.get("gpool") and tmpl.get("grate", 0.0) > 0:
@@ -12949,6 +12970,27 @@ class Live:
                     del self.siren_st[k]
                     self._siren_end(k, st, n0 + frames)
 
+    def _contour_block(self, n0, frames):
+        """Every sounding contour note's row for this block: the ratio the
+        block's exact mean of its contour, the phase the integral to the
+        block's start (blockrender.contour_integral -- the scanner's way: off
+        the note's own clock, so nothing drifts). A row no slot rides any more
+        (its note rung out, a reset, a panic) is free again, at rest."""
+        sl = self.slab
+        br = sl.a["br"]
+        rate = float(self.rate)
+        for row, (n_on, pts) in list(self.contour_st.items()):
+            if not np.any(sl.busy & (br == row)):
+                del self.contour_st[row]
+                sl.BR[row, 0] = 1.0
+                sl.BC[row, 0] = 0.0
+                sl.contour_free.append(row)
+                continue
+            c0 = B.contour_integral(pts, (n0 - n_on) / rate)
+            c1 = B.contour_integral(pts, (n0 + frames - n_on) / rate)
+            sl.BR[row, 0] = 1.0 + (c1 - c0) * rate / frames
+            sl.BC[row, 0] = c0 * rate
+
     def _wind_block(self, n0, frames):
         """Every organ part's chest, one block on: its rows for this block."""
         import wind as _WND
@@ -13385,6 +13427,8 @@ class Live:
                 self._efx_drain(n0)
             if self.scan_row:
                 self._scanner_block(n0, frame_count)
+            if self.contour_st:
+                self._contour_block(n0, frame_count)
             if self.siren_st or self.siren_retire:
                 try:
                     self._siren_block(n0, frame_count)
