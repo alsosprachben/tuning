@@ -8,6 +8,7 @@
 #ifndef NV_RELOCATE_H
 #define NV_RELOCATE_H
 
+#include <cstdlib>
 #include <string>
 #include <sys/stat.h>
 
@@ -33,6 +34,10 @@ inline std::string nv_reloc_lib(const std::string &path)
 // recorded in `dir`: beside libnative, else its ../Resources, else as recorded
 inline std::string nv_reloc_kernels(const std::string &dir)
 {
+    // (NV_KERNEL_DIR first: Android's app unpacks them into its data -- its
+    //  libraries' folder holds only libraries)
+    if (const char *k = getenv("NV_KERNEL_DIR"); k && *k && nv_file_is(std::string(k) + "/voicedesc.h"))
+        return k;
     const char *d = nv_native_dir();
     if (d && *d) {
         const std::string a = d, b = std::string(d) + "/../Resources";

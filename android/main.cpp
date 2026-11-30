@@ -74,8 +74,9 @@ static std::string apk_asset(const char *name)
     return "fd:" + std::to_string(fd) + ":" + std::to_string((long long)start) + ":" + std::to_string((long long)len);
 }
 
-// THE UI FILES (fonts, help, about) out of the APK into DIR/ui: assets/ui.list
-// names them (a stamp first, the build's); copied when the stamp differs
+// THE UNPACKED FILES out of the APK into DIR: the UI's (fonts, help, about:
+// ui/) and the GPU kernel's sources (kernels/) -- assets/unpack.list names
+// them (a stamp first, the build's); copied when the stamp differs
 static void unpack_ui(const std::string &dir)
 {
     JNIEnv *env = (JNIEnv *)SDL_GetAndroidJNIEnv();
@@ -94,10 +95,10 @@ static void unpack_ui(const std::string &dir)
         return true;
     };
     std::string list;
-    if (read_asset("ui.list", list)) {
+    if (read_asset("unpack.list", list)) {
         const std::string stamp = list.substr(0, list.find('\n'));
         std::string have;
-        if (FILE *f = fopen((dir + "/ui/.stamp").c_str(), "r")) {
+        if (FILE *f = fopen((dir + "/.unpacked").c_str(), "r")) {
             char b[256] = {0};
             have = fgets(b, sizeof b, f) ? b : "";
             fclose(f);
@@ -113,9 +114,9 @@ static void unpack_ui(const std::string &dir)
                 if (rel.empty())
                     continue;
                 std::string body;
-                if (!read_asset("ui/" + rel, body))
+                if (!read_asset(rel, body))
                     continue;
-                const std::string out = dir + "/ui/" + rel;
+                const std::string out = dir + "/" + rel;
                 for (size_t k = dir.size() + 1; (k = out.find('/', k + 1)) != std::string::npos;)
                     mkdir(out.substr(0, k).c_str(), 0755);
                 if (FILE *f = fopen(out.c_str(), "wb")) {
@@ -124,11 +125,11 @@ static void unpack_ui(const std::string &dir)
                     n++;
                 }
             }
-            if (FILE *f = fopen((dir + "/ui/.stamp").c_str(), "w")) {
+            if (FILE *f = fopen((dir + "/.unpacked").c_str(), "w")) {
                 fprintf(f, "%s\n", stamp.c_str());
                 fclose(f);
             }
-            fprintf(stderr, "clavitone: the UI's %zu files unpacked (%s)\n", n, stamp.c_str());
+            fprintf(stderr, "clavitone: %zu files unpacked (the UI, the GPU kernel: %s)\n", n, stamp.c_str());
         }
     }
     if (jam)
@@ -175,6 +176,7 @@ int main(int argc, char *argv[])
             setvbuf(f, nullptr, _IOLBF, 0);
     }
     unpack_ui(d);
+    setenv("NV_KERNEL_DIR", (d + "/kernels").c_str(), 1);    // (OpenCL compiles them here)
     setenv("NV_PATCH_SIZES", "1", 1);
     setenv("NV_UI_DIR", d.c_str(), 1);              // (ui/ -- fonts, help, about -- pushed beside the data)
     const std::string music = d + "/Music";
