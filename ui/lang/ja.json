@@ -844,5 +844,11 @@
  "How many sing the part, from a soloist to a large choir. The choir stays as loud.": "そのパートを歌う人数。ソリストから大合唱まで。合唱全体の音量は保たれる。",
  "How far apart the singers are in tune. Wider is a bigger, looser choir.": "歌手どうしの音程のずれ幅。広いほど大きく、ゆるい合唱になる。",
  "How deep the singers' own vibrato is at rest. The mod wheel adds to it.": "歌手自身のビブラートの深さ（静止時）。モジュレーションホイールでさらに加わる。",
- "How much breath is heard in the singers' voices, against the voice's own.": "歌手の声に聞こえる息の量、音色本来のものに対して。"
+ "How much breath is heard in the singers' voices, against the voice's own.": "歌手の声に聞こえる息の量、音色本来のものに対して。",
+ "PLUCK POINT": "撥弦位置",
+ "SYMPATHETIC": "共鳴弦",
+ "JAWARI": "ジャワリ",
+ "Where the string is plucked. Toward its end, bright and thin; toward the middle, round and hollow.": "弦をはじく位置。端に近いほど明るく細く、中央に近いほど丸く空ろに。",
+ "The strings nobody plucks, ringing in sympathy with the notes played. Down, a plain instrument; up, a shimmering halo.": "誰も弾かない弦が、弾いた音に共鳴して鳴る。下げると素朴な楽器、上げるときらめく響きの輪。",
+ "The sitar's wide, curved bridge, which keeps the string buzzing. None is a plain bridge; up, more of the buzz.": "シタールの幅広く湾曲した駒で、弦がうなり続ける。なしは普通の駒、上げるとうなりが増す。"
 }

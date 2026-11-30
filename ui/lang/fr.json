@@ -844,5 +844,11 @@
  "How many sing the part, from a soloist to a large choir. The choir stays as loud.": "Combien chantent la partie, d'un soliste à un grand chœur. Le chœur garde son volume.",
  "How far apart the singers are in tune. Wider is a bigger, looser choir.": "L'écart d'accord entre les chanteurs. Plus large, c'est un chœur plus grand et plus libre.",
  "How deep the singers' own vibrato is at rest. The mod wheel adds to it.": "La profondeur du vibrato propre des chanteurs au repos. La molette de modulation en ajoute.",
- "How much breath is heard in the singers' voices, against the voice's own.": "La quantité de souffle entendue dans la voix des chanteurs, par rapport à celle de la voix."
+ "How much breath is heard in the singers' voices, against the voice's own.": "La quantité de souffle entendue dans la voix des chanteurs, par rapport à celle de la voix.",
+ "PLUCK POINT": "POINT DE PINCEMENT",
+ "SYMPATHETIC": "SYMPATHIQUES",
+ "JAWARI": "JAWARI",
+ "Where the string is plucked. Toward its end, bright and thin; toward the middle, round and hollow.": "L'endroit où la corde est pincée. Vers son extrémité, brillant et mince ; vers le milieu, rond et creux.",
+ "The strings nobody plucks, ringing in sympathy with the notes played. Down, a plain instrument; up, a shimmering halo.": "Les cordes que personne ne pince, qui vibrent par sympathie avec les notes jouées. Vers le bas, un instrument simple ; vers le haut, un halo scintillant.",
+ "The sitar's wide, curved bridge, which keeps the string buzzing. None is a plain bridge; up, more of the buzz.": "Le chevalet large et courbe du sitar, qui fait bourdonner la corde. Aucun, c'est un chevalet simple ; vers le haut, plus de bourdonnement."
 }

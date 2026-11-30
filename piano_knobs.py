@@ -146,7 +146,18 @@ MUSETTE, CASE, HANDS, OCTAVE = range(43, 47)
 # amateur choir about 10 dB less); PLAYERS (the singers), SPREAD, VIBRATO as a
 # section's; AIR their breath (its tables, dB)
 PHONATION, FORMANT = 47, 48
-N_KNOBS = 49
+# THE PLUCKED STRINGS (tonelib's pluck_knobs: the harp, sitar, banjo,
+# shamisen, koto, dulcimer, kanun, oud, pizzicato, acoustic bass): POINT
+# where the finger or plectrum takes the string, a share of it from the end
+# (strike_point -- or, where the note's point is a fixed distance on the
+# stopped string, pluck_open: both by one ratio), where the comb has depth;
+# STRINGS their loss, BODY the box's or head's resonances, as a guitar's;
+# SYMPATHETIC the strings nobody plucks (dB on their drive: a sitar's taraf,
+# a shamisen's sawari strings); JAWARI the sitar's curved bridge, the late
+# buzzing copy of the partials (bloom_gain, a ratio: 0 a plain bridge); a
+# section's PLAYERS, SPREAD, VIBRATO (the pizzicato strings)
+POINT, SYMPATHETIC, JAWARI = 49, 50, 51
+N_KNOBS = 52
 # (their names in a session -- nv_host::VK_NAMES -- and on the VOICE card:
 # FELT the felt's stiffness, log10 of its K; FELT LEFT the soft felt over a
 # worn hammer's hard layer, mm at the worn keys -- thin, a soft felt bottoms
@@ -155,10 +166,10 @@ NAMES = ('felt', 'felt_left', 'strike', 'unison', 'lid', 'board', 'pickup',
          'tine', 'gap', 'swing', 'tonebar', 'reed', 'pick', 'strings', 'tone', 'pluck', 'damper', 'body',
          'bow', 'players', 'spread', 'vibrato', 'buzz', 'cup', 'bell', 'bore', 'cup_width', 'throat', 'shape',
          'lay', 'baffle', 'jet', 'air', 'tune', 'muffle', 'stick', 'wires', 'tip', 'ring', 'closed',
-         'mallet', 'resonator', 'motor', 'musette', 'case', 'hands', 'octave', 'phonation', 'formant')
+         'mallet', 'resonator', 'motor', 'musette', 'case', 'hands', 'octave', 'phonation', 'formant', 'point', 'sympathetic', 'jawari')
 # (how a knob's value moves the class: an offset, or a ratio)
 OFFSET = frozenset((HAMMER, LID, TINE, REED, BOW, SPREAD, BUZZ, SHAPE, BAFFLE, JET, AIR, STICK, WIRES, TIP,
-                    RESONATOR, OCTAVE, PHONATION, FORMANT))
+                    RESONATOR, OCTAVE, PHONATION, FORMANT, SYMPATHETIC))
 # (a drum family's knobs: native.drum_family -- shell, kick, snare, cymbal, hat)
 _DRUM_KNOBS = {1: (TUNE, MUFFLE, STICK), 2: (TUNE, MUFFLE, STICK), 3: (TUNE, MUFFLE, STICK, WIRES),
                4: (TIP, RING), 5: (TIP, CLOSED)}
@@ -437,6 +448,58 @@ def _sung_knobs(cls):
     return out
 
 
+def _plucked(cls):
+    """A plucked string of tonelib's pluck_knobs families as the engine plays
+    it (VoiceSnap.plk) -- not the biwa's sawari contact"""
+    import native as N
+    import tonelib as T
+    if not (isinstance(cls, type) and getattr(cls, 'pluck_knobs', False)
+            and not issubclass(cls, getattr(T, 'SawariContact', ()))):
+        return False
+    nc = N.note_class(cls)
+    return nc is not None and nc.tmpl.kind == 4
+
+
+def _pluck_loss(cls):
+    """STRINGS' attribute on a plucked string: the dulcimer's law by hertz
+    (decay_hz_db, its partials' loss rising with frequency), else the
+    strings' own loss"""
+    import native as N
+    if N._owner(cls, 'harmonic_decay') == 'HammeredDulcimerProperties':
+        return 'decay_hz_db'
+    return _string_loss(cls)
+
+
+def _sym_strings(cls):
+    """sympathetic strings the card turns: a set of its own, by contact or by
+    coincidence, and a drive"""
+    return (getattr(cls, 'sympathetic_gain', 0.0) > 0.0 and bool(getattr(cls, 'sympathetic_strings', ()))
+            and getattr(cls, 'sympathetic_mode', 'coincidence') in ('contact', 'coincidence'))
+
+
+def _plucked_knobs(cls):
+    out = {}
+    # (where the comb notches deep enough to hear the point move: a shallow
+    # fitted comb -- the acoustic bass's 0.2 -- moves its harmonics a dB or two)
+    if cls.strike_point and cls.strike_depth >= 0.5:
+        out[POINT] = float(cls.pluck_open) if getattr(cls, 'pluck_open', None) else float(cls.strike_point)
+    x = float(getattr(cls, _pluck_loss(cls)))
+    if x > 0.0:
+        out[STRINGS] = x
+    if cls.formants:
+        out[BODY] = float(cls.formants[0][0])
+    if _sym_strings(cls):
+        out[SYMPATHETIC] = 0.0
+    if cls.bloom_gain > 0.0:
+        out[JAWARI] = 1.0
+    if _section(cls):
+        out[PLAYERS] = float(cls.section_players)
+        out[SPREAD] = float(cls.section_spread_cents)
+        if cls.section_vibrato_cents > 0.0:     # (a pizzicato section has none to scale)
+            out[VIBRATO] = float(cls.section_vibrato_cents)
+    return out
+
+
 def _jet(cls):
     """A jet-driven voice as the engine plays it (native.py's VoiceSnap.jet_set)."""
     import native as N
@@ -474,6 +537,8 @@ def knobs_of(cls):
         return _reed_knobs(cls)
     if _sung(cls):
         return _sung_knobs(cls)
+    if _plucked(cls):
+        return _plucked_knobs(cls)
     if _harpsi(cls):
         out = {}
         if cls.strike_point:
@@ -630,7 +695,7 @@ def _attrs(base, t, mask):
     if mask >> PICK & 1:
         a['strike_point'] = base.strike_point * t[PICK]
     if mask >> STRINGS & 1:
-        n = _string_loss(base)
+        n = _pluck_loss(base) if _plucked(base) else _string_loss(base)
         a[n] = getattr(base, n) * t[STRINGS]
     if mask >> TONE & 1:
         a['tone_turn'] = base.tone_turn * t[TONE]
@@ -677,6 +742,16 @@ def _attrs(base, t, mask):
     if mask >> JET & 1 and _jet(base):
         # (the jet's edge moved, held within 0-2 -- live.cpp's nv_voicing_apply)
         a['jet_offset'] = min(2.0, max(0.0, base.jet_offset + t[JET]))
+    if mask >> POINT & 1:
+        # (where it is plucked: the class's point, and the open string's where
+        # the note's is a fixed distance -- live.cpp's nv_voicing_apply)
+        a['strike_point'] = base.strike_point * t[POINT]
+        if getattr(base, 'pluck_open', None):
+            a['pluck_open'] = base.pluck_open * t[POINT]
+    if mask >> SYMPATHETIC & 1:
+        a['sympathetic_gain'] = base.sympathetic_gain * 10.0 ** (t[SYMPATHETIC] / 20.0)
+    if mask >> JAWARI & 1:
+        a['bloom_gain'] = base.bloom_gain * t[JAWARI]
     if mask >> PHONATION & 1:
         a['tonal_dampening'] = base.tonal_dampening - t[PHONATION]
     if mask >> FORMANT & 1:
@@ -767,7 +842,8 @@ def piano_class(base, t, mask):
     section_salt_name kept, so its draws are base's)."""
     if not mask or not (_family(base) or _ep(base) or _guitar(base) or _harpsi(base) or _acoustic(base)
                         or _bowed(base) or _brass(base) or _sax(base) or _jet(base) or _air(base) or _drum(base)
-                        or _mallet(base) or _reed(base) or _sung(base)):
+                        or _mallet(base) or _reed(base) or _sung(base)
+                        or _plucked(base)):
         return base
     key = (base, tuple(t), mask)
     got = _MADE.get(key)

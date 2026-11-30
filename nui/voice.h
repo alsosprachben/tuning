@@ -77,11 +77,13 @@ inline std::string voice_words(const std::string &name, double v, double cap, bo
         snprintf(t, sizeof t, "%+.0f dB", v);
     else if (name == "motor")
         snprintf(t, sizeof t, "%.1f Hz", v);
+    else if (name == "jawari")
+        snprintf(t, sizeof t, v < 0.02 ? "none" : "x%.2f", v);
     else if (name == "musette")
         snprintf(t, sizeof t, v < 0.25 ? "dry" : "%.0f c", v);
     else if (name == "hands")
         snprintf(t, sizeof t, "%.0f Hz", v);
-    else if (name == "octave" || name == "formant")
+    else if (name == "octave" || name == "formant" || name == "sympathetic")
         snprintf(t, sizeof t, "%+.0f dB", v);
     else if (name == "wires")
         snprintf(t, sizeof t, v <= -29.5 ? "off" : "%+.0f dB", v);
@@ -97,7 +99,7 @@ inline std::string voice_words(const std::string &name, double v, double cap, bo
         snprintf(t, sizeof t, "%.1f c", v);
     else if (name == "vibrato")
         snprintf(t, sizeof t, "%.0f c", v);
-    else if (name == "strike" || name == "pick" || name == "pluck")
+    else if (name == "strike" || name == "pick" || name == "pluck" || name == "point")
         snprintf(t, sizeof t, "1/%.1f", 1.0 / std::max(1e-6, v));
     else if (name == "unison")
         snprintf(t, sizeof t, "%.1f c", v);
@@ -124,6 +126,9 @@ inline const char *voice_label(const std::string &name, bool sung = false)
     if (name == "players" && sung) return N_("SINGERS");
     if (name == "phonation") return N_("PHONATION");
     if (name == "formant") return N_("SINGER'S FORMANT");
+    if (name == "point") return N_("PLUCK POINT");
+    if (name == "sympathetic") return N_("SYMPATHETIC");
+    if (name == "jawari") return N_("JAWARI");
     if (name == "felt") return N_("FELT");
     if (name == "felt_left") return N_("FELT LEFT");
     if (name == "strike") return N_("STRIKE POINT");
@@ -171,6 +176,9 @@ inline const char *voice_label(const std::string &name, bool sung = false)
     if (name == "spread" && sung) return N_("How far apart the singers are in tune. Wider is a bigger, looser choir.");
     if (name == "vibrato" && sung) return N_("How deep the singers' own vibrato is at rest. The mod wheel adds to it.");
     if (name == "air" && sung) return N_("How much breath is heard in the singers' voices, against the voice's own.");
+    if (name == "point") return N_("Where the string is plucked. Toward its end, bright and thin; toward the middle, round and hollow.");
+    if (name == "sympathetic") return N_("The strings nobody plucks, ringing in sympathy with the notes played. Down, a plain instrument; up, a shimmering halo.");
+    if (name == "jawari") return N_("The sitar's wide, curved bridge, which keeps the string buzzing. None is a plain bridge; up, more of the buzz.");
     if (name == "musette") return N_("MUSETTE");
     if (name == "case") return N_("CASE");
     if (name == "hands") return N_("HANDS");
@@ -187,6 +195,9 @@ inline const char *voice_about(const std::string &name, bool guitar = false, boo
     if (name == "spread" && sung) return N_("How far apart the singers are in tune. Wider is a bigger, looser choir.");
     if (name == "vibrato" && sung) return N_("How deep the singers' own vibrato is at rest. The mod wheel adds to it.");
     if (name == "air" && sung) return N_("How much breath is heard in the singers' voices, against the voice's own.");
+    if (name == "point") return N_("Where the string is plucked. Toward its end, bright and thin; toward the middle, round and hollow.");
+    if (name == "sympathetic") return N_("The strings nobody plucks, ringing in sympathy with the notes played. Down, a plain instrument; up, a shimmering halo.");
+    if (name == "jawari") return N_("The sitar's wide, curved bridge, which keeps the string buzzing. None is a plain bridge; up, more of the buzz.");
     if (name == "musette") return N_("How far the wet reeds are tuned from the dry one: 0 is dry, about 8 cents American, 16 French musette, past 25 Scottish.");
     if (name == "case") return N_("The box's grille and lid over the reeds. Down, as a closed grille or a tone chamber: darker and softer. Up, open and bright.");
     if (name == "hands") return N_("The cavity the cupped hands make round the harmonica. Cupped tight, low and dark; opened out, higher and brighter.");

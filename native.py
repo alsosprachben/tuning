@@ -155,7 +155,7 @@ class VoiceSnap(ctypes.Structure):
                 ('ph_phys', I), ('ph_modes', I), ('ph_sel', I), ('ph_eta', C), ('ph_cl', C), ('ph_share', C * 2), ('ph_q', C),
                 ('pol_n', I), ('pol_fund', I), ('pol_below', C), ('pol_tab', (C * 4) * 16), ('pol_beat', C * 2),
                 ('pol_split', C * 2), ('pol_spread', C), ('pol_fund_v', C * 3),
-                ('mc_s', C), ('mc_r', C), ('mc_res', I)]
+                ('mc_s', C), ('mc_r', C), ('mc_res', I), ('plk', I)]
 
 
 class ToneIn(ctypes.Structure):
@@ -2346,6 +2346,8 @@ def snapshot(props):
     # (a mallet's contact and its multiple, the VOICE card's MALLET; a bar's resonator)
     s.mc_s, s.mc_r = float(p.mallet_contact_s or 0.0), float(p.mallet_contact_r)
     s.mc_res = int(bool(p.resonator_tubes))
+    # (a plucked string's VOICE card: tonelib's pluck_knobs -- not the biwa's sawari)
+    s.plk = int(bool(getattr(p, 'pluck_knobs', False)) and not isinstance(p, getattr(T, 'SawariContact', ())))
     s.harmonic_decay_dampening, s.decay_register_factor = p.harmonic_decay_dampening, p.decay_register_factor
     for f in ('chiff_harmonic_power', 'bloom_seconds', 'bloom_center_hz', 'bloom_octaves', 'bloom_shape',
               'exp_vibrato_cents', 'solo_vibrato_spread', 'solo_vibrato_hz', 'radiation_distance', 'hrtf_beta',
@@ -4411,10 +4413,12 @@ def note_class(cls):
                 _sdb = tuple(getattr(cls, 'sympathetic_string_db', ())) or (0.0,) * len(_st)
                 _sct = tuple(getattr(cls, 'sympathetic_string_cents', ())) or (0.0,) * len(_st)
                 if getattr(cls, 'sympathetic_mode', 'coincidence') == 'contact':
-                    k.sym_kind, k.sym_n = 1, len(_st)
+                    # (each string's level, its drive sym_g -- multiplied where it is
+                    # used, register.cpp: the VOICE card's SYMPATHETIC moves sym_g)
+                    k.sym_kind, k.sym_n, k.sym_g = 1, len(_st), _sg
                     for _i, (_o, _db, _ct) in enumerate(zip(_st, _sdb, _sct)):
                         k.sym_pitch[_i] = _tn + int(_o)
-                        k.sym_d[_i] = _sg * 10.0 ** (_db / 20.0)
+                        k.sym_d[_i] = 10.0 ** (_db / 20.0)
                         k.sym_cents[_i] = float(_ct)
                 else:                   # (by coincidence: the C's coupling, per strike)
                     k.sym_kind, k.sym_n, k.sym_tonic = 3, len(_st), _tn

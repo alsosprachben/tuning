@@ -3250,6 +3250,15 @@ int nv_voicing_range(int i, nv_vkmask have, const double *cap, const double *v0,
     case NV_VK_FORMANT: // (the singer's formant, dB: an untrained choir's to a stronger ring)
         lo = -15.0, hi = 6.0;
         break;
+    case NV_VK_POINT:   // (where a plucked string is taken, a share of it: toward the end to toward the middle)
+        lo = cap[i] * 0.4, hi = std::min(0.5, cap[i] * 2.5), lg = true;
+        break;
+    case NV_VK_SYMPATHETIC: // (the strings nobody plucks, dB on their drive: near silent to louder)
+        lo = -24.0, hi = 12.0;
+        break;
+    case NV_VK_JAWARI:  // (the sitar's bridge, its late buzzing copy: none, a plain bridge, to twice)
+        lo = 0.0, hi = 2.0;
+        break;
     case NV_VK_SHAPE:   // (its cup, a bowl to a V)
         lo = 0.0, hi = 1.0;
         break;
@@ -3367,6 +3376,44 @@ nv_vkmask nv_voicing_knobs(const NoteClass *k, double *v0)
         if (k->n_bn > 0) {
             m |= NV_VK_BIT(NV_VK_AIR);
             v0[NV_VK_AIR] = 0.0;
+        }
+        return m;
+    }
+    if (s.kind == 4 && s.plk) {
+        // (a plucked string -- piano_knobs' _plucked: where it is plucked, its
+        // strings' loss, its body, its sympathetic strings, a sitar's jawari,
+        // a section's players)
+        nv_vkmask m = 0;
+        if (s.strike_point != 0.0 && s.strike_depth >= 0.5) {
+            m |= NV_VK_BIT(NV_VK_POINT);
+            v0[NV_VK_POINT] = (k->init.n_open > 0 && k->init.pluck_open != 0.0) ? k->init.pluck_open : s.strike_point;
+        }
+        // (the strings' loss: the dulcimer's law by hertz, else the string's own)
+        const double x = s.dhz_set ? s.dhz_db : s.sp_decay ? s.sp_wind : s.harmonic_decay_db;
+        if (x > 0.0) {
+            m |= NV_VK_BIT(NV_VK_STRINGS);
+            v0[NV_VK_STRINGS] = x;
+        }
+        if (s.n_fm > 0) {
+            m |= NV_VK_BIT(NV_VK_BODY);
+            v0[NV_VK_BODY] = s.fm[0][0];
+        }
+        if ((k->sym_kind == 1 || k->sym_kind == 3) && k->sym_n > 0) {
+            m |= NV_VK_BIT(NV_VK_SYMPATHETIC);
+            v0[NV_VK_SYMPATHETIC] = 0.0;
+        }
+        if (k->init.bloom_gain > 0.0) {
+            m |= NV_VK_BIT(NV_VK_JAWARI);
+            v0[NV_VK_JAWARI] = 1.0;
+        }
+        if (s.sect_n > 1) {
+            m |= NV_VK_BIT(NV_VK_PLAYERS) | NV_VK_BIT(NV_VK_SPREAD);
+            v0[NV_VK_PLAYERS] = s.sect_n;
+            v0[NV_VK_SPREAD] = s.sect_spread_cents;
+            if (s.sect_vib_cents > 0.0) {
+                m |= NV_VK_BIT(NV_VK_VIBRATO);
+                v0[NV_VK_VIBRATO] = s.sect_vib_cents;
+            }
         }
         return m;
     }
@@ -3617,6 +3664,37 @@ void nv_voicing_apply(NoteClass *d, const double *t, nv_vkmask mask)
         return;
     }
     VoiceSnap &s = d->tmpl;
+    if (s.kind == 4 && s.plk) {
+        // A PLUCKED STRING's (piano_knobs._attrs): the point (and the open
+        // string's, each note's own from it: nv_voice_init's), the strings'
+        // loss, the body, the sympathetic strings' drive, the jawari's copy,
+        // the section
+        if (mask >> NV_VK_POINT & 1) {
+            s.strike_point = s.strike_point * t[NV_VK_POINT];
+            if (d->init.pluck_open != 0.0)
+                d->init.pluck_open = d->init.pluck_open * t[NV_VK_POINT];
+        }
+        if (mask >> NV_VK_STRINGS & 1) {
+            if (s.dhz_set)
+                s.dhz_db *= t[NV_VK_STRINGS];
+            else if (s.sp_decay)
+                s.sp_wind *= t[NV_VK_STRINGS];
+            else
+                s.harmonic_decay_db *= t[NV_VK_STRINGS];
+        }
+        if (mask >> NV_VK_BODY & 1)
+            nv_body_scale(&s, t[NV_VK_BODY]);
+        if (mask >> NV_VK_SYMPATHETIC & 1) {
+            const double g = pow(10.0, t[NV_VK_SYMPATHETIC] / 20.0);
+            d->sym_g = d->sym_g * g;            // (by contact or by coincidence: the drive)
+        }
+        if (mask >> NV_VK_JAWARI & 1) {
+            d->init.bloom_gain = d->init.bloom_gain * t[NV_VK_JAWARI];
+            s.bloom_gain = s.bloom_gain * t[NV_VK_JAWARI];
+        }
+        nv_section_apply(d, t, mask);
+        return;
+    }
     if (s.kind == 4 && d->init.vbody) {
         // A SUNG BODY's (piano_knobs._attrs): the source's slope; every formant
         // from the third by t dB -- the class's vowel (its note's draw is made

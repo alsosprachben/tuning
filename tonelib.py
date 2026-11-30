@@ -3277,6 +3277,10 @@ class SynthProperties:
     # ...and a bar's RESONATOR (the card's RESONATOR): the tuned tube or box
     # under it, reinforcing its fundamental -- True where the class has one
     resonator_tubes = False
+    # THE PLUCKED STRINGS' VOICE CARD (piano_knobs._plucked; VoiceSnap.plk):
+    # set on the harp, sitar, banjo, shamisen, koto, dulcimer, kanun, oud,
+    # pizzicato and acoustic bass families (the end of this module)
+    pluck_knobs = False
 
     def _contact_ratio(self, harmonic):
         f0 = self.frequency_x * (2.0 ** self.octave_position)
@@ -35352,3 +35356,15 @@ if _os.environ.get('TUNING_DISTANCE'):
 # distance that gives it. -3 is the harmonic-transparency target.
 if _os.environ.get('TUNING_WET'):
     set_wetness(float(_os.environ['TUNING_WET']))
+
+
+# THE PLUCKED STRINGS' VOICE CARD (Ben, 2026-11-30: "other plucked strings";
+# piano_knobs._plucked): these families and their variations -- PLUCK POINT,
+# STRINGS, BODY, SYMPATHETIC, JAWARI, a section's players, where each has the
+# mechanism. Not the guitars (their own knobs), the harpsichord's, the
+# Clavinet, the biwa (its sawari contact), the hits and fret noises
+for _c in (HarpProperties, SitarProperties, BanjoProperties, ShamisenProperties, KotoProperties,
+           HammeredDulcimerProperties, KanunProperties, OudProperties, PizzicatoStringsProperties,
+           AcousticBassProperties):
+    _c.pluck_knobs = True
+del _c

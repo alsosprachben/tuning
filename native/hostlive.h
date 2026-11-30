@@ -1677,7 +1677,7 @@ struct nv_host {
                                                             "buzz", "cup", "bell", "bore", "cup_width", "throat", "shape",
                                                             "lay", "baffle", "jet", "air",
                                                             "tune", "muffle", "stick", "wires", "tip", "ring", "closed",
-                                                            "mallet", "resonator", "motor", "musette", "case", "hands", "octave", "phonation", "formant"};
+                                                            "mallet", "resonator", "motor", "musette", "case", "hands", "octave", "phonation", "formant", "point", "sympathetic", "jawari"};
     // (variation key v of program p through knob values vk, vmask: the setting's
     //  id against its key-60 class -- 0 none, -1 no more ids)
     int voicing_vid(int p, int v, const std::array<double, NV_VK_N> &vk, nv_vkmask vmask, const std::string &own = "",

@@ -15,6 +15,7 @@
 // them: the free and bridge rows by seq, then the forced rows.
 
 #include <algorithm>
+#include <tuple>
 #include <cmath>
 #include <cstdlib>
 #include <complex>
@@ -1362,8 +1363,13 @@ extern "C" void nv_play_set_reg_sink(const void *s) { g_reg_sink = (const RegSin
 static double g_rp_beta, g_rp_full, g_rp_resid, g_rp_scale;
 static int g_rp_reg = 0;
 
+// THE SYMPATHETIC STRINGS' COUPLINGS (responders, by coincidence), kept per
+// strike: (the strike's class, its channel, its key) -- the class too, so a
+// part's voice changed (a program, the VOICE card's SYMPATHETIC) answers anew
+typedef std::map<std::tuple<const void *, long long, int>, std::vector<double>> SymCache;
+
 static void sym_strike(void *song, const NoteClass *k, const NoteIn *tmpl, long long ch, double sr, const double *rows,
-                       const std::vector<long long> &ix, std::map<std::pair<long long, int>, std::vector<double>> &sym_cache,
+                       const std::vector<long long> &ix, SymCache &sym_cache,
                        const int *kind, std::vector<double> &extra);
 // A STREAM's SINK, WRAPPED: each note's rows cast and fed, every channel
 // advanced to the next onset (int(on * SR): streamrender's), its final rows
@@ -1388,7 +1394,7 @@ struct RegSink {
         std::map<long long, SymStrike> open;
     };
     std::map<long long, SymCh> sym;
-    std::map<std::pair<long long, int>, std::vector<double>> sym_cache;
+    SymCache sym_cache;
     double sym_note(const double *b, long long n, double T)   // (returns the open strikes' first onset)
     {
         using namespace nv::reg;
@@ -1526,7 +1532,7 @@ double sym_npsum(const double *a, long n)
 // drive, appended to extra in the whole table's order -- the whole render's
 // loop and a stream's (RegSink, as each group closes) alike
 static void sym_strike(void *song, const NoteClass *k, const NoteIn *tmpl, long long ch, double sr, const double *rows,
-                       const std::vector<long long> &ix, std::map<std::pair<long long, int>, std::vector<double>> &sym_cache,
+                       const std::vector<long long> &ix, SymCache &sym_cache,
                        const int *kind, std::vector<double> &extra)
 {
     using namespace nv::reg;
@@ -1568,7 +1574,7 @@ static void sym_strike(void *song, const NoteClass *k, const NoteIn *tmpl, long 
         const VoiceSnap *dv_ = (const VoiceSnap *)nv_song_sym_get(song, ch);
         int ra = nv_song_raga_sa(song);
         int tonic = k->indian && ra >= 0 ? ra : k->sym_tonic;
-        auto sc = sym_cache.find(std::make_pair(ch, drv));
+        auto sc = sym_cache.find(std::make_tuple((const void *)k, ch, drv));
         if (sc == sym_cache.end()) {
             std::vector<double> dd(k->sym_n, -1.0);
             for (int q = 0; q < k->sym_n && dv_; q++) {
@@ -1585,7 +1591,7 @@ static void sym_strike(void *song, const NoteClass *k, const NoteIn *tmpl, long 
                 nv_voice_init(&rc, &k->tmpl, rf, 0.0, 1.0, 1.0, 0.0, nullptr, &rv, &ro);
                 dd[q] = nv_sym_coupling(dv_, &rv, k->sym_g, k->sym_wmin) * k->sym_d[q];
             }
-            sc = sym_cache.emplace(std::make_pair(ch, drv), dd).first;
+            sc = sym_cache.emplace(std::make_tuple((const void *)k, ch, drv), dd).first;
         }
         for (int q = 0; q < k->sym_n; q++) {
             int s = tonic + k->sym_pitch[q] - drv;
@@ -1598,10 +1604,13 @@ static void sym_strike(void *song, const NoteClass *k, const NoteIn *tmpl, long 
     }
     for (int q = 0; q < (k->sym_kind == 3 ? 0 : k->sym_n); q++) {
         int s = k->sym_kind == 1 ? k->sym_pitch[q] - drv : k->sym_pitch[q];
-        if (k->sym_kind == 1 && (s == 0 || !(k->sym_d[q] >= k->sym_floor)))
+        // (by contact: the string's level times the drive, sym_g -- Python's
+        // sympathetic_gain * 10^(dB/20), the same product)
+        const double dq = k->sym_kind == 1 ? k->sym_g * k->sym_d[q] : k->sym_d[q];
+        if (k->sym_kind == 1 && (s == 0 || !(dq >= k->sym_floor)))
             continue;
         rs_s.push_back(s);
-        rs_d.push_back(k->sym_d[q]);
+        rs_d.push_back(dq);
         rs_c.push_back(k->sym_cents[q]);
     }
     std::vector<int> ordr(rs_s.size());
@@ -1846,7 +1855,7 @@ long long nv_play_full(void *song, const NoteClass *const *K, const NoteIn *tmpl
     // responder's pitch (the table's, at the strike), at its drive
     {
         std::vector<double> extra;
-        std::map<std::pair<long long, int>, std::vector<double>> sym_cache;    // (channel, key): responders()
+        SymCache sym_cache;    // (class, channel, key): responders()
         for (long long ch : sym_order) {
             const NoteClass *k = sym_k[ch];
             std::vector<long long> grp_key;

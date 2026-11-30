@@ -497,6 +497,15 @@ J voicing_of(nv_host *h, int row)
         case NV_VK_FORMANT: // (the singer's formant, dB)
             snprintf(t, sizeof t, "%+.0f dB", v[i]);
             break;
+        case NV_VK_POINT:   // (where a plucked string is taken, a share of it)
+            snprintf(t, sizeof t, "1/%.1f", 1.0 / std::max(1e-6, v[i]));
+            break;
+        case NV_VK_SYMPATHETIC: // (the strings nobody plucks, dB on their drive)
+            snprintf(t, sizeof t, "%+.0f dB", v[i]);
+            break;
+        case NV_VK_JAWARI:  // (the sitar's bridge, a ratio of its own buzz: 0 a plain bridge)
+            snprintf(t, sizeof t, v[i] < 0.02 ? "none" : "x%.2f", v[i]);
+            break;
         case NV_VK_JET:     // (a jet's edge offset, in its half-widths)
             snprintf(t, sizeof t, v[i] < 0.005 ? "centred" : "%.2f", v[i]);
             break;

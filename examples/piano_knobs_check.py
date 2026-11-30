@@ -44,6 +44,7 @@ RANGE = {PK.HAMMER: (-1.0, 0.0, 1.0), PK.WEAR: (0.3, 1.0, 2.5), PK.STRIKE: (0.1,
          PK.CLOSED: (0.5, 1.7, 3.0), PK.MALLET: (0.2, 0.5, 2.0), PK.RESONATOR: (-20.0, -6.0, 6.0),
          PK.MOTOR: (0.2, 1.6, 2.4), PK.MUSETTE: (0.0, 0.5, 2.0), PK.CASE: (0.3, 0.7, 1.5),
          PK.HANDS: (0.6, 1.3, 1.6), PK.OCTAVE: (-24.0, -6.0, 9.0),
+         PK.POINT: (0.4, 0.7, 2.5), PK.SYMPATHETIC: (-24.0, -6.0, 12.0), PK.JAWARI: (0.0, 0.5, 2.0),
          PK.PHONATION: (-1.0, 0.3, 0.8), PK.FORMANT: (-15.0, -6.0, 6.0)}
 
 
@@ -55,7 +56,7 @@ def settings(i, v0):
             continue
         if i == PK.HAMMER:
             out.append(v0 + x + 0.25)
-        elif i in (PK.BOW, PK.SPREAD, PK.BUZZ, PK.SHAPE, PK.BAFFLE, PK.JET, PK.AIR, PK.STICK, PK.WIRES, PK.TIP, PK.RESONATOR, PK.OCTAVE, PK.PHONATION, PK.FORMANT):     # (SHAPE's first under 0 and last over 1: the clamp)     # (offsets; SPREAD's first under 0: the floor)
+        elif i in (PK.BOW, PK.SPREAD, PK.BUZZ, PK.SHAPE, PK.BAFFLE, PK.JET, PK.AIR, PK.STICK, PK.WIRES, PK.TIP, PK.RESONATOR, PK.OCTAVE, PK.PHONATION, PK.FORMANT, PK.SYMPATHETIC):     # (SHAPE's first under 0 and last over 1: the clamp)     # (offsets; SPREAD's first under 0: the floor)
             out.append(v0 + x)
         elif i == PK.PLAYERS:               # (players, absolute: a soloist to a full section)
             out.append(x)
@@ -92,6 +93,8 @@ def main():
     GM += [21, 22, 23]
     # (the choir: Choir Aahs, Voice Oohs)
     GM += [52, 53]
+    # (the plucked strings: dulcimer, acoustic bass, pizzicato, harp, sitar, banjo, shamisen, koto)
+    GM += [15, 32, 45, 46, 104, 105, 106, 107]
     voices = [(p, PM.property_class_for_note(p, 60)) for p in GM]
     for p, k in ((48, 36), (48, 48), (49, 36), (44, 40), (56, 36), (56, 48), (57, 30), (60, 30),
                  (61, 30), (61, 40), (61, 50), (61, 58), (61, 80), (73, 40), (73, 56)):
@@ -110,7 +113,7 @@ def main():
     # (the variations with classes of their own: Honky-tonk 2 and the like)
     seen = {c for _, c in voices}
     for (p, v), _ in sorted(PM.VARIATIONS.items(), key=lambda kv: kv[0]) if hasattr(PM, 'VARIATIONS') else ():
-        if not (p <= 6 or 8 <= p <= 14 or 21 <= p <= 23 or p in (52, 53) or p in (47, 112, 114) or 24 <= p <= 37 or 40 <= p <= 49 or 56 <= p <= 61 or 64 <= p <= 67 or 72 <= p <= 79) or v >= 4096:
+        if not (p <= 6 or 8 <= p <= 14 or 21 <= p <= 23 or p in (52, 53, 15, 32, 45, 46, 104, 105, 106, 107) or p in (47, 112, 114) or 24 <= p <= 37 or 40 <= p <= 49 or 56 <= p <= 61 or 64 <= p <= 67 or 72 <= p <= 79) or v >= 4096:
             continue
         try:
             c = PM.variation_class(p, v)
@@ -168,6 +171,17 @@ def main():
                     if fa != fb:
                         bad += 1
                         print(who, base.__name__, "air %.4g: the breath differs" % val, fa[:4], fb[:4])
+                if i == PK.SYMPATHETIC:
+                    # (the strings nobody plucks live on the class: their drive and
+                    # levels, the engine's moved copy against the Python class's export)
+                    fa = [na.sym_kind, na.sym_n, na.sym_g] + list(na.sym_d[:na.sym_n])
+                    fb = [nbm.sym_kind, nbm.sym_n, nbm.sym_g] + list(nbm.sym_d[:nbm.sym_n])
+                    asked += 1
+                    if fa != fb:
+                        bad += 1
+                        print(who, base.__name__, "sympathetic %.4g: the strings differ" % val, fa[:5], fb[:5])
+                    else:
+                        line.append("sympathetic %.4g: drive %.4g" % (val, na.sym_g))
                 if PK._harpsi(base):
                     # (a harpsichord's other ranks: the organ's pipes, moved on a
                     # copy as nv_voice_variant moves them, against Python's)
