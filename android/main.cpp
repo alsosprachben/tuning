@@ -75,6 +75,33 @@ extern "C" int nui_pick_take(char *path, int cap)
 }
 extern "C" int nui_pick_wants_files(void) { return g_outside.exchange(0); }
 
+// A FINISHED RENDER (fileplay.h): into the phone's shared Music/Clavitone
+// (ClavitoneActivity.publish, the media store) -- the app's own folder is
+// private; there the Files app, players and a USB cable find it
+extern "C" void nv_app_publish(const char *path)
+{
+    JNIEnv *env = (JNIEnv *)SDL_GetAndroidJNIEnv();     // (the render's thread attached to Java)
+    if (!env)
+        return;
+    jclass cls = env->FindClass("com/clavitone/app/ClavitoneActivity");
+    if (!cls) {                                 // (a native thread's class loader: the activity's own)
+        env->ExceptionClear();
+        jobject act = (jobject)SDL_GetAndroidActivity();
+        if (!act)
+            return;
+        cls = env->GetObjectClass(act);
+        env->DeleteLocalRef(act);
+    }
+    jmethodID m = env->GetStaticMethodID(cls, "publish", "(Ljava/lang/String;)Z");
+    jstring jp = env->NewStringUTF(path);
+    const bool ok = m && env->CallStaticBooleanMethod(cls, m, jp);
+    if (env->ExceptionCheck())
+        env->ExceptionClear();
+    fprintf(stderr, "clavitone: %s %s\n", ok ? "saved to Music/Clavitone:" : "could not save to Music/Clavitone:", path);
+    env->DeleteLocalRef(jp);
+    env->DeleteLocalRef(cls);
+}
+
 // MemAvailable, bytes (0 unread)
 static long long mem_available()
 {

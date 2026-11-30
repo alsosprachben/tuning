@@ -8,19 +8,29 @@
 // download: the manifest's VIEW and SEND filters) arrives here too. Either
 // way the file is copied into the app's Music folder (the FILES card's) and
 // its path handed to the UI (nativePicked) -- no storage permission needed.
+//
+// A FINISHED RENDER (publish, from native code) is copied into the phone's
+// shared Music/Clavitone through the media store: the app's own folder is
+// private (Android 11+), the shared one is where the Files app, players,
+// sharing and a USB cable find it. An app needs no permission for its own
+// files there; a render of the same name replaces the last one.
 package com.clavitone.app;
 
 import android.content.ClipData;
+import android.content.ContentResolver;
+import android.content.ContentValues;
 import android.content.Intent;
 import android.database.Cursor;
 import android.net.Uri;
 import android.os.Bundle;
+import android.provider.MediaStore;
 import android.provider.OpenableColumns;
 import android.util.Log;
 
 import org.libsdl.app.SDLActivity;
 
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -41,8 +51,11 @@ public class ClavitoneActivity extends SDLActivity {
         return new String[] { "SDL3", "main" };
     }
 
+    private static ClavitoneActivity self;
+
     @Override
     protected void onCreate(Bundle state) {
+        self = this;
         super.onCreate(state);              // (the libraries loaded: nativePicked is there)
         if (state == null)
             take(getIntent());
@@ -144,5 +157,50 @@ public class ClavitoneActivity extends SDLActivity {
         }
         Log.i("clavitone", "copied in " + out);
         return out.getAbsolutePath();
+    }
+
+    // a render done (android/main.cpp's nv_app_publish, the render's thread): true where saved
+    public static boolean publish(String path) {
+        ClavitoneActivity a = self;
+        if (a == null)
+            return false;
+        File f = new File(path);
+        String name = f.getName();
+        String rel = "Music/Clavitone/";
+        ContentResolver cr = a.getContentResolver();
+        Uri coll = MediaStore.Audio.Media.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY);
+        try {
+            // (the last render of this name, ours: replaced)
+            cr.delete(coll, MediaStore.MediaColumns.DISPLAY_NAME + "=? AND " + MediaStore.MediaColumns.RELATIVE_PATH + "=?",
+                      new String[] { name, rel });
+        } catch (Exception e) {
+            // (none, or not ours: a new one beside it)
+        }
+        ContentValues v = new ContentValues();
+        v.put(MediaStore.MediaColumns.DISPLAY_NAME, name);
+        v.put(MediaStore.MediaColumns.MIME_TYPE, name.endsWith(".wav") ? "audio/wav" : "audio/*");
+        v.put(MediaStore.MediaColumns.RELATIVE_PATH, rel);
+        v.put(MediaStore.MediaColumns.IS_PENDING, 1);
+        Uri u = null;
+        try {
+            u = cr.insert(coll, v);
+            if (u == null)
+                return false;
+            try (InputStream is = new FileInputStream(f); OutputStream os = cr.openOutputStream(u)) {
+                byte[] b = new byte[1 << 16];
+                for (int n; (n = is.read(b)) > 0;)
+                    os.write(b, 0, n);
+            }
+            v.clear();
+            v.put(MediaStore.MediaColumns.IS_PENDING, 0);
+            cr.update(u, v, null, null);
+            Log.i("clavitone", "saved " + rel + name);
+            return true;
+        } catch (Exception e) {
+            Log.e("clavitone", "could not save " + name + ": " + e);
+            if (u != null)
+                cr.delete(u, null, null);
+            return false;
+        }
     }
 }

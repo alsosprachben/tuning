@@ -55,6 +55,10 @@ const char *nv_midi_mt32_line(void *p, int i);
 }
 extern char **environ;
 
+// A FINISHED RENDER handed to the app's shell (android/main.cpp's, strong: into
+// the phone's shared Music folder); nothing elsewhere (this weak default)
+extern "C" __attribute__((weak)) void nv_app_publish(const char *) {}
+
 namespace fileplay {
 
 using J = sess::J;
@@ -785,6 +789,16 @@ struct Render {
 
     void finish(const std::string &m)
     {
+        // (a render done, handed to the app's shell where it has one -- Android's
+        //  copies it into the shared Music/Clavitone, the app's own folder being private)
+        if (m == "rendered") {
+            std::string o;
+            {
+                std::lock_guard<std::mutex> lk(mu);
+                o = out;
+            }
+            nv_app_publish(o.c_str());
+        }
         std::lock_guard<std::mutex> lk(mu);
         msg = m;
         t1 = std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();
