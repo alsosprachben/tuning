@@ -958,6 +958,12 @@ struct Render {
                 a.push_back("--gpu");
             }
             int r = inproc(a, env);
+            if (!whole && r == 4 && !stopped) {     // (the GPU wrong, or failed: the same render on the CPU)
+                say(N_("the GPU went wrong: rendering on the CPU"));
+                a = common;
+                a.push_back("--stream-only");
+                r = inproc(a, env);
+            }
             if (!whole && (r == 3 || r == 2)) {     // (cannot stream: asked; not the engine's file: refused)
                 std::string why;
                 {

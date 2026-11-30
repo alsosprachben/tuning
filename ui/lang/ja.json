@@ -803,5 +803,6 @@
  "no such file": "そのファイルはありません",
  "not a MIDI or audio file": "MIDIでもオーディオでもありません",
  "not in the app's own folders": "アプリのフォルダーの外です",
- "not a file": "ファイルではありません"
+ "not a file": "ファイルではありません",
+ "the GPU went wrong: rendering on the CPU": "GPUの結果が誤っていました: CPUで書き出します"
 }

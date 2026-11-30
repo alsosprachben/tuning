@@ -803,5 +803,6 @@
  "no such file": "keine solche Datei",
  "not a MIDI or audio file": "keine MIDI- oder Audiodatei",
  "not in the app's own folders": "nicht in den eigenen Ordnern der App",
- "not a file": "keine Datei"
+ "not a file": "keine Datei",
+ "the GPU went wrong: rendering on the CPU": "Die GPU lag falsch: Berechnung auf der CPU"
 }

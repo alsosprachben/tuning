@@ -452,6 +452,68 @@ struct Gpu {
         return ok;
     }
 
+    // A WINDOW CHECKED ON THE CPU (the file render's first windows: the
+    // self-test's synthetic voices passed on Ben's brother's phone while its
+    // Mars still rendered as noise): res as win() left it, recomputed from the
+    // same tables through voice_sample -- the function the kernel compiles --
+    // group by group into the same layout. The error in dB under the window's
+    // peak; the worst sample's heaviest voice described into why.
+    double win_check(const void *G, const void *D, size_t dn, const void *C, const void *S, int ng, int frames,
+                     int mg, long long n0, int send, const float *res, std::string &why)
+    {
+        const int nwg = ng / LG;
+        const int32_t *gp = (const int32_t *)G;
+        const vdesc *d = (const vdesc *)D;
+        const long nd = (long)(dn / sizeof(vdesc));
+        std::vector<float> ref((size_t)4 * nwg * frames, 0.0f);
+        const float invb = 1.0f / (float)frames, invg = 1.0f / (float)mg;
+        for (int g = 0; g < ng; g++) {
+            const int a = gp[4 * g], b = gp[4 * g + 1], z = gp[4 * g + 2], wg = g / LG;
+            for (int i = a; i < b && i < nd; i++)
+                for (int k = 0; k < frames; k++) {
+                    float o[4] = {0.f, 0.f, 0.f, 0.f};
+                    voice_sample(d + i, (const vcell *)C, (const vsb *)S, k, (u64)(n0 + z + k), invb, mg, invg, send, o);
+                    for (int c = 0; c < 4; c++)
+                        ref[((size_t)c * nwg + wg) * frames + k] += o[c];
+                }
+        }
+        double peak = 0.0, err = 0.0;
+        size_t at = 0;
+        for (size_t i = 0; i < ref.size(); i++) {
+            peak = std::max(peak, (double)std::fabs(ref[i]));
+            const double e = std::fabs((double)ref[i] - (double)res[i]);
+            if (std::isnan(e) || e > err) {
+                err = std::isnan(e) ? 1e30 : e;
+                at = i;
+            }
+        }
+        const double edb = peak > 0.0 ? 20.0 * log10(std::max(err, 1e-30) / peak) : -999.0;
+        // (the worst sample's group: its loudest voice, what it is)
+        const int k = (int)(at % frames), wg = (int)((at / frames) % nwg);
+        double best = -1.0;
+        int bi = -1;
+        for (int g = wg * LG; g < (wg + 1) * LG && g < ng; g++)
+            for (int i = gp[4 * g]; i < gp[4 * g + 1] && i < nd; i++) {
+                float o[4] = {0.f, 0.f, 0.f, 0.f};
+                voice_sample(d + i, (const vcell *)C, (const vsb *)S, k, (u64)(n0 + gp[4 * g + 2] + k), invb, mg, invg,
+                             send, o);
+                if (std::fabs(o[0]) > best) {
+                    best = std::fabs(o[0]);
+                    bi = i;
+                }
+            }
+        char b[320];
+        if (bi >= 0)
+            snprintf(b, sizeof b, "peak %.3g, worst at sample %d of group %d: voice %d kind %d flags %d ns %d ne %d "
+                                  "winst %.4f jfa %.3g xr %.3g kn %d ka %d knR %d kaR %d (of %ld voices, %d groups)",
+                     peak, k, wg, bi, d[bi].kind, d[bi].flags, d[bi].ns, d[bi].ne, d[bi].winst, d[bi].jfa, d[bi].xr,
+                     d[bi].kn, d[bi].ka, d[bi].knR, d[bi].kaR, nd, ng);
+        else
+            snprintf(b, sizeof b, "peak %.3g (of %ld voices, %d groups)", peak, nd, ng);
+        why = b;
+        return edb;
+    }
+
     // FileRenderer._launch and _collect, waited for: a window's ng groups
     // (G: d0, d1, the block's offset; ng a multiple of LG) over its tables,
     // blocks of `frames` from n0; res[4][ng / LG][frames], each work-group's
@@ -859,6 +921,22 @@ void nv_cl_free(void *h)
 #endif
         delete CLG;
     delete (Handle *)h;
+}
+
+// the file render's window checked on the CPU (Gpu::win_check): its error in
+// dB under the window's peak, and what the worst voice is into why (Metal: not checked, -999)
+double nv_cl_win_check(void *h, const void *G, const void *D, long dn, const void *C, const void *S, int ng, int frames,
+                       int mg, long long n0, int send, const float *res, char *why, int whylen)
+{
+#ifdef __APPLE__
+    if (((Handle *)h)->metal)
+        return -999.0;
+#endif
+    std::string w;
+    const double e = CLG->win_check(G, D, (size_t)dn, C, S, ng, frames, mg, n0, send, res, w);
+    if (why && whylen > 0)
+        snprintf(why, whylen, "%s", w.c_str());
+    return e;
 }
 
 int nv_cl_win(void *h, const void *G, long gn, const void *D, long dn, const void *C, long cn, const void *S, long sn,

@@ -6112,7 +6112,7 @@ static int run(int argc, char **argv)
                                          ps.ntr ? ps.DMB.data() : nullptr, ps.ntr ? ps.DMN.data() : nullptr, SR,
                                          o4.data()) != 0) {
                             fprintf(stderr, "nvrender: --gpu: the GPU failed at %.3f s\n", w0 / SR);
-                            quit(1);
+                            quit(4);            // (4: the caller renders it on the CPU instead -- fileplay)
                         }
                     };
                     if (buses.empty()) {

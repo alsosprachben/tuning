@@ -28,6 +28,8 @@ void *nv_cl_new(const char *dir, const int *sizes, char *err, int errlen);
 void nv_cl_free(void *h);
 int nv_cl_win(void *h, const void *G, long gn, const void *D, long dn, const void *C, long cn, const void *S, long sn,
               int ng, int frames, int mg, long long n0, int send, float *res);
+double nv_cl_win_check(void *h, const void *G, const void *D, long dn, const void *C, const void *S, int ng, int frames,
+                       int mg, long long n0, int send, const float *res, char *why, int whylen);
 }
 
 typedef int (*gf_vblock_fn)(
@@ -371,6 +373,24 @@ struct GpuFile {
                 if (nv_cl_win(cl, G.p, G.bytes(), D.p, D.bytes(), C.p, C.bytes(), SB.p, SB.bytes(), (int)ng, BLK, mg,
                               (long long)wb * BLK, sendW ? 1 : 0, res.data()) != 0)
                     return -1;
+                // THE FIRST WINDOWS CHECKED ON THE CPU (Gpu::win_check): a phone's
+                // OpenCL passed the self-test and still rendered Mars as noise -- a
+                // window off by more than -60 dB stops the render (4: the caller
+                // renders on the CPU instead) and says what it was
+                if (win_checks < 0) {
+                    const char *wc = getenv("NV_GPU_WINCHECK");
+                    win_checks = wc ? atoi(wc) : 2;
+                }
+                if (win_checks > 0) {
+                    win_checks--;
+                    char why[400];
+                    const double e = nv_cl_win_check(cl, G.p, D.p, D.bytes(), C.p, SB.p, (int)ng, BLK, mg,
+                                                     (long long)wb * BLK, sendW ? 1 : 0, res.data(), why, sizeof why);
+                    fprintf(stderr, "nvrender: --gpu: a window checked on the CPU: %s %.0f dB (%s)\n",
+                            e < -60.0 ? "ok" : "WRONG", e, why);
+                    if (!(e < -60.0))
+                        return 4;
+                }
                 // each block's work-groups summed (res.sum(1): the first, then each added)
                 long s0 = 0;
                 for (long j = 0; j < nbk; j++) {
@@ -395,4 +415,5 @@ struct GpuFile {
         return 0;
     }
     float zero_ = 0.0f;
+    int win_checks = -1;                    // (the first windows still to check on the CPU: NV_GPU_WINCHECK, 2)
 };
