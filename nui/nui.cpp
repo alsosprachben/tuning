@@ -88,6 +88,8 @@ static const char *CARDS[][2] = {{"parts", N_("PARTS")}, {"scenes", N_("SCENES")
     NC_("tab", "MATRIX"), NC_("tab", "TUNING"), NC_("tab", "CONTROL"), NC_("tab", "FILES"), NC_("tab", "SETUP")};
 
 
+extern "C" int nui_pick_wants_files(void);
+
 static void draw(App &a)
 {
     const ImGuiIO &io = ImGui::GetIO();
@@ -220,6 +222,9 @@ static void draw(App &a)
             help_open(a, "basics");
         look::module(a, 14, 338, 1892, a.H - 352, 10.0f);     // (to the window's foot: 728 at 1080)
     }
+    // (a file the system handed the app -- Android's "open with": the FILES card, where it is chosen)
+    if (nui_pick_wants_files())
+        a.card = "files";
     piano_card(a, a.card == "piano");   // (the engine pushes the pedals only while it is open)
     voice_card(a, a.card == "voice");   // (...and the part's knobs)
     if (a.card != "amp")
@@ -591,6 +596,9 @@ static std::vector<Step> load_script(const char *path)
 extern "C" __attribute__((weak)) int nui_pick_available(void) { return 0; }
 extern "C" __attribute__((weak)) void nui_pick_midi(void) {}
 extern "C" __attribute__((weak)) int nui_pick_take(char *, int) { return 0; }
+// (a file waiting that came from outside the picker -- Android's "open with":
+//  1 shows the FILES card, which takes it; Android's shell defines it)
+extern "C" __attribute__((weak)) int nui_pick_wants_files(void) { return 0; }
 
 // THE WINDOW, on the calling thread until it closes: 0, or why it could not open
 // (stopped: the host's own stop -- Ctrl-C, the engine ending -- asked each turn)

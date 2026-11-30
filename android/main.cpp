@@ -15,9 +15,11 @@
 #include <android/log.h>
 #include <jni.h>
 
+#include <atomic>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <mutex>
 #include <string>
 #include <sys/stat.h>
 #include <unistd.h>
@@ -25,6 +27,53 @@
 
 int nvlive_main(int argc, char **argv);         // (nvlive.cpp's main, renamed)
 extern "C" void nv_ui_files_dirs(const char *music, const char *tmp);
+
+// THE SYSTEM's FILE PICKER and "open with" (ClavitoneActivity.java): the
+// nui hooks iOS's shell defines too -- a file copied into Music by the Java
+// side, its path taken by the FILES card; one that came from another app
+// shows the FILES card first (nui_pick_wants_files)
+static std::mutex g_pick_mu;
+static std::string g_picked;
+static std::atomic<int> g_outside{0};
+extern "C" JNIEXPORT void JNICALL Java_com_clavitone_app_ClavitoneActivity_nativePicked(JNIEnv *env, jclass, jstring jp,
+                                                                                        jboolean outside)
+{
+    const char *p = env->GetStringUTFChars(jp, nullptr);
+    {
+        std::lock_guard<std::mutex> lk(g_pick_mu);
+        g_picked = p;
+    }
+    fprintf(stderr, "clavitone: %s %s\n", outside ? "opened with" : "picked", p);
+    env->ReleaseStringUTFChars(jp, p);
+    if (outside)
+        g_outside = 1;
+    SDL_Event ev{};
+    ev.type = SDL_EVENT_USER;                   // (the UI waits on events: woken to take it)
+    SDL_PushEvent(&ev);
+}
+extern "C" int nui_pick_available(void) { return 1; }
+extern "C" void nui_pick_midi(void)
+{
+    JNIEnv *env = (JNIEnv *)SDL_GetAndroidJNIEnv();
+    jobject act = (jobject)SDL_GetAndroidActivity();
+    if (!env || !act)
+        return;
+    jclass cls = env->GetObjectClass(act);
+    if (jmethodID m = env->GetMethodID(cls, "pickMidi", "()V"))
+        env->CallVoidMethod(act, m);
+    env->DeleteLocalRef(cls);
+    env->DeleteLocalRef(act);
+}
+extern "C" int nui_pick_take(char *path, int cap)
+{
+    std::lock_guard<std::mutex> lk(g_pick_mu);
+    if (g_picked.empty() || cap <= 0)
+        return 0;
+    snprintf(path, (size_t)cap, "%s", g_picked.c_str());
+    g_picked.clear();
+    return 1;
+}
+extern "C" int nui_pick_wants_files(void) { return g_outside.exchange(0); }
 
 // MemAvailable, bytes (0 unread)
 static long long mem_available()
