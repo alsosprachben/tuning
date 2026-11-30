@@ -57,7 +57,8 @@ def libmain(abi):
     lib_a, nui_a = N.build_android(abi)
     x, bin_ = N._android_xform(abi)
     imgui = os.path.join(ROOT, "third_party", "imgui-1.93.0")
-    inc = ["-I" + os.path.join(sdl, "include"), "-I" + imgui, "-I" + os.path.join(ROOT, "nui")]
+    inc = ["-I" + os.path.join(sdl, "include"), "-I" + imgui, "-I" + os.path.join(ROOT, "nui"),
+           "-DImDrawIdx=unsigned int"]           # (as native.build_android's UI: 32-bit indices)
     objs = N._build_objects(
         [("android_main", ["clang++", "-std=c++17", "-O2", "-fPIC"] + inc, os.path.join(HERE, "main.cpp")),
          ("android_nvlive", ["clang++", "-std=c++17", "-O2", "-fPIC", "-march=native", "-Dmain=nvlive_main",

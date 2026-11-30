@@ -5531,7 +5531,10 @@ def build_android(abi='arm64-v8a'):
     sdl = os.path.join(tp, 'sdl3-android-' + abi)
     imgui = os.path.join(tp, 'imgui-1.93.0')
     inc = ['-I' + os.path.join(sdl, 'include'), '-I' + imgui, '-I' + os.path.join(HERE, 'nui'),
-           '-DIMGUI_IMPL_OPENGL_ES3']
+           '-DIMGUI_IMPL_OPENGL_ES3', '-DImDrawIdx=unsigned int']
+    # (32-bit indices: GL ES 3.0 cannot offset a draw's vertices, so a list past
+    #  65536 vertices -- mars.mid playing live -- tripped ImGui's assert on a phone;
+    #  every unit that sees imgui.h must agree, android/build_apk.py's too)
     ucx = ['clang++', '-std=c++17', '-O2', '-fPIC'] + inc
     nui_a = archive('libnui', _build_objects(
         [('nui_' + os.path.basename(f).rsplit('.', 1)[0], ucx, f) for f in (
