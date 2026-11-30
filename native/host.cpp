@@ -3914,6 +3914,18 @@ int nv_host::kit_in_map(int prog, int mp) const
     return prog;
 }
 
+int nv_host::map_of(int prog) const
+{
+    const size_t j = (size_t)(prog - 128);
+    return prog >= 128 && j < E.mk_ids.size() ? E.mk_ids[j] / 128 : 0;
+}
+
+int nv_host::map_base(int prog) const
+{
+    const size_t j = (size_t)(prog - 128);
+    return prog >= 128 && j < E.mk_ids.size() ? E.mk_ids[j] % 128 : prog & 127;
+}
+
 std::string nv_host::kit_name(int prog) const
 {
     if (prog >= 128) {
@@ -3925,11 +3937,11 @@ std::string nv_host::kit_name(int prog) const
     return prog >= 0 && E.prog[prog].kit.size() ? E.prog[prog].kit : "drum set";
 }
 
-void nv_host::pick_row(size_t row, int sp)
+void nv_host::pick_row(size_t row, int sp, int mp)
 {
     if (!E.has_prog)
         return;
-    post([this, row, sp](long long) {
+    post([this, row, sp, mp](long long) {
         if (row >= pats.size() || pats[row].gone)
             return;
         {                                       // (a pick is a program change: its cabinet, pickup, knobs and tuning the voice's own)
@@ -3944,7 +3956,7 @@ void nv_host::pick_row(size_t row, int sp)
             if (!pa.is(p, false, v))
                 ask(row, p, false, v);
         } else {
-            const int p = sp >= 128 ? kit_in_map(sp & 127, (int)default_map) : sp;    // (livetui's pick)
+            const int p = sp >= 128 ? kit_in_map(sp & 127, mp >= 0 ? mp : (int)default_map) : sp;    // (livetui's pick)
             const int v = sp >= 128 ? 0 : with_cab(p, 0, 0, 0);
             if (!pa.is(p, sp >= 128, v))
                 ask(row, p, sp >= 128, v);
@@ -4657,7 +4669,7 @@ std::vector<panel::PartRow> nv_host::part_rows()
             continue;
         panel::PartRow r;
         r.index = (int)i;
-        r.program = pa.program & 127;
+        r.program = pa.drums ? map_base(pa.program) : pa.program & 127;    // (a map's own set: its program there)
         r.var = pa.drums ? 0 : pa.var;
         r.drums = pa.drums;
         r.channel = pa.channel;
@@ -4669,6 +4681,11 @@ std::vector<panel::PartRow> nv_host::part_rows()
         r.solo = pa.solo ? 1 : solo_n.load() > 0 ? 2 : 0;
         r.touch_fixed = pa.fixed < 0 ? !nv_part_patch_touch_sensitive(part, pa.pi) : pa.fixed != 0;
         r.name = patch_name(r.program, r.var, r.drums);
+        if (pa.drums && pa.program >= 128) {    // (a map's own set: its name, and the module's whose it is)
+            static const char *STD[5] = {"", "SC-55", "SC-88", "SC-88Pro", "SC-8850"};
+            const int mp = map_of(pa.program);
+            r.name = kit_name(pa.program) + (mp >= 1 && mp <= 4 ? std::string(" (") + STD[mp] + ")" : std::string());
+        }
         out.push_back(r);
     }
     return out;
@@ -4814,7 +4831,7 @@ void nv_host::part_added(const PartSpec &sp, void *c)
 static nv_host::PartSpec spec_of(const nv_host::PartAt &pa)
 {
     nv_host::PartSpec sp;
-    sp.program = pa.program & 127;
+    sp.program = pa.drums ? pa.program : pa.program & 127;    // (a map's own set kept: 128 + j)
     sp.var = nv_host::kitvar(pa.drums, pa.var);
     sp.drums = pa.drums;
     sp.channel = pa.channel;

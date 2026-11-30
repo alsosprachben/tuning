@@ -1354,6 +1354,9 @@ struct nv_host {
     // program; and a drum set's name, a map's own included
     int kit_in_map(int prog, int mp) const;
     std::string kit_name(int prog) const;
+    // ...and back: a map's own set's (128 + j) map, 0 none, and its program in that map
+    int map_of(int prog) const;
+    int map_base(int prog) const;
     std::atomic<int> shown_program;
     std::atomic<int> shown_var;
     std::atomic<int> last_ctl_code;
@@ -1633,6 +1636,7 @@ struct nv_host {
         std::map<int, double> syn[2];       // (its knobs, layers A and B: a session's or preset's)
         int fixed = -1;                     // (its fixed touch)
         int rot_mode = -1;                  // (its rotary heard: -1 its own way, 0 room, 1 mics)
+        int map = 0;                        // (a drum set's map, as a session keeps it: program is then 128 + j)
         double rot_sep = -1.0;              // (...the mics' angle apart, radians: <0 the default)
         double drive = -1.0;                // (an organ's drive knob: <0 the voice's)
         int cab = -1;                       // (its cabinet, chosen: a CAB_CHOICES index, -1 none)
@@ -1654,7 +1658,7 @@ struct nv_host {
     bool part_layer(size_t row);
     bool part_split(size_t row, std::string &why);
     bool part_delete(size_t row, std::string &why);
-    void pick_row(size_t row, int sp);
+    void pick_row(size_t row, int sp, int mp = -1);     // (mp: a drum set's map, -1 the part's default)
     void part_touch(size_t row, int fixed);         // (livetui.toggle_touch: 1 fixed, 0 velocity)
     void part_rotary(size_t row, int mode, double sep);     // (live.set_rotary: -1 its own way, 0 room, 1 mics)
     void set_cabinet(size_t row, int choice);               // (live.set_cabinet: a CAB_CHOICES index, -1 none)

@@ -689,6 +689,12 @@ void nv_host::apply_setup(const sess::J &setup, bool at_start)
             sp.program = (int)num("program", 0) & 127;
             sp.var = (int)num("bank", 0);
             sp.drums = dv && dv->d() != 0.0;
+            // (a map's own set: found again by its map and program -- 128 + j, or the
+            //  capital's where this export has no such set)
+            const int base = sp.program;
+            sp.map = sp.drums ? std::max(0, (int)num("map", 0)) : 0;
+            if (sp.map > 0)
+                sp.program = kit_in_map(base, sp.map);
             sp.channel = chv && chv->is(sess::J::NUM) ? (int)chv->i() & 15 : -1;
             sp.lo = std::max(0, std::min(127, (int)num("lo", 0)));
             sp.hi = std::max(sp.lo, std::min(127, (int)num("hi", 127)));
@@ -769,6 +775,8 @@ void nv_host::apply_setup(const sess::J &setup, bool at_start)
             }
             if (k == 0) {                       // (at the start its program is the part's already)
                 part_set(0, sp.channel, sp.lo, sp.hi, sp.tr, sp.level, sp.muted);
+                if (at_start && sp.program >= 128)      // (...but a map's own set: picked, its knobs posted after)
+                    pick_row(0, 128 + base, sp.map);
                 part_touch(0, sp.fixed);
                 part_rotary(0, sp.rot_mode, sp.rot_sep);
                 if (at_start) {                 // (its cabinet and pickup: at the start, their own rebuild --
@@ -789,11 +797,11 @@ void nv_host::apply_setup(const sess::J &setup, bool at_start)
                 if (at_start)                   // (else after the pick's swap, below: a new program clears it)
                     part_drive(0, sp.drive);
                 if (!at_start) {
-                    int code = (sp.drums ? 128 : 0) + sp.program;
+                    int code = (sp.drums ? 128 : 0) + (sp.drums ? base : sp.program);
                     for (size_t j = 0; j < E.vpv.size() && sp.var && !sp.drums; j++)
                         if (E.vpv[j][0] == sp.program && E.vpv[j][1] == (sp.var & 4095))
                             code = 256 + (int)j;
-                    pick_row(0, code);
+                    pick_row(0, code, sp.drums && sp.map > 0 ? sp.map : -1);
                     if (sp.cab >= 0 && !sp.drums)       // (posted after the pick: its program on its way)
                         set_cabinet(0, sp.cab);
                     if (sp.pk >= 0 && !sp.drums)
@@ -819,7 +827,7 @@ void nv_host::apply_setup(const sess::J &setup, bool at_start)
                     beside = i;
             if (beside < pats.size()) {
                 part_set(beside, 9, sp.lo, sp.hi, sp.tr, sp.level, sp.muted);
-                pick_row(beside, 128 + sp.program);
+                pick_row(beside, 128 + base, sp.map > 0 ? sp.map : -1);
                 continue;
             }
             sp.excl = sp.channel < 0 ? pats[0].excl : 0u;
@@ -1069,6 +1077,12 @@ sess::J nv_host::session_state(const std::vector<std::array<int, 7>> &routes)
         const int vk = (pa.drums ? 0 : (k == 0 ? (shown_program >= 128 ? 0 : shown_var.load()) : pa.var)) & 4095;
         pd.o["program"] = sess::integer((k == 0 ? shown_program.load() : pa.program) & 127);
         pd.o["drums"] = sess::boolean(k == 0 ? shown_program >= 128 : pa.drums);
+        // (a map's own set: its program in that map, and the map -- 128 + j is the export's order)
+        if ((k == 0 ? shown_program >= 128 : pa.drums) && pa.program >= 128 && map_of(pa.program) > 0) {
+            pd.o["program"] = sess::integer(map_base(pa.program));
+            pd.o["map"] = sess::integer(map_of(pa.program));
+        } else
+            pd.o.erase("map");
         if (vk)
             pd.o["bank"] = sess::integer(vk);
         else
@@ -1188,6 +1202,8 @@ sess::J nv_host::session_state(const std::vector<std::array<int, 7>> &routes)
         p0.o["tuner"] = sess::str(!tuner_asked.empty() ? tuner_asked : tuner_now);
     }
     p0.o["drums"] = sess::boolean(sp >= 128);
+    if (sp >= 128 && !rows.empty() && rows[0].program >= 128 && map_of(rows[0].program) > 0)
+        p0.o["program"] = sess::integer(map_base(rows[0].program));    // (a map's own set: as above)
     if (sv)
         p0.o["bank"] = sess::integer(sv);
     else
