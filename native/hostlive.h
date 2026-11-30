@@ -1875,6 +1875,12 @@ struct nv_host {
     std::function<void()> audio;
     std::thread player;
     std::thread builder;
+    // THIS HOST's STOP (its close, its teardown): its builder and its own
+    // threads end on it or on g_stop (the process's: Ctrl-C, nvlive's exit)
+    // -- a host closed no longer stops the next one opened in the process.
+    // Shared: a detached thread of the host's keeps it past the host's delete
+    std::shared_ptr<std::atomic<bool>> quit = std::make_shared<std::atomic<bool>>(false);
+    bool stopping() const { return g_stop.load() || quit->load(); }
     long long BLK;                          // (the export's block)
     const Export::Reg *rg0;                 // (the start's register)
     int open(int argc, char **argv);        // (-1: opened, else the exit code)

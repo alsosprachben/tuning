@@ -27,7 +27,8 @@ sys.path.insert(0, HERE)
 
 
 def reopen(d, opened, sess, prog, name, p1):
-    """the session opened again in this process: the part the map's set, its knob kept"""
+    """the session opened again, in this process after a host closed: the part
+    the map's set, its knob kept (its set built: the closed host stopped only its own builder)"""
     import time as _t
     h, w = opened([b"--program=0", b"--drums"])
     blk, sr = d.nv_host_block(h), d.nv_host_rate(h)
@@ -72,8 +73,8 @@ def reopen(d, opened, sess, prog, name, p1):
 
 
 def main(argv):
-    # (--reopen=SESSION --name=NAME --pitch=HZ: the second opening, in a process
-    # of its own -- a host closed stops the library's builder for its process)
+    # (--reopen=SESSION --name=NAME --pitch=HZ: the second opening alone, on a
+    # session saved before)
     opt = {a[2:].split("=", 1)[0]: a.split("=", 1)[1] for a in argv if a.startswith("--") and "=" in a}
     argv = [a for a in argv if not a.startswith("--")]
     nvx = argv[1]
@@ -173,11 +174,9 @@ def main(argv):
     print("the session keeps: program %s, map %s, drums %s, voicing %s: %s" % (
         p0.get("program"), p0.get("map"), p0.get("drums"), p0.get("voicing"), "ok" if ok else "WRONG"))
     bad += not ok
-    # (opened again as the apps open one -- the library's session load -- in a process of its own)
-    import subprocess
-    rc = subprocess.run([sys.executable, os.path.abspath(__file__), nvx, str(mp), str(prog), "--reopen=" + sess,
-                         "--name=" + r1["name"], "--pitch=%r" % p1]).returncode
-    bad += rc != 0
+    # (opened again as the apps open one -- the library's session load -- in
+    # this same process: a host closed stops only itself, the next one builds)
+    bad += reopen(d, opened, sess, prog, r1["name"], p1)
     # ...and as nvlive opens one at its start (its first part's program as an
     # argument, the rest applied at the start): run it, and read the session it
     # writes at its exit -- the map's set must have come back to be saved again

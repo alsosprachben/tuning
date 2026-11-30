@@ -1176,9 +1176,9 @@ int nv_host::open(int argc, char **argv)
             msgr_out = mo.log ? "a log" : "";
         }
         if (msgr_auto)
-            std::thread([this, mb] {
+            std::thread([this, mb, q = quit] {
                 MsgrOut &o = *msgr;
-                while (!g_stop) {
+                while (!g_stop && !*q) {
                     usleep(2000000);
                     if (o.fd.load() >= 0) {
                         std::string pa;
@@ -2239,7 +2239,7 @@ int nv_host::open(int argc, char **argv)
             }
             retire(old_);
             if (room_async) {                   // (playing: freed once the part has the new one and no note holds the old)
-                for (int w = 0; w < 200 && !g_stop; w++) {
+                for (int w = 0; w < 200 && !stopping(); w++) {
                     {
                         std::lock_guard<std::mutex> lk(bmu);
                         if (bdone.empty() && retire_req.empty())
@@ -3055,13 +3055,13 @@ void nv_host::start()
         notes.push_back(m);
     };
     builder_loop = [&]() {
-        while (!g_stop) {
+        while (!stopping()) {
             std::vector<Req> rq;
             {
                 std::unique_lock<std::mutex> lk(bmu);
                 bcv.wait_for(lk, std::chrono::milliseconds(100),
                              [&] { return !breq.empty() || !room_req.empty() || !tuner_req.empty() || east_req_set || nat_req >= 0
-                                          || pitch_req >= 0 || !add_req.empty() || !dreq.empty() || fill_req || prebuild_req || g_stop
+                                          || pitch_req >= 0 || !add_req.empty() || !dreq.empty() || fill_req || prebuild_req || stopping()
                                           || !miss_req.empty() || !fills.empty(); });
                 rq.swap(breq);
                 builder_busy = !rq.empty() || !room_req.empty() || !tuner_req.empty() || east_req_set || nat_req >= 0 || pitch_req >= 0
@@ -3259,7 +3259,7 @@ void nv_host::start()
                 std::lock_guard<std::mutex> lk(bmu);
                 add_done.push_back(std::make_pair(sp, c));
             }
-            for (size_t q = 0; q < rq.size() && !g_stop; q++) {
+            for (size_t q = 0; q < rq.size() && !stopping(); q++) {
                 bool later = false;
                 for (size_t r = q + 1; r < rq.size() && !later; r++)
                     later = rq[r].i == rq[q].i;
@@ -3992,7 +3992,7 @@ int nv_host::synth_state(size_t row, int layer, double *pn, char *own)
         take(0);
     else
         post(take);
-    for (int i = 0; i < 200 && !got->done && !g_stop; i++)
+    for (int i = 0; i < 200 && !got->done && !stopping(); i++)
         std::this_thread::sleep_for(std::chrono::milliseconds(1));
     std::lock_guard<std::mutex> lk(synth_mu);
     const size_t key = row * 2 + (size_t)layer;
@@ -4031,7 +4031,7 @@ bool nv_host::drawn_of(int pi, std::vector<char> &out)
         take(0);
     else
         post(take);
-    for (int i = 0; i < 200 && !got->done && !g_stop; i++)
+    for (int i = 0; i < 200 && !got->done && !stopping(); i++)
         std::this_thread::sleep_for(std::chrono::milliseconds(1));
     if (!got->done) {                           // (no blocks to come -- the way out: read here, as before)
         std::vector<char> d(512, 0);
@@ -4070,7 +4070,7 @@ int nv_host::synth_send(size_t row)
         return 0;                               // (none plugged in)
     auto sent = std::make_shared<std::atomic<int>>(-1);
     post([this, pi, sent](long long) { *sent = nv_part_synth_send(part, pi); });
-    for (int i = 0; i < 200 && *sent < 0 && !g_stop; i++)
+    for (int i = 0; i < 200 && *sent < 0 && !stopping(); i++)
         std::this_thread::sleep_for(std::chrono::milliseconds(1));
     return std::max(0, sent->load());
 }
@@ -4455,7 +4455,7 @@ void nv_host::rotary_refresh()
         take(0);
     else
         post(take);
-    for (int i = 0; i < 50 && !got->done && !g_stop; i++)
+    for (int i = 0; i < 50 && !got->done && !stopping(); i++)
         std::this_thread::sleep_for(std::chrono::milliseconds(1));
     if (!got->done)
         return;
@@ -4529,7 +4529,7 @@ int nv_host::amp_state(size_t row, double *out)
         take(0);
     else
         post(take);
-    for (int i = 0; i < 200 && !got->done && !g_stop; i++)
+    for (int i = 0; i < 200 && !got->done && !stopping(); i++)
         std::this_thread::sleep_for(std::chrono::milliseconds(1));
     if (!got->done)
         return -1;
@@ -4556,7 +4556,7 @@ int nv_host::drive_state(size_t row, double *out)
         take(0);
     else
         post(take);
-    for (int i = 0; i < 200 && !got->done && !g_stop; i++)
+    for (int i = 0; i < 200 && !got->done && !stopping(); i++)
         std::this_thread::sleep_for(std::chrono::milliseconds(1));
     if (!got->done)
         return -1;
@@ -4914,7 +4914,7 @@ bool nv_host::part_delete(size_t row, std::string &why)
 void nv_host::teardown()
 {
     if (builder.joinable()) {               // (an in-process run starts none: as a guard)
-        g_stop = true;
+        *quit = true;
         bcv.notify_all();
         builder.join();
     }
@@ -5036,7 +5036,7 @@ int nv_host_join_output_workgroup(nv_host *, void *audio_unit)
 
 void nv_host_close(nv_host *h)
 {
-    g_stop = true;
+    *h->quit = true;
     h->bcv.notify_one();
     if (h->builder.joinable())
         h->builder.join();

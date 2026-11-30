@@ -275,7 +275,7 @@ bool nv_host::cmx_read(int ch, nv::Cmx &m)
         take(0);
     else
         post(take);
-    for (int i = 0; i < 200 && !got->done && !g_stop; i++)
+    for (int i = 0; i < 200 && !got->done && !stopping(); i++)
         std::this_thread::sleep_for(std::chrono::milliseconds(1));
     if (!got->done)
         return false;
@@ -300,7 +300,7 @@ bool nv_host::udrum_read(panel::Host::USets &u)
         take(0);
     else
         post(take);
-    for (int i = 0; i < 200 && !got->done && !g_stop; i++)
+    for (int i = 0; i < 200 && !got->done && !stopping(); i++)
         std::this_thread::sleep_for(std::chrono::milliseconds(1));
     if (!got->done)
         return false;
@@ -346,7 +346,7 @@ std::vector<std::string> nv_host::scene_now()
         take(0);
     else
         post(take);
-    for (int i = 0; i < 200 && !got->done && !g_stop; i++)
+    for (int i = 0; i < 200 && !got->done && !stopping(); i++)
         std::this_thread::sleep_for(std::chrono::milliseconds(1));
     if (!got->done)
         return scene_cached;
@@ -1892,7 +1892,7 @@ int nv_host_sysfx(nv_host *h, nv_host_sysfx_state *s)
         got->done = true;
     };
     h->post(take);
-    for (int i = 0; i < 200 && !got->done && !g_stop; i++)
+    for (int i = 0; i < 200 && !got->done && !h->stopping(); i++)
         std::this_thread::sleep_for(std::chrono::milliseconds(1));
     if (!got->done)
         return -1;

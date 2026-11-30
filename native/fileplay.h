@@ -383,12 +383,12 @@ static bool wait_built(nv_host *h, const std::atomic<bool> &stop, double secs)
 {
     const auto t0 = std::chrono::steady_clock::now();
     std::this_thread::sleep_for(std::chrono::milliseconds(60));
-    while (!stop && !g_stop && h->building() > 0) {
+    while (!stop && !h->stopping() && h->building() > 0) {
         if (std::chrono::steady_clock::now() - t0 > std::chrono::duration<double>(secs))
             return false;
         std::this_thread::sleep_for(std::chrono::milliseconds(40));
     }
-    return !stop && !g_stop;
+    return !stop && !h->stopping();
 }
 
 // ---- PLAYED LIVE
@@ -536,7 +536,7 @@ struct Player {
             nprog += w.size();
         }
         size_t done = 0;
-        for (size_t k = 0; k < rounds && !stop && !g_stop; k++) {
+        for (size_t k = 0; k < rounds && !stop && !h->stopping(); k++) {
             for (int c = 0; c < 16; c++) {
                 const auto &w = want[(size_t)c];
                 if (k >= w.size())
@@ -551,13 +551,13 @@ struct Player {
         }
         // 3b: ...AND IN EACH OTHER ROOM IT PLAYS IN (its reverb changes), built
         // ahead: a change of room then a swap at its block, not a rebuild
-        if (!stop && !g_stop) {
+        if (!stop && !h->stopping()) {
             say("building the file's sounds in its other rooms");
             h->file_rooms_prebuild();
             wait_built(h, stop, 300.0);
         }
         // 4: A RESET (the file's own mode follows at its start), then its events
-        if (!stop && !g_stop) {
+        if (!stop && !h->stopping()) {
             if (md != "gm") {
                 Midi r{6, -1, 0, 0, {}};
                 r.x.assign(GS_RESET, GS_RESET + sizeof GS_RESET);
@@ -573,23 +573,23 @@ struct Player {
         nv_host_stamped(h, stm);
         const auto t0 = std::chrono::steady_clock::now() + std::chrono::milliseconds(100);
         for (auto &e : evs) {
-            if (stop || g_stop)
+            if (stop || h->stopping())
                 break;
             const auto at = t0 + std::chrono::duration_cast<std::chrono::steady_clock::duration>(std::chrono::duration<double>(e.first));
             for (;;) {
                 const auto now = std::chrono::steady_clock::now();
-                if (now >= at || stop || g_stop)
+                if (now >= at || stop || h->stopping())
                     break;
                 std::this_thread::sleep_for(std::min<std::chrono::steady_clock::duration>(at - now, std::chrono::milliseconds(20)));
                 pos = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
             }
-            if (stop || g_stop)
+            if (stop || h->stopping())
                 break;
             h->enqueue(std::move(e.second));
             pos = e.first;
         }
         // the tail rings out, unless stopped
-        for (int i = 0; i < 30 && !stop && !g_stop; i++) {
+        for (int i = 0; i < 30 && !stop && !h->stopping(); i++) {
             std::this_thread::sleep_for(std::chrono::milliseconds(100));
             pos = std::min(total, std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count());
         }
