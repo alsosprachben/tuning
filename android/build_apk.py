@@ -106,6 +106,11 @@ def keystore():
 def apk(abis, exports):
     """the APK; exports: {asset name: path} stored in assets/"""
     os.makedirs(OUT, exist_ok=True)
+    # (the last APK out of the way first: with the exports in, it and the
+    #  build's two copies are 7.8 GB -- the disk filled once)
+    for f in ("clavitone.apk", "unaligned.apk", "aligned.apk"):
+        if os.path.exists(os.path.join(OUT, f)):
+            os.remove(os.path.join(OUT, f))
     for abi in abis:
         libmain(abi)
     dx = dex()
