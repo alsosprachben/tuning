@@ -3552,6 +3552,21 @@ void nv_song_class_remap(void *s, int (*cb)(void *, int), void *ctx)
         }
 }
 
+// ...and A KIT's (its knobs: each key's class through its voiced copy --
+// a drum note's own; one a user set's key or a drone gave its own, kept)
+void nv_song_class_remap_drums(void *s, int (*cb)(void *, int), void *ctx)
+{
+    nv::Song *g = (nv::Song *)s;
+    for (auto &e : g->notes)
+        if (e.drum && e.kover < 0) {
+            const int q = e.kidx(), r = cb(ctx, q);
+            if (r != q) {
+                e.kover = r;
+                g->mix.clear();
+            }
+        }
+}
+
 void nv_song_msgr(void *s, long long ch, double t, int knob, double v)
 {
     ((nv::Song *)s)->msgr.push_back(nv::Song::Msgr{ch, t, knob, v});

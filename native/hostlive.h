@@ -1442,8 +1442,11 @@ struct nv_host {
                                               : 256LL * (var & 4095) + (dr ? 128 : 0) + (prog & 127)
                                                 + ((long long)((var >> 12) & 255) << KEY_CAB_SHIFT);
         return k + ((long long)key_room << KEY_ROOM_SHIFT)
-               + (dr ? 0LL : (long long)((var >> 20) & 2047) << KEY_VOICE_SHIFT);
+               + ((long long)((var >> 20) & 2047) << KEY_VOICE_SHIFT);      // (a kit's knobs too: the drums')
     }
+    // (a part's variation as its patch's key takes it: a kit's its knobs' id alone)
+    static int kitvar(bool dr, int v) { return dr ? (v & ~0xFFFFF) : v; }
+    nv_vkmask kit_knobs(int prog, double *v0) const;    // (a kit's knobs: its keys' families', relative)
     int room_key_of(const std::string &name) const;
     // a file's notes scanned (fileplay, --test --file-octaves): only their
     // octaves built while it plays, in each room it plays in; nullptr: it
@@ -1672,7 +1675,8 @@ struct nv_host {
                                                             "tune", "muffle", "stick", "wires", "tip", "ring", "closed"};
     // (variation key v of program p through knob values vk, vmask: the setting's
     //  id against its key-60 class -- 0 none, -1 no more ids)
-    int voicing_vid(int p, int v, const std::array<double, NV_VK_N> &vk, nv_vkmask vmask, const std::string &own = "") const;
+    int voicing_vid(int p, int v, const std::array<double, NV_VK_N> &vk, nv_vkmask vmask, const std::string &own = "",
+                    bool dr = false) const;
     static int with_voice(int v, int vid) { return (v & 0xFFFFF) | (vid > 0 ? vid << 20 : 0); }
     void rotary_refresh();                          // (the host's copies from the parts': a CC82 may have moved them)
     std::chrono::steady_clock::time_point rotary_read{};

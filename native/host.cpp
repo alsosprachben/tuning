@@ -1825,9 +1825,9 @@ int nv_host::open(int argc, char **argv)
         for (const PartAt &pa : pats) {
             if (pa.gone)
                 continue;
-            pin(pa.posted, pa.drums, pa.drums ? 0 : pa.posted_var);
+            pin(pa.posted, pa.drums, kitvar(pa.drums, pa.posted_var));
             if (pa.want >= 0)
-                pin(pa.want, pa.want_dr, pa.want_dr ? 0 : pa.want_var);
+                pin(pa.want, pa.want_dr, kitvar(pa.want_dr, pa.want_var));
         }
     };
     if (const char *mb = getenv("NV_PATCH_CACHE_MB"))
@@ -2049,7 +2049,7 @@ int nv_host::open(int argc, char **argv)
             void *c = nullptr;
             {
                 std::lock_guard<std::mutex> lk(cmu);
-                auto it = caches.find(ckey(pa.posted, pa.drums, pa.drums ? 0 : pa.posted_var));
+                auto it = caches.find(ckey(pa.posted, pa.drums, kitvar(pa.drums, pa.posted_var)));
                 c = it != caches.end() ? it->second : nullptr;
             }
             if (!c)
@@ -2209,16 +2209,16 @@ int nv_host::open(int argc, char **argv)
             file_on = oct_on;
         }
         auto old_key = [&](const PartAt &pa) {
-            const long long k = ckey(pa.posted, pa.drums, pa.drums ? 0 : pa.posted_var);
+            const long long k = ckey(pa.posted, pa.drums, kitvar(pa.drums, pa.posted_var));
             return k - ((long long)key_room << KEY_ROOM_SHIFT) + ((long long)old_room << KEY_ROOM_SHIFT);
         };
         for (size_t i = 0; i < pats.size(); i++) {
             const PartAt &pa = pats[i];
             if (pa.gone)
                 continue;
-            void *c = build(pa.posted, pa.drums, pa.drums ? 0 : pa.posted_var);
+            void *c = build(pa.posted, pa.drums, kitvar(pa.drums, pa.posted_var));
             if (c)
-                give(i, pa.posted, pa.drums, pa.drums ? 0 : pa.posted_var, c);
+                give(i, pa.posted, pa.drums, kitvar(pa.drums, pa.posted_var), c);
             if (file_on || !c)
                 continue;
             const long long ok_ = old_key(pa);
@@ -2367,9 +2367,9 @@ int nv_host::open(int argc, char **argv)
             const PartAt &pa = pats[i];
             if (pa.gone)
                 continue;
-            void *c = build(pa.posted, pa.drums, pa.drums ? 0 : pa.posted_var);
+            void *c = build(pa.posted, pa.drums, kitvar(pa.drums, pa.posted_var));
             if (c)
-                give(i, pa.posted, pa.drums, pa.drums ? 0 : pa.posted_var, c);
+                give(i, pa.posted, pa.drums, kitvar(pa.drums, pa.posted_var), c);
         }
         return true;
     };
@@ -2392,9 +2392,9 @@ int nv_host::open(int argc, char **argv)
             const PartAt &pa = pats[i];
             if (pa.gone)
                 continue;
-            void *c = build(pa.posted, pa.drums, pa.drums ? 0 : pa.posted_var);
+            void *c = build(pa.posted, pa.drums, kitvar(pa.drums, pa.posted_var));
             if (c)
-                give(i, pa.posted, pa.drums, pa.drums ? 0 : pa.posted_var, c);
+                give(i, pa.posted, pa.drums, kitvar(pa.drums, pa.posted_var), c);
         }
         return true;
     };
@@ -2728,9 +2728,15 @@ void nv_host::render_block(long long n0, float *buf, bool step)
                     if (pa.gone || pa.channel != rc)
                         continue;
                     const bool dr = x[7] != 0;
-                    const int pv = dr ? 0 : pa.var;
-                    if (!pa.is(pa.program, dr, pv))
+                    const int pv = dr ? 0 : pa.var & 0xFFFFF;   // (its knobs let go: a kit's are not a voice's)
+                    if (!pa.is(pa.program, dr, pv)) {
+                        {
+                            std::lock_guard<std::mutex> lk(parts_mu);
+                            pats[i].vmask = 0;
+                            pats[i].vid = 0;
+                        }
                         ask(i, pa.program, dr, pv);
+                    }
                 }
             }
             if (xn >= 8 && x[0] == 0x41 && x[2] == 0x42 && x[3] == 0x12 && x[4] == 0x21 && (x[5] >> 4) <= 1
@@ -3256,7 +3262,7 @@ void nv_host::start()
                 bool had;
                 {
                     std::lock_guard<std::mutex> lk(cmu);
-                    had = caches.count(ckey(rq[q].prog, rq[q].dr, rq[q].dr ? 0 : rq[q].var)) > 0;
+                    had = caches.count(ckey(rq[q].prog, rq[q].dr, kitvar(rq[q].dr, rq[q].var))) > 0;
                 }
                 auto t0 = std::chrono::steady_clock::now();
                 fresh.insert(ckey(rq[q].prog, rq[q].dr, rq[q].var));
@@ -4125,11 +4131,31 @@ void nv_host::set_pickup(size_t row, int choice)
 // A PART's KNOBS (a piano's): the setting against the class its variation
 // sounds at key 60 (piano_knobs.transforms) -- an offset for the felt and
 // the lid, a ratio for the rest -- named by an id (nv_voicing_id)
-int nv_host::voicing_vid(int p, int v, const std::array<double, NV_VK_N> &vk, nv_vkmask vmask, const std::string &own) const
+// A KIT's KNOBS: every family's its keys have (nv_voicing_knobs, each key's
+// class through the set's map), at their relative centres -- 1 a ratio, 0 dB
+// (a map kit's sets, past 127: none yet)
+nv_vkmask nv_host::kit_knobs(int prog, double *v0) const
+{
+    nv_vkmask m = 0;
+    if (prog < 0 || prog > 127 || E.cmap.size() < (size_t)(2 * NV_K_DRUMS))
+        return 0;
+    double w[NV_VK_N];
+    for (int key = 0; key < 128; key++) {
+        const int q = E.cmap[(size_t)NV_K_DRUMS + 128 * (size_t)prog + (size_t)key];
+        if (q >= 0 && q < (int)E.classes.size())
+            m |= nv_voicing_knobs((const NoteClass *)E.classes[(size_t)q].data(), w);
+    }
+    for (int i = 0; i < NV_VK_N; i++)
+        v0[i] = nv_voicing_offset(i) ? 0.0 : 1.0;
+    return m;
+}
+
+int nv_host::voicing_vid(int p, int v, const std::array<double, NV_VK_N> &vk, nv_vkmask vmask, const std::string &own,
+                         bool dr) const
 {
     double v0[NV_VK_N], t[NV_VK_N] = {0};
-    const NoteClass *k = cls60 ? cls60(p & 127, v & 4095) : nullptr;
-    const nv_vkmask have = k ? nv_voicing_knobs(k, v0) : 0;
+    const NoteClass *k = dr || !cls60 ? nullptr : cls60(p & 127, v & 4095);
+    const nv_vkmask have = dr ? kit_knobs(p, v0) : k ? nv_voicing_knobs(k, v0) : 0;
     nv_vkmask m = 0;
     for (int i = 0; i < NV_VK_N; i++) {
         if (!((vmask & have) >> i & 1))
@@ -4150,7 +4176,7 @@ void nv_host::set_voicing(size_t row, int knob, double v, bool forget)
     if (!E.has_prog || knob < -1 || knob >= NV_VK_N)
         return;
     post([this, row, knob, v, forget](long long) {
-        if (row >= pats.size() || pats[row].gone || pats[row].drums)
+        if (row >= pats.size() || pats[row].gone)
             return;
         std::array<double, NV_VK_N> vk = pats[row].vk;
         nv_vkmask vmask = pats[row].vmask;
@@ -4207,11 +4233,10 @@ void nv_host::voice_settle()
                     var = w ? pa.want_var : pa.var;
                     dr = w ? pa.want_dr : pa.drums;
                 }
-                if (dr)
-                    continue;
-                const NoteClass *kc = cls60(pr & 127, var & 4095), *k0 = cls60(pr & 127, 0);
+                // (a kit: its keys' families', relative -- kit_knobs)
+                const NoteClass *kc = dr ? nullptr : cls60(pr & 127, var & 4095), *k0 = dr ? nullptr : cls60(pr & 127, 0);
                 double v0[NV_VK_N] = {0}, c0[NV_VK_N] = {0}, cap[NV_VK_N] = {0};
-                const nv_vkmask have = kc ? nv_voicing_knobs(kc, v0) : 0;
+                const nv_vkmask have = dr ? kit_knobs(pr, v0) : kc ? nv_voicing_knobs(kc, v0) : 0;
                 if (!(have >> k & 1))
                     continue;
                 const nv_vkmask hc = k0 ? nv_voicing_knobs(k0, c0) : 0;
@@ -4230,7 +4255,7 @@ void nv_host::set_voicing_many(size_t row, const std::vector<std::pair<int, doub
     if (!E.has_prog)
         return;
     post([this, row, kv](long long) {
-        if (row >= pats.size() || pats[row].gone || pats[row].drums)
+        if (row >= pats.size() || pats[row].gone)
             return;
         std::array<double, NV_VK_N> vk = pats[row].vk;
         nv_vkmask vmask = pats[row].vmask;
@@ -4248,7 +4273,7 @@ void nv_host::set_voicings(size_t row, const std::array<double, NV_VK_N> &vk, nv
     if (!E.has_prog)
         return;
     post([this, row, vk, vmask](long long) {
-        if (row < pats.size() && !pats[row].gone && !pats[row].drums)
+        if (row < pats.size() && !pats[row].gone)
             voicing_apply(row, vk, vmask);
     });
 }
@@ -4334,7 +4359,8 @@ void nv_host::voicing_apply(size_t row, const std::array<double, NV_VK_N> &vk, n
         PartAt &pa = pats[row];
         const bool w = pa.want >= 0;
         const int p = w ? pa.want : pa.program, cur = w ? pa.want_var : pa.var;
-        const int vid = voicing_vid(p, cur, vk, vmask, pa.own);
+        const bool dr = w ? pa.want_dr : pa.drums;
+        const int vid = voicing_vid(p, cur, vk, vmask, pa.own, dr);
         if (vid < 0)
             return;                             // (no more ids: as it was)
         {
@@ -4343,9 +4369,9 @@ void nv_host::voicing_apply(size_t row, const std::array<double, NV_VK_N> &vk, n
             pa.vmask = vmask;
             pa.vid = vid;
         }
-        const int nv = with_voice(cur, vid);
-        if (!pa.is(p, false, nv))
-            ask(row, p, false, nv);
+        const int nv = with_voice(dr ? 0 : cur, vid);     // (a kit's: its knobs' id alone)
+        if (!pa.is(p, dr, nv))
+            ask(row, p, dr, nv);
     }
 }
 
@@ -4759,7 +4785,7 @@ void nv_host::part_added(const PartSpec &sp, void *c)
     pa.vk = sp.vk;                              // (its knobs: its key's bits 20-30 already the setting's)
     pa.vmask = sp.vmask;
     pa.own = sp.drums ? std::string() : sp.own;
-    pa.vid = sp.drums ? 0 : (sp.var >> 20) & 2047;
+    pa.vid = (sp.var >> 20) & 2047;           // (a kit's knobs too)
     std::lock_guard<std::mutex> lk(parts_mu);
     pats.push_back(pa);                         // (reserved: the builder may be reading the rest)
 }
@@ -4768,7 +4794,7 @@ static nv_host::PartSpec spec_of(const nv_host::PartAt &pa)
 {
     nv_host::PartSpec sp;
     sp.program = pa.program & 127;
-    sp.var = pa.drums ? 0 : pa.var;
+    sp.var = nv_host::kitvar(pa.drums, pa.var);
     sp.drums = pa.drums;
     sp.channel = pa.channel;
     sp.excl = pa.excl;

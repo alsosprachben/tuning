@@ -710,7 +710,7 @@ void nv_host::apply_setup(const sess::J &setup, bool at_start)
                     sp.var = with_cab(sp.program, sp.var, std::max(0, sp.cab), std::max(0, sp.pk));
                 // ITS KNOBS (a piano's: piano_knobs.NAMES, each in its units), the
                 // setting's id over its key's bit 20 -- an added part's patch built through it
-                if (const sess::J *vo = sp.drums ? nullptr : pd.get("voicing"))
+                if (const sess::J *vo = pd.get("voicing"))     // (a kit's too: its knobs, relative)
                     if (vo->is(sess::J::OBJ))
                         for (int vi = 0; vi < NV_VK_N; vi++)
                             if (const sess::J *x = vo->get(VK_NAMES[vi]))
@@ -723,7 +723,7 @@ void nv_host::apply_setup(const sess::J &setup, bool at_start)
                     if (ot->is(sess::J::STR))
                         sp.own = ot->s;
                 if (sp.vmask || !sp.own.empty()) {
-                    const int vid = voicing_vid(sp.program, sp.var, sp.vk, sp.vmask, sp.own);
+                    const int vid = voicing_vid(sp.program, sp.var, sp.vk, sp.vmask, sp.own, sp.drums);
                     if (vid > 0)
                         sp.var = with_voice(sp.var, vid);
                 }
@@ -781,7 +781,7 @@ void nv_host::apply_setup(const sess::J &setup, bool at_start)
                         set_cabinet(0, sp.cab);
                     if (sp.pk >= 0 && !sp.drums)
                         set_pickup(0, sp.pk);
-                    if (sp.vmask && !sp.drums)
+                    if (sp.vmask)
                         set_voicings(0, sp.vk, sp.vmask);
                     if (!sp.own.empty() && !sp.drums)
                         set_part_tuner(0, sp.own);
@@ -798,7 +798,7 @@ void nv_host::apply_setup(const sess::J &setup, bool at_start)
                         set_cabinet(0, sp.cab);
                     if (sp.pk >= 0 && !sp.drums)
                         set_pickup(0, sp.pk);
-                    if (sp.vmask && !sp.drums)
+                    if (sp.vmask)
                         set_voicings(0, sp.vk, sp.vmask);
                     if (!sp.own.empty() && !sp.drums)
                         set_part_tuner(0, sp.own);
@@ -1091,7 +1091,7 @@ sess::J nv_host::session_state(const std::vector<std::array<int, 7>> &routes)
             pd.o["pickup"] = sess::str(PK_NAMES[pa.pk]);
         else
             pd.o.erase("pickup");
-        if (pa.vmask && !pa.drums) {            // (its knobs, a piano's: each set one by name, in its units)
+        if (pa.vmask) {                         // (its knobs: each set one by name, in its units -- a kit's relative)
             sess::J vo = sess::obj();
             for (int vi = 0; vi < NV_VK_N; vi++)
                 if (pa.vmask >> vi & 1)
@@ -2035,10 +2035,11 @@ unsigned long long nv_host_voicing(nv_host *h, int row, double *v, double *v0, d
         *building = w ? 1 : 0;
     }
     *own = 0;
-    if (dr || !h->cls60)
+    if (!dr && !h->cls60)
         return 0;
-    const NoteClass *k = h->cls60(p & 127, var & 4095), *kc = h->cls60(p & 127, 0);
-    const nv_vkmask have = k ? nv_voicing_knobs(k, v0) : 0;
+    // (a kit: its keys' families' knobs, relative -- nv_host::kit_knobs)
+    const NoteClass *k = dr ? nullptr : h->cls60(p & 127, var & 4095), *kc = dr ? nullptr : h->cls60(p & 127, 0);
+    const nv_vkmask have = dr ? h->kit_knobs(p, v0) : k ? nv_voicing_knobs(k, v0) : 0;
     double c0[NV_VK_N];
     const nv_vkmask hc = kc ? nv_voicing_knobs(kc, c0) : 0;
     for (int j = 0; j < NV_VK_N; j++) {

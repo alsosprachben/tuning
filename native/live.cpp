@@ -71,6 +71,7 @@ void nv_song_strokes_k(void *s, const NoteClass *const *K, const int *kind, cons
 void nv_song_vars(void *s, int nent, const int *nls, const int *ls, const double *trim, const int *gs, const int *gm2);
 void nv_song_cab_resolve(void *s, int (*cb)(void *, int, int, int *), void *ctx);
 void nv_song_class_remap(void *s, int (*cb)(void *, int), void *ctx);
+void nv_song_class_remap_drums(void *s, int (*cb)(void *, int), void *ctx);
 void nv_song_slot_organs(void *s, int n, const OrganSpec *const *so);
 void nv_song_slot_orgs(void *s, int n, const int *off, const OrganSpec *const *og);
 void nv_log_n(long n, const double *x, double *out);
@@ -771,6 +772,15 @@ static long long template_rows(const NoteClass *const *K, const NoteIn *tmpl, co
     }
     else if (stk)                           // (its class's kit key: nvrender's nv_song_strokes_k)
         nv_song_strokes_k(song, K, stk->skind.data(), stk->spar.data());
+    // A KIT's KNOBS: each key's class through its voiced copy (cab_prep's) --
+    // after the strokes (a layered key's copies remapped with the rest) and the
+    // user set's keys (their own classes, kept)
+    if (kit && g_tmpl_cabk && (g_tmpl_var >> 20))
+        nv_song_class_remap_drums(song, [](void *ctx, int q) {
+            const auto &mp = *(const std::map<int, int> *)ctx;
+            auto it = mp.find(q);
+            return it == mp.end() ? q : it->second;
+        }, (void *)g_tmpl_cabk);
     double total = nv_midi_total(m);
     nv_song_finish(song, total);
     {                                       // a siren's rotor: its note's row and its end (_prep_siren)
@@ -1733,7 +1743,30 @@ struct Cache {
     std::map<int, int> cabk;                // (an index in K -> its cabinet's: the template song's notes)
     void cab_prep(int program)
     {
-        if (drums || !(var >> 12) || cab_prog == program || program < 0 || program > 127)
+        if (drums) {
+            // A KIT's KNOBS: each key's class through them (nv_voice_variant),
+            // its copy where it is one (a key of no knobs' family keeps its own)
+            if (!(var >> 20) || cab_prog == program || program < 0 || program > 127)
+                return;
+            for (int key = 0; key < 128; key++) {
+                const int q = NV_K_DRUMS + 128 * program + key;
+                cabq[key] = -1;
+                if (q < 0 || q >= (int)K.size() || !K[q])
+                    continue;
+                auto it = cabk.find(q);
+                if (it == cabk.end()) {
+                    const NoteClass *d = nv_voice_variant(K[q], var >> 20);
+                    if (d == K[q] || K.size() >= K.capacity())
+                        continue;
+                    K.push_back(d);
+                    it = cabk.emplace(q, (int)K.size() - 1).first;
+                }
+                cabq[key] = it->second;
+            }
+            cab_prog = program;
+            return;
+        }
+        if (!(var >> 12) || cab_prog == program || program < 0 || program > 127)
             return;
         const int c = (var >> 12) & 255, en = var_entry(program, var);
         for (int key = 0; key < 128; key++) {
@@ -1783,7 +1816,7 @@ struct Cache {
         double mft[30];
         g_raga_sa = raga_sa;                // (the template's prepare: T.raga_sa_note, T.raga_spec)
         g_raga_nsw = raga_nsw;
-        g_tmpl_var = drums ? 0 : var;       // (its variation's bank, before its program change)
+        g_tmpl_var = drums ? (var & ~0xFFFFF) : var;   // (its variation's bank, before its program change; a kit's knobs alone)
         g_tmpl_spec = spec.empty() ? nullptr : &spec;   // (a Spectra-Tone's cone rows: template_rows)
         cab_prep(program);                  // (...through its cabinet: its voices in K, cabk)
         g_tmpl_cabk = cabk.empty() ? nullptr : &cabk;
