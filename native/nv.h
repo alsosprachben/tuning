@@ -500,6 +500,12 @@ typedef struct {
        pol_fund set: the fundamental's own (early, ratio, share) */
     int pol_n, pol_fund;
     double pol_below, pol_tab[16][4], pol_beat[2], pol_split[2], pol_spread, pol_fund_v[3];
+    /* THE MALLET'S CONTACT (SynthProperties.mallet_contact_s, _r): mc_s the
+       class's contact (s; 0 none), mc_r the VOICE card's multiple of it --
+       harmonic_volume's ratio of the two contacts' spectra, 1 none; mc_res a
+       resonator under the bar (resonator_tubes: the card's RESONATOR) */
+    double mc_s, mc_r;
+    int mc_res;
 } VoiceSnap;
 
 /* AN ORGAN PIPE (a class an organ's ranks draw on: the host, a borrowed
@@ -2200,13 +2206,14 @@ int nv_voicing_range(int i, nv_vkmask have, const double *cap, const double *v0,
 enum { NV_VK_HAMMER, NV_VK_WEAR, NV_VK_STRIKE, NV_VK_UNISON, NV_VK_LID, NV_VK_BOARD, NV_VK_PICKUP,
        NV_VK_TINE, NV_VK_GAP, NV_VK_SWING, NV_VK_TONEBAR, NV_VK_REED, NV_VK_PICK, NV_VK_STRINGS, NV_VK_TONE, NV_VK_PLUCK, NV_VK_DAMPER, NV_VK_BODY,
        NV_VK_BOW, NV_VK_PLAYERS, NV_VK_SPREAD, NV_VK_VIBRATO, NV_VK_BUZZ, NV_VK_CUP, NV_VK_BELL, NV_VK_BORE, NV_VK_CUP_WIDTH, NV_VK_THROAT, NV_VK_SHAPE, NV_VK_LAY, NV_VK_BAFFLE, NV_VK_JET, NV_VK_AIR,
-       NV_VK_TUNE, NV_VK_MUFFLE, NV_VK_STICK, NV_VK_WIRES, NV_VK_TIP, NV_VK_RING, NV_VK_CLOSED, NV_VK_N };
+       NV_VK_TUNE, NV_VK_MUFFLE, NV_VK_STICK, NV_VK_WIRES, NV_VK_TIP, NV_VK_RING, NV_VK_CLOSED,
+       NV_VK_MALLET, NV_VK_RESONATOR, NV_VK_MOTOR, NV_VK_N };
 static inline int nv_voicing_offset(int i)
 {
     return i == NV_VK_HAMMER || i == NV_VK_LID || i == NV_VK_TINE || i == NV_VK_REED || i == NV_VK_BOW
            || i == NV_VK_SPREAD || i == NV_VK_BUZZ
            || i == NV_VK_SHAPE || i == NV_VK_BAFFLE || i == NV_VK_JET
-           || i == NV_VK_AIR || i == NV_VK_STICK || i == NV_VK_WIRES || i == NV_VK_TIP;
+           || i == NV_VK_AIR || i == NV_VK_STICK || i == NV_VK_WIRES || i == NV_VK_TIP || i == NV_VK_RESONATOR;
 }
 nv_vkmask nv_voicing_knobs(const NoteClass *k, double *v0);
 void nv_pluck_comb(VoiceSnap *v);           /* (voice.c: tonelib._pluck_comb into v->comb) */

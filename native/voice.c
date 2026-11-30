@@ -720,6 +720,20 @@ static double wound_weight(const VoiceSnap *v, int harmonic)
     return 1.0 / (1.0 + pow(v->wound_corner_hz / fn, 2.0));
 }
 
+/* SynthProperties._contact_ratio: a mallet's contact moved (mc_r x mc_s), the
+   ratio of the two contacts' spectra at the mode, held at the fundamental --
+   operation for operation */
+static double contact_ratio(const VoiceSnap *v, int harmonic)
+{
+    double f0 = v->frequency_x * pow(2.0, v->octave_position);
+    double t0 = v->mc_s;
+    double t1 = t0 * v->mc_r;
+    double fm = f0 * nv_mode_ratio(v, harmonic);
+    double a = pow(1.0 + pow(2.0 * fm * t1, 4.0), -0.5) / pow(1.0 + pow(2.0 * fm * t0, 4.0), -0.5);
+    double b = pow(1.0 + pow(2.0 * f0 * t1, 4.0), -0.5) / pow(1.0 + pow(2.0 * f0 * t0, 4.0), -0.5);
+    return a / b;
+}
+
 /* GrandPianoProperties.harmonic_volume, on SynthProperties' (no bore) */
 static double harmonic_volume(const VoiceSnap *v, int harmonic)
 {
@@ -728,6 +742,8 @@ static double harmonic_volume(const VoiceSnap *v, int harmonic)
     double s = nv_series_volume(v, harmonic);
     if (s == 0.0)
         return 0.0;
+    if (v->mc_r != 1.0 && v->mc_s != 0.0)       /* a mallet moved (the VOICE card's MALLET) */
+        s = s * contact_ratio(v, harmonic);
     if (v->kind != 0) {                         /* SynthProperties': its bore, if it has one */
         if (v->bore_corner_hz != 0.0) {
             s = s * bore_gain(v, v->frequency_x * pow(2.0, v->octave_position) * nv_mode_ratio(v, harmonic))

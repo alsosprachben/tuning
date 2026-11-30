@@ -3194,6 +3194,16 @@ int nv_voicing_range(int i, nv_vkmask have, const double *cap, const double *v0,
     case NV_VK_CLOSED:  // (a hi-hat's clutch: looser to tighter, its contact's damping)
         lo = 0.5, hi = 3.0, lg = true;
         break;
+    case NV_VK_MALLET:  // (a mallet's contact, a ratio of the voice's own: a fifth as long, hard, to twice, soft --
+                        //  past its corner a longer contact only quietens, so the range leans hard)
+        lo = 0.2, hi = 2.0, lg = true;
+        break;
+    case NV_VK_RESONATOR: // (the tube under the bar, dB on its fundamental: covered to stronger)
+        lo = -20.0, hi = 6.0;
+        break;
+    case NV_VK_MOTOR:   // (a vibraphone's motor, Hz: slow to fast)
+        lo = 1.0, hi = 12.0;
+        break;
     case NV_VK_SHAPE:   // (its cup, a bowl to a V)
         lo = 0.0, hi = 1.0;
         break;
@@ -3241,6 +3251,25 @@ nv_vkmask nv_voicing_knobs(const NoteClass *k, double *v0)
                 continue;
             m |= NV_VK_BIT(i);
             v0[i] = nv_voicing_offset(i) ? 0.0 : 1.0;
+        }
+        return m;
+    }
+    if (s.mc_s != 0.0) {
+        // (a struck bar, plate or membrane under its mallet -- piano_knobs' _mallet:
+        // MALLET and RING relative, the resonator in dB, the motor in Hz, the damper's time)
+        nv_vkmask m = NV_VK_BIT(NV_VK_MALLET) | NV_VK_BIT(NV_VK_RING);
+        v0[NV_VK_MALLET] = 1.0, v0[NV_VK_RING] = 1.0;
+        if (s.mc_res) {
+            m |= NV_VK_BIT(NV_VK_RESONATOR);
+            v0[NV_VK_RESONATOR] = 0.0;
+        }
+        if (k->trem_hz > 0.0 && k->trem_depth > 0.0) {
+            m |= NV_VK_BIT(NV_VK_MOTOR);
+            v0[NV_VK_MOTOR] = k->trem_hz;
+        }
+        if (k->release_valve_set && k->release_valve_time != 0.0 && k->damper_pedal && !k->one_shot) {
+            m |= NV_VK_BIT(NV_VK_DAMPER);
+            v0[NV_VK_DAMPER] = k->release_valve_time;
         }
         return m;
     }
@@ -3458,6 +3487,36 @@ void nv_voicing_apply(NoteClass *d, const double *t, nv_vkmask mask)
             if (v.retarget)
                 v.decay_target = v.decay_target * k;
         }
+        return;
+    }
+    if (d->tmpl.mc_s != 0.0) {
+        // A STRUCK BAR's (piano_knobs._mallet_attrs, operation for operation)
+        VoiceSnap &v = d->tmpl;
+        if (mask >> NV_VK_MALLET & 1) {
+            v.mc_r = v.mc_r * t[NV_VK_MALLET];
+            if (d->init.attack_time != 0.0)
+                d->init.attack_time = d->init.attack_time * t[NV_VK_MALLET];
+        }
+        if (mask >> NV_VK_RING & 1) {
+            const double k = 1.0 / t[NV_VK_RING];
+            v.decay_db = v.decay_db * k;
+            v.harmonic_decay_db = v.harmonic_decay_db * k;
+            for (int q = 0; q < v.n_md; q++)
+                v.mode_decays[q] = v.mode_decays[q] * k;
+        }
+        if (mask >> NV_VK_RESONATOR & 1) {
+            const double g = pow(10.0, t[NV_VK_RESONATOR] / 20.0);
+            if (v.n_bar > 0) {
+                for (int q = 0; q < v.n_bar; q++)
+                    if (v.bar_n[q] == 1)
+                        v.bar_g[q] = v.bar_g[q] * g;
+            } else if (v.n_mm > 0)
+                v.mm_gain[0] = v.mm_gain[0] * g;
+        }
+        if (mask >> NV_VK_MOTOR & 1)
+            d->trem_hz = d->trem_hz * t[NV_VK_MOTOR];
+        if (mask >> NV_VK_DAMPER & 1)
+            d->release_valve_time = d->release_valve_time * t[NV_VK_DAMPER];
         return;
     }
     VoiceSnap &s = d->tmpl;

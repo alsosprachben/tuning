@@ -3262,9 +3262,36 @@ class SynthProperties:
     lowpass_hz = None
     lowpass_order = 2.0
 
+    # THE MALLET'S CONTACT (the VOICE card's MALLET; piano_knobs): a struck
+    # bar's spectrum is the contact force's -- a half-sine pulse as long as
+    # the mallet stays on the bar, flat to about 1/(2 tau) and falling 12 dB
+    # an octave past it (its smooth envelope, 1/sqrt(1 + (2 f tau)^4): the
+    # pulse's own notches are smeared by a real mallet's nonlinear felt or
+    # rubber, and a notch would null a mode). The fitted spectra already
+    # carry the recording's mallet, so a mallet moved is the RATIO of the
+    # two contacts' spectra at each mode, held at the note's fundamental
+    # (the bar sounds its note as loud): mallet_contact_s the class's own
+    # contact (seconds), mallet_contact_r the knob's multiple of it. 1: none.
+    mallet_contact_s = None
+    mallet_contact_r = 1.0
+    # ...and a bar's RESONATOR (the card's RESONATOR): the tuned tube or box
+    # under it, reinforcing its fundamental -- True where the class has one
+    resonator_tubes = False
+
+    def _contact_ratio(self, harmonic):
+        f0 = self.frequency_x * (2.0 ** self.octave_position)
+        t0 = self.mallet_contact_s
+        t1 = t0 * self.mallet_contact_r
+        fm = f0 * self.mode_ratio(harmonic)
+        a = (1.0 + (2.0 * fm * t1) ** 4.0) ** -0.5 / (1.0 + (2.0 * fm * t0) ** 4.0) ** -0.5
+        b = (1.0 + (2.0 * f0 * t1) ** 4.0) ** -0.5 / (1.0 + (2.0 * f0 * t0) ** 4.0) ** -0.5
+        return a / b
+
     def harmonic_volume(self, harmonic):
         """What leaves the instrument: the body's series, shaped by the bore."""
         v = self.series_volume(harmonic)
+        if v != 0.0 and self.mallet_contact_r != 1.0 and self.mallet_contact_s:
+            v = v * self._contact_ratio(harmonic)
         if v == 0.0 or not self.bore_corner_hz:
             return v
         f0 = self.frequency_x * (2.0 ** self.octave_position)
@@ -21207,6 +21234,28 @@ class SteelPanProperties(MetalPercussionProperties):
     sympathetic_span = 19
     sympathetic_max = 14         # far enough round the cycle to reach M2
     sympathetic_floor = 0.01
+
+
+# THE MALLETS' CONTACTS (SynthProperties.mallet_contact_s: the VOICE card's
+# MALLET moves each by a ratio, so only where it bites matters). MEASURED where
+# the onset was fitted to the recording's mallet (attack_time: examples/
+# attack_audit.py -- the vibraphone's 3 ms, the marimba's yarn 2.5, the
+# xylophone's hard rubber 2, the celesta's felt hammer 2, the church bell's
+# clapper 4). ASSUMED elsewhere, from the mallet each plays with: a plastic
+# glockenspiel mallet on steel 0.6 ms, a brass crotale mallet 0.5, a chime's
+# rawhide hammer 1.0, the balafon's rubber-wound beaters 1.5, the gamelan's
+# wooden panggul 1.0, a steelpan's rubber tip 1.5, a timpani's felt 3.0.
+for _c, _t in ((VibraphoneProperties, 0.003), (MarimbaProperties, 0.0025), (XylophoneProperties, 0.002),
+               (CelestaProperties, 0.002), (ChurchBellProperties, 0.004), (GlockenspielProperties, 0.0006),
+               (CrotaleProperties, 0.0005), (TubularBellProperties, 0.001), (BalafonProperties, 0.0015),
+               (GenderProperties, 0.001), (BonangProperties, 0.001), (SteelPanProperties, 0.0015),
+               (TimpaniProperties, 0.003)):
+    _c.mallet_contact_s = _t
+# (the tuned tubes under a vibraphone's, a marimba's and a xylophone's bars; a
+# celesta's wooden resonators)
+for _c in (VibraphoneProperties, MarimbaProperties, XylophoneProperties, CelestaProperties):
+    _c.resonator_tubes = True
+del _c, _t
 
 
 class AgogoProperties(MetalPercussionProperties):

@@ -117,7 +117,14 @@ AIR = 32
 # (a ratio of its time), CLOSED a hi-hat's clutch (a ratio of the contact's
 # damping: tighter, shorter)
 TUNE, MUFFLE, STICK, WIRES, TIP, RING, CLOSED = range(33, 40)
-N_KNOBS = 40
+# THE MALLETS (Ben, 2026-11-30: tuned percussion): MALLET the contact's
+# length, a ratio of the voice's own (tonelib's mallet_contact_s, _r: the two
+# contacts' spectra at each mode, and the onset as long); RING its bar's,
+# plate's or head's ring (a ratio of its time, as a cymbal's); RESONATOR the
+# tube or box under the bar (dB on its fundamental); MOTOR a vibraphone's
+# fans (Hz: tremolo_hz); DAMPER its damper's time, where it has one
+MALLET, RESONATOR, MOTOR = range(40, 43)
+N_KNOBS = 43
 # (their names in a session -- nv_host::VK_NAMES -- and on the VOICE card:
 # FELT the felt's stiffness, log10 of its K; FELT LEFT the soft felt over a
 # worn hammer's hard layer, mm at the worn keys -- thin, a soft felt bottoms
@@ -125,9 +132,11 @@ N_KNOBS = 40
 NAMES = ('felt', 'felt_left', 'strike', 'unison', 'lid', 'board', 'pickup',
          'tine', 'gap', 'swing', 'tonebar', 'reed', 'pick', 'strings', 'tone', 'pluck', 'damper', 'body',
          'bow', 'players', 'spread', 'vibrato', 'buzz', 'cup', 'bell', 'bore', 'cup_width', 'throat', 'shape',
-         'lay', 'baffle', 'jet', 'air', 'tune', 'muffle', 'stick', 'wires', 'tip', 'ring', 'closed')
+         'lay', 'baffle', 'jet', 'air', 'tune', 'muffle', 'stick', 'wires', 'tip', 'ring', 'closed',
+         'mallet', 'resonator', 'motor')
 # (how a knob's value moves the class: an offset, or a ratio)
-OFFSET = frozenset((HAMMER, LID, TINE, REED, BOW, SPREAD, BUZZ, SHAPE, BAFFLE, JET, AIR, STICK, WIRES, TIP))
+OFFSET = frozenset((HAMMER, LID, TINE, REED, BOW, SPREAD, BUZZ, SHAPE, BAFFLE, JET, AIR, STICK, WIRES, TIP,
+                    RESONATOR))
 # (a drum family's knobs: native.drum_family -- shell, kick, snare, cymbal, hat)
 _DRUM_KNOBS = {1: (TUNE, MUFFLE, STICK), 2: (TUNE, MUFFLE, STICK), 3: (TUNE, MUFFLE, STICK, WIRES),
                4: (TIP, RING), 5: (TIP, CLOSED)}
@@ -261,6 +270,58 @@ def _drum_attrs(base, t, mask, fam):
     return a
 
 
+def _mallet(cls):
+    """A struck bar, plate or membrane with its mallet's contact (tonelib's
+    mallet_contact_s; native.py's VoiceSnap.mc_s) -- not a kit's key"""
+    return isinstance(cls, type) and bool(getattr(cls, 'mallet_contact_s', None)) and not _drum(cls)
+
+
+def _mallet_knobs(cls):
+    out = {MALLET: 1.0, RING: 1.0}
+    if cls.resonator_tubes:
+        out[RESONATOR] = 0.0
+    if (getattr(cls, 'tremolo_hz', 0.0) or 0.0) > 0.0 and (getattr(cls, 'tremolo_depth', 0.0) or 0.0) > 0.0:
+        out[MOTOR] = float(cls.tremolo_hz)
+    if cls.release_valve_time and cls.damper_pedal and not cls.one_shot:
+        out[DAMPER] = float(cls.release_valve_time)
+    return out
+
+
+def _mallet_attrs(base, t, mask):
+    """A struck bar's class attributes under its knobs (live.cpp
+    nv_voicing_apply's mallet branch, operation for operation)."""
+    a = {}
+    have = _mallet_knobs(base)
+    on = lambda i: mask >> i & 1 and i in have
+    if on(MALLET):
+        a['mallet_contact_r'] = base.mallet_contact_r * t[MALLET]
+        # (the contact is the onset: the class's, or where it has none the
+        # valve's time the engine reads in its place -- native.py's c.attack_time)
+        at = base.attack_time if base.attack_time is not None else base.chiff_max_valve_time
+        if at:
+            a['attack_time'] = at * t[MALLET]
+    if on(RING):
+        k = 1.0 / t[RING]
+        a['decay_db'] = base.decay_db * k
+        a['harmonic_decay_db'] = base.harmonic_decay_db * k
+        if getattr(base, 'mode_decays', ()):
+            a['mode_decays'] = tuple(d * k for d in base.mode_decays)
+        if getattr(base, 'TUBE_MODES', None):
+            a['TUBE_MODES'] = tuple(tuple(m[:4]) + (m[4] * k,) + tuple(m[5:]) for m in base.TUBE_MODES)
+    if on(RESONATOR):
+        g = 10.0 ** (t[RESONATOR] / 20.0)
+        import native as N
+        if N._owner(base, 'series_volume') == 'TunedBarProperties':
+            a['bar_modes'] = tuple((n, x * g) if n == 1 else (n, x) for n, x in base.bar_modes)
+        elif base.mode_gains:
+            a['mode_gains'] = (base.mode_gains[0] * g,) + tuple(base.mode_gains[1:])
+    if on(MOTOR):
+        a['tremolo_hz'] = base.tremolo_hz * t[MOTOR]
+    if on(DAMPER):
+        a['release_valve_time'] = base.release_valve_time * t[DAMPER]
+    return a
+
+
 def _jet(cls):
     """A jet-driven voice as the engine plays it (native.py's VoiceSnap.jet_set)."""
     import native as N
@@ -292,6 +353,8 @@ def knobs_of(cls):
     fam = _drum(cls)
     if fam:
         return {i: (0.0 if i in OFFSET else 1.0) for i in _DRUM_KNOBS[fam]}
+    if _mallet(cls):
+        return _mallet_knobs(cls)
     if _harpsi(cls):
         out = {}
         if cls.strike_point:
@@ -408,6 +471,8 @@ def _attrs(base, t, mask):
     fam = _drum(base)
     if fam:
         return _drum_attrs(base, t, mask, fam)
+    if _mallet(base):
+        return _mallet_attrs(base, t, mask)
     if mask >> HAMMER & 1:
         a['hammer_logk'] = base.hammer_logk + t[HAMMER]
     if mask >> WEAR & 1:
@@ -574,13 +639,18 @@ def piano_class(base, t, mask):
     """base with transforms (t, mask) applied: a subclass, made once (its
     section_salt_name kept, so its draws are base's)."""
     if not mask or not (_family(base) or _ep(base) or _guitar(base) or _harpsi(base) or _acoustic(base)
-                        or _bowed(base) or _brass(base) or _sax(base) or _jet(base) or _air(base) or _drum(base)):
+                        or _bowed(base) or _brass(base) or _sax(base) or _jet(base) or _air(base) or _drum(base)
+                        or _mallet(base)):
         return base
     key = (base, tuple(t), mask)
     got = _MADE.get(key)
     if got is not None:
         return got
     a = dict(_attrs(base, t, mask), section_salt_name=getattr(base, 'section_salt_name', None) or base.__name__)
+    # (a sampled break's pitch drop and grit are made once, by its own class:
+    # tonelib.SampledBreak.__init_subclass__ would make them again on the copy)
+    if getattr(base, '_break_done', False):
+        a['_break_done'] = True
     got = type('%s_voiced%d' % (base.__name__, len(_MADE)), (base,), a)
     _MADE[key] = got
     return got

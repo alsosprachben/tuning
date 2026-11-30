@@ -154,7 +154,8 @@ class VoiceSnap(ctypes.Structure):
                 ('pl_scatter', C), ('pl_scatter_hz', C * 2), ('pl_scatter_from', I), ('hm_stiff', I), ('hm_sb', C),
                 ('ph_phys', I), ('ph_modes', I), ('ph_sel', I), ('ph_eta', C), ('ph_cl', C), ('ph_share', C * 2), ('ph_q', C),
                 ('pol_n', I), ('pol_fund', I), ('pol_below', C), ('pol_tab', (C * 4) * 16), ('pol_beat', C * 2),
-                ('pol_split', C * 2), ('pol_spread', C), ('pol_fund_v', C * 3)]
+                ('pol_split', C * 2), ('pol_spread', C), ('pol_fund_v', C * 3),
+                ('mc_s', C), ('mc_r', C), ('mc_res', I)]
 
 
 class ToneIn(ctypes.Structure):
@@ -2342,6 +2343,9 @@ def snapshot(props):
         p.strike_fill_fraction or 0.0, p.attack_volume, p.attack_dampening or 0.0)
     s.frequency_x, s.octave_position = p.frequency_x, p.octave_position
     s.decay_db, s.harmonic_decay_db = p.decay_db, p.harmonic_decay_db
+    # (a mallet's contact and its multiple, the VOICE card's MALLET; a bar's resonator)
+    s.mc_s, s.mc_r = float(p.mallet_contact_s or 0.0), float(p.mallet_contact_r)
+    s.mc_res = int(bool(p.resonator_tubes))
     s.harmonic_decay_dampening, s.decay_register_factor = p.harmonic_decay_dampening, p.decay_register_factor
     for f in ('chiff_harmonic_power', 'bloom_seconds', 'bloom_center_hz', 'bloom_octaves', 'bloom_shape',
               'exp_vibrato_cents', 'solo_vibrato_spread', 'solo_vibrato_hz', 'radiation_distance', 'hrtf_beta',
