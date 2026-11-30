@@ -69,6 +69,16 @@ inline std::string voice_words(const std::string &name, double v, double cap, bo
         snprintf(t, sizeof t, "%.2f in", v);
     else if (name == "air")
         snprintf(t, sizeof t, "%+.0f dB", v);
+    else if (name == "tune")                // (a kit's: uiapi's voicing_of, the same words)
+        snprintf(t, sizeof t, "%+.0f c", 1200.0 * std::log2(std::max(1e-9, v)));
+    else if (name == "muffle" || name == "ring" || name == "closed")
+        snprintf(t, sizeof t, "x%.2f", v);
+    else if (name == "stick")
+        snprintf(t, sizeof t, "%+.0f dB", v);
+    else if (name == "wires")
+        snprintf(t, sizeof t, v <= -29.5 ? "off" : "%+.0f dB", v);
+    else if (name == "tip")
+        snprintf(t, sizeof t, "%+.1f dB/oct", v);
     else if (name == "jet")
         snprintf(t, sizeof t, v < 0.005 ? "centred" : "%.2f", v);
     else if (name == "bore")
@@ -134,6 +144,13 @@ inline const char *voice_label(const std::string &name)
     if (name == "lay") return N_("LAY");
     if (name == "jet") return N_("JET OFFSET");
     if (name == "air") return N_("AIR");
+    if (name == "tune") return N_("TUNE");
+    if (name == "muffle") return N_("MUFFLE");
+    if (name == "stick") return N_("STICK");
+    if (name == "wires") return N_("WIRES");
+    if (name == "tip") return N_("TIP");
+    if (name == "ring") return N_("RING");
+    if (name == "closed") return N_("CLOSED");
     if (name == "baffle") return N_("BAFFLE");
     return N_("PICKUP");
 }
@@ -142,6 +159,13 @@ inline const char *voice_about(const std::string &name, bool guitar = false, boo
     if (name == "throat" && sax) return N_("The mouthpiece's throat into the neck. An open 8 mm throat is much darker; 7 mm is the brightest.");
     if (name == "lay") return N_("The length of the mouthpiece's facing. A longer lay is brighter and blows more freely.");
     if (name == "air") return N_("How much breath is heard with the tone, against the voice's own. Up, airy; down, pure.");
+    if (name == "tune") return N_("The heads' tension, on every drum of the kit: tighter, higher. The stick's click stays where it is.");
+    if (name == "muffle") return N_("The heads' damping: up, shorter and drier -- a towel on the toms, a pillow in the kick, its thump left.");
+    if (name == "stick") return N_("The stick's hardness: harder, more of the strike's top end; softer, a rounder strike.");
+    if (name == "wires") return N_("The snare's wires against its head: down to off, the drum alone; up, more buzz.");
+    if (name == "tip") return N_("The cymbals' stick tip: up, a wooden tip's bright ping; down, a felt mallet's darker wash.");
+    if (name == "ring") return N_("How long the cymbals ring: from half to twice their own.");
+    if (name == "closed") return N_("The hi-hat's clutch and foot: tighter, shorter and drier; looser, more of a wash.");
     if (name == "jet") return N_("Where the air jet meets the edge. Centred, the even harmonics go: hollow, a recorder's. Off centre, fuller.");
     if (name == "baffle") return N_("The baffle's height over the reed. High is bright and cutting; flat is round.");
     if (name == "pluck" && guitar) return N_("Where the string is plucked. By the bridge, bright and thin; toward the soundhole and the neck, round and hollow.");

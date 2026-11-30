@@ -453,6 +453,23 @@ J voicing_of(nv_host *h, int row)
         case NV_VK_AIR:     // (the breath, dB against the voice's own)
             snprintf(t, sizeof t, "%+.0f dB", v[i]);
             break;
+        case NV_VK_TUNE:    // (a kit's heads' tension: cents against their own)
+            snprintf(t, sizeof t, "%+.0f c", 1200.0 * log2(std::max(1e-9, v[i])));
+            break;
+        case NV_VK_MUFFLE:  // (their damping, the ring's, the cymbals': a ratio of their own)
+        case NV_VK_RING:
+        case NV_VK_CLOSED:
+            snprintf(t, sizeof t, "x%.2f", v[i]);
+            break;
+        case NV_VK_STICK:   // (the stick's hardness, dB at the click's top)
+            snprintf(t, sizeof t, "%+.0f dB", v[i]);
+            break;
+        case NV_VK_WIRES:   // (the snare's wires, dB: off at the bottom)
+            snprintf(t, sizeof t, v[i] <= -29.5 ? "off" : "%+.0f dB", v[i]);
+            break;
+        case NV_VK_TIP:     // (a cymbal's stick tip, dB an octave)
+            snprintf(t, sizeof t, "%+.1f dB/oct", v[i]);
+            break;
         case NV_VK_JET:     // (a jet's edge offset, in its half-widths)
             snprintf(t, sizeof t, v[i] < 0.005 ? "centred" : "%.2f", v[i]);
             break;

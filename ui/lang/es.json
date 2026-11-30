@@ -804,5 +804,19 @@
  "not a MIDI or audio file": "no es un archivo MIDI ni de audio",
  "not in the app's own folders": "no está en las carpetas de la app",
  "not a file": "no es un archivo",
- "the GPU went wrong: rendering on the CPU": "La GPU falló: se renderiza en la CPU"
+ "the GPU went wrong: rendering on the CPU": "La GPU falló: se renderiza en la CPU",
+ "TUNE": "AFINACIÓN",
+ "MUFFLE": "SORDINA",
+ "STICK": "BAQUETA",
+ "WIRES": "BORDONES",
+ "TIP": "PUNTA",
+ "RING": "RESONANCIA",
+ "CLOSED": "CERRADO",
+ "The heads' tension, on every drum of the kit: tighter, higher. The stick's click stays where it is.": "La tensión de los parches, en cada tambor del set: más tensos, más agudos. El chasquido de la baqueta queda donde está.",
+ "The heads' damping: up, shorter and drier -- a towel on the toms, a pillow in the kick, its thump left.": "La amortiguación de los parches: más, más corto y seco -- una toalla sobre los toms, una almohada en el bombo, su golpe intacto.",
+ "The stick's hardness: harder, more of the strike's top end; softer, a rounder strike.": "La dureza de la baqueta: más dura, más agudos en el golpe; más blanda, un golpe más redondo.",
+ "The snare's wires against its head: down to off, the drum alone; up, more buzz.": "Los bordones de la caja contra su parche: abajo hasta apagados, el tambor solo; arriba, más zumbido.",
+ "The cymbals' stick tip: up, a wooden tip's bright ping; down, a felt mallet's darker wash.": "La punta de la baqueta en los platos: arriba, el ping brillante de una punta de madera; abajo, el barrido más oscuro de una maza de fieltro.",
+ "How long the cymbals ring: from half to twice their own.": "Cuánto resuenan los platos: de la mitad al doble de lo suyo.",
+ "The hi-hat's clutch and foot: tighter, shorter and drier; looser, more of a wash.": "El embrague y el pie del hi-hat: más cerrado, más corto y seco; más suelto, más barrido."
 }

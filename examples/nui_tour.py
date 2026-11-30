@@ -6,7 +6,7 @@ NUI_TEXT_AUDIT): a text cut with an ellipsis (CUT), two texts on each other
 (CROWD), a text past the edge of its button, pocket or plate (SPILL).
 
     python3 examples/nui_tour.py EXPORT.nvx OUTDIR [--layout=laptop|ipad|both]
-                                 [--session=SESSION.json] [--keep-ppm]
+                                 [--session=SESSION.json] [--keep-ppm] [--states=NAME,...]
 
 Headless (SDL's offscreen driver), silent (ALSA's null device), on a COPY of
 the session (nvlive saves its session at exit). The part on row 1 is set to
@@ -43,7 +43,7 @@ STATES = [
     ("guitar", dict(program=27, variation=0), ["amp", "voice"]),
     ("harpsichord", dict(program=6, variation=0), ["voice"]),
     ("bass", dict(program=33, variation=0), ["voice"]),
-    ("kit", dict(program=0, drums=True), ["drums", "kits", "seq", "piano", "synth", "parts"]),
+    ("kit", dict(program=0, drums=True), ["drums", "kits", "seq", "piano", "synth", "parts", "voice"]),
     ("userkit", dict(program=64, drums=True), ["drums", "kits"]),
     ("mt32", dict(family="MT-32"), ["library", "parts"]),
 ]
@@ -179,6 +179,10 @@ def main(argv):
         print(__doc__)
         return 2
     nvx, out = os.path.abspath(args[0]), os.path.abspath(args[1])
+    if opt.get("states"):               # (--states=a,b: those states alone, in their order)
+        global STATES
+        keep = str(opt["states"]).split(",")
+        STATES = [st for st in STATES if st[0] in keep]
     layouts = ["laptop", "ipad"] if opt.get("layout", "both") == "both" else [opt["layout"]]
     ps = picks(nvx)
     total = {"CUT": 0, "OVERLAP": 0, "CROWD": 0, "SPILL": 0}

@@ -804,5 +804,19 @@
  "not a MIDI or audio file": "keine MIDI- oder Audiodatei",
  "not in the app's own folders": "nicht in den eigenen Ordnern der App",
  "not a file": "keine Datei",
- "the GPU went wrong: rendering on the CPU": "Die GPU lag falsch: Berechnung auf der CPU"
+ "the GPU went wrong: rendering on the CPU": "Die GPU lag falsch: Berechnung auf der CPU",
+ "TUNE": "STIMMUNG",
+ "MUFFLE": "DÄMPFUNG",
+ "STICK": "STOCK",
+ "WIRES": "TEPPICH",
+ "TIP": "SPITZE",
+ "RING": "KLANG",
+ "CLOSED": "GESCHLOSSEN",
+ "The heads' tension, on every drum of the kit: tighter, higher. The stick's click stays where it is.": "Die Fellspannung, an jeder Trommel des Sets: straffer, höher. Der Klick des Stocks bleibt, wo er ist.",
+ "The heads' damping: up, shorter and drier -- a towel on the toms, a pillow in the kick, its thump left.": "Die Dämpfung der Felle: mehr, kürzer und trockener -- ein Tuch auf den Toms, ein Kissen in der Bassdrum, ihr Bums bleibt.",
+ "The stick's hardness: harder, more of the strike's top end; softer, a rounder strike.": "Die Härte des Stocks: härter, mehr Höhen im Anschlag; weicher, ein runderer Anschlag.",
+ "The snare's wires against its head: down to off, the drum alone; up, more buzz.": "Der Teppich der Snare am Fell: ganz runter, aus -- die Trommel allein; hoch, mehr Schnarren.",
+ "The cymbals' stick tip: up, a wooden tip's bright ping; down, a felt mallet's darker wash.": "Die Stockspitze an den Becken: hoch, der helle Ping einer Holzspitze; runter, das dunklere Rauschen eines Filzschlägels.",
+ "How long the cymbals ring: from half to twice their own.": "Wie lange die Becken klingen: von der Hälfte bis zum Doppelten ihres eigenen.",
+ "The hi-hat's clutch and foot: tighter, shorter and drier; looser, more of a wash.": "Clutch und Fuß der Hi-Hat: fester, kürzer und trockener; lockerer, mehr Rauschen."
 }
