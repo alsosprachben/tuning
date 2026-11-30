@@ -835,5 +835,14 @@
  "The box's grille and lid over the reeds. Down, as a closed grille or a tone chamber: darker and softer. Up, open and bright.": "La rejilla y la tapa de la caja sobre las lengüetas. Abajo, como una rejilla cerrada o una cámara de tono (cassotto): más oscuro y suave. Arriba, abierto y brillante.",
  "The cavity the cupped hands make round the harmonica. Cupped tight, low and dark; opened out, higher and brighter.": "La cavidad que forman las manos ahuecadas alrededor de la armónica. Muy cerradas, grave y oscuro; abiertas, más agudo y brillante.",
  "The level of the reed an octave above each note. Down, a darker, plainer tone; up, brighter and more piercing.": "El nivel de la lengüeta una octava por encima de cada nota. Abajo, un tono más oscuro y llano; arriba, más brillante y penetrante.",
- "The hiss of the air past the reeds and the valves' leak, against the voice's own.": "El siseo del aire al pasar por las lengüetas y la fuga de las válvulas, frente al propio de la voz."
+ "The hiss of the air past the reeds and the valves' leak, against the voice's own.": "El siseo del aire al pasar por las lengüetas y la fuga de las válvulas, frente al propio de la voz.",
+ "SINGERS": "CANTORES",
+ "PHONATION": "FONACIÓN",
+ "SINGER'S FORMANT": "FORMANTE DEL CANTANTE",
+ "The singers' voices: breathy and soft to pressed and bright -- how firmly the vocal folds close each cycle.": "Las voces de los cantores: de aireada y suave a presionada y brillante -- cuán firmemente se cierran las cuerdas vocales en cada ciclo.",
+ "The trained singer's ring near 3 kHz. Down, an amateur choir's softer sound; up, more ring and carry.": "El brillo de la voz entrenada cerca de 3 kHz. Abajo, el sonido más suave de un coro aficionado; arriba, más brillo y proyección.",
+ "How many sing the part, from a soloist to a large choir. The choir stays as loud.": "Cuántos cantan la parte, de un solista a un coro grande. El coro mantiene su volumen.",
+ "How far apart the singers are in tune. Wider is a bigger, looser choir.": "Cuánto se separan los cantores en la afinación. Más ancho es un coro más grande y suelto.",
+ "How deep the singers' own vibrato is at rest. The mod wheel adds to it.": "La profundidad del vibrato propio de los cantores en reposo. La rueda de modulación le añade más.",
+ "How much breath is heard in the singers' voices, against the voice's own.": "Cuánto aliento se oye en las voces de los cantores, frente al propio de la voz."
 }

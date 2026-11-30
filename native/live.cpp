@@ -3244,6 +3244,12 @@ int nv_voicing_range(int i, nv_vkmask have, const double *cap, const double *v0,
     case NV_VK_OCTAVE:  // (the bandoneon's octave reed, dB on its level: near off to over)
         lo = -24.0, hi = 9.0;
         break;
+    case NV_VK_PHONATION: // (the singers' source slope, as BUZZ's: breathy to pressed)
+        lo = cap[i] - 1.0, hi = cap[i] + 0.8;
+        break;
+    case NV_VK_FORMANT: // (the singer's formant, dB: an untrained choir's to a stronger ring)
+        lo = -15.0, hi = 6.0;
+        break;
     case NV_VK_SHAPE:   // (its cup, a bowl to a V)
         lo = 0.0, hi = 1.0;
         break;
@@ -3336,6 +3342,27 @@ nv_vkmask nv_voicing_knobs(const NoteClass *k, double *v0)
         if (s.n_fm > 0) {
             m |= NV_VK_BIT(NV_VK_HANDS);
             v0[NV_VK_HANDS] = s.fm[0][0];
+        }
+        if (k->n_bn > 0) {
+            m |= NV_VK_BIT(NV_VK_AIR);
+            v0[NV_VK_AIR] = 0.0;
+        }
+        return m;
+    }
+    if (s.kind == 4 && k->init.vbody) {
+        // (a sung body -- piano_knobs' _sung: the source's slope, the singer's
+        // formant, a section's singers, their breath)
+        nv_vkmask m = NV_VK_BIT(NV_VK_PHONATION);
+        v0[NV_VK_PHONATION] = -k->init.tonal_dampening;
+        if (k->init.n_vb > 2) {
+            m |= NV_VK_BIT(NV_VK_FORMANT);
+            v0[NV_VK_FORMANT] = 0.0;
+        }
+        if (s.sect_n > 1) {
+            m |= NV_VK_BIT(NV_VK_PLAYERS) | NV_VK_BIT(NV_VK_SPREAD) | NV_VK_BIT(NV_VK_VIBRATO);
+            v0[NV_VK_PLAYERS] = s.sect_n;
+            v0[NV_VK_SPREAD] = s.sect_spread_cents;
+            v0[NV_VK_VIBRATO] = s.sect_vib_cents;
         }
         if (k->n_bn > 0) {
             m |= NV_VK_BIT(NV_VK_AIR);
@@ -3590,6 +3617,32 @@ void nv_voicing_apply(NoteClass *d, const double *t, nv_vkmask mask)
         return;
     }
     VoiceSnap &s = d->tmpl;
+    if (s.kind == 4 && d->init.vbody) {
+        // A SUNG BODY's (piano_knobs._attrs): the source's slope; every formant
+        // from the third by t dB -- the class's vowel (its note's draw is made
+        // from it) and the template note's own; the section; the breath
+        if (mask >> NV_VK_PHONATION & 1)
+            d->init.tonal_dampening -= t[NV_VK_PHONATION];
+        if (mask >> NV_VK_FORMANT & 1) {
+            const double g = pow(10.0, t[NV_VK_FORMANT] / 20.0);
+            for (int i = 2; i < d->init.n_vb; i++)
+                d->init.vb_fm[i][2] = d->init.vb_fm[i][2] * g;
+            for (int i = 2; i < s.n_fm; i++)
+                s.fm[i][2] = s.fm[i][2] * g;
+        }
+        nv_section_apply(d, t, mask);
+        if (mask >> NV_VK_AIR & 1) {
+            const double k = pow(10.0, t[NV_VK_AIR] / 20.0);
+            d->init.sustain_jitter *= k;
+            d->sustain_jitter *= k;
+            for (int i = 0; i < d->n_bn; i++)
+                d->bn_db[i] += t[NV_VK_AIR];
+            for (int i = 0; d->bn_low_set && i < d->n_bn; i++)
+                if (d->bn_low[i] == d->bn_low[i])
+                    d->bn_low[i] += t[NV_VK_AIR];
+        }
+        return;
+    }
     if (s.kind == 4 && s.reed) {
         // A FREE REED's (piano_knobs._reed_attrs, operation for operation):
         // the wet banks' cents and their slope by one ratio, the case's

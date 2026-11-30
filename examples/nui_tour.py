@@ -48,6 +48,7 @@ STATES = [
     ("accordion", dict(program=21, variation=0), ["voice"]),
     ("harmonica", dict(program=22, variation=0), ["voice"]),
     ("bandoneon", dict(program=23, variation=0), ["voice"]),
+    ("choir", dict(program=52, variation=0), ["voice"]),
     ("kit", dict(program=0, drums=True), ["drums", "kits", "seq", "piano", "synth", "parts", "voice"]),
     ("userkit", dict(program=64, drums=True), ["drums", "kits"]),
     ("mt32", dict(family="MT-32"), ["library", "parts"]),

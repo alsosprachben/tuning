@@ -835,5 +835,14 @@
  "The box's grille and lid over the reeds. Down, as a closed grille or a tone chamber: darker and softer. Up, open and bright.": "La grille et le couvercle de la caisse au-dessus des anches. Vers le bas, comme une grille fermée ou une chambre de tonalité (cassotto) : plus sombre et plus doux. Vers le haut, ouvert et brillant.",
  "The cavity the cupped hands make round the harmonica. Cupped tight, low and dark; opened out, higher and brighter.": "La cavité que forment les mains en coupe autour de l'harmonica. Bien fermées, grave et sombre ; ouvertes, plus aigu et plus brillant.",
  "The level of the reed an octave above each note. Down, a darker, plainer tone; up, brighter and more piercing.": "Le niveau de l'anche à l'octave au-dessus de chaque note. Vers le bas, un son plus sombre et plus simple ; vers le haut, plus brillant et plus perçant.",
- "The hiss of the air past the reeds and the valves' leak, against the voice's own.": "Le souffle de l'air passant les anches et la fuite des soupapes, par rapport à celui de la voix."
+ "The hiss of the air past the reeds and the valves' leak, against the voice's own.": "Le souffle de l'air passant les anches et la fuite des soupapes, par rapport à celui de la voix.",
+ "SINGERS": "CHANTEURS",
+ "PHONATION": "PHONATION",
+ "SINGER'S FORMANT": "FORMANT DU CHANTEUR",
+ "The singers' voices: breathy and soft to pressed and bright -- how firmly the vocal folds close each cycle.": "La voix des chanteurs : soufflée et douce jusqu'à pressée et brillante -- la fermeté avec laquelle les plis vocaux se ferment à chaque cycle.",
+ "The trained singer's ring near 3 kHz. Down, an amateur choir's softer sound; up, more ring and carry.": "L'éclat de la voix travaillée vers 3 kHz. Vers le bas, le son plus doux d'un chœur amateur ; vers le haut, plus d'éclat et de portée.",
+ "How many sing the part, from a soloist to a large choir. The choir stays as loud.": "Combien chantent la partie, d'un soliste à un grand chœur. Le chœur garde son volume.",
+ "How far apart the singers are in tune. Wider is a bigger, looser choir.": "L'écart d'accord entre les chanteurs. Plus large, c'est un chœur plus grand et plus libre.",
+ "How deep the singers' own vibrato is at rest. The mod wheel adds to it.": "La profondeur du vibrato propre des chanteurs au repos. La molette de modulation en ajoute.",
+ "How much breath is heard in the singers' voices, against the voice's own.": "La quantité de souffle entendue dans la voix des chanteurs, par rapport à celle de la voix."
 }

@@ -137,7 +137,16 @@ MALLET, RESONATOR, MOTOR = range(40, 43)
 # octave up); AIR again, the reeds' hiss and the valves' leak (their
 # breath tables, dB)
 MUSETTE, CASE, HANDS, OCTAVE = range(43, 47)
-N_KNOBS = 47
+# THE CHOIR (a sung body, tonelib._VocalBody, played natively: Choir Aahs,
+# Voice Oohs and their variations): PHONATION the singers' source -- breathy
+# to pressed, the glottal buzz's slope (-tonal_dampening, an offset, dB an
+# octave as BOW and BUZZ show it); FORMANT the singer's formant, the trained
+# voice's ring near 3 kHz (dB on every formant from the third: the cluster
+# the narrowed epilarynx makes -- VocalSet's soloists carry it, Dagstuhl's
+# amateur choir about 10 dB less); PLAYERS (the singers), SPREAD, VIBRATO as a
+# section's; AIR their breath (its tables, dB)
+PHONATION, FORMANT = 47, 48
+N_KNOBS = 49
 # (their names in a session -- nv_host::VK_NAMES -- and on the VOICE card:
 # FELT the felt's stiffness, log10 of its K; FELT LEFT the soft felt over a
 # worn hammer's hard layer, mm at the worn keys -- thin, a soft felt bottoms
@@ -146,10 +155,10 @@ NAMES = ('felt', 'felt_left', 'strike', 'unison', 'lid', 'board', 'pickup',
          'tine', 'gap', 'swing', 'tonebar', 'reed', 'pick', 'strings', 'tone', 'pluck', 'damper', 'body',
          'bow', 'players', 'spread', 'vibrato', 'buzz', 'cup', 'bell', 'bore', 'cup_width', 'throat', 'shape',
          'lay', 'baffle', 'jet', 'air', 'tune', 'muffle', 'stick', 'wires', 'tip', 'ring', 'closed',
-         'mallet', 'resonator', 'motor', 'musette', 'case', 'hands', 'octave')
+         'mallet', 'resonator', 'motor', 'musette', 'case', 'hands', 'octave', 'phonation', 'formant')
 # (how a knob's value moves the class: an offset, or a ratio)
 OFFSET = frozenset((HAMMER, LID, TINE, REED, BOW, SPREAD, BUZZ, SHAPE, BAFFLE, JET, AIR, STICK, WIRES, TIP,
-                    RESONATOR, OCTAVE))
+                    RESONATOR, OCTAVE, PHONATION, FORMANT))
 # (a drum family's knobs: native.drum_family -- shell, kick, snare, cymbal, hat)
 _DRUM_KNOBS = {1: (TUNE, MUFFLE, STICK), 2: (TUNE, MUFFLE, STICK), 3: (TUNE, MUFFLE, STICK, WIRES),
                4: (TIP, RING), 5: (TIP, CLOSED)}
@@ -406,6 +415,28 @@ def _reed_attrs(base, t, mask):
     return a
 
 
+def _sung(cls):
+    """A sung body as the engine plays it (native.sung_voice, a played pipe's
+    kind: Choir Aahs, Voice Oohs) -- not a synth's voice"""
+    import native as N
+    nc = N.note_class(cls) if isinstance(cls, type) and N.sung_voice(cls) else None
+    return nc is not None and nc.tmpl.kind == 4
+
+
+def _sung_knobs(cls):
+    import native as N
+    out = {PHONATION: -float(cls.tonal_dampening)}
+    if len(cls.formants or ()) > 2:
+        out[FORMANT] = 0.0
+    if _section(cls):
+        out[PLAYERS] = float(cls.section_players)
+        out[SPREAD] = float(cls.section_spread_cents)
+        out[VIBRATO] = float(cls.section_vibrato_cents)
+    if N.breath_noise(cls):
+        out[AIR] = 0.0
+    return out
+
+
 def _jet(cls):
     """A jet-driven voice as the engine plays it (native.py's VoiceSnap.jet_set)."""
     import native as N
@@ -441,6 +472,8 @@ def knobs_of(cls):
         return _mallet_knobs(cls)
     if _reed(cls):
         return _reed_knobs(cls)
+    if _sung(cls):
+        return _sung_knobs(cls)
     if _harpsi(cls):
         out = {}
         if cls.strike_point:
@@ -644,7 +677,13 @@ def _attrs(base, t, mask):
     if mask >> JET & 1 and _jet(base):
         # (the jet's edge moved, held within 0-2 -- live.cpp's nv_voicing_apply)
         a['jet_offset'] = min(2.0, max(0.0, base.jet_offset + t[JET]))
-    if mask >> AIR & 1 and _air(base):
+    if mask >> PHONATION & 1:
+        a['tonal_dampening'] = base.tonal_dampening - t[PHONATION]
+    if mask >> FORMANT & 1:
+        # (every formant from the third, by t dB: live.cpp's nv_voicing_apply)
+        g = 10.0 ** (t[FORMANT] / 20.0)
+        a['formants'] = tuple((f, w, x * g) if i >= 2 else (f, w, x) for i, (f, w, x) in enumerate(base.formants))
+    if mask >> AIR & 1 and (_air(base) or _sung(base)):
         # (the breath by t dB: the wash's level, the tables' every band --
         # live.cpp's nv_voicing_apply, the low register's where it has one)
         k = 10.0 ** (t[AIR] / 20.0)
@@ -728,7 +767,7 @@ def piano_class(base, t, mask):
     section_salt_name kept, so its draws are base's)."""
     if not mask or not (_family(base) or _ep(base) or _guitar(base) or _harpsi(base) or _acoustic(base)
                         or _bowed(base) or _brass(base) or _sax(base) or _jet(base) or _air(base) or _drum(base)
-                        or _mallet(base) or _reed(base)):
+                        or _mallet(base) or _reed(base) or _sung(base)):
         return base
     key = (base, tuple(t), mask)
     got = _MADE.get(key)

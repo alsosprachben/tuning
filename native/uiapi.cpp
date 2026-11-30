@@ -491,6 +491,12 @@ J voicing_of(nv_host *h, int row)
         case NV_VK_OCTAVE:  // (the bandoneon's octave reed, dB on its level)
             snprintf(t, sizeof t, "%+.0f dB", v[i]);
             break;
+        case NV_VK_PHONATION: // (the singers' source slope, dB an octave)
+            snprintf(t, sizeof t, "%.1f dB/oct", 6.0206 * v[i]);
+            break;
+        case NV_VK_FORMANT: // (the singer's formant, dB)
+            snprintf(t, sizeof t, "%+.0f dB", v[i]);
+            break;
         case NV_VK_JET:     // (a jet's edge offset, in its half-widths)
             snprintf(t, sizeof t, v[i] < 0.005 ? "centred" : "%.2f", v[i]);
             break;

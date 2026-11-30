@@ -835,5 +835,14 @@
  "The box's grille and lid over the reeds. Down, as a closed grille or a tone chamber: darker and softer. Up, open and bright.": "リードを覆うケースのグリルと蓋。下げると、閉じたグリルやトーンチェンバー（カソット）のように暗く柔らかく。上げると、開いて明るく。",
  "The cavity the cupped hands make round the harmonica. Cupped tight, low and dark; opened out, higher and brighter.": "ハーモニカを包む手のひらが作る空洞。きつく包むと低く暗く、開くと高く明るく。",
  "The level of the reed an octave above each note. Down, a darker, plainer tone; up, brighter and more piercing.": "各音の1オクターブ上のリードの音量。下げると暗く素朴な音、上げると明るく鋭い音。",
- "The hiss of the air past the reeds and the valves' leak, against the voice's own.": "リードを抜ける空気の音とバルブの漏れ、音色本来のものに対して。"
+ "The hiss of the air past the reeds and the valves' leak, against the voice's own.": "リードを抜ける空気の音とバルブの漏れ、音色本来のものに対して。",
+ "SINGERS": "歌手",
+ "PHONATION": "発声",
+ "SINGER'S FORMANT": "歌手のフォルマント",
+ "The singers' voices: breathy and soft to pressed and bright -- how firmly the vocal folds close each cycle.": "歌手の声：息まじりで柔らかい声から、押した明るい声まで。声帯が毎周期どれだけしっかり閉じるか。",
+ "The trained singer's ring near 3 kHz. Down, an amateur choir's softer sound; up, more ring and carry.": "訓練された声の3 kHz付近の響き。下げるとアマチュア合唱団の柔らかな音、上げるとより響きと通りが増す。",
+ "How many sing the part, from a soloist to a large choir. The choir stays as loud.": "そのパートを歌う人数。ソリストから大合唱まで。合唱全体の音量は保たれる。",
+ "How far apart the singers are in tune. Wider is a bigger, looser choir.": "歌手どうしの音程のずれ幅。広いほど大きく、ゆるい合唱になる。",
+ "How deep the singers' own vibrato is at rest. The mod wheel adds to it.": "歌手自身のビブラートの深さ（静止時）。モジュレーションホイールでさらに加わる。",
+ "How much breath is heard in the singers' voices, against the voice's own.": "歌手の声に聞こえる息の量、音色本来のものに対して。"
 }

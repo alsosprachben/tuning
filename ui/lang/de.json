@@ -835,5 +835,14 @@
  "The box's grille and lid over the reeds. Down, as a closed grille or a tone chamber: darker and softer. Up, open and bright.": "Gitter und Deckel des Gehäuses über den Stimmzungen. Runter, wie ein geschlossenes Gitter oder ein Cassotto: dunkler und weicher. Hoch, offen und hell.",
  "The cavity the cupped hands make round the harmonica. Cupped tight, low and dark; opened out, higher and brighter.": "Der Hohlraum, den die gewölbten Hände um die Mundharmonika bilden. Eng gewölbt, tief und dunkel; geöffnet, höher und heller.",
  "The level of the reed an octave above each note. Down, a darker, plainer tone; up, brighter and more piercing.": "Die Lautstärke der Stimmzunge eine Oktave über jedem Ton. Runter, ein dunklerer, schlichterer Klang; hoch, heller und durchdringender.",
- "The hiss of the air past the reeds and the valves' leak, against the voice's own.": "Das Rauschen der Luft an den Stimmzungen vorbei und das Lecken der Ventile, gegen das eigene der Stimme."
+ "The hiss of the air past the reeds and the valves' leak, against the voice's own.": "Das Rauschen der Luft an den Stimmzungen vorbei und das Lecken der Ventile, gegen das eigene der Stimme.",
+ "SINGERS": "SÄNGER",
+ "PHONATION": "PHONATION",
+ "SINGER'S FORMANT": "SÄNGERFORMANT",
+ "The singers' voices: breathy and soft to pressed and bright -- how firmly the vocal folds close each cycle.": "Die Stimmen der Sänger: hauchig und weich bis gepresst und hell -- wie fest sich die Stimmlippen in jedem Zyklus schließen.",
+ "The trained singer's ring near 3 kHz. Down, an amateur choir's softer sound; up, more ring and carry.": "Der Glanz der ausgebildeten Stimme um 3 kHz. Runter, der weichere Klang eines Laienchors; hoch, mehr Glanz und Tragfähigkeit.",
+ "How many sing the part, from a soloist to a large choir. The choir stays as loud.": "Wie viele die Stimme singen, von einem Solisten bis zu einem großen Chor. Der Chor bleibt gleich laut.",
+ "How far apart the singers are in tune. Wider is a bigger, looser choir.": "Wie weit die Sänger gegeneinander verstimmt sind. Weiter ist ein größerer, lockererer Chor.",
+ "How deep the singers' own vibrato is at rest. The mod wheel adds to it.": "Wie tief das eigene Vibrato der Sänger in Ruhe ist. Das Modulationsrad fügt mehr hinzu.",
+ "How much breath is heard in the singers' voices, against the voice's own.": "Wie viel Atem in den Stimmen der Sänger zu hören ist, gegen den eigenen der Stimme."
 }
