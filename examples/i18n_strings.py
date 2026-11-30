@@ -60,7 +60,7 @@ def sources():
 
 
 # (the engine's messages the interface shows, marked N_() where the engine makes them)
-ENGINE = ["fileplay.h", "module.h", "engine.cpp", "efxchain.cpp", "partmux.h"]
+ENGINE = ["fileplay.h", "module.h", "engine.cpp", "efxchain.cpp", "partmux.h", "uiapi.cpp"]
 
 
 def catalogue():

@@ -797,5 +797,11 @@
  "JET OFFSET": "DÉCALAGE DU JET",
  "Where the air jet meets the edge. Centred, the even harmonics go: hollow, a recorder's. Off centre, fuller.": "Où le jet d'air rencontre le bord. Centré, les harmoniques pairs disparaissent : creux, comme une flûte à bec. Décentré, plus plein.",
  "AIR": "AIR",
- "How much breath is heard with the tone, against the voice's own. Up, airy; down, pure.": "Combien de souffle s'entend avec le son, par rapport à la valeur propre de la voix. Haut, soufflé ; bas, pur."
+ "How much breath is heard with the tone, against the voice's own. Up, airy; down, pure.": "Combien de souffle s'entend avec le son, par rapport à la valeur propre de la voix. Haut, soufflé ; bas, pur.",
+ "SURE?": "SÛR ?",
+ "It could not be deleted: {0}.": "Impossible de le supprimer : {0}.",
+ "no such file": "aucun fichier de ce nom",
+ "not a MIDI or audio file": "ni un fichier MIDI ni un fichier audio",
+ "not in the app's own folders": "hors des dossiers de l'app",
+ "not a file": "pas un fichier"
 }

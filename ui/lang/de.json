@@ -797,5 +797,11 @@
  "JET OFFSET": "STRAHLVERSATZ",
  "Where the air jet meets the edge. Centred, the even harmonics go: hollow, a recorder's. Off centre, fuller.": "Wo der Luftstrahl auf die Kante trifft. Mittig fehlen die geraden Obertöne: hohl, wie eine Blockflöte. Außermittig voller.",
  "AIR": "LUFT",
- "How much breath is heard with the tone, against the voice's own. Up, airy; down, pure.": "Wie viel Atem mit dem Ton zu hören ist, gegen den eigenen Wert der Stimme. Hoch luftig, tief rein."
+ "How much breath is heard with the tone, against the voice's own. Up, airy; down, pure.": "Wie viel Atem mit dem Ton zu hören ist, gegen den eigenen Wert der Stimme. Hoch luftig, tief rein.",
+ "SURE?": "SICHER?",
+ "It could not be deleted: {0}.": "Es ließ sich nicht löschen: {0}.",
+ "no such file": "keine solche Datei",
+ "not a MIDI or audio file": "keine MIDI- oder Audiodatei",
+ "not in the app's own folders": "nicht in den eigenen Ordnern der App",
+ "not a file": "keine Datei"
 }

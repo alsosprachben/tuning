@@ -18,6 +18,10 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <cerrno>
+#include <climits>
+#include <sys/stat.h>
+#include <unistd.h>
 #include <chrono>
 #include <map>
 #include <memory>
@@ -2201,6 +2205,49 @@ extern "C" char *nv_ui_call(nv_host *h, nv_ui_watch *w, const char *req)
             rp.a.push_back(sess::str(l));
         o.o["report"] = rp;
         r.o["info"] = o;
+    } else if (call == "file_delete") {        // path: a MIDI or audio file in the app's own folders, deleted
+        // (only there -- the Music root, the renders' folder, their subfolders -- by
+        //  the real path, so no link or ../ reaches outside; only a file the card lists)
+        const J *pj = q.get("path");
+        const std::string p = pj && pj->is(J::STR) ? pj->s : "";
+        std::string why;
+        char rp[PATH_MAX];
+        if (p.empty() || !realpath(p.c_str(), rp))
+            why = N_("no such file");
+        else {
+            const std::string real = rp;
+            auto under = [&](const std::string &root) {
+                char rr[PATH_MAX];
+                if (root.empty() || !realpath(root.c_str(), rr))
+                    return false;
+                const std::string r = rr;
+                return real.size() > r.size() + 1 && real.compare(0, r.size(), r) == 0 && real[r.size()] == '/';
+            };
+            std::string low = real;
+            for (char &c : low)
+                c = (char)tolower((unsigned char)c);
+            auto ends = [&](const char *x) { const size_t k = strlen(x); return low.size() > k && low.compare(low.size() - k, k, x) == 0; };
+            const bool kind = ends(".mid") || ends(".midi") || ends(".kar") || ends(".smf") || ends(".rmi") || ends(".wav")
+                              || ends(".mp3") || ends(".flac");
+            struct stat st;
+            if (!kind)
+                why = N_("not a MIDI or audio file");
+            else if (!under(fileplay::music_root()) && !under(g_renders_dir))
+                why = N_("not in the app's own folders");
+            else if (stat(real.c_str(), &st) != 0 || !S_ISREG(st.st_mode))
+                why = N_("not a file");
+            else if (unlink(real.c_str()) != 0)
+                why = strerror(errno);
+            else
+                fprintf(stderr, "nvlive: deleted %s\n", real.c_str());
+        }
+        r.o["ok"] = sess::boolean(why.empty());
+        if (!why.empty())
+            r.o["error"] = sess::str(why);
+        const J *dj = q.get("dir");
+        if (dj && dj->is(J::STR))
+            r.o["list"] = fileplay::list_dir(dj->s);
+        r.o["files"] = files_state();
     } else if (call == "file_opts") {          // mt32_vel: the MT-32's velocity on (1) or off (0)
         if (q.get("mt32_vel"))
             fileplay::mt32_vel = arg_i(q, "mt32_vel", 1) != 0;

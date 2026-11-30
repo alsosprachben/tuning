@@ -797,5 +797,11 @@
  "JET OFFSET": "DESPLAZ. CHORRO",
  "Where the air jet meets the edge. Centred, the even harmonics go: hollow, a recorder's. Off centre, fuller.": "Dónde da el chorro de aire en el filo. Centrado, desaparecen los armónicos pares: hueco, como una flauta dulce. Descentrado, más lleno.",
  "AIR": "AIRE",
- "How much breath is heard with the tone, against the voice's own. Up, airy; down, pure.": "Cuánto aliento se oye con el tono, frente al valor propio de la voz. Arriba, aireado; abajo, puro."
+ "How much breath is heard with the tone, against the voice's own. Up, airy; down, pure.": "Cuánto aliento se oye con el tono, frente al valor propio de la voz. Arriba, aireado; abajo, puro.",
+ "SURE?": "¿SEGURO?",
+ "It could not be deleted: {0}.": "No se pudo borrar: {0}.",
+ "no such file": "no existe ese archivo",
+ "not a MIDI or audio file": "no es un archivo MIDI ni de audio",
+ "not in the app's own folders": "no está en las carpetas de la app",
+ "not a file": "no es un archivo"
 }

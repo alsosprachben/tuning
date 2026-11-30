@@ -24,6 +24,7 @@ struct FilesUi {
     float scroll = 0, scroll_find = 0, scroll_rep = 0;
     bool find_open = false, rep_open = true;
     float seek_drag = -1;               // (the position bar dragged: its place, till let go)
+    std::string del_arm, del_err;       // (DELETE pressed once for this file: SURE? next; why the last one failed)
 };
 static FilesUi g_fl;
 
@@ -101,6 +102,8 @@ inline void fl_select(App &a, const std::string &p)
 {
     FilesUi &F = g_fl;
     F.sel = p;
+    F.del_arm.clear();
+    F.del_err.clear();
     F.rep_for.clear();
     F.scroll_find = 0;
     F.seek_drag = -1;
@@ -267,9 +270,36 @@ inline void draw_files(App &a)
     const float fx_ = heading(a, FX + 12, Y0 + 10, T("THE FILE"), "fl:file");   // i18n-skip (the help key)
     if (!F.sel.empty())
         text(a, a.font, 14, fx_, Y0 + 11, LCD,
-             fit(a, a.font, 14, F.sel.substr(F.sel.rfind('/') + 1), FW - 140));
+             fit(a, a.font, 14, F.sel.substr(F.sel.rfind('/') + 1), FW - 260));
+    // DELETE: the chosen file, from the app's own folders (the engine's check) --
+    // a second press, SURE?, deletes it; stopped first where it plays
+    if (!F.sel.empty()) {
+        const bool armed = F.del_arm == F.sel;
+        if (button(a, "fldel", FX + FW - 128, Y0 + 4, 116, IP ? 36 : 28, armed ? T("SURE?") : T("DELETE"), armed, true, IP ? 17 : 13)) {
+            if (!armed)
+                F.del_arm = F.sel;
+            else {
+                const std::string p = F.sel;
+                if (fl_is_audio(p))
+                    call(a, "{\"call\":\"audio_close\"}");
+                else if (str(F.f.get("player"), "path") == p && flag(F.f.get("player"), "busy"))
+                    call(a, "{\"call\":\"file_stop\"}");
+                J r = call(a, "{\"call\":\"file_delete\",\"path\":" + jstr(p) + ",\"dir\":" + jstr(F.dir) + "}");
+                F.del_arm.clear();
+                if (flag(&r, "ok")) {
+                    F.sel.clear();
+                    F.info = J();
+                    F.del_err.clear();
+                } else
+                    F.del_err = str(&r, "error");
+                fl_take(r);
+            }
+        }
+    }
     std::string about;
-    if (F.sel.empty())
+    if (!F.del_err.empty())
+        about = TF("It could not be deleted: {0}.", {T(F.del_err)});
+    else if (F.sel.empty())
         about = T("Choose a MIDI or audio file on the left.");
     else if (aud) {
         const std::string ae = str(&F.info, "audio_err");
