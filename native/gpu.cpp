@@ -5,9 +5,11 @@
 // (libOpenCL.so.1), so nothing needs its headers and a machine without it
 // still runs the rest: nv_cl_new says why it could not.
 //
-// The tables are not copied: a buffer over page-aligned host memory
-// (CL_MEM_USE_HOST_PTR) is read where voice_block wrote it, as gpurender's
-// are, and made again only when a table moves or grows.
+// The tables are written to the device on every call (Held, put): a buffer
+// over host memory, read where voice_block wrote it, only works on a GPU that
+// shares the host's memory -- one that copies it at creation (Adreno) played
+// the first block's descriptors ever after. The self-test checks the kernels
+// against voice_sample on the CPU before the GPU is used (Gpu::selftest).
 
 #include <cstdint>
 #include <cstdlib>
@@ -19,6 +21,10 @@
 #include <thread>
 #include <vector>
 #include "nvenv.h"
+#include <cmath>
+extern "C" {
+#include "../voicedesc.h"
+}
 
 namespace nv {
 namespace gpu {
@@ -62,6 +68,8 @@ struct Api {
                                    const size_t *, cl_uint, const cl_event *, cl_event *);
     cl_int (*EnqueueReadBuffer)(cl_command_queue, cl_mem, cl_uint, size_t, size_t, void *, cl_uint,
                                 const cl_event *, cl_event *);
+    cl_int (*EnqueueWriteBuffer)(cl_command_queue, cl_mem, cl_uint, size_t, size_t, const void *, cl_uint,
+                                 const cl_event *, cl_event *);
     cl_int (*ReleaseMemObject)(cl_mem);
     cl_int (*ReleaseKernel)(cl_kernel);
     cl_int (*ReleaseProgram)(cl_program);
@@ -92,7 +100,7 @@ struct Api {
     } while (0)
         SYM(GetPlatformIDs); SYM(GetDeviceIDs); SYM(CreateContext); SYM(CreateCommandQueue);
         SYM(CreateProgramWithSource); SYM(BuildProgram); SYM(GetProgramBuildInfo); SYM(CreateKernel);
-        SYM(CreateBuffer); SYM(SetKernelArg); SYM(EnqueueNDRangeKernel); SYM(EnqueueReadBuffer);
+        SYM(CreateBuffer); SYM(SetKernelArg); SYM(EnqueueNDRangeKernel); SYM(EnqueueReadBuffer); SYM(EnqueueWriteBuffer);
         SYM(ReleaseMemObject); SYM(ReleaseKernel); SYM(ReleaseProgram); SYM(ReleaseCommandQueue);
         SYM(ReleaseContext); SYM(WaitForEvents); SYM(ReleaseEvent); SYM(Flush);
 #undef SYM
@@ -100,9 +108,17 @@ struct Api {
     }
 };
 
-struct Held {                   // a buffer over a host table: made again when the table moves or grows
+// A HOST TABLE's BUFFER ON THE DEVICE: kept while it is big enough, and the
+// table WRITTEN INTO IT ON EVERY CALL. It had been a buffer over the host's
+// memory (CL_MEM_USE_HOST_PTR) made once per address and size -- on a GPU
+// that shares the host's memory (Intel's, Apple's) it reads the table as it
+// is, but OpenCL lets a driver copy it once at creation, and one that does
+// (Ben's brother's Adreno) rendered every later window from the first's
+// descriptors wherever the next table landed at the same address: Mars as
+// noise. Found by the self-test, whose tables do just that.
+struct Held {
     const void *p = nullptr;
-    size_t n = 0;
+    size_t n = 0, cap = 0;
     cl_mem m = nullptr;
 };
 
@@ -289,6 +305,153 @@ struct Gpu {
         return true;
     }
 
+    // THE SELF-TEST (a phone's OpenCL is its maker's: Ben's brother's Adreno
+    // rendered Mars as noise): synthetic voices through the GPU's two kernels
+    // and through voice_sample itself on the CPU (voicedesc.h: the very
+    // function the kernels compile), stage by stage -- plain sines, the noise
+    // bands' 64-bit draws, many voices over many groups (the reduction), the
+    // live block's kernel -- each stage's error in dB under its peak into
+    // report; false where one is past -60 dB (the GPU then refused: the CPU
+    // renders). NV_GPU_SELFTEST=0 skips it.
+    bool selftest(std::string &report)
+    {
+        const int frames = 512, mg = 128;
+        const long long n0 = 1234567;
+        auto make = [&](int nd, bool noise, unsigned seed) {
+            std::vector<vdesc> D((size_t)nd);
+            unsigned long long st = 0x9E3779B97F4A7C15ULL ^ seed;
+            auto rnd = [&]() {                  // (splitmix64: the same on every machine)
+                st += 0x9E3779B97F4A7C15ULL;
+                unsigned long long z = st;
+                z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9ULL;
+                z = (z ^ (z >> 27)) * 0x94D049BB133111EBULL;
+                return z ^ (z >> 31);
+            };
+            for (int i = 0; i < nd; i++) {
+                vdesc &d = D[(size_t)i];
+                memset(&d, 0, sizeof d);
+                d.kind = 1;
+                d.ns = (int)(rnd() % 64);
+                d.ne = frames - (int)(rnd() % 64);
+                const double w = 0.002 + 0.6 * (double)(rnd() % 100000) / 100000.0;
+                const double ph = 6.283185307179586 * (double)(rnd() % 100000) / 100000.0;
+                d.winst = (float)w;
+                d.zLr = (float)cos(ph); d.zLi = (float)sin(ph);
+                d.zRr = (float)cos(ph + 0.3); d.zRi = (float)sin(ph + 0.3);
+                for (int a = 0; a < 3; a++) {
+                    const double pa = ph + w * 128.0 * (a + 1);
+                    d.za[4 * a] = (float)cos(pa); d.za[4 * a + 1] = (float)sin(pa);
+                    d.za[4 * a + 2] = (float)cos(pa + 0.3); d.za[4 * a + 3] = (float)sin(pa + 0.3);
+                }
+                d.mL0 = 0.2f + 0.8f * (float)(rnd() % 1000) / 1000.0f; d.mL1 = 0.2f;
+                d.mR0 = 0.5f; d.mR1 = 0.2f + 0.8f * (float)(rnd() % 1000) / 1000.0f;
+                d.aL = d.aR = d.aLp = d.aRp = 1.0f / (float)nd;
+                d.swp = 0.5f;
+                d.kn = d.knR = d.ns + (int)(rnd() % 32);
+                d.ka = d.kaR = d.ns;
+                d.kgL = d.kgR = 0.3f;
+                if (noise && (i % 2)) {
+                    d.flags = VD_NOISE;
+                    d.nk_hi = rnd() % 3;
+                    d.nk_lo = rnd();
+                    d.nseed = rnd();
+                }
+            }
+            return D;
+        };
+        auto cpu = [&](const std::vector<vdesc> &D, std::vector<float> &o4) {
+            o4.assign((size_t)4 * frames, 0.0f);
+            const float invb = 1.0f / (float)frames, invg = 1.0f / (float)mg;
+            for (int k = 0; k < frames; k++)
+                for (const vdesc &d : D) {
+                    float o[4] = {0.f, 0.f, 0.f, 0.f};
+                    voice_sample(&d, nullptr, nullptr, k, (u64)(n0 + k), invb, mg, invg, 1, o);
+                    for (int c = 0; c < 4; c++)
+                        o4[(size_t)c * frames + k] += o[c];
+                }
+        };
+        auto db = [](const std::vector<float> &a, const std::vector<float> &b) {
+            double peak = 0.0, err = 0.0;
+            for (size_t i = 0; i < a.size(); i++) {
+                peak = std::max(peak, (double)std::fabs(a[i]));
+                const double e = std::fabs((double)a[i] - (double)b[i]);
+                err = std::isnan(e) ? 1e30 : std::max(err, e);
+            }
+            return peak > 0.0 ? 20.0 * log10(std::max(err, 1e-30) / peak) : 999.0;
+        };
+        // the window kernel (the file's): nd voices over ngroups groups of LG
+        auto gwin = [&](const std::vector<vdesc> &D, int ngroups, std::vector<float> &o4) {
+            const int nd = (int)D.size(), ng = ngroups * LG;
+            std::vector<cl_int> G((size_t)4 * ng, 0);
+            const int per = (nd + ng - 1) / ng;
+            for (int g = 0; g < ng; g++) {
+                const int a = std::min(nd, g * per), b = std::min(nd, a + per);
+                G[4 * g] = a; G[4 * g + 1] = b;
+            }
+            vcell c0;
+            vsb s0;
+            memset(&c0, 0, sizeof c0);
+            memset(&s0, 0, sizeof s0);
+            std::vector<float> res((size_t)4 * ngroups * frames);
+            if (win(G.data(), G.size() * sizeof(cl_int), D.data(), D.size() * sizeof(vdesc), &c0, sizeof c0, &s0,
+                    sizeof s0, ng, frames, mg, n0, 1, res.data()) != 0)
+                return false;
+            o4.assign((size_t)4 * frames, 0.0f);
+            for (int c = 0; c < 4; c++)
+                for (int w = 0; w < ngroups; w++)
+                    for (int k = 0; k < frames; k++)
+                        o4[(size_t)c * frames + k] += res[((size_t)c * ngroups + w) * frames + k];
+            return true;
+        };
+        struct Stage {
+            const char *name;
+            int nd, groups;
+            bool noise, live;
+        } stages[] = {{"sines", 8, 1, false, false}, {"noise bands", 16, 1, true, false},
+                      {"many groups", 3000, 8, true, false}, {"the live block", 64, 1, true, true}};
+        bool ok = true;
+        char line[160];
+        for (const Stage &stg : stages) {
+            std::vector<vdesc> D = make(stg.nd, stg.noise, (unsigned)stg.nd);
+            std::vector<float> want, got;
+            cpu(D, want);
+            bool ran;
+            if (stg.live) {
+                vcell c0;
+                vsb s0;
+                memset(&c0, 0, sizeof c0);
+                memset(&s0, 0, sizeof s0);
+                got.assign((size_t)4 * frames, 0.0f);
+                ran = samples(D.data(), D.size() * sizeof(vdesc), &c0, sizeof c0, &s0, sizeof s0, (int)D.size(), n0,
+                              frames, 1, mg, got.data()) == 0;
+            } else
+                ran = gwin(D, stg.groups, got);
+            const double e = ran ? db(want, got) : 999.0;
+            const bool pass = ran && e < -60.0;
+            ok = ok && pass;
+            snprintf(line, sizeof line, "%s%s %s", report.empty() ? "" : ", ", stg.name,
+                     !ran ? "did not run" : (std::string(pass ? "ok " : "WRONG ") + std::to_string((int)lround(e)) + " dB").c_str());
+            report += line;
+        }
+        // (its tables let go: a buffer is kept by its host pointer, and the
+        //  test's are gone -- a real table at a freed one's address must upload)
+        for (Held &t : tab)
+            if (t.m) {
+                cl.ReleaseMemObject(t.m);
+                t.m = nullptr;
+                t.p = nullptr;
+                t.n = 0;
+            }
+        for (Held &t : wtab)
+            if (t.m) {
+                cl.ReleaseMemObject(t.m);
+                t.m = nullptr;
+                t.p = nullptr;
+                t.n = 0;
+            }
+        return ok;
+    }
+
     // FileRenderer._launch and _collect, waited for: a window's ng groups
     // (G: d0, d1, the block's offset; ng a multiple of LG) over its tables,
     // blocks of `frames` from n0; res[4][ng / LG][frames], each work-group's
@@ -333,36 +496,36 @@ struct Gpu {
 
     bool over(int i, const void *p, size_t n)
     {
-        Held &t = tab[i];
-        if (t.m && t.p == p && t.n == n)
-            return true;
-        if (t.m)
-            cl.ReleaseMemObject(t.m);
-        cl_int e = 0;
-        t.m = cl.CreateBuffer(ctx, CL_MEM_READ_ONLY | CL_MEM_USE_HOST_PTR, n, const_cast<void *>(p), &e);
-        t.p = p;
-        t.n = n;
-        if (e != 0) {
-            t.m = nullptr;
+        if (!put(tab[i], p, n))
             return false;
-        }
-        return cl.SetKernelArg(k, 6 + i, sizeof(cl_mem), &t.m) == 0;
+        return cl.SetKernelArg(k, 6 + i, sizeof(cl_mem), &tab[i].m) == 0;
     }
 
-    // a slot's buffer over a host table, made again when the table moves or grows
+    // a slot's buffer for a host table: grown when it is too small, the table written in
     bool held(Held &t, const void *p, size_t n)
     {
-        if (t.m && t.p == p && t.n == n)
-            return true;
-        if (t.m)
-            cl.ReleaseMemObject(t.m);
-        cl_int e = 0;
-        t.m = cl.CreateBuffer(ctx, CL_MEM_READ_ONLY | CL_MEM_USE_HOST_PTR, n, const_cast<void *>(p), &e);
+        return put(t, p, n);
+    }
+
+    bool put(Held &t, const void *p, size_t n)
+    {
+        const size_t want = n > 16 ? n : 16;
+        if (!t.m || t.cap < want) {
+            if (t.m)
+                cl.ReleaseMemObject(t.m);
+            cl_int e = 0;
+            t.cap = want > 2 * t.cap ? want : 2 * t.cap;
+            t.m = cl.CreateBuffer(ctx, CL_MEM_READ_ONLY, t.cap, nullptr, &e);
+            if (e != 0) {
+                t.m = nullptr;
+                t.cap = 0;
+                return false;
+            }
+        }
         t.p = p;
         t.n = n;
-        if (e != 0)
-            t.m = nullptr;
-        return e == 0;
+        // (blocking: the caller's table may change the moment this returns)
+        return n == 0 || cl.EnqueueWriteBuffer(q, t.m, CL_TRUE, 0, n, p, 0, nullptr, nullptr) == 0;
     }
 
     // Gpu.launch: the sample pass for these tables enqueued in slot s, its
@@ -618,6 +781,20 @@ void *nv_cl_new(const char *dir, const int *sizes, char *err, int errlen)
             snprintf(err, errlen, "%s", e.c_str());
         delete g;
         return nullptr;
+    }
+    {
+        const char *st = nv_env("NV_GPU_SELFTEST");
+        if (!st || strcmp(st, "0")) {
+            std::string rep;
+            const bool ok = g->selftest(rep);
+            fprintf(stderr, "nvlive: the GPU's self-test: %s\n", rep.c_str());
+            if (!ok) {
+                if (err && errlen > 0)
+                    snprintf(err, errlen, "the GPU's self-test failed (%s)", rep.c_str());
+                delete g;
+                return nullptr;
+            }
+        }
     }
     return new Handle{false, g};
 }
