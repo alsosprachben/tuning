@@ -16304,7 +16304,7 @@ class KitDrumProperties(MembraneDrumProperties):
 
     def _click(self, harmonic):
         j = harmonic - len(self.DRUM_MODES) - 1
-        if j < 0:
+        if j < 0 or self.click_per_band <= 0:      # (none built: the throat's)
             return None
         b, k = divmod(j, self.click_per_band)
         if b >= len(self.CLICK_DB):
@@ -33769,6 +33769,12 @@ class SfxThroatProperties(MeasuredStrokeProperties):
     rings in phase -- no strike signs, no jitter, no click: the strike is the
     glottis; breath_volume is the breath on each pulse."""
     CLICK_DB = (-120,) * 20
+    # ...and NONE BUILT: the stroke's click is silent here, but its 20 bands
+    # of 6 partials were still built on every pulse -- 120 of each pulse's
+    # 127 partials at -120 dB, so 94% of a growl's template was silence and
+    # Growl 2 a 3.3 GB patch, Fancy Animal 17 GB (Ben: "an issue with building
+    # growls"). The modes alone: the same sound, a sixteenth of the rows
+    click_per_band = 0
     breath_volume = 0.0
     slow_share = 0.0
     mode_jitter = 0.0

@@ -33,7 +33,7 @@ static double db_ratio(double db)
 static int drum_click(const VoiceSnap *v, int harmonic, int *band, double *hz)
 {
     int j = harmonic - v->n_modes - 1;
-    if (j < 0)
+    if (j < 0 || v->click_per_band <= 0)       /* (none built: the throat's) */
         return 0;
     int b = j / v->click_per_band, k = j % v->click_per_band;
     if (b >= v->n_click)
