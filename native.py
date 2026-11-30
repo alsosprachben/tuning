@@ -330,6 +330,7 @@ class NoteClass(ctypes.Structure):
                    ('mouth_wst', C * 3 * 16), ('mouth_dw', C * 2), ('mouth_glide', C),
                    ('efx_bus', I), ('bus_p', C * 12), ('fold_restrike', I), ('alias_sweep', C * 5),
                    ('ct_n', I), ('ct_s', C * 16), ('ct_st', C * 16),
+                   ('tfloor_set', I), ('tfloor_db', C),
                       ('flam_record', I), ('n_rq', I), ('rec_per', C), ('rec_pr', C), ('rec_qx', C * 8), ('rec_qy', C * 8),
                       ('bn_oct', C), ('bn_ref', C), ('osr_n', I), ('osr_open', C * 8), ('osr_cap', C),
                       ('ng_set', I), ('ng_p', C * 12), ('sym_per_mode', I), ('sym_bw', C),
@@ -3901,6 +3902,8 @@ def note_class(cls):
             _NOTE[cls] = False              # (more points than the engine keeps: Python's)
             return None
         k.ct_n = len(_ct)
+        _tf = getattr(cls, 'template_floor_db', None)          # (a live template's floor: Cache::build)
+        k.tfloor_set, k.tfloor_db = int(_tf is not None), float(_tf or 0.0)
         for _i, (_cs, _cst) in enumerate(_ct):
             k.ct_s[_i], k.ct_st[_i] = float(_cs), float(_cst)
         k.chiff_max_valve_time = cls.chiff_max_valve_time

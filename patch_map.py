@@ -1172,6 +1172,12 @@ for _i, (_nm, (_tp, _tb)) in enumerate(CM32P_SET):
 # (tonelib.SfxBurstNoiseProperties); at the SFX set's level until levelled
 from tonelib import SfxBurstNoiseProperties as _SBN
 from tonelib import SfxKittyToneProperties as _SKT
+# GS 123.4 "Kitty" too: the same meow as Fancy Animal, so the same harmonic
+# meow on its contour (1.1 GB pulsed across the keys, 0.5 MB so) -- at 649 Hz
+# on key 60 as the pulse meow played, its level the pulse meow's (-0.7 dB:
+# measured against it, rms over the meow)
+VARIATIONS[(123, 4)] = type("SfxKittyToneProperties_123_4", (_SKT,), {})
+VARIATION_TRIM_DB[(123, 4)] = -0.7
 VARIATIONS[(125, 9)] = _SBN
 VARIATION_TRIM_DB.setdefault((125, 9), KIT_TRIM_DB)
 

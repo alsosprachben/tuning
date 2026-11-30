@@ -1675,6 +1675,10 @@ typedef struct NoteClass {
     // its ends -- the note's own row (nvrender's prows; live's contour row)
     int ct_n;
     double ct_s[16], ct_st[16];
+    // A LIVE TEMPLATE's FLOOR (template_floor_db): rows under it against the
+    // template's loudest dropped (Cache::build); tfloor_set 0 none
+    int tfloor_set;
+    double tfloor_db;
     // A RECORD's CLICKS (strike_flam_record: blockrender._record_clicks): one
     // timeline a revolution (rec_per s) at a time, a click clicking again a
     // revolution on with rec_pr's probability; their levels from rec_q's

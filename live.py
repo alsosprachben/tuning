@@ -4093,6 +4093,22 @@ class Patch:
                 cols["dur"] = int((t["noff"][a_:b_] - t["non"][a_:b_]).max()) + int(cols["cof"][0])
                 t["rel_rank"][rk] = cols
         t["vel"] = vel
+        # A TEMPLATE's FLOOR (tonelib template_floor_db: the machine gun): its
+        # rows under it, against its loudest, dropped -- a plain template only
+        # (nothing indexing its rows: no ranks, release, grains or roll);
+        # native Cache::build the same
+        _tf = getattr(self._voice_class(note), "template_floor_db", None)
+        if (_tf is not None and t["P"] and not t.get("ranks") and t.get("rel") is None and not t.get("rel_rank")
+                and t.get("gpool") is None and t.get("roll") is None and t.get("gof") is None):
+            _P = int(t["P"])
+            _a = np.maximum(np.abs(np.asarray(t["aL"], np.float64)), np.abs(np.asarray(t["aR"], np.float64)))
+            _keep = np.flatnonzero(_a >= _a.max() * 10.0 ** (float(_tf) / 20.0))
+            if len(_keep) < _P:
+                for _k in list(t.keys()):
+                    _v = t[_k]
+                    if isinstance(_v, np.ndarray) and _v.ndim == 1 and len(_v) == _P:
+                        t[_k] = _v[_keep]
+                t["P"] = len(_keep)
         return t
 
     def warm(self, progress=None, stop=None):

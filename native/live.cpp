@@ -2403,6 +2403,40 @@ struct Cache {
                 T.rel.push_back(Rl);
             }
         }
+        // A TEMPLATE's FLOOR (template_floor_db: the machine gun): its rows under
+        // it, against its loudest, dropped -- a plain template only (live's
+        // _raw_template: no ranks, release, grains or roll); every row-long
+        // vector kept in step
+        if (nc && nc->tfloor_set && T.P > 0 && T.ranks.empty() && T.rel.empty() && T.jacks.empty() && T.gpool.empty()
+            && T.gof.empty() && T.roll_hit.empty() && T.roll_kind == 0) {
+            const long P = T.P;
+            double mx = 0.0;
+            for (long r = 0; r < P; r++)
+                mx = std::max(mx, std::max(std::fabs((double)T.f4[0][r]), std::fabs((double)T.f4[1][r])));
+            const double th = mx * pow(10.0, nc->tfloor_db / 20.0);
+            std::vector<long> keep;
+            for (long r = 0; r < P; r++)
+                if (std::max(std::fabs((double)T.f4[0][r]), std::fabs((double)T.f4[1][r])) >= th)
+                    keep.push_back(r);
+            if ((long)keep.size() < P) {
+                auto cut = [&](auto &v) {
+                    if ((long)v.size() != P)
+                        return;
+                    for (size_t q = 0; q < keep.size(); q++)
+                        v[q] = v[(size_t)keep[q]];
+                    v.resize(keep.size());
+                    v.shrink_to_fit();          // (the memory back: the point of it)
+                };
+                for (auto &v : T.f8) cut(v);
+                for (auto &v : T.f4) cut(v);
+                for (auto &v : T.f4n) cut(v);
+                for (auto &v : T.i8) cut(v);
+                for (auto &v : T.i4) cut(v);
+                cut(T.hrel); cut(T.fa_at); cut(T.rof); cut(T.sof); cut(T.cof); cut(T.lflip); cut(T.lhorn);
+                cut(T.lfl); cut(T.lsh); cut(T.lnrm); cut(T.push); cut(T.sym); cut(T.ring);
+                T.P = (long)keep.size();
+            }
+        }
         return true;
     }
 };

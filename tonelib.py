@@ -1154,6 +1154,12 @@ class SynthProperties:
     swell_gain_power = 1.0
     swell_hf_max     = 0.0
     swell_hf_ref_hz  = 1500.0
+    # A LIVE TEMPLATE's FLOOR (live._raw_template, native Cache::build): its
+    # rows quieter than this many dB under its loudest dropped -- a voice
+    # whose template is mostly a long tail of inaudible rows (the machine
+    # gun's quieter shots' upper bands: 27% of its 43k rows under -80 dB).
+    # The file render keeps them all. None: every row
+    template_floor_db = None
     # A PITCH CONTOUR (blockrender.contour_integral; live's contour row): the
     # note's pitch over time from its onset, ((seconds, semitones), ...),
     # joined straight in semitones and held before the first point and past
@@ -33610,6 +33616,10 @@ class SfxMachinegunProperties(GunshotProperties):
     Freesound M16A1 burst (CC0) measures (870 a minute, 4.9 ms rms off the
     clock): an impact train (percussion_map.KIT_STROKES). As one note with
     grains for cracks it was "completely off" (Ben)."""
+    # (its live template: 43k rows a note, 88 keys x 8 velocities a 1.7 GB
+    # patch; 27% of them under -80 dB of its loudest -- the quieter shots'
+    # upper noise bands -- dropped there)
+    template_floor_db = -80.0
 
 
 class SfxLaserProperties(SfxWeatherProperties):
