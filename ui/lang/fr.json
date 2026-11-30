@@ -818,5 +818,13 @@
  "The snare's wires against its head: down to off, the drum alone; up, more buzz.": "Le timbre de la caisse claire contre sa peau : en bas jusqu'à coupé, le fût seul ; en haut, plus de grésillement.",
  "The cymbals' stick tip: up, a wooden tip's bright ping; down, a felt mallet's darker wash.": "L'olive de la baguette sur les cymbales : en haut, le ping brillant d'une olive en bois ; en bas, le souffle plus sombre d'une mailloche en feutre.",
  "How long the cymbals ring: from half to twice their own.": "Combien de temps les cymbales résonnent : de la moitié au double du leur.",
- "The hi-hat's clutch and foot: tighter, shorter and drier; looser, more of a wash.": "Le clutch et le pied du charleston : plus serré, plus court et plus sec ; plus lâche, plus de souffle."
+ "The hi-hat's clutch and foot: tighter, shorter and drier; looser, more of a wash.": "Le clutch et le pied du charleston : plus serré, plus court et plus sec ; plus lâche, plus de souffle.",
+ "MALLET": "MAILLOCHE",
+ "RESONATOR": "RÉSONATEUR",
+ "MOTOR": "MOTEUR",
+ "The mallet's hardness, by how long it stays on the bar: harder, more of the upper modes; softer, rounder.": "La dureté de la mailloche, selon la durée de son contact avec la lame : plus dure, plus de modes aigus ; plus douce, plus rond.",
+ "The tuned tube or box under each bar, which carries its note: down, covered and thin; up, fuller.": "Le tube ou la caisse accordés sous chaque lame, qui portent sa note : en bas, couvert et mince ; en haut, plus plein.",
+ "How fast the vibraphone's fans turn. The mod wheel sets how deep the pulse is.": "La vitesse de rotation des palettes du vibraphone. La molette de modulation règle la profondeur de la pulsation.",
+ "How long it rings after the strike: from half to twice its own.": "Combien de temps il résonne après la frappe : de la moitié au double du sien.",
+ "How long the damper takes to stop the note after the key comes up.": "Le temps que met l'étouffoir à arrêter la note quand la touche remonte."
 }

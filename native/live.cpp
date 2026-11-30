@@ -1751,8 +1751,8 @@ struct Cache {
             for (int key = 0; key < 128; key++) {
                 const int q = NV_K_DRUMS + 128 * program + key;
                 cabq[key] = -1;
-                if (q < 0 || q >= (int)K.size() || !K[q])
-                    continue;
+                if (q < 0 || q >= (int)K.size() || !K[q] || K[q]->dk_fam <= 0)
+                    continue;           // (a key of no drum family -- a crotale belltree -- keeps its own)
                 auto it = cabk.find(q);
                 if (it == cabk.end()) {
                     const NoteClass *d = nv_voice_variant(K[q], var >> 20);

@@ -818,5 +818,13 @@
  "The snare's wires against its head: down to off, the drum alone; up, more buzz.": "スネアのスナッピー: 下げきるとオフで胴鳴りだけ、上げると響き線のザラつきが増す。",
  "The cymbals' stick tip: up, a wooden tip's bright ping; down, a felt mallet's darker wash.": "シンバルを打つチップ: 上げると木のチップの明るいピン、下げるとフェルトマレットの暗いウォッシュ。",
  "How long the cymbals ring: from half to twice their own.": "シンバルの余韻の長さ: 元の半分から2倍まで。",
- "The hi-hat's clutch and foot: tighter, shorter and drier; looser, more of a wash.": "ハイハットのクラッチとペダル: 締めるほど短く乾いた音、緩めるほどウォッシュが増す。"
+ "The hi-hat's clutch and foot: tighter, shorter and drier; looser, more of a wash.": "ハイハットのクラッチとペダル: 締めるほど短く乾いた音、緩めるほどウォッシュが増す。",
+ "MALLET": "マレット",
+ "RESONATOR": "共鳴管",
+ "MOTOR": "モーター",
+ "The mallet's hardness, by how long it stays on the bar: harder, more of the upper modes; softer, rounder.": "マレットの硬さ（音板に触れている時間）: 硬いほど上の倍音が増え、柔らかいほど丸い音に。",
+ "The tuned tube or box under each bar, which carries its note: down, covered and thin; up, fuller.": "各音板の下で音を支える共鳴管や箱: 下げると塞いだような細い音、上げると豊かな音に。",
+ "How fast the vibraphone's fans turn. The mod wheel sets how deep the pulse is.": "ビブラフォンのファンの回転の速さ。揺れの深さはモジュレーションホイールで決まる。",
+ "How long it rings after the strike: from half to twice its own.": "打った後の余韻の長さ: 元の半分から2倍まで。",
+ "How long the damper takes to stop the note after the key comes up.": "鍵盤を離してからダンパーが音を止めるまでの時間。"
 }

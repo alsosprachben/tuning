@@ -818,5 +818,13 @@
  "The snare's wires against its head: down to off, the drum alone; up, more buzz.": "Der Teppich der Snare am Fell: ganz runter, aus -- die Trommel allein; hoch, mehr Schnarren.",
  "The cymbals' stick tip: up, a wooden tip's bright ping; down, a felt mallet's darker wash.": "Die Stockspitze an den Becken: hoch, der helle Ping einer Holzspitze; runter, das dunklere Rauschen eines Filzschlägels.",
  "How long the cymbals ring: from half to twice their own.": "Wie lange die Becken klingen: von der Hälfte bis zum Doppelten ihres eigenen.",
- "The hi-hat's clutch and foot: tighter, shorter and drier; looser, more of a wash.": "Clutch und Fuß der Hi-Hat: fester, kürzer und trockener; lockerer, mehr Rauschen."
+ "The hi-hat's clutch and foot: tighter, shorter and drier; looser, more of a wash.": "Clutch und Fuß der Hi-Hat: fester, kürzer und trockener; lockerer, mehr Rauschen.",
+ "MALLET": "SCHLÄGEL",
+ "RESONATOR": "RESONATOR",
+ "MOTOR": "MOTOR",
+ "The mallet's hardness, by how long it stays on the bar: harder, more of the upper modes; softer, rounder.": "Die Härte des Schlägels, nach seiner Kontaktzeit mit dem Stab: härter, mehr obere Moden; weicher, runder.",
+ "The tuned tube or box under each bar, which carries its note: down, covered and thin; up, fuller.": "Die gestimmte Röhre oder der Kasten unter jedem Stab, der seinen Ton trägt: runter, abgedeckt und dünn; hoch, voller.",
+ "How fast the vibraphone's fans turn. The mod wheel sets how deep the pulse is.": "Wie schnell sich die Flügel des Vibraphons drehen. Das Modulationsrad bestimmt die Tiefe des Pulsierens.",
+ "How long it rings after the strike: from half to twice its own.": "Wie lange es nach dem Anschlag klingt: von der Hälfte bis zum Doppelten seines eigenen.",
+ "How long the damper takes to stop the note after the key comes up.": "Wie lange der Dämpfer braucht, um den Ton nach dem Loslassen der Taste zu stoppen."
 }

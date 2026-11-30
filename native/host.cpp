@@ -4142,7 +4142,8 @@ nv_vkmask nv_host::kit_knobs(int prog, double *v0) const
     double w[NV_VK_N];
     for (int key = 0; key < 128; key++) {
         const int q = E.cmap[(size_t)NV_K_DRUMS + 128 * (size_t)prog + (size_t)key];
-        if (q >= 0 && q < (int)E.classes.size())
+        // (a drum family's key only: a kit's belltree is a crotale, its mallet not the kit's)
+        if (q >= 0 && q < (int)E.classes.size() && ((const NoteClass *)E.classes[(size_t)q].data())->dk_fam > 0)
             m |= nv_voicing_knobs((const NoteClass *)E.classes[(size_t)q].data(), w);
     }
     for (int i = 0; i < NV_VK_N; i++)

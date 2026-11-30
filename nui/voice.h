@@ -71,10 +71,12 @@ inline std::string voice_words(const std::string &name, double v, double cap, bo
         snprintf(t, sizeof t, "%+.0f dB", v);
     else if (name == "tune")                // (a kit's: uiapi's voicing_of, the same words)
         snprintf(t, sizeof t, "%+.0f c", 1200.0 * std::log2(std::max(1e-9, v)));
-    else if (name == "muffle" || name == "ring" || name == "closed")
+    else if (name == "muffle" || name == "ring" || name == "closed" || name == "mallet")
         snprintf(t, sizeof t, "x%.2f", v);
-    else if (name == "stick")
+    else if (name == "stick" || name == "resonator")
         snprintf(t, sizeof t, "%+.0f dB", v);
+    else if (name == "motor")
+        snprintf(t, sizeof t, "%.1f Hz", v);
     else if (name == "wires")
         snprintf(t, sizeof t, v <= -29.5 ? "off" : "%+.0f dB", v);
     else if (name == "tip")
@@ -151,11 +153,19 @@ inline const char *voice_label(const std::string &name)
     if (name == "tip") return N_("TIP");
     if (name == "ring") return N_("RING");
     if (name == "closed") return N_("CLOSED");
+    if (name == "mallet") return N_("MALLET");
+    if (name == "resonator") return N_("RESONATOR");
+    if (name == "motor") return N_("MOTOR");
     if (name == "baffle") return N_("BAFFLE");
     return N_("PICKUP");
 }
-inline const char *voice_about(const std::string &name, bool guitar = false, bool sax = false)
+inline const char *voice_about(const std::string &name, bool guitar = false, bool sax = false, bool mallet = false)
 {
+    if (name == "mallet") return N_("The mallet's hardness, by how long it stays on the bar: harder, more of the upper modes; softer, rounder.");
+    if (name == "resonator") return N_("The tuned tube or box under each bar, which carries its note: down, covered and thin; up, fuller.");
+    if (name == "motor") return N_("How fast the vibraphone's fans turn. The mod wheel sets how deep the pulse is.");
+    if (name == "ring" && mallet) return N_("How long it rings after the strike: from half to twice its own.");
+    if (name == "damper" && mallet) return N_("How long the damper takes to stop the note after the key comes up.");
     if (name == "throat" && sax) return N_("The mouthpiece's throat into the neck. An open 8 mm throat is much darker; 7 mm is the brightest.");
     if (name == "lay") return N_("The length of the mouthpiece's facing. A longer lay is brighter and blows more freely.");
     if (name == "air") return N_("How much breath is heard with the tone, against the voice's own. Up, airy; down, pure.");
@@ -370,9 +380,11 @@ inline void draw_voice(App &a)
     const double now = ImGui::GetTime();
     bool guitar = false;                // (an acoustic guitar's knobs: its BODY among them -- PLUCK its own words)
     bool sax = false;                   // (a saxophone's knobs: its LAY among them -- THROAT its own words)
+    bool mallet = false;                // (a struck bar's: its MALLET among them -- RING and DAMPER its own words)
     for (const J &k : ks->a) {
         guitar = guitar || str(&k, "name") == "body";
         sax = sax || str(&k, "name") == "lay";
+        mallet = mallet || str(&k, "name") == "mallet";
     }
     // (a brass instrument's standard sizes: its family's chips, under the knobs, in
     // place of the knobs' words -- brass_sizes.py, nui/brasssizes.h)
@@ -429,7 +441,7 @@ inline void draw_voice(App &a)
         }
         if (!chips) {                       // (what it is, under it)
             const float ay = ky + KS / 2 + 14 + 2 * (a.lh(14) + 2) + (PH ? 6 : 10);
-            const auto ls = wrap(a, a.font, 14, T(voice_about(name, guitar, sax)), cw - 16);
+            const auto ls = wrap(a, a.font, 14, T(voice_about(name, guitar, sax, mallet)), cw - 16);
             const float room = (PH ? card_y1(a) - 46 : IP ? card_y1(a) - 70 : 960) - ay;
             const size_t most = (size_t)std::max(1.0f, room / (a.lh(14) + 2));
             for (size_t j = 0; j < ls.size() && j < most; j++)

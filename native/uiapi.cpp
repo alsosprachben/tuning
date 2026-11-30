@@ -470,6 +470,15 @@ J voicing_of(nv_host *h, int row)
         case NV_VK_TIP:     // (a cymbal's stick tip, dB an octave)
             snprintf(t, sizeof t, "%+.1f dB/oct", v[i]);
             break;
+        case NV_VK_MALLET:  // (a mallet's contact, a ratio of the voice's own)
+            snprintf(t, sizeof t, "x%.2f", v[i]);
+            break;
+        case NV_VK_RESONATOR: // (the tube under the bar, dB on its fundamental)
+            snprintf(t, sizeof t, "%+.0f dB", v[i]);
+            break;
+        case NV_VK_MOTOR:   // (a vibraphone's motor, Hz)
+            snprintf(t, sizeof t, "%.1f Hz", v[i]);
+            break;
         case NV_VK_JET:     // (a jet's edge offset, in its half-widths)
             snprintf(t, sizeof t, v[i] < 0.005 ? "centred" : "%.2f", v[i]);
             break;

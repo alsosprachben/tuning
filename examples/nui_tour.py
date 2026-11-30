@@ -43,6 +43,8 @@ STATES = [
     ("guitar", dict(program=27, variation=0), ["amp", "voice"]),
     ("harpsichord", dict(program=6, variation=0), ["voice"]),
     ("bass", dict(program=33, variation=0), ["voice"]),
+    ("vibraphone", dict(program=11, variation=0), ["voice"]),
+    ("timpani", dict(program=47, variation=0), ["voice"]),
     ("kit", dict(program=0, drums=True), ["drums", "kits", "seq", "piano", "synth", "parts", "voice"]),
     ("userkit", dict(program=64, drums=True), ["drums", "kits"]),
     ("mt32", dict(family="MT-32"), ["library", "parts"]),

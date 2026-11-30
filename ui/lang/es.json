@@ -818,5 +818,13 @@
  "The snare's wires against its head: down to off, the drum alone; up, more buzz.": "Los bordones de la caja contra su parche: abajo hasta apagados, el tambor solo; arriba, más zumbido.",
  "The cymbals' stick tip: up, a wooden tip's bright ping; down, a felt mallet's darker wash.": "La punta de la baqueta en los platos: arriba, el ping brillante de una punta de madera; abajo, el barrido más oscuro de una maza de fieltro.",
  "How long the cymbals ring: from half to twice their own.": "Cuánto resuenan los platos: de la mitad al doble de lo suyo.",
- "The hi-hat's clutch and foot: tighter, shorter and drier; looser, more of a wash.": "El embrague y el pie del hi-hat: más cerrado, más corto y seco; más suelto, más barrido."
+ "The hi-hat's clutch and foot: tighter, shorter and drier; looser, more of a wash.": "El embrague y el pie del hi-hat: más cerrado, más corto y seco; más suelto, más barrido.",
+ "MALLET": "BAQUETA",
+ "RESONATOR": "RESONADOR",
+ "MOTOR": "MOTOR",
+ "The mallet's hardness, by how long it stays on the bar: harder, more of the upper modes; softer, rounder.": "La dureza de la baqueta, por cuánto tiempo toca la lámina: más dura, más modos agudos; más blanda, más redondo.",
+ "The tuned tube or box under each bar, which carries its note: down, covered and thin; up, fuller.": "El tubo o la caja afinados bajo cada lámina, que sostienen su nota: abajo, tapado y delgado; arriba, más lleno.",
+ "How fast the vibraphone's fans turn. The mod wheel sets how deep the pulse is.": "La velocidad a la que giran los ventiladores del vibráfono. La rueda de modulación fija la profundidad del pulso.",
+ "How long it rings after the strike: from half to twice its own.": "Cuánto resuena tras el golpe: de la mitad al doble de lo suyo.",
+ "How long the damper takes to stop the note after the key comes up.": "Cuánto tarda el apagador en detener la nota al soltar la tecla."
 }
