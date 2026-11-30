@@ -312,6 +312,10 @@ static thread_local double g_raga_sw[12];
 // keyboard's characters): the drum sets' tables its template's song reads, as
 // a file's song has them (nvrender's) -- set by a melodic cache that has them
 static thread_local const nv::live::Kits *g_tmpl_stk = nullptr;
+// (the template's Moog voice's own panel, template_rows': a LAYERED tone's
+//  Moog layer -- GS 50.17, the strings over Synth Strings -- whose part's
+//  class at key 60 is not the Moog; live's t["panel"] fallback)
+static thread_local const MoogLayer *g_tmpl_moog = nullptr;
 
 static long long template_rows(const NoteClass *const *K, const NoteIn *tmpl, const double *freq,
                                const double *trim, int program, int note, int vel, int fast, double **rowsp,
@@ -678,6 +682,14 @@ static long long template_rows(const NoteClass *const *K, const NoteIn *tmpl, co
             auto it = mp.find(q);
             return it == mp.end() ? q : it->second;
         }, (void *)g_tmpl_cabk);
+    // (its Moog voice's own panel: the first of its notes' classes that is one)
+    g_tmpl_moog = nullptr;
+    for (int i = 0, n = nv_song_n_notes(song); i < n && !g_tmpl_moog; i++) {
+        const int q = nv_song_kidx(song, i);
+        const NoteClass *k = q >= 0 ? K[q] : nullptr;
+        if (k && k->init.kind == 6 && k->moog.n_layer >= 1)
+            g_tmpl_moog = &k->moog.L[0];
+    }
     // A PITCH CONTOUR's first value into f0 (blockrender's _prep_class_contour
     // in live's _raw_template: _PN_AT's b0), its row none -- the part plays
     // the rest into a row of the note's own (Part::contour_block)
@@ -1793,6 +1805,7 @@ struct Cache {
         T.seq = nseq++;
         if (!std::isnan(mft[10])) {         // a Moog note: its row's key and valve (t["FT"])
             T.moog = true;
+            T.moog_own = g_tmpl_moog;
             T.ft_f0 = (double)(float)mft[10];  // (prepare's FT table is float32)
             T.ft_pre = mft[11] > 0.5;
         }

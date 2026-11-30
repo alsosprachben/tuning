@@ -3797,6 +3797,18 @@ class Patch:
         t["KN"] = p.get("KN")               # its patch's knobs (moog.py)
         _vc = self._voice_class(note)
         t["panel"] = _MG.panel_of(_vc) if getattr(_vc, "moog", False) else None
+        # ...A LAYERED TONE's MOOG LAYER (GS 50.17, Hybrid Str.: the strings
+        # over Synth Strings): its own panel, the first Moog layer's -- the part
+        # has none (its class at the key is the strings), and with none the
+        # stamp raised and the Moog rows kept whatever filter row they pointed
+        # at (native: Template.moog_own)
+        if t["panel"] is None and t.get("FT") is not None and not self.drums:
+            _PMl = __import__("patch_map")
+            for _lp in (_PMl.layers_of(self.vprogram) or ()):
+                _lc = _PMl.layer_class(_lp[0], note)
+                if getattr(_lc, "moog", False):
+                    t["panel"] = _MG.panel_of(_lc)
+                    break
         t["room_q"] = p.get("room_q")      # what the live room's Q is built from
         # THE SYMPATHETIC STRINGS' ROWS, which a meend leaves at their own pitch
         t["sym"] = np.zeros(int(t["P"]), bool)

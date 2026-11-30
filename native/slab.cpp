@@ -6779,7 +6779,10 @@ struct Part {
         std::vector<long> lslots[2] = {S.last_slots, {}};    // each layer's (live's _lslots)
         if (T->moog) {                      // a Moog note: its rows, the panel on it (Slab._moog_stamp)
             MoogLayer La;
-            S.moog_stamp(*T, pid, ch, 0, moog_panel(patches[cur], ch, La), rate);
+            // (the part's panel, else the template's own -- live's _moog_stamp:
+            //  panel_for(...) or t["panel"]: a layered tone's Moog layer)
+            const MoogLayer *pa = moog_panel(patches[cur], ch, La);
+            S.moog_stamp(*T, pid, ch, 0, pa ? pa : T->moog_own, rate);
             // A LAYERED MOOG (moog.layers_of): the same knob-neutral template
             // again for its second Messenger, under the same key -- so all
             // below, and the key-up, act on both -- each stamp's rows reading
@@ -6801,7 +6804,10 @@ struct Part {
             // first stamp is the centre voice's (live's _uvs, _mid)
             double uv[9 * 16];
             int umid = 0;
-            const int nu = nv_moog_unison(patches[cur].moog, T->ft_f0, uv, &umid);
+            // (a LAYERED tone's Moog layer under another's class -- GS 50.17, Hybrid
+            //  Str.: the strings over Synth Strings -- has no panel of the part's:
+            //  no unison, as live's _vcm None gives none; it read a null panel)
+            const int nu = patches[cur].moog ? nv_moog_unison(patches[cur].moog, T->ft_f0, uv, &umid) : 1;
             if (nu > 1) {
                 double lo = INFINITY;
                 for (long s : lslots[0])
@@ -7091,7 +7097,7 @@ struct Part {
         o.ct_n = T.ct_n;
         std::copy(T.ct_s, T.ct_s + 16, o.ct_s);
         std::copy(T.ct_st, T.ct_st + 16, o.ct_st);
-        o.moog = T.moog; o.ft_f0 = T.ft_f0; o.ft_pre = T.ft_pre;
+        o.moog = T.moog; o.moog_own = T.moog_own; o.ft_f0 = T.ft_f0; o.ft_pre = T.ft_pre;
         o.scatter_ms = 0.0;
         return o;
     }

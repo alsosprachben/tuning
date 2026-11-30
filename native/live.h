@@ -5,6 +5,7 @@
 
 #include <cstdint>
 #include <vector>
+#include "nv.h"                 // (MoogLayer: a template's own Moog panel)
 
 namespace nv {
 namespace live {
@@ -71,6 +72,9 @@ struct Template {
     // stamp): its filter row's key frequency (slot 10) and whether a valve
     // after the ladder hears it at its sustain (slot 11); moog false: none
     bool moog = false;
+    // ...and its Moog voice's own panel (t["panel"]): the stamp's where the
+    // part has none (a layered tone's Moog layer); null none
+    const MoogLayer *moog_own = nullptr;
     double ft_f0 = 0.0;
     bool ft_pre = false;
     // A SECTION'S ENTRY SCATTER (section_onset_ms): each player's onset drawn
