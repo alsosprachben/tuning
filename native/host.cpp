@@ -2741,7 +2741,13 @@ void nv_host::render_block(long long n0, float *buf, bool step)
             }
             if (xn >= 8 && x[0] == 0x41 && x[2] == 0x42 && x[3] == 0x12 && x[4] == 0x21 && (x[5] >> 4) <= 1
                 && (x[5] & 0x0F) >= 1 && (x[5] & 0x0F) <= 0x0C) {   // (a user drum set's key: its template asked)
-                huset[std::make_pair(x[5] >> 4, (int)x[6])][x[5] & 0x0F] = x[7];
+                auto &ue = huset[std::make_pair(x[5] >> 4, (int)x[6])];
+                ue[x[5] & 0x0F] = x[7];
+                {                           // (its borrowed key, for the kit's knobs: kit_knobs)
+                    auto sn = ue.find(0x0C), ss = ue.find(0x0B);
+                    if (sn != ue.end())
+                        usrc[x[5] >> 4][x[6] & 127].store(1 + 128 * (ss != ue.end() ? ss->second : 0) + sn->second);
+                }
                 drum_warm(9, x[6], x[5] >> 4);
             }
             if (xn >= 8 && x[0] == 0x41 && x[2] == 0x42 && x[3] == 0x12 && x[4] == 0x41 && (x[5] >> 4) <= 1
@@ -4137,15 +4143,29 @@ void nv_host::set_pickup(size_t row, int choice)
 nv_vkmask nv_host::kit_knobs(int prog, double *v0) const
 {
     nv_vkmask m = 0;
-    if (prog < 0 || prog > 127 || E.cmap.size() < (size_t)(2 * NV_K_DRUMS))
+    if (prog < 0 || E.cmap.size() < (size_t)(2 * NV_K_DRUMS))
         return 0;
     double w[NV_VK_N];
-    for (int key = 0; key < 128; key++) {
-        const int q = E.cmap[(size_t)NV_K_DRUMS + 128 * (size_t)prog + (size_t)key];
-        // (a drum family's key only: a kit's belltree is a crotale, its mallet not the kit's)
+    // (a drum family's key only: a kit's belltree is a crotale, its mallet not the kit's)
+    auto add = [&](int q) {
         if (q >= 0 && q < (int)E.classes.size() && ((const NoteClass *)E.classes[(size_t)q].data())->dk_fam > 0)
             m |= nv_voicing_knobs((const NoteClass *)E.classes[(size_t)q].data(), w);
-    }
+    };
+    if (prog >= 128) {                          // (a map's own set: its keys' classes, mk_map)
+        const size_t j = (size_t)(prog - 128);
+        if (j >= E.mk_ids.size())
+            return 0;
+        for (int key = 0; key < 128; key++)
+            add(E.mk_map[128 * j + (size_t)key]);
+    } else if (prog == 64 || prog == 65) {      // (a user set: the keys it borrows, each another set's)
+        for (int key = 0; key < 128; key++) {
+            const int u = usrc[prog - 64][key].load();
+            if (u > 0 && u - 1 < NV_K_DRUMS)
+                add(E.cmap[(size_t)NV_K_DRUMS + (size_t)(u - 1)]);
+        }
+    } else
+        for (int key = 0; key < 128; key++)
+            add(E.cmap[(size_t)NV_K_DRUMS + 128 * (size_t)prog + (size_t)key]);
     for (int i = 0; i < NV_VK_N; i++)
         v0[i] = nv_voicing_offset(i) ? 0.0 : 1.0;
     return m;

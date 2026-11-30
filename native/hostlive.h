@@ -1833,6 +1833,9 @@ struct nv_host {
         bool has_ud = false;
     };
     std::map<std::pair<int, int>, std::map<int, int>> huset;    // the user drum sets (live's uset): the host's copy
+    // ...each user key's borrowed class, 1 + 128 x its set + its note (0 none), for
+    // kit_knobs off the audio thread (huset is the block's: read between blocks)
+    std::atomic<int> usrc[2][128]{};
     void drum_warm(int ch, int key, int only_set);
     bool drum_req(int prog, int ch, int key, int tr, void *c, DReq &rq);
     std::vector<DReq> dreq_swap;        // a drum set swapped in: its own keys (swap's; moved to dreq)

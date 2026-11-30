@@ -52,6 +52,7 @@ void nv_song_finish(void *s, double total);
 int nv_song_n_notes(void *s);
 int nv_midi_user_drum(void *p, int set, int key, int *iv);
 void nv_song_user_drum(void *s, int i, int uq, int umask, const int *uv);
+void nv_song_class_remap_user(void *s, int (*cb)(void *, int), void *ctx);
 int nv_song_kidx(void *s, int i);
 void nv_song_get_note(void *s, int i, long long *ch, int *iv, double *dv);
 void nv_song_table(void *s, long long ch, double t, double *out);
@@ -271,6 +272,9 @@ static thread_local int g_tmpl_var = 0;
 static thread_local const std::vector<double> *g_tmpl_spec = nullptr;
 static thread_local std::vector<float> g_tmpl_cone;
 static thread_local const std::map<int, int> *g_tmpl_cabk = nullptr;     // (the template's cabinet voices: Cache::cabk)
+// (a user set's borrowed keys through the kit's knobs: Cache::cab_lazy, its copy made as a note asks)
+static thread_local int (*g_tmpl_cabv)(void *, int) = nullptr;
+static thread_local void *g_tmpl_cache = nullptr;
 static long long g_k_n = 0;             // K's length a cache copies (0: the programs' and drum sets' only)
 // THE MAPS' OWN DRUM SETS (the export's MKIT: a drum program 128 + j): their
 // keys' region of K and how many (nv_tcache_mapk); the sets' tables are
@@ -781,6 +785,9 @@ static long long template_rows(const NoteClass *const *K, const NoteIn *tmpl, co
             auto it = mp.find(q);
             return it == mp.end() ? q : it->second;
         }, (void *)g_tmpl_cabk);
+    // ...and a USER SET's keys, each another set's: its copy made as the note asks
+    if (kit && (program == 64 || program == 65) && g_tmpl_cabv && (g_tmpl_var >> 20))
+        nv_song_class_remap_user(song, g_tmpl_cabv, g_tmpl_cache);
     double total = nv_midi_total(m);
     nv_song_finish(song, total);
     {                                       // a siren's rotor: its note's row and its end (_prep_siren)
@@ -1741,15 +1748,34 @@ struct Cache {
     int cab_prog = -1;
     int cabq[128];
     std::map<int, int> cabk;                // (an index in K -> its cabinet's: the template song's notes)
+    // A USER SET's borrowed key q through the kit's knobs: its copy, made once
+    // (in K's reserve: the template's K.data() is not moved), q itself where
+    // it is no drum family's or the reserve is spent
+    static int cab_lazy(void *ctx, int q)
+    {
+        Cache *c = (Cache *)ctx;
+        auto it = c->cabk.find(q);
+        if (it != c->cabk.end())
+            return it->second;
+        if (q < 0 || q >= (int)c->K.size() || !c->K[q] || c->K[q]->dk_fam <= 0 || c->K.size() >= c->K.capacity())
+            return q;
+        const NoteClass *d = nv_voice_variant(c->K[q], c->var >> 20);
+        if (d == c->K[q])
+            return q;
+        c->K.push_back(d);
+        c->cabk.emplace(q, (int)c->K.size() - 1);
+        return (int)c->K.size() - 1;
+    }
     void cab_prep(int program)
     {
         if (drums) {
             // A KIT's KNOBS: each key's class through them (nv_voice_variant),
             // its copy where it is one (a key of no knobs' family keeps its own)
-            if (!(var >> 20) || cab_prog == program || program < 0 || program > 127)
+            if (!(var >> 20) || cab_prog == program || program < 0 || (program > 127 && program - 128 >= g_mapk_n))
                 return;
             for (int key = 0; key < 128; key++) {
-                const int q = NV_K_DRUMS + 128 * program + key;
+                // (a map's own set's keys after the variations': g_mapk_base)
+                const int q = program < 128 ? NV_K_DRUMS + 128 * program + key : g_mapk_base + 128 * (program - 128) + key;
                 cabq[key] = -1;
                 if (q < 0 || q >= (int)K.size() || !K[q] || K[q]->dk_fam <= 0)
                     continue;           // (a key of no drum family -- a crotale belltree -- keeps its own)
@@ -1820,6 +1846,8 @@ struct Cache {
         g_tmpl_spec = spec.empty() ? nullptr : &spec;   // (a Spectra-Tone's cone rows: template_rows)
         cab_prep(program);                  // (...through its cabinet: its voices in K, cabk)
         g_tmpl_cabk = cabk.empty() ? nullptr : &cabk;
+        g_tmpl_cabv = drums ? &Cache::cab_lazy : nullptr;
+        g_tmpl_cache = this;
         g_tmpl_stk = !drums && !kit.f0.empty() ? &kit : nullptr;   // (a melodic cache's borrowed strokes)
         for (int i = 0; i < raga_nsw; i++)
             g_raga_sw[i] = raga_sw[i];

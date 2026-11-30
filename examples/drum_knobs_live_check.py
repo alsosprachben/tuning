@@ -11,7 +11,10 @@ on a set (Standard by default) --
   CLOSED tighter, the open hat shorter;
 - a key of another family untouched by it (within 1%: the kick under TIP);
 - put back (voicing_forget): the key as it was.
-    python3 examples/drum_knobs_live_check.py EXPORT.nvx [SET]
+    python3 examples/drum_knobs_live_check.py EXPORT.nvx [SET] [--map=N] [--user]
+--map=N: the set as map N has it (CC32 N before its program change: a map's
+own set, where it has one); --user: User Set 1 made of SET's keys (GS's
+user drum SysEx, each key its own note of SET), the part switched to it.
 """
 import ctypes
 import json
@@ -26,6 +29,8 @@ sys.path.insert(0, HERE)
 
 
 def main(argv):
+    opt = {a[2:].split("=", 1)[0]: (a.split("=", 1)[1] if "=" in a else True) for a in argv if a.startswith("--")}
+    argv = [a for a in argv if not a.startswith("--")]
     nvx = argv[1]
     kit = int(argv[2]) if len(argv) > 2 else 0
     import native as N
@@ -113,13 +118,36 @@ def main(argv):
             mine = k is None or any(x["k"] == k and x["own"] for x in v["knobs"])
             if mine and not v["building"] and (saw or k is None or time.time() - t0 > 2.0):
                 took = time.time() - t0
-                render(0.1)
+                # (a user set's keys are built after the swap, one by one, outside
+                # "building": the time they take, ~0.1 s each)
+                render(4.0 if opt.get("user") else 0.1)
                 return v, took, saw
         return v, None, saw
 
     render(1.0)
+    if opt.get("map"):
+        for m in (bytes([0xB9, 0, 0]), bytes([0xB9, 32, int(opt["map"])]), bytes([0xC9, kit])):
+            d.nv_host_midi(h, m, len(m))
+        render(1.0)
+        settle()
+    if opt.get("user"):
+        def gs(addr, data):
+            body = list(addr) + list(data)
+            ck = (128 - sum(body) % 128) & 0x7F
+            return bytes([0xF0, 0x41, 0x10, 0x42, 0x12] + body + [ck, 0xF7])
+        for key in range(27, 88):
+            for code, val in ((0x0B, kit), (0x0C, key)):
+                m = gs((0x21, 0x00 | code, key), (val,))
+                d.nv_host_midi(h, m, len(m))
+            render(0.01)
+        d.nv_host_midi(h, bytes([0xC9, 64]), 2)
+        render(1.0)
+        settle()
     bad = 0
     v = call({"call": "voicing", "row": 0})["voicing"]
+    pr = call({"call": "parts"})
+    row = (pr.get("parts") or pr.get("rows") or [{}])[0] if isinstance(pr, dict) else {}
+    print("the part:", {k: row[k] for k in row if k in ("name", "program", "patch", "kit", "drums", "label")})
     names = [k["name"] for k in v["knobs"]]
     want = ["tune", "muffle", "stick", "wires", "tip", "ring", "closed"]
     ok = names == want and not any(k["own"] for k in v["knobs"])

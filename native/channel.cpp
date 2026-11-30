@@ -3567,6 +3567,21 @@ void nv_song_class_remap_drums(void *s, int (*cb)(void *, int), void *ctx)
         }
 }
 
+// A USER SET's KEYS through the kit's knobs: each note a user key plays (its
+// borrowed class, kover: nv_song_user_drum) to cb's class, made as asked
+void nv_song_class_remap_user(void *s, int (*cb)(void *, int), void *ctx)
+{
+    nv::Song *g = (nv::Song *)s;
+    for (auto &e : g->notes)
+        if (e.drum && e.uq >= 0 && e.kover >= 0) {
+            const int r = cb(ctx, e.kover);
+            if (r != e.kover) {
+                e.kover = r;
+                g->mix.clear();
+            }
+        }
+}
+
 void nv_song_msgr(void *s, long long ch, double t, int knob, double v)
 {
     ((nv::Song *)s)->msgr.push_back(nv::Song::Msgr{ch, t, knob, v});

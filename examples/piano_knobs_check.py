@@ -93,7 +93,8 @@ def main():
     # (THE DRUMS: every key's class of Standard, Room, Power, Jazz and Brush --
     # the kit's knobs each key's family takes, native.drum_family)
     import percussion_map as PCM
-    for kit in (0, 8, 16, 32, 40):
+    # (...and the maps' own sets, a map's set its own classes: percussion_map.KITS past 127)
+    for kit in [0, 8, 16, 32, 40] + [PCM.kit_for_program(k) for k in sorted(k for k in PCM.KITS if k >= 128)]:
         for key in range(27, 88):
             got = PCM.percussion_for_note(key, kit)
             if got is not None and PK._drum(got[1]):
