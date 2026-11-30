@@ -331,6 +331,7 @@ class NoteClass(ctypes.Structure):
                    ('efx_bus', I), ('bus_p', C * 12), ('fold_restrike', I), ('alias_sweep', C * 5),
                    ('ct_n', I), ('ct_s', C * 16), ('ct_st', C * 16),
                    ('tfloor_set', I), ('tfloor_db', C),
+                   ('dk_fam', I),
                       ('flam_record', I), ('n_rq', I), ('rec_per', C), ('rec_pr', C), ('rec_qx', C * 8), ('rec_qy', C * 8),
                       ('bn_oct', C), ('bn_ref', C), ('osr_n', I), ('osr_open', C * 8), ('osr_cap', C),
                       ('ng_set', I), ('ng_p', C * 12), ('sym_per_mode', I), ('sym_bw', C),
@@ -1959,6 +1960,26 @@ def moog_voice(cls):
                                            'release_click_db', 'touch_leak_db', 'shake_noise')):
         return False
     return moog_spec(cls) is not None
+
+
+def drum_family(cls):
+    """A drum key's family for the VOICE knobs (piano_knobs; NoteClass.dk_fam):
+    1 a shell (a tom, any kit drum on a head), 2 a kick, 3 a snare (wires), 4
+    a cymbal, 5 a hi-hat; 0 none -- the side stick, measured strokes and the
+    tambourine, the drum machines (TR-808, Simmons), a gong's own decays."""
+    import tonelib as T
+    if not isinstance(cls, type) or issubclass(cls, T.ModeDecays):
+        return 0
+    k = kit_drum(cls)
+    if k == 1:
+        if issubclass(cls, (T.MeasuredStrokeProperties, T.TambourineProperties)):
+            return 0
+        if issubclass(cls, T.AcousticSnareProperties):
+            return 0 if _owner(cls, 'harmonic_decay') == 'SideStickProperties' else 3
+        return 2 if issubclass(cls, T.KickDrumProperties) else 1
+    if k == 2 and issubclass(cls, T.CymbalProperties):
+        return 5 if issubclass(cls, T.HiHatProperties) else 4
+    return 0
 
 
 def kit_drum(cls):
@@ -3904,6 +3925,7 @@ def note_class(cls):
         k.ct_n = len(_ct)
         _tf = getattr(cls, 'template_floor_db', None)          # (a live template's floor: Cache::build)
         k.tfloor_set, k.tfloor_db = int(_tf is not None), float(_tf or 0.0)
+        k.dk_fam = drum_family(cls)                                     # (its drum knobs' family: drum_family)
         for _i, (_cs, _cst) in enumerate(_ct):
             k.ct_s[_i], k.ct_st[_i] = float(_cs), float(_cst)
         k.chiff_max_valve_time = cls.chiff_max_valve_time

@@ -38,7 +38,10 @@ RANGE = {PK.HAMMER: (-1.0, 0.0, 1.0), PK.WEAR: (0.3, 1.0, 2.5), PK.STRIKE: (0.1,
          PK.VIBRATO: (0.25, 0.5, 3.0), PK.BUZZ: (-1.0, 0.4, 1.0), PK.CUP: (0.8, 1.15, 1.3),
          PK.BELL: (0.75, 1.1, 1.35), PK.BORE: (0.9, 1.02, 1.1), PK.CUP_WIDTH: (0.9, 1.05, 1.1),
          PK.THROAT: (0.85, 1.1, 1.25), PK.SHAPE: (-0.5, 0.3, 1.0), PK.LAY: (0.85, 1.07, 1.15),
-         PK.BAFFLE: (-4.0, 1.0, 2.0), PK.JET: (-0.5, 0.5, 1.5), PK.AIR: (-12.0, 6.0, 15.0)}
+         PK.BAFFLE: (-4.0, 1.0, 2.0), PK.JET: (-0.5, 0.5, 1.5), PK.AIR: (-12.0, 6.0, 15.0),
+         PK.TUNE: (0.84, 1.06, 1.19), PK.MUFFLE: (0.5, 2.5, 4.0), PK.STICK: (-12.0, 6.0, 12.0),
+         PK.WIRES: (-30.0, -6.0, 6.0), PK.TIP: (-4.0, 2.0, 4.0), PK.RING: (0.5, 1.5, 2.0),
+         PK.CLOSED: (0.5, 1.7, 3.0)}
 
 
 def settings(i, v0):
@@ -49,7 +52,7 @@ def settings(i, v0):
             continue
         if i == PK.HAMMER:
             out.append(v0 + x + 0.25)
-        elif i in (PK.BOW, PK.SPREAD, PK.BUZZ, PK.SHAPE, PK.BAFFLE, PK.JET, PK.AIR):     # (SHAPE's first under 0 and last over 1: the clamp)     # (offsets; SPREAD's first under 0: the floor)
+        elif i in (PK.BOW, PK.SPREAD, PK.BUZZ, PK.SHAPE, PK.BAFFLE, PK.JET, PK.AIR, PK.STICK, PK.WIRES, PK.TIP):     # (SHAPE's first under 0 and last over 1: the clamp)     # (offsets; SPREAD's first under 0: the floor)
             out.append(v0 + x)
         elif i == PK.PLAYERS:               # (players, absolute: a soloist to a full section)
             out.append(x)
@@ -84,6 +87,14 @@ def main():
     for p, k in ((48, 36), (48, 48), (49, 36), (44, 40), (56, 36), (56, 48), (57, 30), (60, 30),
                  (61, 30), (61, 40), (61, 50), (61, 58), (61, 80), (73, 40), (73, 56)):
         voices.append(((p, k), PM.property_class_for_note(p, k)))
+    # (THE DRUMS: every key's class of Standard, Room, Power, Jazz and Brush --
+    # the kit's knobs each key's family takes, native.drum_family)
+    import percussion_map as PCM
+    for kit in (0, 8, 16, 32, 40):
+        for key in range(27, 88):
+            got = PCM.percussion_for_note(key, kit)
+            if got is not None and PK._drum(got[1]):
+                voices.append((("kit", kit, key), got[1]))
     voices = [(p, c) for p, c in voices if PK.knobs_of(c)]
     voices = [(p, c) for j, (p, c) in enumerate(voices) if c not in [c_ for _, c_ in voices[:j]]]
     # (the variations with classes of their own: Honky-tonk 2 and the like)

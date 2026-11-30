@@ -3140,6 +3140,27 @@ int nv_voicing_range(int i, nv_vkmask have, const double *cap, const double *v0,
     case NV_VK_AIR:     // (the breath, dB against the voice's own: none to a lot more)
         lo = -24.0, hi = 18.0;
         break;
+    case NV_VK_TUNE:    // (a kit's heads' tension: three semitones either way, a ratio)
+        lo = 0.8409, hi = 1.1892, lg = true;
+        break;
+    case NV_VK_MUFFLE:  // (their damping: half to four times their own)
+        lo = 0.5, hi = 4.0, lg = true;
+        break;
+    case NV_VK_STICK:   // (the stick's hardness: dB at the click's top band)
+        lo = -12.0, hi = 12.0;
+        break;
+    case NV_VK_WIRES:   // (the snare's wires, dB: off to a little more)
+        lo = -30.0, hi = 6.0;
+        break;
+    case NV_VK_TIP:     // (a cymbal's stick tip, dB an octave across its modes: felt to wood)
+        lo = -4.0, hi = 4.0;
+        break;
+    case NV_VK_RING:    // (its ring: half to twice its own)
+        lo = 0.5, hi = 2.0, lg = true;
+        break;
+    case NV_VK_CLOSED:  // (a hi-hat's clutch: looser to tighter, its contact's damping)
+        lo = 0.5, hi = 3.0, lg = true;
+        break;
     case NV_VK_SHAPE:   // (its cup, a bowl to a V)
         lo = 0.0, hi = 1.0;
         break;
@@ -3171,6 +3192,25 @@ nv_vkmask nv_voicing_knobs(const NoteClass *k, double *v0)
     if (!k)
         return 0;
     const VoiceSnap &s = k->tmpl;
+    if (k->dk_fam > 0) {
+        // (a drum key: its family's knobs, each relative -- 1 a ratio, 0 dB
+        // its own: piano_knobs' _DRUM_KNOBS)
+        static const int FAM[6][4] = {{-1, -1, -1, -1},
+                                      {NV_VK_TUNE, NV_VK_MUFFLE, NV_VK_STICK, -1},
+                                      {NV_VK_TUNE, NV_VK_MUFFLE, NV_VK_STICK, -1},
+                                      {NV_VK_TUNE, NV_VK_MUFFLE, NV_VK_STICK, NV_VK_WIRES},
+                                      {NV_VK_TIP, NV_VK_RING, -1, -1},
+                                      {NV_VK_TIP, NV_VK_CLOSED, -1, -1}};
+        nv_vkmask m = 0;
+        for (int j = 0; k->dk_fam <= 5 && j < 4; j++) {
+            const int i = FAM[k->dk_fam][j];
+            if (i < 0)
+                continue;
+            m |= NV_VK_BIT(i);
+            v0[i] = nv_voicing_offset(i) ? 0.0 : 1.0;
+        }
+        return m;
+    }
     if (k->organ && k->organ->n_choir > 0) {
         // (a registered harpsichord: where its quills pluck, its dampers)
         nv_vkmask m = 0;
@@ -3333,6 +3373,60 @@ void nv_voicing_apply(NoteClass *d, const double *t, nv_vkmask mask)
 {
     double v0[NV_VK_N];
     mask &= nv_voicing_knobs(d, v0);
+    if (d->dk_fam > 0) {
+        // A DRUM KEY under the kit's knobs (piano_knobs._drum_attrs, operation
+        // for operation): its own family's only, then back -- no hammer here
+        VoiceSnap &v = d->tmpl;
+        const int f = d->dk_fam;
+        const bool tune = mask >> NV_VK_TUNE & 1, muffle = mask >> NV_VK_MUFFLE & 1;
+        if (f <= 3 && (tune || muffle)) {
+            const double r = tune ? t[NV_VK_TUNE] : 1.0;
+            const double m = muffle && f != 3 ? t[NV_VK_MUFFLE] : 1.0;
+            for (int q = 0; q < v.n_modes; q++) {
+                v.modes[q][0] = v.modes[q][0] * r;
+                v.modes[q][2] = v.modes[q][2] * ((f != 2 || q > 0) ? m : 1.0);
+            }
+            if (tune && d->init.tension_bend != 0.0)
+                d->init.tension_bend = d->init.tension_bend / r;
+            if (muffle && f == 3) {
+                v.fund_dbs = v.fund_dbs * t[NV_VK_MUFFLE];
+                v.head_dbs = v.head_dbs * t[NV_VK_MUFFLE];
+            }
+        }
+        if (f <= 3 && (mask >> NV_VK_STICK & 1) && v.n_click > 1)
+            for (int b = 0; b < v.n_click; b++)
+                v.click_db[b] = v.click_db[b] + t[NV_VK_STICK] * b / (v.n_click - 1);
+        if (f == 3 && (mask >> NV_VK_WIRES & 1)) {
+            const double g = pow(10.0, t[NV_VK_WIRES] / 20.0);
+            v.click_cal_db = v.click_cal_db + t[NV_VK_WIRES];
+            d->init.chiff_volume = d->init.chiff_volume * g;
+            d->chiff_volume = d->chiff_volume * g;
+        }
+        if (f >= 4 && (mask >> NV_VK_TIP & 1) && v.n_mm > 0) {
+            const double r0 = v.mm_ratio[0];
+            for (int q = 0; q < v.n_mm; q++)
+                v.mm_gain[q] = v.mm_gain[q] * pow(10.0, t[NV_VK_TIP] * log2(v.mm_ratio[q] / r0) / 20.0);
+        }
+        if (f == 4 && (mask >> NV_VK_RING & 1)) {
+            const double k = 1.0 / t[NV_VK_RING];
+            if (v.retarget)
+                v.decay_target = v.decay_target * k;
+            else {
+                v.ring_decay_floor = v.ring_decay_floor * k;
+                v.ring_decay_below = v.ring_decay_below * k;
+                v.ring_decay_above = v.ring_decay_above * k;
+            }
+            v.aftersound_dbs = v.aftersound_dbs * k;
+        }
+        if (f == 5 && (mask >> NV_VK_CLOSED & 1)) {
+            const double k = t[NV_VK_CLOSED];
+            v.ring_decay_above = v.ring_decay_above * k;
+            v.aftersound_fraction = std::min(1.0, v.aftersound_fraction / k);
+            if (v.retarget)
+                v.decay_target = v.decay_target * k;
+        }
+        return;
+    }
     VoiceSnap &s = d->tmpl;
     if (d->organ && d->organ->n_choir > 0) {
         // (a harpsichord's lower 8', the host's string; its other ranks' are

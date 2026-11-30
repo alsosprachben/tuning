@@ -105,7 +105,19 @@ JET = 31
 # harmonics), the others' breath tables (breath_noise_db, and a low
 # register's) -- an offset, 0 the voice's own
 AIR = 32
-N_KNOBS = 33
+# THE DRUMS (Ben, 2026-11-29: a kit's one set, each key's class taking the
+# knobs of its family -- native.drum_family): every one RELATIVE, its centre
+# the key's own (a kit's keys have no common value to read off key 60).
+# TUNE the heads' tension (their modes' frequencies, a ratio; the stick's
+# click stays where it is, absolute), MUFFLE their damping (the modes' dB/s,
+# a ratio: a kick's thump, its first mode, left as a pillow leaves it),
+# STICK the stick's hardness (dB at the click's top band, tilted up the
+# bands), WIRES the snare's wires (dB: their level and their noise), TIP a
+# cymbal's stick tip (dB an octave across its modes), RING a cymbal's ring
+# (a ratio of its time), CLOSED a hi-hat's clutch (a ratio of the contact's
+# damping: tighter, shorter)
+TUNE, MUFFLE, STICK, WIRES, TIP, RING, CLOSED = range(33, 40)
+N_KNOBS = 40
 # (their names in a session -- nv_host::VK_NAMES -- and on the VOICE card:
 # FELT the felt's stiffness, log10 of its K; FELT LEFT the soft felt over a
 # worn hammer's hard layer, mm at the worn keys -- thin, a soft felt bottoms
@@ -113,9 +125,12 @@ N_KNOBS = 33
 NAMES = ('felt', 'felt_left', 'strike', 'unison', 'lid', 'board', 'pickup',
          'tine', 'gap', 'swing', 'tonebar', 'reed', 'pick', 'strings', 'tone', 'pluck', 'damper', 'body',
          'bow', 'players', 'spread', 'vibrato', 'buzz', 'cup', 'bell', 'bore', 'cup_width', 'throat', 'shape',
-         'lay', 'baffle', 'jet', 'air')
+         'lay', 'baffle', 'jet', 'air', 'tune', 'muffle', 'stick', 'wires', 'tip', 'ring', 'closed')
 # (how a knob's value moves the class: an offset, or a ratio)
-OFFSET = frozenset((HAMMER, LID, TINE, REED, BOW, SPREAD, BUZZ, SHAPE, BAFFLE, JET, AIR))
+OFFSET = frozenset((HAMMER, LID, TINE, REED, BOW, SPREAD, BUZZ, SHAPE, BAFFLE, JET, AIR, STICK, WIRES, TIP))
+# (a drum family's knobs: native.drum_family -- shell, kick, snare, cymbal, hat)
+_DRUM_KNOBS = {1: (TUNE, MUFFLE, STICK), 2: (TUNE, MUFFLE, STICK), 3: (TUNE, MUFFLE, STICK, WIRES),
+               4: (TIP, RING), 5: (TIP, CLOSED)}
 
 _BOARD = {'GrandPianoProperties': 0, 'UprightPianoProperties': 1, 'ElectricGrandProperties': 2}
 
@@ -180,6 +195,72 @@ def _sax(cls):
     return isinstance(cls, type) and N.sax_voice(cls)
 
 
+def _drum(cls):
+    """cls's drum family (native.drum_family), 0 none"""
+    import native as N
+    return N.drum_family(cls) if isinstance(cls, type) else 0
+
+
+def _retargeted(base, k):
+    """base's ring retargeted by k (percussion_map._with_ring's harmonic_decay,
+    its first mode's rate times k): the same function, its target moved --
+    so the export reads it as it reads the key's (native.decay_target)"""
+    own = next((c for c in base.__mro__ if 'harmonic_decay' in c.__dict__), None)
+    hd = own.__dict__['harmonic_decay']
+    _c0, _t0 = hd.__defaults__
+
+    def harmonic_decay(self, harmonic, _cls=_c0, _t=_t0 * k):
+        b = _cls.harmonic_decay(self, harmonic)
+        first = _cls.harmonic_decay(self, 1)
+        return b * (_t / first) if first > 0 else _t
+    return harmonic_decay
+
+
+def _drum_attrs(base, t, mask, fam):
+    """A drum key's class attributes under the kit's knobs (live.cpp
+    nv_voicing_apply's drum branch, operation for operation)."""
+    import math
+    import native as N
+    a = {}
+    on = lambda i: mask >> i & 1 and i in _DRUM_KNOBS[fam]
+    if fam in (1, 2, 3) and (on(TUNE) or on(MUFFLE)):
+        r = t[TUNE] if on(TUNE) else 1.0
+        m = t[MUFFLE] if on(MUFFLE) and fam != 3 else 1.0
+        a['DRUM_MODES'] = tuple((row[0] * r, row[1], row[2] * (m if (fam != 2 or j > 0) else 1.0)) + tuple(row[3:])
+                                for j, row in enumerate(base.DRUM_MODES))
+        if on(TUNE) and base.tension_bend:
+            a['tension_bend'] = base.tension_bend / r
+        if on(MUFFLE) and fam == 3:
+            a['fund_dbs'] = base.fund_dbs * t[MUFFLE]
+            a['head_dbs'] = base.head_dbs * t[MUFFLE]
+    if fam in (1, 2, 3) and on(STICK) and len(base.CLICK_DB) > 1:
+        n = len(base.CLICK_DB)
+        a['CLICK_DB'] = tuple(db + t[STICK] * b / (n - 1) for b, db in enumerate(base.CLICK_DB))
+    if fam == 3 and on(WIRES):
+        a['click_cal_db'] = base.click_cal_db + t[WIRES]
+        a['chiff_volume'] = base.chiff_volume * 10.0 ** (t[WIRES] / 20.0)
+    if fam in (4, 5) and on(TIP) and base.mode_gains:
+        r0 = float(base.mode_ratios[0])
+        a['mode_gains'] = tuple(g * 10.0 ** (t[TIP] * math.log2(float(r) / r0) / 20.0)
+                                for g, r in zip(base.mode_gains, base.mode_ratios))
+    if fam == 4 and on(RING):
+        k = 1.0 / t[RING]
+        if N.decay_target(base) is not None:
+            a['harmonic_decay'] = _retargeted(base, k)
+        else:
+            a['ring_decay_floor'] = base.ring_decay_floor * k
+            a['ring_decay_below'] = base.ring_decay_below * k
+            a['ring_decay_above'] = base.ring_decay_above * k
+        a['aftersound_dbs'] = base.aftersound_dbs * k
+    if fam == 5 and on(CLOSED):
+        k = t[CLOSED]
+        a['ring_decay_above'] = base.ring_decay_above * k
+        a['aftersound_fraction'] = min(1.0, base.aftersound_fraction / k)
+        if N.decay_target(base) is not None:
+            a['harmonic_decay'] = _retargeted(base, k)
+    return a
+
+
 def _jet(cls):
     """A jet-driven voice as the engine plays it (native.py's VoiceSnap.jet_set)."""
     import native as N
@@ -208,6 +289,9 @@ def _harpsi(cls):
 
 def knobs_of(cls):
     """The knobs cls has and its value of each (live.cpp nv_voicing_knobs)."""
+    fam = _drum(cls)
+    if fam:
+        return {i: (0.0 if i in OFFSET else 1.0) for i in _DRUM_KNOBS[fam]}
     if _harpsi(cls):
         out = {}
         if cls.strike_point:
@@ -321,6 +405,9 @@ def transforms(cls, values):
 def _attrs(base, t, mask):
     """The class attributes transforms (t, mask) give base."""
     a = {}
+    fam = _drum(base)
+    if fam:
+        return _drum_attrs(base, t, mask, fam)
     if mask >> HAMMER & 1:
         a['hammer_logk'] = base.hammer_logk + t[HAMMER]
     if mask >> WEAR & 1:
@@ -487,7 +574,7 @@ def piano_class(base, t, mask):
     """base with transforms (t, mask) applied: a subclass, made once (its
     section_salt_name kept, so its draws are base's)."""
     if not mask or not (_family(base) or _ep(base) or _guitar(base) or _harpsi(base) or _acoustic(base)
-                        or _bowed(base) or _brass(base) or _sax(base) or _jet(base) or _air(base)):
+                        or _bowed(base) or _brass(base) or _sax(base) or _jet(base) or _air(base) or _drum(base)):
         return base
     key = (base, tuple(t), mask)
     got = _MADE.get(key)

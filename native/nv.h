@@ -1679,6 +1679,9 @@ typedef struct NoteClass {
     // template's loudest dropped (Cache::build); tfloor_set 0 none
     int tfloor_set;
     double tfloor_db;
+    // A DRUM KEY's FAMILY for the VOICE knobs (native.drum_family): 1 a shell,
+    // 2 a kick, 3 a snare, 4 a cymbal, 5 a hi-hat; 0 none
+    int dk_fam;
     // A RECORD's CLICKS (strike_flam_record: blockrender._record_clicks): one
     // timeline a revolution (rec_per s) at a time, a click clicking again a
     // revolution on with rec_pr's probability; their levels from rec_q's
@@ -2196,13 +2199,14 @@ typedef unsigned long long nv_vkmask;
 int nv_voicing_range(int i, nv_vkmask have, const double *cap, const double *v0, double *lo, double *hi);
 enum { NV_VK_HAMMER, NV_VK_WEAR, NV_VK_STRIKE, NV_VK_UNISON, NV_VK_LID, NV_VK_BOARD, NV_VK_PICKUP,
        NV_VK_TINE, NV_VK_GAP, NV_VK_SWING, NV_VK_TONEBAR, NV_VK_REED, NV_VK_PICK, NV_VK_STRINGS, NV_VK_TONE, NV_VK_PLUCK, NV_VK_DAMPER, NV_VK_BODY,
-       NV_VK_BOW, NV_VK_PLAYERS, NV_VK_SPREAD, NV_VK_VIBRATO, NV_VK_BUZZ, NV_VK_CUP, NV_VK_BELL, NV_VK_BORE, NV_VK_CUP_WIDTH, NV_VK_THROAT, NV_VK_SHAPE, NV_VK_LAY, NV_VK_BAFFLE, NV_VK_JET, NV_VK_AIR, NV_VK_N };
+       NV_VK_BOW, NV_VK_PLAYERS, NV_VK_SPREAD, NV_VK_VIBRATO, NV_VK_BUZZ, NV_VK_CUP, NV_VK_BELL, NV_VK_BORE, NV_VK_CUP_WIDTH, NV_VK_THROAT, NV_VK_SHAPE, NV_VK_LAY, NV_VK_BAFFLE, NV_VK_JET, NV_VK_AIR,
+       NV_VK_TUNE, NV_VK_MUFFLE, NV_VK_STICK, NV_VK_WIRES, NV_VK_TIP, NV_VK_RING, NV_VK_CLOSED, NV_VK_N };
 static inline int nv_voicing_offset(int i)
 {
     return i == NV_VK_HAMMER || i == NV_VK_LID || i == NV_VK_TINE || i == NV_VK_REED || i == NV_VK_BOW
            || i == NV_VK_SPREAD || i == NV_VK_BUZZ
            || i == NV_VK_SHAPE || i == NV_VK_BAFFLE || i == NV_VK_JET
-           || i == NV_VK_AIR;
+           || i == NV_VK_AIR || i == NV_VK_STICK || i == NV_VK_WIRES || i == NV_VK_TIP;
 }
 nv_vkmask nv_voicing_knobs(const NoteClass *k, double *v0);
 void nv_pluck_comb(VoiceSnap *v);           /* (voice.c: tonelib._pluck_comb into v->comb) */
