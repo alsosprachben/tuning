@@ -30171,26 +30171,28 @@ class BassoonProperties(ConicalReedProperties):
     # the model reproduces it: +22.3 at h4 then -11.2 at h5.
     # Levelled after the refit: a shallower source rolloff puts far more power in
     # the series, and the bore normalisation only compensates for the FILTER.
-    # (+5.1 dB with the lattice: its steeper fitted source holds less power,
+    # (+4.1 dB with the lattice: its steeper fitted source holds less power,
     #  which the bore's normalisation keeps -- matched on a three-register phrase)
-    initial_gain = 1.0 / 10000 * 1.7989
+    initial_gain = 1.0 / 10000 * 1.6108
     # THE TONE-HOLE LATTICE (2026-12-01; SynthProperties.lattice_*), in place of
-    # the formant at 500 Hz, the notch at 660 and the bore corner: the Heckel
-    # bassoon's cutoff as Benade measured it (fig. 22.8: 470-520 Hz at F2-G2,
-    # ~375-400 from A2 to F3), the rest fitted around it to Iowa's mf runs
-    # Bb1-D5 (examples/woodwind_fit.py: 11.6 -> 8.5 dB RMS over 20 notes). The
-    # notch was the single C3 take's: on the mf runs the 5th sits -4.6 dB, not
-    # -33, and kept it fits worse (9.8).
+    # the formant at 500 Hz and the bore corner: the Heckel bassoon's cutoff as
+    # Benade measured it (fig. 22.8: 470-520 Hz at F2-G2, ~375-400 from A2 to
+    # F3), the rest fitted around it to Iowa's mf runs Bb1-D5
+    # (examples/woodwind_fit.py: 11.6 -> 9.8 dB RMS over 20 notes). THE NOTCH
+    # AT 660 KEPT (above): dropped, the fit was 8.5 -- the mf runs hold it
+    # weaker than the C3 take -- but Ben, by ear: "dropping that bassoon notch
+    # lost some bassoon character". A side branch, note by note in truth (the
+    # closed holes' below the open one); one fixed notch until fingerings are.
     woodwind_knobs = True           # (its VOICE card: REED, TONE HOLES)
     lattice_table = ((41, 500.0), (43, 480.0), (45, 390.0), (53, 380.0))
-    lattice_sharp = 12.0
-    lattice_fall_db = 13.35
+    lattice_sharp = 5.971
+    lattice_fall_db = 15.43
     formants = ()
-    antiformants = ()
+    antiformants = ((660.0, 180.0, 0.95),)
     formant_floor = 1.0
-    tonal_dampening = 0.9694
-    octave_dampening = 0.3304
-    bore_corner_hz = 20000.0        # (the mouth's own top: the fit sent it past hearing)
+    tonal_dampening = 0.7991
+    octave_dampening = 0.4019
+    bore_corner_hz = 18829.0        # (the mouth's own top)
     bore_order = 2.0
 
 
