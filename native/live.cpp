@@ -3265,6 +3265,13 @@ int nv_voicing_range(int i, nv_vkmask have, const double *cap, const double *v0,
     case NV_VK_ACTION:  // (a Clavinet's key-up knock, dB: near silent to louder)
         lo = -24.0, hi = 12.0;
         break;
+    case NV_VK_PIN:     // (a music box's pin snapping off the tooth, dB: near silent to louder)
+    case NV_VK_THUMB:   // (a kalimba's thumbnail on the tine, dB: the pad alone to a hard nail)
+        lo = -18.0, hi = 12.0;
+        break;
+    case NV_VK_TOOTH:   // (the comb's tooth an octave below, dB on its ring: near silent to a halo)
+        lo = -24.0, hi = 18.0;
+        break;
     case NV_VK_SHAPE:   // (its cup, a bowl to a V)
         lo = 0.0, hi = 1.0;
         break;
@@ -3331,6 +3338,29 @@ nv_vkmask nv_voicing_knobs(const NoteClass *k, double *v0)
         if (k->release_valve_set && k->release_valve_time != 0.0 && k->damper_pedal && !k->one_shot) {
             m |= NV_VK_BIT(NV_VK_DAMPER);
             v0[NV_VK_DAMPER] = k->release_valve_time;
+        }
+        return m;
+    }
+    if (s.tine) {
+        // (a plucked steel tongue -- piano_knobs' _tine: RING relative, the
+        // pin's snap or the thumb's click in dB, a comb's octave tooth in dB;
+        // a kalimba's thumb's damping)
+        nv_vkmask m = NV_VK_BIT(NV_VK_RING);
+        v0[NV_VK_RING] = 1.0;
+        if (k->n_strike > 0) {
+            const int i = s.tine == 1 ? NV_VK_PIN : NV_VK_THUMB;
+            m |= NV_VK_BIT(i);
+            v0[i] = 0.0;
+        }
+        if (s.tine == 1 && s.or_set && s.or_share != 0.0) {
+            m |= NV_VK_BIT(NV_VK_TOOTH);
+            v0[NV_VK_TOOTH] = 0.0;
+        }
+        if (s.tine == 2) {
+            if (k->release_valve_set && k->release_valve_time != 0.0 && k->damper_pedal && !k->one_shot) {
+                m |= NV_VK_BIT(NV_VK_DAMPER);
+                v0[NV_VK_DAMPER] = k->release_valve_time;
+            }
         }
         return m;
     }
@@ -3685,6 +3715,28 @@ void nv_voicing_apply(NoteClass *d, const double *t, nv_vkmask mask)
         }
         if (mask >> NV_VK_MOTOR & 1)
             d->trem_hz = d->trem_hz * t[NV_VK_MOTOR];
+        if (mask >> NV_VK_DAMPER & 1)
+            d->release_valve_time = d->release_valve_time * t[NV_VK_DAMPER];
+        return;
+    }
+    if (d->tmpl.tine) {
+        // A PLUCKED STEEL TONGUE's (piano_knobs._tine_attrs, operation for operation)
+        VoiceSnap &v = d->tmpl;
+        if (mask >> NV_VK_RING & 1) {
+            const double k = 1.0 / t[NV_VK_RING];
+            v.decay_db = v.decay_db * k;
+            v.harmonic_decay_db = v.harmonic_decay_db * k;
+            for (int q = 0; q < v.n_md; q++)
+                v.mode_decays[q] = v.mode_decays[q] * k;
+        }
+        if (mask >> NV_VK_PIN & 1)
+            d->strike_cal_db = d->strike_cal_db + t[NV_VK_PIN];
+        if (mask >> NV_VK_THUMB & 1)
+            d->strike_cal_db = d->strike_cal_db + t[NV_VK_THUMB];
+        if (mask >> NV_VK_TOOTH & 1) {
+            v.or_db[0] = v.or_db[0] + t[NV_VK_TOOTH];
+            v.or_db[1] = v.or_db[1] + t[NV_VK_TOOTH];
+        }
         if (mask >> NV_VK_DAMPER & 1)
             d->release_valve_time = d->release_valve_time * t[NV_VK_DAMPER];
         return;

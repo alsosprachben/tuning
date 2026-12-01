@@ -507,6 +507,9 @@ J voicing_of(nv_host *h, int row)
             snprintf(t, sizeof t, v[i] < 0.02 ? "none" : "x%.2f", v[i]);
             break;
         case NV_VK_ACTION:  // (a Clavinet's key-up knock, dB)
+        case NV_VK_PIN:     // (a music box's pin's snap, dB)
+        case NV_VK_TOOTH:   // (its comb's octave tooth, dB)
+        case NV_VK_THUMB:   // (a kalimba's thumbnail, dB)
             snprintf(t, sizeof t, "%+.0f dB", v[i]);
             break;
         case NV_VK_JET:     // (a jet's edge offset, in its half-widths)

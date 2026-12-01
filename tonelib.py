@@ -3281,6 +3281,9 @@ class SynthProperties:
     # set on the harp, sitar, banjo, shamisen, koto, dulcimer, kanun, oud,
     # pizzicato and acoustic bass families (the end of this module)
     pluck_knobs = False
+    # ...a plucked steel tongue's (piano_knobs' tine family): 'comb' a music
+    # box's, 'thumb' a kalimba's; None, neither
+    tine_knobs = None
 
     def _contact_ratio(self, harmonic):
         f0 = self.frequency_x * (2.0 ** self.octave_position)
@@ -16808,6 +16811,8 @@ class MusicBoxProperties(ModeDecays, StruckBarProperties):
     # tooth as far as the pin is tall and letting go -- nothing a player sets.
     # Live plays it at one level (FIXED_TOUCH); a file's velocities, its mix,
     # are obeyed as for the harpsichord.
+    # ITS KNOBS (piano_knobs' tine family): RING, PIN, TOOTH
+    tine_knobs = 'comb'
     touch_sensitive = False
     # LOUDER UP THE COMB, ~8.6 dB an octave more than the modes alone give
     # (8.9 in folkman's box, 8.3 in rbnuser's: two recorders, one slope) --
@@ -27082,6 +27087,8 @@ class KalimbaProperties(FormantBody, PluckedStringProperties):
 
     ASSERTED, NOT MEASURED.
     """
+    # ITS KNOBS (piano_knobs' tine family): RING, THUMB, BODY, DAMPER
+    tine_knobs = 'thumb'
     wheel_vibrato = False       # a thumb on a tine: no vibrato after the attack (Synth.wheel_vibrato)
     # THE NOTE-OFF IS A RELEASE, NOT A CUT (examples/gm_release.py): GM
     # consensus, no recording holding a released note -- the median of three

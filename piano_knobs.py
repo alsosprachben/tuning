@@ -164,7 +164,17 @@ POINT, SYMPATHETIC, JAWARI = 49, 50, 51
 # ACTION the mechanism's knock as the key comes up (release_click_db, dB). (Not
 # the strike's knock, strike_noise_db: fitted to a D6's strikes, 2026-11-30)
 ACTION = 52
-N_KNOBS = 53
+# THE TINES, plucked steel tongues (tonelib's tine_knobs): the MUSIC BOX's
+# comb -- RING its teeth's ring (as a struck bar's), PIN the cylinder's pin
+# snapping off the tooth (strike_noise_cal_db, dB on the snap and the
+# comb's buzz under it), TOOTH the tooth an octave below that rings with the
+# note on some keys (dB on octave_ring_db) -- and the KALIMBA's -- RING, THUMB
+# the thumbnail's click on the tine (strike_noise_cal_db, dB), DAMPER the
+# thumb laid back on the tine (release_valve_time). (Not its box: the body's
+# filter keeps the voice's power, and a tine is nearly one partial -- moving
+# the box moved its fundamental 0.2 dB)
+PIN, TOOTH, THUMB = 53, 54, 55
+N_KNOBS = 56
 # (their names in a session -- nv_host::VK_NAMES -- and on the VOICE card:
 # FELT the felt's stiffness, log10 of its K; FELT LEFT the soft felt over a
 # worn hammer's hard layer, mm at the worn keys -- thin, a soft felt bottoms
@@ -173,10 +183,11 @@ NAMES = ('felt', 'felt_left', 'strike', 'unison', 'lid', 'board', 'pickup',
          'tine', 'gap', 'swing', 'tonebar', 'reed', 'pick', 'strings', 'tone', 'pluck', 'damper', 'body',
          'bow', 'players', 'spread', 'vibrato', 'buzz', 'cup', 'bell', 'bore', 'cup_width', 'throat', 'shape',
          'lay', 'baffle', 'jet', 'air', 'tune', 'muffle', 'stick', 'wires', 'tip', 'ring', 'closed',
-         'mallet', 'resonator', 'motor', 'musette', 'case', 'hands', 'octave', 'phonation', 'formant', 'point', 'sympathetic', 'jawari', 'action')
+         'mallet', 'resonator', 'motor', 'musette', 'case', 'hands', 'octave', 'phonation', 'formant', 'point', 'sympathetic', 'jawari', 'action',
+         'pin', 'tooth', 'thumb')
 # (how a knob's value moves the class: an offset, or a ratio)
 OFFSET = frozenset((HAMMER, LID, TINE, REED, BOW, SPREAD, BUZZ, SHAPE, BAFFLE, JET, AIR, STICK, WIRES, TIP,
-                    RESONATOR, OCTAVE, PHONATION, FORMANT, SYMPATHETIC, ACTION))
+                    RESONATOR, OCTAVE, PHONATION, FORMANT, SYMPATHETIC, ACTION, PIN, TOOTH, THUMB))
 # (a drum family's knobs: native.drum_family -- shell, kick, snare, cymbal, hat)
 _DRUM_KNOBS = {1: (TUNE, MUFFLE, STICK), 2: (TUNE, MUFFLE, STICK), 3: (TUNE, MUFFLE, STICK, WIRES),
                4: (TIP, RING), 5: (TIP, CLOSED)}
@@ -507,6 +518,48 @@ def _plucked_knobs(cls):
     return out
 
 
+def _tine(cls):
+    """A plucked steel tongue (tonelib's tine_knobs): 'comb', a music box's;
+    'thumb', a kalimba's -- None, neither"""
+    return getattr(cls, 'tine_knobs', None) if isinstance(cls, type) else None
+
+
+def _tine_knobs(cls):
+    out = {RING: 1.0}
+    tn = _tine(cls)
+    if cls.strike_noise_db:
+        out[PIN if tn == 'comb' else THUMB] = 0.0
+    if tn == 'comb' and getattr(cls, 'octave_ring_share', 0.0):
+        out[TOOTH] = 0.0
+    if tn == 'thumb':
+        if cls.release_valve_time and cls.damper_pedal and not cls.one_shot:
+            out[DAMPER] = float(cls.release_valve_time)
+    return out
+
+
+def _tine_attrs(base, t, mask):
+    """A tine's class attributes under its knobs (live.cpp nv_voicing_apply's
+    tine branch, operation for operation)."""
+    a = {}
+    have = _tine_knobs(base)
+    on = lambda i: mask >> i & 1 and i in have
+    if on(RING):
+        k = 1.0 / t[RING]
+        a['decay_db'] = base.decay_db * k
+        a['harmonic_decay_db'] = base.harmonic_decay_db * k
+        if getattr(base, 'mode_decays', ()):
+            a['mode_decays'] = tuple(d * k for d in base.mode_decays)
+    if on(PIN):
+        a['strike_noise_cal_db'] = (base.strike_noise_cal_db or 0.0) + t[PIN]
+    if on(THUMB):
+        a['strike_noise_cal_db'] = (base.strike_noise_cal_db or 0.0) + t[THUMB]
+    if on(TOOTH):
+        a['octave_ring_db'] = tuple(x + t[TOOTH] for x in base.octave_ring_db)
+    if on(DAMPER):
+        a['release_valve_time'] = base.release_valve_time * t[DAMPER]
+    return a
+
+
 def _clav(cls):
     """A Clavinet as the engine plays it (native.clav_voice)"""
     import native as N
@@ -558,6 +611,8 @@ def knobs_of(cls):
         return {i: (0.0 if i in OFFSET else 1.0) for i in _DRUM_KNOBS[fam]}
     if _mallet(cls):
         return _mallet_knobs(cls)
+    if _tine(cls):
+        return _tine_knobs(cls)
     if _reed(cls):
         return _reed_knobs(cls)
     if _sung(cls):
@@ -684,6 +739,8 @@ def _attrs(base, t, mask):
         return _drum_attrs(base, t, mask, fam)
     if _mallet(base):
         return _mallet_attrs(base, t, mask)
+    if _tine(base):
+        return _tine_attrs(base, t, mask)
     if _reed(base):
         return _reed_attrs(base, t, mask)
     if mask >> HAMMER & 1:
@@ -873,7 +930,7 @@ def piano_class(base, t, mask):
     if not mask or not (_family(base) or _ep(base) or _guitar(base) or _harpsi(base) or _acoustic(base)
                         or _bowed(base) or _brass(base) or _sax(base) or _jet(base) or _air(base) or _drum(base)
                         or _mallet(base) or _reed(base) or _sung(base)
-                        or _plucked(base) or _clav(base)):
+                        or _plucked(base) or _clav(base) or _tine(base)):
         return base
     key = (base, tuple(t), mask)
     got = _MADE.get(key)

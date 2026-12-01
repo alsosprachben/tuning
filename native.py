@@ -123,7 +123,7 @@ class VoiceSnap(ctypes.Structure):
                 ('fc_fast', C * 64), ('sw_on', I), ('n_sw', I), ('sw_f0', C), ('sw_sigma0', C), ('sw_sigma2', C),
                 ('sw_share', C * 96), ('sw_slow', C * 96), ('ml_spread', C), ('ml_knee', C), ('ml_time', C),
                 ('n_mute', I), ('mute', (C * 2) * 24), ('n_tube', I), ('tube_ref_hz', C), ('tube', (C * 4) * 32),
-                ('or_set', I), ('or_share', C), ('or_db', C * 2), ('or_lowest_hz', C), ('or_g', C),
+                ('or_set', I), ('or_share', C), ('or_db', C * 2), ('or_lowest_hz', C), ('or_g', C), ('tine', I),
                 ('dul_n', I), ('dhz_set', I), ('dul_beat', C * 2), ('dhz_db', C), ('dhz_pow', C), ('pps', C),
                 ('ushare', I), ('mst', C), ('mst_ref', C),
                 ('clav', I), ('cl_sel', I), ('cl_nt', I), ('cl_nk', I),
@@ -2350,6 +2350,7 @@ def snapshot(props):
     s.mc_res = int(bool(p.resonator_tubes))
     # (a plucked string's VOICE card: tonelib's pluck_knobs -- not the biwa's sawari)
     s.plk = int(bool(getattr(p, 'pluck_knobs', False)) and not isinstance(p, getattr(T, 'SawariContact', ())))
+    s.tine = {'comb': 1, 'thumb': 2}.get(getattr(p, 'tine_knobs', None), 0)     # (its VOICE card: piano_knobs' tine family)
     s.harmonic_decay_dampening, s.decay_register_factor = p.harmonic_decay_dampening, p.decay_register_factor
     for f in ('chiff_harmonic_power', 'bloom_seconds', 'bloom_center_hz', 'bloom_octaves', 'bloom_shape',
               'exp_vibrato_cents', 'solo_vibrato_spread', 'solo_vibrato_hz', 'radiation_distance', 'hrtf_beta',

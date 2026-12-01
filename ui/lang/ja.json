@@ -854,5 +854,13 @@
  "Where the tangent meets the string, by the anvil. Further along, darker and rounder; at the very end, the buzz.": "タンジェントが弦を打つ位置（アンビル側）。内側ほど暗く丸く、端ではあのバズ。",
  "How long the woven yarn takes to stop a string after the key comes up. Worn yarn lets it ring on.": "キーを離したあと、織り糸のダンパーが弦を止めるまでの時間。すり減った糸だと鳴り続ける。",
  "KEY-UP KNOCK": "離鍵ノック",
- "The mechanism's knock as the key comes up and the tangent leaves the string.": "キーを離してタンジェントが弦から離れるときの機構のノック音。"
+ "The mechanism's knock as the key comes up and the tangent leaves the string.": "キーを離してタンジェントが弦から離れるときの機構のノック音。",
+ "PIN": "ピン",
+ "OCTAVE TOOTH": "オクターブ歯",
+ "THUMB": "親指",
+ "The cylinder's pin snapping off the tooth, and the comb's buzz after it. Down, a soft worn pin; up, a sharp snap.": "シリンダーのピンが歯をはじく音と、その後の櫛のうなり。下げると柔らかくすり減ったピン、上げると鋭いはじき。",
+ "The tooth an octave below, ringing with the note on some keys. Down, a clean comb; up, a halo under the notes.": "1オクターブ下の歯が、一部の音で一緒に鳴る響き。下げるとすっきりした櫛、上げると音の下に響きの輪。",
+ "The thumbnail's click on the tine. Down, the soft pad of the thumb; up, a hard nail.": "親指の爪がキーに当たるクリック音。下げると柔らかい指の腹、上げると硬い爪。",
+ "How long the steel tongue rings after it is plucked: from half to twice its own.": "はじいた後に鋼の舌が鳴り続ける長さ。本来の半分から2倍まで。",
+ "How quickly the thumb laid back on the tine stops it after the key comes up.": "キーを離した後、キーに戻した親指がどれだけ早く音を止めるか。"
 }

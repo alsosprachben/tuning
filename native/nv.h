@@ -330,6 +330,9 @@ typedef struct {
        a level drawn between or_db; the note's (or_g) set by nv_voice_init */
     int or_set;
     double or_share, or_db[2], or_lowest_hz, or_g;
+    /* ...a plucked steel tongue's VOICE card (tonelib's tine_knobs): 1 a music
+       box's comb, 2 a kalimba's tine, 0 neither */
+    int tine;
     /* A DULCIMER'S COURSE (HammeredDulcimerProperties): its other dul_n
        strings, each beating dul_beat Hz (a draw by key, string and
        harmonic) at unison_gain, ringing as the harmonic does; each mode's
@@ -2219,7 +2222,7 @@ enum { NV_VK_HAMMER, NV_VK_WEAR, NV_VK_STRIKE, NV_VK_UNISON, NV_VK_LID, NV_VK_BO
        NV_VK_TUNE, NV_VK_MUFFLE, NV_VK_STICK, NV_VK_WIRES, NV_VK_TIP, NV_VK_RING, NV_VK_CLOSED,
        NV_VK_MALLET, NV_VK_RESONATOR, NV_VK_MOTOR, NV_VK_MUSETTE, NV_VK_CASE, NV_VK_HANDS, NV_VK_OCTAVE,
        NV_VK_PHONATION, NV_VK_FORMANT, NV_VK_POINT, NV_VK_SYMPATHETIC, NV_VK_JAWARI,
-       NV_VK_ACTION, NV_VK_N };
+       NV_VK_ACTION, NV_VK_PIN, NV_VK_TOOTH, NV_VK_THUMB, NV_VK_N };
 static inline int nv_voicing_offset(int i)
 {
     return i == NV_VK_HAMMER || i == NV_VK_LID || i == NV_VK_TINE || i == NV_VK_REED || i == NV_VK_BOW
@@ -2227,7 +2230,7 @@ static inline int nv_voicing_offset(int i)
            || i == NV_VK_SHAPE || i == NV_VK_BAFFLE || i == NV_VK_JET
            || i == NV_VK_AIR || i == NV_VK_STICK || i == NV_VK_WIRES || i == NV_VK_TIP || i == NV_VK_RESONATOR
            || i == NV_VK_OCTAVE || i == NV_VK_PHONATION || i == NV_VK_FORMANT
-           || i == NV_VK_SYMPATHETIC || i == NV_VK_ACTION;
+           || i == NV_VK_SYMPATHETIC || i == NV_VK_ACTION || i == NV_VK_PIN || i == NV_VK_TOOTH || i == NV_VK_THUMB;
 }
 nv_vkmask nv_voicing_knobs(const NoteClass *k, double *v0);
 void nv_pluck_comb(VoiceSnap *v);           /* (voice.c: tonelib._pluck_comb into v->comb) */

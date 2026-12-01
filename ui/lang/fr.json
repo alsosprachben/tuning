@@ -854,5 +854,13 @@
  "Where the tangent meets the string, by the anvil. Further along, darker and rounder; at the very end, the buzz.": "L'endroit où la tangente frappe la corde, contre l'enclume. Plus loin, plus sombre et plus rond ; tout au bout, le grésillement.",
  "How long the woven yarn takes to stop a string after the key comes up. Worn yarn lets it ring on.": "Le temps que met le fil tissé à arrêter une corde quand la touche remonte. Un fil usé la laisse sonner.",
  "KEY-UP KNOCK": "CHOC AU RELÂCHÉ",
- "The mechanism's knock as the key comes up and the tangent leaves the string.": "Le choc de la mécanique quand la touche remonte et que la tangente quitte la corde."
+ "The mechanism's knock as the key comes up and the tangent leaves the string.": "Le choc de la mécanique quand la touche remonte et que la tangente quitte la corde.",
+ "PIN": "PICOT",
+ "OCTAVE TOOTH": "DENT D'OCTAVE",
+ "THUMB": "POUCE",
+ "The cylinder's pin snapping off the tooth, and the comb's buzz after it. Down, a soft worn pin; up, a sharp snap.": "Le picot du cylindre qui lâche la dent, et le bourdonnement du peigne ensuite. En bas, un picot doux et usé ; en haut, un claquement sec.",
+ "The tooth an octave below, ringing with the note on some keys. Down, a clean comb; up, a halo under the notes.": "La dent une octave plus bas, qui sonne avec la note sur certaines touches. En bas, un peigne net ; en haut, un halo sous les notes.",
+ "The thumbnail's click on the tine. Down, the soft pad of the thumb; up, a hard nail.": "Le clic de l'ongle du pouce sur la lame. En bas, la pulpe douce du pouce ; en haut, un ongle dur.",
+ "How long the steel tongue rings after it is plucked: from half to twice its own.": "Combien de temps la lame d'acier sonne après avoir été pincée : de la moitié au double de sa durée propre.",
+ "How quickly the thumb laid back on the tine stops it after the key comes up.": "La rapidité avec laquelle le pouce reposé sur la lame l'arrête quand la touche remonte."
 }

@@ -83,7 +83,8 @@ inline std::string voice_words(const std::string &name, double v, double cap, bo
         snprintf(t, sizeof t, v < 0.25 ? "dry" : "%.0f c", v);
     else if (name == "hands")
         snprintf(t, sizeof t, "%.0f Hz", v);
-    else if (name == "octave" || name == "formant" || name == "sympathetic" || name == "action")
+    else if (name == "octave" || name == "formant" || name == "sympathetic" || name == "action" || name == "pin"
+             || name == "tooth" || name == "thumb")
         snprintf(t, sizeof t, "%+.0f dB", v);
     else if (name == "wires")
         snprintf(t, sizeof t, v <= -29.5 ? "off" : "%+.0f dB", v);
@@ -130,6 +131,9 @@ inline const char *voice_label(const std::string &name, bool sung = false)
     if (name == "sympathetic") return N_("SYMPATHETIC");
     if (name == "jawari") return N_("JAWARI");
     if (name == "action") return N_("KEY-UP KNOCK");
+    if (name == "pin") return N_("PIN");
+    if (name == "tooth") return N_("OCTAVE TOOTH");
+    if (name == "thumb") return N_("THUMB");
     if (name == "felt") return N_("FELT");
     if (name == "felt_left") return N_("FELT LEFT");
     if (name == "strike") return N_("STRIKE POINT");
@@ -188,8 +192,13 @@ inline const char *voice_label(const std::string &name, bool sung = false)
     return N_("PICKUP");
 }
 inline const char *voice_about(const std::string &name, bool guitar = false, bool sax = false, bool mallet = false,
-                               bool reed = false, bool sung = false, bool clav = false)
+                               bool reed = false, bool sung = false, bool clav = false, bool tine = false)
 {
+    if (name == "pin") return N_("The cylinder's pin snapping off the tooth, and the comb's buzz after it. Down, a soft worn pin; up, a sharp snap.");
+    if (name == "tooth") return N_("The tooth an octave below, ringing with the note on some keys. Down, a clean comb; up, a halo under the notes.");
+    if (name == "thumb") return N_("The thumbnail's click on the tine. Down, the soft pad of the thumb; up, a hard nail.");
+    if (name == "ring" && tine) return N_("How long the steel tongue rings after it is plucked: from half to twice its own.");
+    if (name == "damper" && tine) return N_("How quickly the thumb laid back on the tine stops it after the key comes up.");
     if (name == "action") return N_("The mechanism's knock as the key comes up and the tangent leaves the string.");
     if (name == "strike" && clav) return N_("Where the tangent meets the string, by the anvil. Further along, darker and rounder; at the very end, the buzz.");
     if (name == "damper" && clav) return N_("How long the woven yarn takes to stop a string after the key comes up. Worn yarn lets it ring on.");
@@ -430,8 +439,10 @@ inline void draw_voice(App &a)
     bool reed = false;                  // (a free reed's: its CASE or HANDS among them -- AIR its own words)
     bool sung = false;                  // (a choir's: its PHONATION among them -- the section's knobs its singers')
     bool clav = false;                  // (a Clavinet's: its KEY-UP KNOCK among them -- STRIKE and DAMPER its own words)
+    bool tine = false;                  // (a music box's or a kalimba's: its PIN or THUMB among them -- RING and DAMPER its own words)
     for (const J &k : ks->a) {
         clav = clav || str(&k, "name") == "action";
+        tine = tine || str(&k, "name") == "pin" || str(&k, "name") == "thumb";
         sung = sung || str(&k, "name") == "phonation";
         reed = reed || str(&k, "name") == "case" || str(&k, "name") == "hands";
         guitar = guitar || str(&k, "name") == "body";
@@ -493,7 +504,7 @@ inline void draw_voice(App &a)
         }
         if (!chips) {                       // (what it is, under it)
             const float ay = ky + KS / 2 + 14 + 2 * (a.lh(14) + 2) + (PH ? 6 : 10);
-            const auto ls = wrap(a, a.font, 14, T(voice_about(name, guitar, sax, mallet, reed, sung, clav)), cw - 16);
+            const auto ls = wrap(a, a.font, 14, T(voice_about(name, guitar, sax, mallet, reed, sung, clav, tine)), cw - 16);
             const float room = (PH ? card_y1(a) - 46 : IP ? card_y1(a) - 70 : 960) - ay;
             const size_t most = (size_t)std::max(1.0f, room / (a.lh(14) + 2));
             for (size_t j = 0; j < ls.size() && j < most; j++)

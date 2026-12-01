@@ -854,5 +854,13 @@
  "Where the tangent meets the string, by the anvil. Further along, darker and rounder; at the very end, the buzz.": "Wo die Tangente die Saite trifft, am Amboss. Weiter entfernt, dunkler und runder; ganz am Ende, das Schnarren.",
  "How long the woven yarn takes to stop a string after the key comes up. Worn yarn lets it ring on.": "Wie lange das gewebte Garn braucht, um eine Saite nach dem Loslassen der Taste zu stoppen. Abgenutztes Garn lässt sie weiterklingen.",
  "KEY-UP KNOCK": "LOSLASSKLOPFEN",
- "The mechanism's knock as the key comes up and the tangent leaves the string.": "Das Klopfen der Mechanik, wenn die Taste losgelassen wird und die Tangente die Saite verlässt."
+ "The mechanism's knock as the key comes up and the tangent leaves the string.": "Das Klopfen der Mechanik, wenn die Taste losgelassen wird und die Tangente die Saite verlässt.",
+ "PIN": "STIFT",
+ "OCTAVE TOOTH": "OKTAVZAHN",
+ "THUMB": "DAUMEN",
+ "The cylinder's pin snapping off the tooth, and the comb's buzz after it. Down, a soft worn pin; up, a sharp snap.": "Der Stift der Walze, der vom Zahn abschnellt, und das Schnarren des Kamms danach. Runter, ein weicher, abgenutzter Stift; hoch, ein scharfes Schnalzen.",
+ "The tooth an octave below, ringing with the note on some keys. Down, a clean comb; up, a halo under the notes.": "Der Zahn eine Oktave tiefer, der bei manchen Tasten mit dem Ton mitklingt. Runter, ein klarer Kamm; hoch, ein Hall unter den Tönen.",
+ "The thumbnail's click on the tine. Down, the soft pad of the thumb; up, a hard nail.": "Das Klicken des Daumennagels auf der Zunge. Runter, die weiche Daumenkuppe; hoch, ein harter Nagel.",
+ "How long the steel tongue rings after it is plucked: from half to twice its own.": "Wie lange die Stahlzunge nach dem Anzupfen klingt: von der Hälfte bis zum Doppelten ihrer eigenen Dauer.",
+ "How quickly the thumb laid back on the tine stops it after the key comes up.": "Wie schnell der auf die Zunge zurückgelegte Daumen sie nach dem Loslassen der Taste stoppt."
 }
