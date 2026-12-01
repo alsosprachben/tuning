@@ -2222,8 +2222,13 @@ void nv_mouthpiece_pop(const double *mp, double *fp, double *q);
    never under 0) and THROAT (shared with the brass's), the mouthpiece's mm --
    the source's slope moved by tonelib.sax_mp_slope's measured curves */
 double nv_sax_mp_slope(const double *mp);
-/* the knobs' mask: bit i knob i (NV_VK_BIT) -- 64 bits, the knobs past 31 */
-typedef unsigned long long nv_vkmask;
+/* the knobs' mask: bit i knob i (NV_VK_BIT) -- 128 bits (the knobs past 63;
+   every target is 64-bit: GCC's and Clang's __int128). Across the C ABI (ctypes,
+   host.h) it travels as two words, low first (nv_vkmask_put / _get) */
+typedef unsigned __int128 nv_vkmask;
+#define NV_VKMASK_BITS 128
+static inline void nv_vkmask_put(nv_vkmask m, uint64_t *w) { w[0] = (uint64_t)m; w[1] = (uint64_t)(m >> 64); }
+static inline nv_vkmask nv_vkmask_get(const uint64_t *w) { return (nv_vkmask)w[0] | (nv_vkmask)w[1] << 64; }
 /* a pipe organ's Tremulant on the VOICE card (piano_knobs.TREM_*): the swing,
    %, per unit of the valve's setting; the beat, Hz, against its vent */
 #define NV_TREM_SWING_PER_Q0 157.48
@@ -2232,7 +2237,7 @@ typedef unsigned long long nv_vkmask;
 /* a tonewheel organ's percussion on the card (piano_knobs.TONEWHEEL_PERC_S):
    the circuit's cut-off, s, at decay_db 55 */
 #define NV_TONEWHEEL_PERC_S 0.55
-#define NV_VK_BIT(i) (1ULL << (i))
+#define NV_VK_BIT(i) ((nv_vkmask)1 << (i))
 /* A VOICE KNOB FROM MIDI (Ben, 2026-11-29): a route's destination
    NV_DST_VOICE + knob (the router passes it as a continuous control past
    the MIDI range; the host takes it), and the VOICE NRPN -- MSB
@@ -2278,6 +2283,11 @@ const NoteClass *nv_voice_variant(const NoteClass *k, int vid);
    in place; and the organ o as setting vid has it (o itself where the
    setting moves none of its pipes) */
 void nv_voicing_apply_organ(struct OrganSpec *o, const double *t, nv_vkmask mask);
+/* the same three over the C ABI (ctypes: examples/piano_knobs_check.py), the
+   mask as two words (nv_vkmask_put) */
+void nv_voicing_knobs_w(const NoteClass *k, double *v0, uint64_t *mask);
+void nv_voicing_apply_w(NoteClass *d, const double *t, const uint64_t *mask);
+void nv_voicing_apply_organ_w(struct OrganSpec *o, const double *t, const uint64_t *mask);
 const struct OrganSpec *nv_voice_organ(const struct OrganSpec *o, int vid);
 /* the organ a knob setting's copy o was made from (o itself if none) */
 const struct OrganSpec *nv_voice_organ_base(const struct OrganSpec *o);

@@ -2028,8 +2028,9 @@ int nv_host_cabinet(nv_host *h, int row, int *chosen, int *now, int *offer, int 
         }
     return n;
 }
-unsigned long long nv_host_voicing(nv_host *h, int row, double *v, double *v0, double *cap, unsigned long long *own, int *building)
+int nv_host_voicing(nv_host *h, int row, double *v, double *v0, double *cap, uint64_t have_[2], uint64_t own[2], int *building)
 {
+    have_[0] = have_[1] = own[0] = own[1] = 0;
     size_t i;
     if (!row_index(h, row, i))
         return 0;             // (no such part: no knobs)
@@ -2050,7 +2051,6 @@ unsigned long long nv_host_voicing(nv_host *h, int row, double *v, double *v0, d
         vmask = pa.vmask;
         *building = w ? 1 : 0;
     }
-    *own = 0;
     if (!dr && !h->cls60)
         return 0;
     // (a kit: its keys' families' knobs, relative -- nv_host::kit_knobs)
@@ -2064,8 +2064,9 @@ unsigned long long nv_host_voicing(nv_host *h, int row, double *v, double *v0, d
         cap[j] = (hc >> j & 1) ? c0[j] : v0[j];
         v[j] = (vmask >> j & 1) ? vk[(size_t)j] : v0[j];
     }
-    *own = vmask & have;
-    return have;
+    nv_vkmask_put(vmask & have, own);
+    nv_vkmask_put(have, have_);
+    return have != 0;
 }
 void nv_host_voicing_name(nv_host *h, int row, char *out, int cap)
 {

@@ -357,9 +357,11 @@ J voicing_of(nv_host *h, int row)
     o.o["program"] = sess::integer(has ? ps[(size_t)row].program : -1);
     o.o["variation"] = sess::integer(has ? ps[(size_t)row].variation : 0);
     double v[NV_VK_N] = {0}, v0[NV_VK_N] = {0}, cap[NV_VK_N] = {0};
-    unsigned long long own = 0;
+    uint64_t hw[2] = {0, 0}, ow[2] = {0, 0};
     int building = 0;
-    const nv_vkmask have = has ? nv_host_voicing(h, row, v, v0, cap, &own, &building) : 0;
+    if (has)
+        nv_host_voicing(h, row, v, v0, cap, hw, ow, &building);
+    const nv_vkmask have = nv_vkmask_get(hw), own = nv_vkmask_get(ow);
     o.o["building"] = sess::boolean(building != 0);
     o.o["brass_family"] = sess::integer(has ? nv_host_voicing_family(h, row) : 0);     // (its standard sizes' chips)
     J ks = sess::arr();

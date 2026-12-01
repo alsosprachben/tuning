@@ -225,7 +225,7 @@ TREM_RATE_A, TREM_RATE_B = 2.267, 0.2476
 # fall (decay_db, the time a ratio: the console's fast to past its slow;
 # on the card the circuit's cut-off, TONEWHEEL_PERC_S x 55 / decay_db s)
 TONEWHEEL_PERC_S = 0.55
-N_KNOBS = 64
+N_KNOBS = 64                    # (= NV_VK_N; the engine's mask holds up to 128: nv.h NV_VKMASK_BITS)
 # (their names in a session -- nv_host::VK_NAMES -- and on the VOICE card:
 # FELT the felt's stiffness, log10 of its K; FELT LEFT the soft felt over a
 # worn hammer's hard layer, mm at the worn keys -- thin, a soft felt bottoms

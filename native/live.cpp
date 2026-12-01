@@ -4266,7 +4266,7 @@ const char *nv_tuner_name(int tid)
 }
 int nv_voicing_id_t(const double *t, nv_vkmask mask, int tid)
 {
-    mask &= NV_VK_N >= 64 ? ~0ULL : NV_VK_BIT(NV_VK_N) - 1ULL;
+    mask &= NV_VK_N >= NV_VKMASK_BITS ? ~(nv_vkmask)0 : NV_VK_BIT(NV_VK_N) - 1;
     if (!mask && tid <= 0)
         return 0;
     std::array<double, NV_VK_N> a{};
@@ -4283,6 +4283,12 @@ int nv_voicing_id_t(const double *t, nv_vkmask mask, int tid)
     return (int)g_vc_set.size() - 1;
 }
 int nv_voicing_id(const double *t, nv_vkmask mask) { return nv_voicing_id_t(t, mask, 0); }
+void nv_voicing_knobs_w(const NoteClass *k, double *v0, uint64_t *mask) { nv_vkmask_put(nv_voicing_knobs(k, v0), mask); }
+void nv_voicing_apply_w(NoteClass *d, const double *t, const uint64_t *mask) { nv_voicing_apply(d, t, nv_vkmask_get(mask)); }
+void nv_voicing_apply_organ_w(OrganSpec *o, const double *t, const uint64_t *mask)
+{
+    nv_voicing_apply_organ(o, t, nv_vkmask_get(mask));
+}
 int nv_voicing_tid(int vid)
 {
     std::lock_guard<std::mutex> lk(g_vc_mu);

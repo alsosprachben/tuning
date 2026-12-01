@@ -78,15 +78,28 @@ def main():
         return 1
     NC = None
     D7 = ctypes.c_double * PK.N_KNOBS
-    d.nv_voicing_knobs.restype = ctypes.c_ulonglong       # (nv_vkmask: 64 bits)
-    d.nv_voicing_knobs.argtypes = [ctypes.c_void_p, ctypes.c_void_p]
-    d.nv_voicing_apply.restype = None
-    d.nv_voicing_apply.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_ulonglong]
+    # (nv_vkmask is 128 bits: across ctypes as two words, low first -- the _w entries)
+    W2 = ctypes.c_uint64 * 2
+    for f in ("nv_voicing_knobs_w", "nv_voicing_apply_w", "nv_voicing_apply_organ_w"):
+        getattr(d, f).restype = None
+        getattr(d, f).argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p]
+
+    def knobs_of(cls_p, v0):
+        w = W2()
+        d.nv_voicing_knobs_w(cls_p, v0, w)
+        return w[0] | w[1] << 64
+
+    def words(mask):
+        return W2(mask & (2 ** 64 - 1), mask >> 64)
+
+    def apply(cls_p, t, mask):
+        d.nv_voicing_apply_w(cls_p, t, words(mask))
+
+    def apply_organ(o_p, t, mask):
+        d.nv_voicing_apply_organ_w(o_p, t, words(mask))
     d.nv_noteclass_size.restype = ctypes.c_size_t
     d.nv_harmonic_decay.restype = ctypes.c_double
     d.nv_harmonic_decay.argtypes = [ctypes.c_void_p, ctypes.c_int]
-    d.nv_voicing_apply_organ.restype = None
-    d.nv_voicing_apply_organ.argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_ulonglong]
     # (the pianos and electric pianos, GM 0-5; the acoustic guitars, 24-25; the electric guitars and basses,
     # 26-37; the bowed strings, 40-44, 48-49 and the solo fiddle, 110; the brass, 56-61 -- and a section's
     # other keys' classes, a brass part's other instruments and the blends across their breaks)
@@ -164,7 +177,7 @@ def main():
                 print("NoteClass size: ctypes %d, engine %d" % (ctypes.sizeof(NC), d.nv_noteclass_size()))
                 return 1
         v0 = D7()
-        m = d.nv_voicing_knobs(ctypes.byref(nb), v0)
+        m = knobs_of(ctypes.byref(nb), v0)
         mp = sum(1 << i for i in have)
         if m != mp or any(abs(v0[i] - have[i]) > 1e-12 for i in have):
             print(who, base.__name__, "knobs: engine %s %s, Python %s %s" % (bin(m), list(v0), bin(mp), have))
@@ -176,7 +189,7 @@ def main():
                 sub = PK.piano_class(base, t, mask)
                 na = N.note_class(sub)
                 nbm = NC.from_buffer_copy(nb)
-                d.nv_voicing_apply(ctypes.byref(nbm), D7(*t), mask)
+                apply(ctypes.byref(nbm), D7(*t), mask)
                 moved, bright = 0.0, []
                 if i == PK.AIR:
                     # (the breath lives on the class, not the note: its wash and its
@@ -225,7 +238,7 @@ def main():
                     # moves it, against the Python class's export -- the whole spec)
                     OS = type(N.organ(base))
                     oc = OS.from_buffer_copy(OS.from_address(nb.organ))
-                    d.nv_voicing_apply_organ(ctypes.byref(oc), D7(*t),
+                    apply_organ(ctypes.byref(oc), D7(*t),
                                              mask & (1 << PK.RESERVOIR | 1 << PK.TREMOLO | 1 << PK.METAPHONE))
                     oa = OS.from_buffer_copy(OS.from_address(na.organ))
                     oa.family = oc.family
@@ -247,7 +260,7 @@ def main():
                     # moves it, against the Python class's export -- the whole spec)
                     OS = type(N.organ(base))
                     oc = OS.from_buffer_copy(OS.from_address(nb.organ))
-                    d.nv_voicing_apply_organ(ctypes.byref(oc), D7(*t),
+                    apply_organ(ctypes.byref(oc), D7(*t),
                                              mask & (1 << PK.WIND | 1 << PK.GROOVE | 1 << PK.VIBRATO | 1 << PK.TREMOLO))
                     oa = OS.from_buffer_copy(OS.from_address(na.organ))
                     oa.family = oc.family
@@ -269,7 +282,7 @@ def main():
                     # copy moved as nv_voice_organ moves it, against Python's export)
                     OS = type(N.organ(base))
                     oc = OS.from_buffer_copy(OS.from_address(nb.organ))
-                    d.nv_voicing_apply_organ(ctypes.byref(oc), D7(*t),
+                    apply_organ(ctypes.byref(oc), D7(*t),
                                              mask & (1 << PK.ACTION | 1 << PK.SYMPATHETIC | 1 << PK.CANE | 1 << PK.RING))
                     oa = OS.from_buffer_copy(OS.from_address(na.organ))
                     oa.family = oc.family
@@ -290,7 +303,7 @@ def main():
                     # copy as nv_voice_variant moves them, against Python's)
                     OS = type(N.organ(base))
                     oc = OS.from_buffer_copy(OS.from_address(nb.organ))
-                    d.nv_voicing_apply_organ(ctypes.byref(oc), D7(*t), mask & (1 << PK.PLUCK | 1 << PK.DAMPER))
+                    apply_organ(ctypes.byref(oc), D7(*t), mask & (1 << PK.PLUCK | 1 << PK.DAMPER))
                     oa = OS.from_buffer_copy(OS.from_address(na.organ))
                     # (not compared: the organ's family, the plain one's in the
                     # engine -- the same instrument's wind and grouping -- and
