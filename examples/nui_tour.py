@@ -57,6 +57,7 @@ STATES = [
     ("kalimba", dict(program=108, variation=0), ["voice"]),
     ("harmonium", dict(program=20, variation=0), ["voice"]),
     ("oboe", dict(program=68, variation=0), ["voice"]),
+    ("altosax", dict(program=65, variation=0), ["voice"]),
     ("clarinet", dict(program=71, variation=0), ["voice"]),
     ("kit", dict(program=0, drums=True), ["drums", "kits", "seq", "piano", "synth", "parts", "voice"]),
     ("userkit", dict(program=64, drums=True), ["drums", "kits"]),

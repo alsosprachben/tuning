@@ -144,7 +144,7 @@ def main(argv):
             40: ["body", "bow", "players", "spread", "vibrato"], 48: ["body", "bow", "players", "spread", "vibrato"],
             56: ["buzz", "cup", "bell", "bore", "cup_width", "throat", "shape"], 57: ["buzz", "cup", "bell", "bore", "cup_width", "throat", "shape"], 60: ["buzz", "cup", "bell", "bore", "cup_width", "throat", "shape"],
             61: ["players", "spread", "vibrato"] + ["buzz", "cup", "bell", "bore", "cup_width", "throat", "shape"],
-            65: ["throat", "lay", "baffle"], 73: ["jet", "air"], 77: ["air"]}.get(
+            65: ["throat", "lay", "baffle", "holes"], 73: ["jet", "air"], 77: ["air"]}.get(
         prog, ["pick", "strings", "tone"])
     ok = names == want and not any(k["own"] for k in v["knobs"])
     ok = ok and all(abs(k["v"] - k["v0"]) < 1e-12 and k["lo"] <= k["v"] <= k["hi"] for k in v["knobs"])
@@ -456,6 +456,12 @@ def main(argv):
         knob("lay long", 29, 24.0, brighter(1.01))       # (the measured +4%, softened through the body: +1.5%)
         knob("baffle high", 30, 5.0, brighter(1.02))
         knob("throat open", 27, 8.0, brighter(0.98))
+        # (its tone holes: the lattice's cutoff and the formants with it -- measured at
+        # the top key: at the middle one the lattice's rise and the formants' move
+        # cancel, the model's +3% there, ~0 through the room)
+        hi_take = lambda: held(keys[2])
+        knob("holes big", 61, kn["holes"]["v0"] * 1.6, brighter(1.1), take=hi_take)
+        knob("holes small", 61, kn["holes"]["v0"] * 0.75, brighter(0.95))
     elif prog in (24, 25):
         g = keys[1]
         case("pluck at bridge", 15, 1.0 / 16.0, g, False)
