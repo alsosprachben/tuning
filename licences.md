@@ -540,10 +540,36 @@ legal advice: a lawyer reads this before sale.
     - General MIDI: the MIDI Association and AMEI's specification; only its
       logos are claimed (we show none) -- say "the General MIDI
       specification", not a trademark.
-- **Still open:** the store listing's and manual's copy of the disclaimer
-  (neither is written yet: paste the paragraph above), the owners' TSDR
-  check, and the lawyer's look at the whole (this section, the Messenger
-  card's layout).
+- **THE OWNERS IN TSDR (2026-11-30)**, each read from the USPTO's status
+  page (tsdr.uspto.gov/statusview/sn<serial>); the owner of record, which
+  can lag an unrecorded sale; "no live registration" = none in aggregator
+  searches plus TSDR, not an exhaustive search. Where it differs from the
+  list above, this is right:
+  - WURLITZER: Wurlitzer Licensing UG (Germany), SN 79236058 / Reg 6207843,
+    LIVE, classes 9, 15, 35 -- not a US family company; every Gibson/Baldwin
+    Wurlitzer record is DEAD (the 1925 Reg 0214557 cancelled 2019).
+  - SPECTRA TONE: The Wurlitzer Company, Reg 769564, DEAD (expired 1984).
+  - RHODES: Joseph Brandstetter Trust, Regs 2236471 (electronic pianos),
+    2233425, 3010911, all LIVE; no Rhodes Music Group filing found.
+  - MELLOTRON: Markus Resch (an individual, Stockholm), Regs 1909541
+    (renewed 2025), 5332462, LIVE.
+  - FAIRLIGHT: Blackmagic Design Pty Ltd, Reg 1970886, LIVE (class 9).
+  - HOHNER CLAVINET: Hohner, Reg 838805, DEAD (cancelled 2020); no live
+    CLAVINET registration found.
+  - SIMMONS: Simmons Innovations Limited (Cambridge, UK), Regs 3246321,
+    3377141, LIVE (class 15, electronic drum kits) -- not Guitar Center.
+  - OBERHEIM: Marion Systems, LLC, Reg 6348265, LIVE.
+  - LESLIE: Suzuki Musical Instrument Mfg., Reg 668284, LIVE.
+  - TR-808: Roland, Reg 6082363, LIVE (classes 9 and 25, not 15).
+  - SOUND CANVAS: Roland, Regs 1797620, 2567144, both DEAD (cancelled).
+  - MESSENGER (Moog's): UNCONFIRMED -- no Moog/inMusic filing found; a
+    live MESSENGER of another (Knutson, electric upright basses, Reg
+    2152257). We say "the Messenger" only to identify the connected device.
+  None of this changes the rule: a live mark or a dead one, the name only
+  describes, with "after".
+- **Still open:** the lawyer's look at the whole (this section, the
+  Messenger card's layout). The store listing's copy of the disclaimer is
+  app/store/listing.md (2026-11-30); the manual is not written yet.
 
 ### L14. Performers' names on setups
 
