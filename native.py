@@ -80,7 +80,7 @@ class VoiceSnap(ctypes.Structure):
                 ('noisy', I), ('hf_corner_hz', C), ('hf_order', C), ('nyquist', C), ('n_trim', I), ('trim', (C * 2) * 32),
                 ('snare', I), ('fund_dbs', C), ('head_dbs', C), ('wire_jitter', C), ('head_jitter', C),
                 ('rim_from', I), ('rim_dbs', C), ('measured', I), ('ring_scale', C), ('mode_scatter_db', C),
-                ('jit_sus', I), ('jit_from', I), ('tamb', I), ('retarget', I), ('decay_target', C),
+                ('jit_sus', I), ('jit_from', I), ('jit_skip_db', C), ('tamb', I), ('retarget', I), ('decay_target', C),
                 ('mm_harm', I), ('n_mm', I), ('mm_ratio', C * 400), ('mm_gain', C * 400), ('cymbal', I),
                 ('ring_peak_hz', C), ('ring_decay_below', C), ('ring_decay_above', C), ('ring_decay_floor', C),
                 ('aftersound_fraction', C), ('aftersound_dbs', C), ('aftersound_ratio', C),
@@ -2797,6 +2797,7 @@ def snapshot(props):
         if isinstance(p, T.MeasuredStrokeProperties):
             s.measured, s.ring_scale, s.mode_scatter_db = 1, p.ring_scale, p.mode_scatter_db
             s.head_jitter, s.wire_jitter, s.jit_sus = p.mode_jitter, p.sustain_jitter, 2
+            s.jit_skip_db = float(p.mode_jitter_skip_db or 0.0)
         if isinstance(p, T.TambourineProperties):
             # (the jingles: the measured stroke's, by other names)
             s.measured, s.tamb, s.ring_scale, s.mode_scatter_db = 1, 1, p.jingle_scale, p.jingle_scatter_db

@@ -130,6 +130,7 @@ typedef struct {
     double ring_scale, mode_scatter_db;
     int jit_sus;
     int jit_from;       /* partial_jitter: the rest's from this harmonic (0: past the modes) */
+    double jit_skip_db; /* MeasuredStrokeProperties.mode_jitter_skip_db: no jitter on the modes this close to the strongest (0: none) */
     int tamb;           /* TambourineProperties: every jingle mode scattered alike, unclamped */
     int retarget;
     double decay_target;

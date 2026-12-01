@@ -18137,8 +18137,19 @@ class MeasuredStrokeProperties(NoisyPercussionMixin, KitDrumProperties):
     band_trim_db = ()
     initial_gain = 0.1
 
+    # THE STRONGEST MODES STEADY (2026-12-01, the agogo): no jitter on a mode
+    # within this many dB of the strongest -- a redrawn phase on a dominant
+    # mode is a click (Ben: the agogo's ring "clicky"), where on the weak ones
+    # it is the clang (Ben, the jitter off everywhere: "loses the cowbell
+    # like sound"). None: every mode jittered
+    mode_jitter_skip_db = None
+
     def partial_jitter(self, harmonic):
-        return self.mode_jitter if harmonic <= len(self.DRUM_MODES) else self.sustain_jitter
+        if harmonic > len(self.DRUM_MODES):
+            return self.sustain_jitter
+        if self.mode_jitter_skip_db and self.DRUM_MODES[harmonic - 1][1] > -self.mode_jitter_skip_db:
+            return 0.0
+        return self.mode_jitter
 
     def stroke_scatter_db(self, harmonic):
         # NOT THE STRONGEST MODES. They set the stroke's level, and VSCO's takes
@@ -18215,16 +18226,16 @@ class AgogoHighProperties(MeasuredStrokeProperties):
     chiff_volume = 1.09125  
     chiff_width = 0.0878925  
     chiff_bandwidth = 0.15606  
-    # NO JITTER ON ITS MODES (2026-12-01): the fit's 0.13646 redrew the ringing
-    # modes' phases, each redraw a click -- Ben heard the ring "clicky" (RING x2
-    # made more of it), and with it off "clean" (percussion-fit-checks: keep
-    # jitter off ringing modes)
-    mode_jitter = 0.0
+    mode_jitter = 0.13646
+    # ...BUT NOT ON ITS STRONGEST MODES (2026-12-01, mode_jitter_skip_db): a
+    # redrawn phase on the dominant mode clicked (Ben: "clicky"); off on every
+    # mode the bell "loses the cowbell like sound"
+    mode_jitter_skip_db = 6.0
     sustain_jitter = 0.0400446  
     band_trim_db = ((177, -28.9), (354, -24.9), (707, 5.1), (1414, 13.5), (2828, 10.7), (5657, 5.2), (11314, 19.3))
     mode_scatter_db = 3.2      # takes of one stroke differ 5.5 dB; unscattered, ours 4.5
     initial_gain = 0.051765      # held at the old voice's level, -37.6 dB (velocity 100, its loudest 150 ms, the mean of 12 strokes)
-    initial_gain = initial_gain * 1.00705   # (+0.06 dB: held again with its jitter off, 2026-12-01)
+    initial_gain = initial_gain * 1.00589   # (+0.05 dB: held again with its strongest modes steady, 2026-12-01)
     attack_time = 0.004  
 
 
@@ -18243,16 +18254,16 @@ class AgogoLowProperties(MeasuredStrokeProperties):
     chiff_volume = 10.5252  
     chiff_width = 0.0562527  
     chiff_bandwidth = 0.0374582  
-    # NO JITTER ON ITS MODES (2026-12-01): the fit's 0.628006 redrew the ringing
-    # modes' phases, each redraw a click -- Ben heard the ring "clicky" (RING x2
-    # made more of it), and with it off "clean" (percussion-fit-checks: keep
-    # jitter off ringing modes)
-    mode_jitter = 0.0
+    mode_jitter = 0.628006
+    # ...BUT NOT ON ITS STRONGEST MODES (2026-12-01, mode_jitter_skip_db): a
+    # redrawn phase on the dominant mode clicked (Ben: "clicky"); off on every
+    # mode the bell "loses the cowbell like sound"
+    mode_jitter_skip_db = 6.0
     sustain_jitter = 0.0267118  
     band_trim_db = ((177, -25.2), (354, -22.1), (707, 13.7), (1414, -1.2), (2828, 5.8), (5657, 17.8), (11314, 11.4))
     mode_scatter_db = 9.0      # takes of one stroke differ 6.6 dB; unscattered, ours 4.0
     initial_gain = 0.006078      # held at the old voice's level, -36.6 dB (velocity 100, its loudest 150 ms, the mean of 12 strokes)
-    initial_gain = initial_gain * 1.36537   # (+2.70 dB: held again with its jitter off, 2026-12-01)
+    initial_gain = initial_gain * 1.34431   # (+2.57 dB: held again with its strongest modes steady, 2026-12-01)
     attack_time = 0.000537276
 
 

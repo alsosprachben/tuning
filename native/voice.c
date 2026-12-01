@@ -93,7 +93,12 @@ static double band_trim(const VoiceSnap *v, int harmonic)
 double nv_partial_jitter(const VoiceSnap *v, int harmonic)
 {
     int from = v->jit_from ? v->jit_from : v->n_modes + 1;     /* CuicaProperties: rough_from */
-    return harmonic >= from ? v->wire_jitter : v->head_jitter;
+    if (harmonic >= from)
+        return v->wire_jitter;
+    /* (MeasuredStrokeProperties.mode_jitter_skip_db: the strongest modes steady) */
+    if (v->jit_skip_db > 0.0 && harmonic <= v->n_modes && v->modes[harmonic - 1][1] > -v->jit_skip_db)
+        return 0.0;
+    return v->head_jitter;
 }
 
 /* MeasuredStrokeProperties.stroke_scatter_db: the weaker modes' spread,
