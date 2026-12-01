@@ -3297,6 +3297,59 @@ class SynthProperties:
         b = (1.0 + (2.0 * f0 * t1) ** 4.0) ** -0.5 / (1.0 + (2.0 * f0 * t0) ** 4.0) ** -0.5
         return a / b
 
+    # THE TONE-HOLE LATTICE (Benade, Fundamentals of Musical Acoustics, ch.
+    # 21-22): below its cutoff f_c the bore's resonances hold the reed's
+    # partials, above it they are gone. What radiates is the inside's
+    # spectrum through a transfer that RISES 6 dB an octave up to f_c and is
+    # FLAT above it (his 22.4: p_ext = n p_int K below, (f_c/f1) p_int K
+    # above), the inside's spectrum itself falling above f_c (nothing there
+    # to sustain it) -- the two make the peak at f_c that is a woodwind's
+    # "formant", and its bright or dark (players' ratings follow f_c). A
+    # CLARINET's even partials, which the stopped cylinder does not hold,
+    # radiate as above cutoff at every frequency (lattice_even_flat).
+    #   lattice_table: (MIDI key, f_c Hz), linear in the key, held past its
+    #     ends -- the cutoff moves note to note with the holes that are open;
+    #     () = no lattice (every voice that has none: untouched)
+    #   lattice_scale: the holes' size, f_c's ratio (the VOICE card's TONE HOLES)
+    #   lattice_sharp: the knee's sharpness, p in x / (1 + x^p)^(1/p), x = f/f_c
+    #   lattice_fall_db: the inside's fall above f_c, dB an octave (unpublished:
+    #     fitted -- Benade: steep at pp, partials near equal at ff)
+    lattice_table = ()
+    lattice_scale = 1.0
+    lattice_sharp = 4.0
+    lattice_fall_db = 12.0
+    lattice_even_flat = False
+
+    def lattice_fc(self):
+        """The note's lattice cutoff, Hz (native/voice.c's lat_fc: the same arithmetic)."""
+        f0 = self.frequency_x * (2.0 ** self.octave_position)
+        key = 69.0 + 12.0 * _log(f0 / 440.0) / _log(2.0)
+        t = self.lattice_table
+        if key <= t[0][0]:
+            fc = t[0][1]
+        elif key >= t[-1][0]:
+            fc = t[-1][1]
+        else:
+            fc = t[-1][1]
+            for (k0, c0), (k1, c1) in zip(t[:-1], t[1:]):
+                if key <= k1:
+                    fc = c0 + (c1 - c0) * (key - k0) / (k1 - k0)
+                    break
+        return fc * self.lattice_scale
+
+    def _lattice(self, harmonic, f):
+        """Harmonic `harmonic` at f Hz through the lattice: the transfer and the inside's fall."""
+        fc = self.__dict__.get('_lat_fc')
+        if fc is None:
+            fc = self._lat_fc = self.lattice_fc()
+        x = f / fc
+        q = self.lattice_fall_db / 3.0102999566398120
+        inside = (1.0 + x ** q) ** -0.5
+        if self.lattice_even_flat and harmonic % 2 == 0:
+            return inside
+        p = self.lattice_sharp
+        return x / (1.0 + x ** p) ** (1.0 / p) * inside
+
     def harmonic_volume(self, harmonic):
         """What leaves the instrument: the body's series, shaped by the bore."""
         v = self.series_volume(harmonic)
@@ -3308,7 +3361,11 @@ class SynthProperties:
         # mode_ratio, not `harmonic`: with a measured mode set the partial does
         # NOT sit at f0*m, and the bore filter has to be evaluated where the
         # partial actually is. Identity for every harmonic voice.
-        v = v * self.bore_gain(f0 * self.mode_ratio(harmonic)) * self._bore_norm()
+        if self.lattice_table:
+            fh = f0 * self.mode_ratio(harmonic)
+            v = v * self.bore_gain(fh) * self._lattice(harmonic, fh) * self._bore_norm()
+        else:
+            v = v * self.bore_gain(f0 * self.mode_ratio(harmonic)) * self._bore_norm()
         if self.blare_db_per_khz:
             v *= self._blare(f0 * self.mode_ratio(harmonic)) * self._blare_norm()
         return v
@@ -3383,6 +3440,8 @@ class SynthProperties:
                 r = a * (h ** (self.attack_dampening - self.tonal_dampening))
                 ref += r * r
                 g = a * self.bore_gain(f0 * h)
+                if self.lattice_table:
+                    g = g * self._lattice(h, f0 * h)
                 shaped += g * g
             self._bore_norm_cache = (ref / shaped) ** 0.5 if shaped > 0.0 else 1.0
         return self._bore_norm_cache
@@ -29340,10 +29399,6 @@ class ConicalReedProperties(FormantBody, CylindricalReedProperties):
     effort_tilt = -0.048
     effort_tilt_up = 0.249
     odd_only = False
-    # ITS VOICE CARD (piano_knobs' woodwind family): the oboe, the English
-    # horn and the bassoon; not the saxophones (their mouthpiece's knobs) nor
-    # the folk reeds that share this bore (switched off where they begin)
-    woodwind_knobs = True
     # FITTED across Bb3B3, C4B4 and C5B5: RMS 10.14 -> 4.55 dB.
     tonal_dampening = 1.6
     octave_dampening = 0.3
@@ -29359,6 +29414,31 @@ class ConicalReedProperties(FormantBody, CylindricalReedProperties):
     bore_corner_hz = 5000.0
     bore_order = 1.6
 
+
+
+class OboeProperties(ConicalReedProperties):
+    """GM 68-69 (the English horn plays it too). The conical reed above, its
+    bore corner and formants replaced by THE TONE-HOLE LATTICE (2026-12-01;
+    SynthProperties.lattice_*), Benade's: the conservatory oboe's cutoff as he
+    measured it (Fundamentals of Musical Acoustics, fig. 22.7, the Gordet:
+    ~1400-1500 Hz, flat, ~1900 from C5), the rest fitted around it to Iowa's mf
+    runs Bb3-Ab6 (examples/woodwind_fit.py: 14.0 -> 11.2 dB RMS over 19
+    notes): the reed's slope, the knee's sharpness and the inside's fall above
+    the cutoff (unpublished). The peak the formants stood for is the lattice's.
+    The English horn's own cutoff is not published (a fifth lower, ~950-1000
+    Hz, would be the scaled guess): it shares the oboe's until it has a class.
+    """
+    woodwind_knobs = True           # (its VOICE card: REED, TONE HOLES)
+    lattice_table = ((58, 1450.0), (71, 1450.0), (72, 1900.0))
+    lattice_sharp = 9.214
+    lattice_fall_db = 10.54
+    tonal_dampening = 1.582
+    octave_dampening = 0.151
+    formants = ()
+    antiformants = ()
+    formant_floor = 1.0
+    bore_corner_hz = 20000.0        # (the mouth's own top: the fit sent it past hearing)
+    bore_order = 2.0
 
 
 class ShanaiProperties(ConicalReedProperties):
@@ -30091,13 +30171,27 @@ class BassoonProperties(ConicalReedProperties):
     # the model reproduces it: +22.3 at h4 then -11.2 at h5.
     # Levelled after the refit: a shallower source rolloff puts far more power in
     # the series, and the bore normalisation only compensates for the FILTER.
-    initial_gain = 1.0 / 10000
-    formants = ((500.0, 180.0, 4.0),)
-    antiformants = ((660.0, 180.0, 0.95),)
-    formant_floor = 0.03
-    tonal_dampening = 0.5
-    octave_dampening = 0.4
-    bore_corner_hz = 3000.0
+    # (+5.1 dB with the lattice: its steeper fitted source holds less power,
+    #  which the bore's normalisation keeps -- matched on a three-register phrase)
+    initial_gain = 1.0 / 10000 * 1.7989
+    # THE TONE-HOLE LATTICE (2026-12-01; SynthProperties.lattice_*), in place of
+    # the formant at 500 Hz, the notch at 660 and the bore corner: the Heckel
+    # bassoon's cutoff as Benade measured it (fig. 22.8: 470-520 Hz at F2-G2,
+    # ~375-400 from A2 to F3), the rest fitted around it to Iowa's mf runs
+    # Bb1-D5 (examples/woodwind_fit.py: 11.6 -> 8.5 dB RMS over 20 notes). The
+    # notch was the single C3 take's: on the mf runs the 5th sits -4.6 dB, not
+    # -33, and kept it fits worse (9.8).
+    woodwind_knobs = True           # (its VOICE card: REED, TONE HOLES)
+    lattice_table = ((41, 500.0), (43, 480.0), (45, 390.0), (53, 380.0))
+    lattice_sharp = 12.0
+    lattice_fall_db = 13.35
+    formants = ()
+    antiformants = ()
+    formant_floor = 1.0
+    tonal_dampening = 0.9694
+    octave_dampening = 0.3304
+    bore_corner_hz = 20000.0        # (the mouth's own top: the fit sent it past hearing)
+    bore_order = 2.0
 
 
 class SaxophoneProperties(ConicalReedProperties):
@@ -30273,12 +30367,27 @@ class ClarinetProperties(CylindricalReedProperties):
     # someone measures them.
     effort_tilt = 0.13
     woodwind_knobs = True           # (its VOICE card: REED, TONE HOLES -- piano_knobs' woodwind family)
-    even_harmonic_db = -7.161
-    even_harmonic_db_per_octave = 6.794
-    tonal_dampening = 1.386       # fitted
-    octave_dampening = 0.1078
-    bore_corner_hz = 859.1        # it had NO lowpass at all, hence the bright top
-    bore_order = 1.002
+    # THE TONE-HOLE LATTICE (2026-12-01; SynthProperties.lattice_*), in place of
+    # the bore corner: the Boehm Bb's cutoff as Benade measured it (fig. 22.9,
+    # written E3-F3 ~1150-1200 Hz, G3-A3 ~1450-1550, C4-G4 ~1550-1650; concert
+    # a tone lower; Moers & Kergomard 2011 measured a Yamaha at 1130-1150 below
+    # B4, 1450 above), its even partials -- which the stopped cylinder does not
+    # hold -- radiating as above cutoff (Benade 22.4), the rest fitted around it
+    # to Iowa's Bb runs D3-B6 (examples/woodwind_fit.py: 11.2 -> 10.7 dB RMS
+    # over 46 notes; the lowest octave 10.7 -> 13.3, the rest better). Left
+    # free the fit went soft and flat (the lattice gone, the source's slope
+    # doing it); held to a moderate knee and the 12 dB an octave the oboe and
+    # the bassoon chose freely.
+    lattice_table = ((50, 1170.0), (53, 1500.0), (58, 1600.0), (65, 1600.0))
+    lattice_even_flat = True
+    lattice_sharp = 4.0
+    lattice_fall_db = 12.0
+    even_harmonic_db = -11.8
+    even_harmonic_db_per_octave = 8.02
+    tonal_dampening = 1.803
+    octave_dampening = -0.3851
+    bore_corner_hz = 20000.0        # (the mouth's own top: the fit sent it past hearing)
+    bore_order = 2.0
     # The bore stops radiating below its own lowest resonance, as the guitar box
     # does; without it the model kept a fundamental the instrument does not.
     bell_cutoff_hz = 269.2
@@ -30288,7 +30397,7 @@ class ClarinetProperties(CylindricalReedProperties):
     max_harmonic = 64
     # Trimmed so the fit changes COLOUR and not LEVEL: +1.00 dB from the first
     # fit, then -0.30 dB more when the register law moved this voice's energy.
-    initial_gain = (1.0 / 6400) * 1.0841
+    initial_gain = (1.0 / 6400) * 1.0841 * 1.0471     # (+0.4 dB with the lattice: matched on a three-register phrase)
 
 
 
@@ -30323,12 +30432,21 @@ class BassClarinetProperties(ClarinetProperties):
     # played softly is nearly a sine.
     effort_tilt = 0.97
     effort_tilt_up = 0.41
-    even_harmonic_db = -6.261
-    even_harmonic_db_per_octave = 7.331
-    tonal_dampening = 0.975
-    octave_dampening = 0.0438
-    bore_corner_hz = 2719.3
-    bore_order = 1.935
+    # THE TONE-HOLE LATTICE (2026-12-01), as the Bb's: its cutoff NOT
+    # PUBLISHED -- the Bb's curve an octave down and halved (a tube twice the
+    # size), an assumption -- the rest fitted to Iowa's bass runs Db2-Bb5
+    # (examples/woodwind_fit.py: 12.7 -> 12.1 dB RMS over 46 notes), the knee
+    # and fall held as the Bb's
+    lattice_table = ((38, 585.0), (41, 750.0), (46, 800.0), (53, 800.0))
+    lattice_even_flat = True
+    lattice_sharp = 4.0
+    lattice_fall_db = 12.0
+    even_harmonic_db = -8.414
+    even_harmonic_db_per_octave = 11.21
+    tonal_dampening = 0.6906
+    octave_dampening = -0.4355
+    bore_corner_hz = 20000.0
+    bore_order = 2.0
     bell_cutoff_hz = 398.8
     bell_order = 1.719
     max_harmonic = 128

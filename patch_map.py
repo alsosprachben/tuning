@@ -145,6 +145,7 @@ from tonelib import (
     CylindricalReedProperties,
     OpenPipeProperties,
     ConicalReedProperties,
+    OboeProperties,
     ClarinetProperties,
     BassoonProperties,
     SaxophoneProperties,
@@ -352,6 +353,8 @@ PROGRAM_CLASS[60] = ConicalBrassProperties     # French Horn: conical, dark
 _fill(64, 71, ConicalReedProperties)      # saxes and double reeds: CONICAL = open
 PROGRAM_CLASS[71] = ClarinetProperties   # the one cylindrical stopped bore
 PROGRAM_CLASS[70] = BassoonProperties    # formant an octave and a half below the oboe's
+PROGRAM_CLASS[68] = OboeProperties       # (the oboe and the English horn: the lattice's, tonelib.OboeProperties)
+PROGRAM_CLASS[69] = OboeProperties
 for _p in (64, 65, 66, 67):
     PROGRAM_CLASS[_p] = SaxophoneProperties
 # 72-79  Pipe (piccolo, flute, recorder, pan flute, bottle, shakuhachi, whistle, ocarina)

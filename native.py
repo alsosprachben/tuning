@@ -124,6 +124,8 @@ class VoiceSnap(ctypes.Structure):
                 ('sw_share', C * 96), ('sw_slow', C * 96), ('ml_spread', C), ('ml_knee', C), ('ml_time', C),
                 ('n_mute', I), ('mute', (C * 2) * 24), ('n_tube', I), ('tube_ref_hz', C), ('tube', (C * 4) * 32),
                 ('or_set', I), ('or_share', C), ('or_db', C * 2), ('or_lowest_hz', C), ('or_g', C), ('tine', I), ('ww', I),
+                ('lat_n', I), ('lat_even', I), ('lat_key', C * 12), ('lat_hz', C * 12), ('lat_scale', C), ('lat_p', C),
+                ('lat_fall', C), ('lat_fc', C),
                 ('dul_n', I), ('dhz_set', I), ('dul_beat', C * 2), ('dhz_db', C), ('dhz_pow', C), ('pps', C),
                 ('ushare', I), ('mst', C), ('mst_ref', C),
                 ('clav', I), ('cl_sel', I), ('cl_nt', I), ('cl_nk', I),
@@ -2353,6 +2355,16 @@ def snapshot(props):
     s.plk = int(bool(getattr(p, 'pluck_knobs', False)) and not isinstance(p, getattr(T, 'SawariContact', ())))
     s.tine = {'comb': 1, 'thumb': 2}.get(getattr(p, 'tine_knobs', None), 0)     # (its VOICE card: piano_knobs' tine family)
     s.ww = int(bool(getattr(p, 'woodwind_knobs', False)))         # (its VOICE card: piano_knobs' woodwind family)
+    _lt = tuple(getattr(p, 'lattice_table', ()) or ())
+    if _lt:
+        # (its tone-hole lattice: the cutoff by key, nv_voice_init's per note)
+        if len(_lt) > 12:
+            raise ValueError("lattice_table: 12 rows at most")
+        s.lat_n, s.lat_even = len(_lt), int(bool(p.lattice_even_flat))
+        s.lat_key[:s.lat_n] = [float(k) for k, _ in _lt]
+        s.lat_hz[:s.lat_n] = [float(h) for _, h in _lt]
+        s.lat_scale, s.lat_p, s.lat_fall = float(p.lattice_scale), float(p.lattice_sharp), float(p.lattice_fall_db)
+        s.lat_fc = float(p.lattice_fc())
     _bref = getattr(p, '_breath_ref', None)
     if _bref and getattr(type(p), 'sung_vowel', None):
         # (a vowel sung in the class's place: the class's own on this body, the

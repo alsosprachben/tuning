@@ -735,6 +735,41 @@ static double contact_ratio(const VoiceSnap *v, int harmonic)
 }
 
 /* GrandPianoProperties.harmonic_volume, on SynthProperties' (no bore) */
+/* SynthProperties.lattice_fc: the note's tone-hole cutoff from its table, by key */
+static double lattice_fc(const VoiceSnap *v)
+{
+    const double f0 = v->frequency_x * pow(2.0, v->octave_position);
+    const double key = 69.0 + 12.0 * log(f0 / 440.0) / log(2.0);
+    const int n = v->lat_n;
+    double fc;
+    if (key <= v->lat_key[0])
+        fc = v->lat_hz[0];
+    else if (key >= v->lat_key[n - 1])
+        fc = v->lat_hz[n - 1];
+    else {
+        fc = v->lat_hz[n - 1];
+        for (int i = 0; i + 1 < n; i++)
+            if (key <= v->lat_key[i + 1]) {
+                fc = v->lat_hz[i] + (v->lat_hz[i + 1] - v->lat_hz[i]) * (key - v->lat_key[i]) / (v->lat_key[i + 1] - v->lat_key[i]);
+                break;
+            }
+    }
+    return fc * v->lat_scale;
+}
+
+/* SynthProperties._lattice: harmonic h at f Hz through the lattice -- Benade's
+   transfer (+6 dB an octave to the cutoff, flat above) and the inside's fall */
+static double lattice(const VoiceSnap *v, int harmonic, double f)
+{
+    const double x = f / v->lat_fc;
+    const double q = v->lat_fall / 3.0102999566398120;
+    const double inside = pow(1.0 + pow(x, q), -0.5);
+    if (v->lat_even && harmonic % 2 == 0)
+        return inside;
+    const double p = v->lat_p;
+    return x / pow(1.0 + pow(x, p), 1.0 / p) * inside;
+}
+
 static double harmonic_volume(const VoiceSnap *v, int harmonic)
 {
     if (v->n_hvt && !v->hvt_bore)               /* a measured series: the table, nothing past it */
@@ -746,8 +781,12 @@ static double harmonic_volume(const VoiceSnap *v, int harmonic)
         s = s * contact_ratio(v, harmonic);
     if (v->kind != 0) {                         /* SynthProperties': its bore, if it has one */
         if (v->bore_corner_hz != 0.0) {
-            s = s * bore_gain(v, v->frequency_x * pow(2.0, v->octave_position) * nv_mode_ratio(v, harmonic))
-                * v->bore_norm;
+            if (v->lat_n) {                     /* ...through its tone holes' lattice */
+                const double fh = v->frequency_x * pow(2.0, v->octave_position) * nv_mode_ratio(v, harmonic);
+                s = s * bore_gain(v, fh) * lattice(v, harmonic, fh) * v->bore_norm;
+            } else
+                s = s * bore_gain(v, v->frequency_x * pow(2.0, v->octave_position) * nv_mode_ratio(v, harmonic))
+                    * v->bore_norm;
             if (v->blare_db_per_khz != 0.0)     /* ...and its blare, renormalised */
                 s *= blare(v, v->frequency_x * pow(2.0, v->octave_position) * nv_mode_ratio(v, harmonic))
                      * v->blare_norm;
@@ -1976,6 +2015,8 @@ static void bore_norm(const VoiceInit *c, VoiceSnap *s)
 {
     double f0 = s->frequency_x * pow(2.0, s->octave_position), ref = 0.0, shaped = 0.0;
     int top = s->max_harmonic ? s->max_harmonic : 64;
+    if (s->lat_n)                       /* (the note's lattice cutoff: the knob's scale on its table) */
+        s->lat_fc = lattice_fc(s);
     for (int h = 1; h <= top; h++) {
         double a = nv_series_volume(s, h);
         if (a == 0.0)
@@ -1983,6 +2024,8 @@ static void bore_norm(const VoiceInit *c, VoiceSnap *s)
         double r = a * pow((double)h, s->attack_dampening - c->tonal_dampening);
         ref += r * r;
         double g = a * bore_gain(s, f0 * h);
+        if (s->lat_n)
+            g = g * lattice(s, h, f0 * h);
         shaped += g * g;
     }
     s->bore_norm = shaped > 0.0 ? pow(ref / shaped, 0.5) : 1.0;

@@ -339,6 +339,13 @@ typedef struct {
     int tine;
     /* ...an orchestral woodwind's (tonelib's woodwind_knobs: REED, TONE HOLES) */
     int ww;
+    /* ...ITS TONE-HOLE LATTICE (SynthProperties.lattice_*, Benade): the cutoff
+       by key (lat_n rows of lat_key, lat_hz; 0 none), its scale (TONE HOLES),
+       the knee's sharpness, the inside's fall above it (dB an octave), a
+       clarinet's even partials radiating as above cutoff (lat_even); the
+       note's cutoff, Hz (lat_fc: bore_norm's, at the note's setup) */
+    int lat_n, lat_even;
+    double lat_key[12], lat_hz[12], lat_scale, lat_p, lat_fall, lat_fc;
     /* A DULCIMER'S COURSE (HammeredDulcimerProperties): its other dul_n
        strings, each beating dul_beat Hz (a draw by key, string and
        harmonic) at unison_gain, ringing as the harmonic does; each mode's

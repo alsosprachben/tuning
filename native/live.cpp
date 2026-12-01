@@ -3287,8 +3287,9 @@ int nv_voicing_range(int i, nv_vkmask have, const double *cap, const double *v0,
     case NV_VK_CANE:    // (a woodwind's reed, the source's slope: a harder reed or a long scrape to a softer or a short one)
         lo = -0.5, hi = 0.5;
         break;
-    case NV_VK_HOLES:   // (its tone holes' lattice cutoff, Hz: smaller holes, darker, to bigger, brighter)
-        lo = cap[i] * 0.6, hi = cap[i] * 1.6, lg = true;
+    case NV_VK_HOLES:   // (its tone holes' lattice cutoff, Hz: a baroque instrument's small holes to the
+                        //  Boehm-Triebert's large -- Benade's figures, ~0.75-1.6 of a modern one's)
+        lo = cap[i] * 0.75, hi = cap[i] * 1.6, lg = true;
         break;
     case NV_VK_SHAPE:   // (its cup, a bowl to a V)
         lo = 0.0, hi = 1.0;
@@ -3364,9 +3365,9 @@ nv_vkmask nv_voicing_knobs(const NoteClass *k, double *v0)
         // on the source's slope; its tone holes' cutoff, Hz)
         nv_vkmask m = NV_VK_BIT(NV_VK_CANE);
         v0[NV_VK_CANE] = 0.0;
-        if (s.bore_corner_hz != 0.0) {
+        if (s.lat_n) {                  // (its lattice's cutoff at the table's middle row, Hz: piano_knobs._lattice_ref)
             m |= NV_VK_BIT(NV_VK_HOLES);
-            v0[NV_VK_HOLES] = s.bore_corner_hz;
+            v0[NV_VK_HOLES] = s.lat_hz[s.lat_n / 2] * s.lat_scale;
         }
         return m;
     }
@@ -3770,14 +3771,15 @@ void nv_voicing_apply(NoteClass *d, const double *t, nv_vkmask mask)
     }
     if (d->tmpl.kind == 4 && d->tmpl.ww) {
         // AN ORCHESTRAL WOODWIND's (piano_knobs._woodwind_attrs, operation for
-        // operation): the reed on the source's slope; the tone holes' cutoff,
-        // and a clarinet's even harmonics returning with the lattice
+        // operation): the reed on the source's slope; the tone holes' size, the
+        // lattice's scale (its cutoff, nv_voice_init's per note), and a
+        // clarinet's even harmonics returning with the lattice
         VoiceSnap &v = d->tmpl;
         if (mask >> NV_VK_CANE & 1)
             d->init.tonal_dampening = d->init.tonal_dampening - t[NV_VK_CANE];
-        if (mask >> NV_VK_HOLES & 1 && v.bore_corner_hz != 0.0) {
+        if (mask >> NV_VK_HOLES & 1 && v.lat_n) {
             const double r = t[NV_VK_HOLES];
-            v.bore_corner_hz = v.bore_corner_hz * r;
+            v.lat_scale = v.lat_scale * r;
             if (d->init.even_db_set && d->init.even_harmonic_db_per_octave != 0.0)
                 d->init.even_harmonic_db = d->init.even_harmonic_db - d->init.even_harmonic_db_per_octave * (log(r) / log(2.0));
         }

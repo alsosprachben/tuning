@@ -193,7 +193,8 @@ VOWEL = 59
 # a softer reed or a shorter scrape, the source brighter (tonal_dampening,
 # an offset, as BOW's: right is brighter); TONE HOLES the tone-hole
 # lattice's cutoff (Benade: bigger holes, a higher cutoff, a brighter
-# instrument -- bore_corner_hz, a ratio, Hz on the card), and on a clarinet
+# instrument -- lattice_scale, a ratio; on the card the cutoff, Hz, at its
+# table's middle row), and on a clarinet
 # the even harmonics' return with it (the lattice opening: its octave law's
 # crossover moved by log2 of the ratio, even_harmonic_db_per_octave)
 CANE, HOLES = 60, 61
@@ -632,10 +633,17 @@ def _woodwind(cls):
     return nc is not None and bool(nc.tmpl.ww)
 
 
+def _lattice_ref(cls):
+    """TONE HOLES' value: the lattice's cutoff at its table's middle row, Hz, times its scale
+    (live.cpp's lat_hz[lat_n / 2] * lat_scale)"""
+    t = cls.lattice_table
+    return float(t[len(t) // 2][1]) * float(cls.lattice_scale)
+
+
 def _woodwind_knobs(cls):
     out = {CANE: 0.0}
-    if cls.bore_corner_hz:
-        out[HOLES] = float(cls.bore_corner_hz)
+    if cls.lattice_table:
+        out[HOLES] = _lattice_ref(cls)
     return out
 
 
@@ -649,8 +657,10 @@ def _woodwind_attrs(base, t, mask):
     if on(CANE):
         a['tonal_dampening'] = base.tonal_dampening - t[CANE]
     if on(HOLES):
+        # (the holes' size: the lattice's cutoff by the ratio -- and on a clarinet
+        #  its even harmonics' return moved with it, as before)
         r = t[HOLES]
-        a['bore_corner_hz'] = base.bore_corner_hz * r
+        a['lattice_scale'] = base.lattice_scale * r
         if base.even_harmonic_db is not None and base.even_harmonic_db_per_octave:
             a['even_harmonic_db'] = base.even_harmonic_db - base.even_harmonic_db_per_octave * (T._log(r) / T._log(2.0))
     return a
