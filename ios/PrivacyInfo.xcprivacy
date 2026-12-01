@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- CLAVITONE's PRIVACY MANIFEST (Apple's required-reason APIs, 2024): no
+     tracking, nothing collected, no network. The APIs the binary calls, and why:
+     - file timestamps: stat/fstat (native: exportfile.h maps the sound data;
+       nvlive.cpp picks the newest file export beside it; fileplay.h and
+       uiapi.cpp list the Files card's MIDI and renders): on files in the
+       app's own container (C617.1) and files the user picked (3B52.1);
+     - system boot time: mach_absolute_time (SDL3's performance counter: the
+       frame and audio timing): elapsed time inside the app (35F9.1). -->
+<plist version="1.0">
+<dict>
+	<key>NSPrivacyTracking</key>
+	<false/>
+	<key>NSPrivacyTrackingDomains</key>
+	<array/>
+	<key>NSPrivacyCollectedDataTypes</key>
+	<array/>
+	<key>NSPrivacyAccessedAPITypes</key>
+	<array>
+		<dict>
+			<key>NSPrivacyAccessedAPIType</key>
+			<string>NSPrivacyAccessedAPICategoryFileTimestamp</string>
+			<key>NSPrivacyAccessedAPITypeReasons</key>
+			<array>
+				<string>C617.1</string>
+				<string>3B52.1</string>
+			</array>
+		</dict>
+		<dict>
+			<key>NSPrivacyAccessedAPIType</key>
+			<string>NSPrivacyAccessedAPICategorySystemBootTime</string>
+			<key>NSPrivacyAccessedAPITypeReasons</key>
+			<array>
+				<string>35F9.1</string>
+			</array>
+		</dict>
+	</array>
+</dict>
+</plist>

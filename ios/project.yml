@@ -22,6 +22,8 @@ targets:
     sources:
       - path: main.mm
       - path: Assets.xcassets       # (the icon: the LEVEL knob, examples/app_icon.py)
+      - path: PrivacyInfo.xcprivacy # (the privacy manifest: no tracking, no data collected; the APIs' reasons)
+        buildPhase: resources
       - path: ../native/nvlive.cpp
         compilerFlags: "-Dmain=nvlive_main -DNV_NATIVE_UI -ffp-contract=off -fno-builtin"
       - path: ../ui                 # (as ui/ in the bundle: its fonts, help.json, about.json -- nvlive's exe dir + /ui)
@@ -44,6 +46,9 @@ targets:
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone: "UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_CFBundleDisplayName: Clavitone
+        INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.music
+        MARKETING_VERSION: "1.0"                 # (the store's version; CURRENT_PROJECT_VERSION its build, raised per upload)
+        CURRENT_PROJECT_VERSION: "1"
     # THE GPU's KERNEL, as text beside the executable (relocate.h): compiled
     # on the device at run time, as on the Mac -- copied, not built (Xcode
     # would compile a .metal source, and needs a toolchain we do not use)
@@ -55,9 +60,26 @@ targets:
           - $(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/gpukernel.metal
           - $(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/voicedesc.h
         basedOnDependencyAnalysis: false
+      # THE SOUND DATA, in a Release build only (the store's): both exports
+      # from ~/nvx (NV_DATA overrides), cloned on APFS (cp -c: no extra disk).
+      # They must be the exports of THIS tree's build -- re-export on Linux
+      # and copy them over before archiving. A Debug build carries none: a
+      # development install takes Documents/live.nvx (main.mm).
+      - name: The sound data (Release)
+        script: |
+          if [ "$CONFIGURATION" = "Release" ]; then
+            src="${NV_DATA:-$HOME/nvx}"
+            for f in live.nvx file.nvx; do
+              [ -r "$src/$f" ] || { echo "error: $src/$f missing: a Release build carries the sound data"; exit 1; }
+              rm -f "$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/$f"
+              cp -c "$src/$f" "$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/$f" || cp "$src/$f" "$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/$f"
+            done
+          fi
+        basedOnDependencyAnalysis: false
     info:
       path: Info.plist
       properties:
+        ITSAppUsesNonExemptEncryption: false   # (no encryption of our own: the store's export question answered)
         UILaunchScreen: {}               # (a launch screen: without one iOS runs the app at 1024x768, an old iPad's, scaled)
         UIApplicationSupportsIndirectInputEvents: true
         UIBackgroundModes: [audio]

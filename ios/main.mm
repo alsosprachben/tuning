@@ -230,10 +230,19 @@ int main(int argc, char *argv[])
     // (the Files card's MUSIC: Documents, which the Files app shows -- the
     //  picked files' MIDI folder and the renders inside it)
     nv_ui_files_dirs(d.c_str(), NSTemporaryDirectory().UTF8String);
-    const std::string nvx = d + "/live.nvx";
+    // THE SOUND DATA: the app's own (a Release build carries both exports in
+    // its bundle, as the store's does -- ios/project.yml), else a development
+    // install's, copied into Documents (Finder, or devicectl)
+    const std::string res = NSBundle.mainBundle.resourcePath.UTF8String;
+    std::string nvx = res + "/live.nvx", fx = res + "/file.nvx";
+    if (access(nvx.c_str(), R_OK) != 0)
+        nvx = d + "/live.nvx";
+    if (access(fx.c_str(), R_OK) != 0)
+        fx.clear();                                 // (nvlive's own search: a file-*.nvx beside the export)
     if (access(nvx.c_str(), R_OK) != 0) {
         SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Clavitone",
-                                 "No sound data yet: put live.nvx in Clavitone's Documents (Finder, or devicectl).", nullptr);
+                                 "No sound data: this build carries none, and Clavitone's Documents has no live.nvx "
+                                 "(Finder, or devicectl).", nullptr);
         return 1;
     }
     // THE PATCHES' BUDGET from what iOS leaves this process (Part C): half of
@@ -244,6 +253,8 @@ int main(int argc, char *argv[])
     const long budget_mb = left > 0 ? (long)(left / 2 / 1048576) : 0;
     fprintf(stderr, "clavitone: %.0f MB left by iOS: the patches' budget %ld MB\n", left / 1048576.0, budget_mb);
     std::vector<std::string> a = {"nvlive", nvx, "--app", "--session=" + d + "/session.json"};
+    if (!fx.empty())
+        a.push_back("--file-export=" + fx);         // (the Files card's Best Quality: the bundle's file export)
     if (budget_mb > 0)
         a.push_back("--patch-budget-mb=" + std::to_string(budget_mb));
     // (the GPU from the first partial: an iPad's CPU is far weaker beside its
