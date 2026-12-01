@@ -147,6 +147,10 @@ from tonelib import (
     ConicalReedProperties,
     OboeProperties,
     EnglishHornProperties,
+    SopranoSaxProperties,
+    AltoSaxProperties,
+    TenorSaxProperties,
+    BaritoneSaxProperties,
     ClarinetProperties,
     BassoonProperties,
     SaxophoneProperties,
@@ -358,6 +362,11 @@ PROGRAM_CLASS[68] = OboeProperties       # (the oboe and the English horn: the l
 PROGRAM_CLASS[69] = EnglishHornProperties   # (its own lattice: tonelib.EnglishHornProperties)
 for _p in (64, 65, 66, 67):
     PROGRAM_CLASS[_p] = SaxophoneProperties
+# (each saxophone its own tone-hole cutoff: tonelib.SopranoSaxProperties ...)
+PROGRAM_CLASS[64] = SopranoSaxProperties
+PROGRAM_CLASS[65] = AltoSaxProperties
+PROGRAM_CLASS[66] = TenorSaxProperties
+PROGRAM_CLASS[67] = BaritoneSaxProperties
 # 72-79  Pipe (piccolo, flute, recorder, pan flute, bottle, shakuhachi, whistle, ocarina)
 _fill(72, 79, StoppedPipeProperties)
 # ...but they are three different bodies, not one. The OPEN pipes have the full

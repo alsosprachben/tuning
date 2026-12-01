@@ -30255,15 +30255,29 @@ class SaxophoneProperties(ConicalReedProperties):
     # aftertouch opens the note.
     effort_tilt = 0.452
     effort_tilt_up = None           # (one law, both ways: not the oboe's above mf)
-    tonal_dampening = 1.40
     # ITS MOUTHPIECE (the VOICE card's LAY, BAFFLE, THROAT; sax_mp_slope):
     # (lay, baffle height, throat, mm). Iowa's players' are not published:
     # taken as the middle of what Ozdemir et al. built -- 21 mm, 3 mm, 7 mm
     # (their reference, a commercial alto mouthpiece, had a 22 mm lay)
     sax_mp = (21.0, 3.0, 7.0)
-    octave_dampening = 0.00
     formant_floor = 0.65
-    bore_corner_hz = 5500.0
+    # THE TONE-HOLE LATTICE (2026-12-01; SynthProperties.lattice_*), each
+    # saxophone its own cutoff (the classes below: UNSW's measured soprano and
+    # tenor, the alto and baritone between on the same curve); what the family
+    # shares refitted around them on Iowa's soprano and alto mf runs together,
+    # the formants, dip and mouthpiece kept (examples/sax_lattice_fit.py):
+    # soprano 8.09 -> 6.84 dB RMS, alto 9.42 -> 8.49, and the Philharmonia's
+    # alto, held out, 11.64 -> 9.21. The lattice it chose is soft -- the rise
+    # to the cutoff, the knee gentle, nothing falling past it -- so TONE HOLES
+    # acts on the saxophone chiefly through the formants it moves with the
+    # cutoff (the peak the lattice makes, Benade's). This class has the alto's
+    # cutoff (what a saxophone with no part named is taken for).
+    lattice_table = ((40, 963.0), (100, 963.0))
+    lattice_sharp = 1.0
+    lattice_fall_db = 0.1819
+    tonal_dampening = 2.3434
+    octave_dampening = 0.1838
+    bore_corner_hz = 13474.0
     bore_order = 2.6
     # Its own gain, as a LITERAL rather than a reference to
     # ConicalReedProperties.initial_gain: this class is defined after that one, so
@@ -30271,7 +30285,7 @@ class SaxophoneProperties(ConicalReedProperties):
     # never asked for. (It did, 2.56 dB of it, the first time.)
     # ...trimmed +2.21 dB, the energy the fit moved, so this changes COLOUR and
     # not LEVEL.
-    initial_gain = 1.24224e-04 * 1.2891
+    initial_gain = 1.24224e-04 * 1.2891 * 1.0877    # (+0.73 dB with the lattice: matched on each saxophone's phrase, -0.69 to -0.87)
 
 
 class MellotronMixin:
@@ -30314,7 +30328,31 @@ class MellotronMixin:
         return (2.0 ** (self.tape_wow_cents / 1200.0) - 1.0, self.tape_wow_hz, 0.0)
 
 
-class AltoSaxExpProperties(SaxophoneProperties):
+class SopranoSaxProperties(SaxophoneProperties):
+    """GM 64. The soprano's cutoff, UNSW's (saxacoustics: "about ... 1300 Hz for
+    the soprano"; their C4 page "about 1.2 kHz": between, 1250)."""
+    lattice_table = ((40, 1250.0), (100, 1250.0))
+
+
+class AltoSaxProperties(SaxophoneProperties):
+    """GM 65. The alto's cutoff is not published: a fifth below the soprano on
+    UNSW's soprano-to-tenor curve (an octave down x0.64), ~963 Hz -- the
+    family class's own."""
+
+
+class TenorSaxProperties(SaxophoneProperties):
+    """GM 66. The tenor's cutoff, UNSW's ("about 800 Hz for the tenor"; their
+    A#3 page the same)."""
+    lattice_table = ((40, 800.0), (100, 800.0))
+
+
+class BaritoneSaxProperties(SaxophoneProperties):
+    """GM 67. The baritone's cutoff is not published: an octave below the alto
+    on UNSW's curve, ~617 Hz."""
+    lattice_table = ((40, 617.0), (100, 617.0))
+
+
+class AltoSaxExpProperties(AltoSaxProperties):
     """GS 65.8 "AltoSax Exp." (the SC-88's "Hyper Alto"): the alto played out.
     FITTED AS A DIFFERENCE from GM 65's foundation (examples/sax_exp_fit.py):
     Iowa's AltoSax.Vib.ff against the NoVib.mf takes the saxophone is fitted
@@ -30325,8 +30363,10 @@ class AltoSaxExpProperties(SaxophoneProperties):
     each note its own phase and a rate within 3.5% of the player's (keyed on
     pitch, as the solo vibrato is). The ladder barely moves: h3-h12 1-2 dB
     up, tonal_dampening 1.40 -> 1.32 and formant_floor 0.65 -> 0.68 (the
-    difference's miss 1.34 -> 0.66 dB)."""
-    tonal_dampening = 1.324
+    difference's miss 1.34 -> 0.66 dB). The DIFFERENCE kept when the
+    foundation was refitted on its tone-hole lattice (2026-12-01): its slope
+    the foundation's less 0.076, as it was."""
+    tonal_dampening = SaxophoneProperties.tonal_dampening - 0.076
     formant_floor = 0.676
     exp_vibrato_cents = 8.1
     solo_vibrato_hz = 4.85

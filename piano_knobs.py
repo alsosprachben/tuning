@@ -640,6 +640,23 @@ def _lattice_ref(cls):
     return float(t[len(t) // 2][1]) * float(cls.lattice_scale)
 
 
+def _holes_attrs(base, r):
+    """TONE HOLES at ratio r (the woodwinds' and the saxophones'): the
+    lattice's cutoff by the ratio -- and the peak it makes with it, Benade's:
+    a formant body's formants and notch moved by the same ratio (the BODY
+    transform's, live.cpp's nv_body_scale), their own default untouched"""
+    import tonelib as T
+    a = {'lattice_scale': base.lattice_scale * r}
+    if issubclass(base, T.FormantBody) and base.formants:
+        a['formants'] = tuple((f * r, w * r, g) for f, w, g in base.formants)
+        a['antiformants'] = tuple((f * r, w * r, g) for f, w, g in base.antiformants)
+        if base.body_trim_db:
+            a['body_trim_db'] = tuple((f * r, db) for f, db in base.body_trim_db)
+        if base.bell_cutoff_hz:
+            a['bell_cutoff_hz'] = base.bell_cutoff_hz * r
+    return a
+
+
 def _woodwind_knobs(cls):
     out = {CANE: 0.0}
     if cls.lattice_table:
@@ -657,21 +674,8 @@ def _woodwind_attrs(base, t, mask):
     if on(CANE):
         a['tonal_dampening'] = base.tonal_dampening - t[CANE]
     if on(HOLES):
-        # (the holes' size: the lattice's cutoff by the ratio -- and the peak it
-        #  makes with it, Benade's: on the oboe and bassoon the formants and the
-        #  notch kept on their lattice moved by the same ratio (the BODY
-        #  transform's, live.cpp's nv_body_scale), their own default untouched;
-        #  on a clarinet its even harmonics' return moved with the cutoff)
-        import tonelib as T2
         r = t[HOLES]
-        a['lattice_scale'] = base.lattice_scale * r
-        if issubclass(base, T2.FormantBody) and base.formants:
-            a['formants'] = tuple((f * r, w * r, g) for f, w, g in base.formants)
-            a['antiformants'] = tuple((f * r, w * r, g) for f, w, g in base.antiformants)
-            if base.body_trim_db:
-                a['body_trim_db'] = tuple((f * r, db) for f, db in base.body_trim_db)
-            if base.bell_cutoff_hz:
-                a['bell_cutoff_hz'] = base.bell_cutoff_hz * r
+        a.update(_holes_attrs(base, r))
         if base.even_harmonic_db is not None and base.even_harmonic_db_per_octave:
             a['even_harmonic_db'] = base.even_harmonic_db - base.even_harmonic_db_per_octave * (T._log(r) / T._log(2.0))
     return a
@@ -764,7 +768,10 @@ def knobs_of(cls):
         return out
     if _sax(cls):
         lay, baffle, throat = cls.sax_mp
-        return {LAY: float(lay), BAFFLE: float(baffle), THROAT: float(throat)}
+        out = {LAY: float(lay), BAFFLE: float(baffle), THROAT: float(throat)}
+        if cls.lattice_table:           # (its tone holes: the woodwinds' TONE HOLES)
+            out[HOLES] = _lattice_ref(cls)
+        return out
     if _brass(cls):
         out = {BUZZ: -float(cls.tonal_dampening)}
         if cls.bell_in and cls.bell_cutoff_hz:
@@ -987,6 +994,9 @@ def _attrs(base, t, mask):
             a['breath_noise_db'] = tuple((hz, db + t[AIR]) for hz, db in base.breath_noise_db)
         if getattr(base, 'breath_noise_low_db', None):
             a['breath_noise_low_db'] = tuple((hz, db + t[AIR]) for hz, db in base.breath_noise_low_db)
+    if _sax(base) and mask >> HOLES & 1 and base.lattice_table:
+        # (a saxophone's tone holes: the woodwinds' TONE HOLES)
+        a.update(_holes_attrs(base, t[HOLES]))
     if _sax(base) and mask & (1 << LAY | 1 << BAFFLE | 1 << THROAT):
         # (the saxophone's mouthpiece: its measured slope, the new one's less the
         # voice's own -- live.cpp's nv_voicing_apply; the baffle never under 0)

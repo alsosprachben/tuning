@@ -3554,7 +3554,12 @@ nv_vkmask nv_voicing_knobs(const NoteClass *k, double *v0)
         v0[NV_VK_LAY] = s.sax_mp[0];
         v0[NV_VK_BAFFLE] = s.sax_mp[1];
         v0[NV_VK_THROAT] = s.sax_mp[2];
-        return NV_VK_BIT(NV_VK_LAY) | NV_VK_BIT(NV_VK_BAFFLE) | NV_VK_BIT(NV_VK_THROAT);
+        nv_vkmask m = NV_VK_BIT(NV_VK_LAY) | NV_VK_BIT(NV_VK_BAFFLE) | NV_VK_BIT(NV_VK_THROAT);
+        if (s.lat_n) {                  // (its tone holes: the woodwinds' TONE HOLES, piano_knobs._lattice_ref)
+            m |= NV_VK_BIT(NV_VK_HOLES);
+            v0[NV_VK_HOLES] = s.lat_hz[s.lat_n / 2] * s.lat_scale;
+        }
+        return m;
     }
     if (s.kind == 4 && s.brass) {
         // (a brass instrument: the lips' buzz, the bell, the bore, the
@@ -4016,6 +4021,11 @@ void nv_voicing_apply(NoteClass *d, const double *t, nv_vkmask mask)
         if (mask & (NV_VK_BIT(NV_VK_LAY) | NV_VK_BIT(NV_VK_BAFFLE) | NV_VK_BIT(NV_VK_THROAT))) {
             d->init.tonal_dampening = d->init.tonal_dampening + (nv_sax_mp_slope(mp) - nv_sax_mp_slope(s.sax_mp));
             s.sax_mp[0] = mp[0], s.sax_mp[1] = mp[1], s.sax_mp[2] = mp[2];
+        }
+        if (mask >> NV_VK_HOLES & 1 && s.lat_n) {   // (its tone holes: piano_knobs._holes_attrs)
+            s.lat_scale = s.lat_scale * t[NV_VK_HOLES];
+            if (s.fbody && s.n_fm > 0)
+                nv_body_scale(&s, t[NV_VK_HOLES]);
         }
         return;
     }
