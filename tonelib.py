@@ -30171,28 +30171,32 @@ class BassoonProperties(ConicalReedProperties):
     # the model reproduces it: +22.3 at h4 then -11.2 at h5.
     # Levelled after the refit: a shallower source rolloff puts far more power in
     # the series, and the bore normalisation only compensates for the FILTER.
-    # (+4.1 dB with the lattice: its steeper fitted source holds less power,
-    #  which the bore's normalisation keeps -- matched on a three-register phrase)
-    initial_gain = 1.0 / 10000 * 1.6108
+    # (-2.7 dB with the lattice: its fitted source brighter, more power in the
+    #  series the bore's normalisation keeps -- matched on a three-register phrase)
+    initial_gain = 1.0 / 10000 * 0.7363
     # THE TONE-HOLE LATTICE (2026-12-01; SynthProperties.lattice_*), in place of
-    # the formant at 500 Hz and the bore corner: the Heckel bassoon's cutoff as
-    # Benade measured it (fig. 22.8: 470-520 Hz at F2-G2, ~375-400 from A2 to
-    # F3), the rest fitted around it to Iowa's mf runs Bb1-D5
-    # (examples/woodwind_fit.py: 11.6 -> 9.8 dB RMS over 20 notes). THE NOTCH
-    # AT 660 KEPT (above): dropped, the fit was 8.5 -- the mf runs hold it
-    # weaker than the C3 take -- but Ben, by ear: "dropping that bassoon notch
-    # lost some bassoon character". A side branch, note by note in truth (the
-    # closed holes' below the open one); one fixed notch until fingerings are.
+    # the bore corner: the Heckel bassoon's cutoff as Benade measured it (fig.
+    # 22.8: 470-520 Hz at F2-G2, ~375-400 from A2 to F3), the rest fitted
+    # around it to Iowa's mf runs Bb1-D5 (examples/woodwind_fit.py: 11.6 ->
+    # 7.7 dB RMS over 20 notes). ITS FORMANT AND NOTCH KEPT, as they were: the
+    # lattice alone (8.5 dB, the notch dropped) lost "some bassoon character"
+    # and then "the 'ah' sound of the old bassoon" (Ben, by ear) -- a bassoon's
+    # formant regions are fixed, ~440-500 Hz, whatever the note: the lattice
+    # does not make them. With them the fit's lattice is soft (its knee 1.15,
+    # 5.4 dB an octave above the cutoff), so TONE HOLES is gentler here; held
+    # sharper, the reed's source had to RISE 6 dB an octave, which no reed does.
+    # The notch: a side branch, note by note in truth (the closed holes' below
+    # the open one); one fixed notch until fingerings are.
     woodwind_knobs = True           # (its VOICE card: REED, TONE HOLES)
     lattice_table = ((41, 500.0), (43, 480.0), (45, 390.0), (53, 380.0))
-    lattice_sharp = 5.971
-    lattice_fall_db = 15.43
-    formants = ()
+    lattice_sharp = 1.153
+    lattice_fall_db = 5.3563
+    formants = ((500.0, 180.0, 4.0),)
     antiformants = ((660.0, 180.0, 0.95),)
-    formant_floor = 1.0
-    tonal_dampening = 0.7991
-    octave_dampening = 0.4019
-    bore_corner_hz = 18829.0        # (the mouth's own top)
+    formant_floor = 0.03
+    tonal_dampening = 0.3173
+    octave_dampening = -0.1564
+    bore_corner_hz = 9259.2         # (the mouth's own top)
     bore_order = 2.0
 
 
