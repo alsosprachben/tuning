@@ -29430,15 +29430,17 @@ class OboeProperties(ConicalReedProperties):
     """
     woodwind_knobs = True           # (its VOICE card: REED, TONE HOLES)
     lattice_table = ((58, 1450.0), (71, 1450.0), (72, 1900.0))
-    lattice_sharp = 9.214
-    lattice_fall_db = 10.54
-    tonal_dampening = 1.582
-    octave_dampening = 0.151
-    formants = ()
-    antiformants = ()
-    formant_floor = 1.0
+    # ITS FORMANTS KEPT (ConicalReedProperties', inherited) on the lattice, as
+    # the bassoon's: the lattice alone (11.2 dB RMS) left the 1300 Hz region ~6 dB
+    # under the old (h3 at G4) -- with them 9.1 dB; the lattice then soft above
+    # its cutoff (no fall), TONE HOLES ~5 dB over 2 kHz end to end
+    lattice_sharp = 5.531
+    lattice_fall_db = 0.0
+    tonal_dampening = 1.934
+    octave_dampening = -0.117
     bore_corner_hz = 20000.0        # (the mouth's own top: the fit sent it past hearing)
     bore_order = 2.0
+    initial_gain = ConicalReedProperties.initial_gain * 1.0447   # (+0.4 dB: matched on a three-register phrase)
 
 
 class ShanaiProperties(ConicalReedProperties):
