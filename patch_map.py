@@ -108,6 +108,7 @@ from tonelib import (
     BassClarinetProperties,
     AltoFluteProperties,
     BassFluteProperties,
+    PiccoloProperties,
     VesselFluteProperties,
     OcarinaProperties,
     BlownBottleProperties,
@@ -836,7 +837,7 @@ SOLO_SPLIT = {
     72: ((55, BassFluteProperties),
          (59, AltoFluteProperties),
          (74, OpenPipeProperties),       # below D5: a flute, not a piccolo
-         (128, OpenPipeProperties)),     # D5 and up: the piccolo's own range
+         (128, PiccoloProperties)),      # D5 and up: the piccolo's own range (its lattice's size)
     73: ((55, BassFluteProperties),      # Flute, bottom B3 (C4 without a B foot)
          (59, AltoFluteProperties),
          (128, OpenPipeProperties)),
@@ -1822,7 +1823,11 @@ SC88_CHEAP = {
     (60, 1): ("Fr.Horn 2", ("set", 60, dict(blare_db_per_khz=-14.0, blare_knee_hz=162, blare_cap_db=10.3))),
     (60, 8): ("Fr.HornSolo", ("set", 60, dict(blare_db_per_khz=9.9, blare_knee_hz=588, blare_cap_db=29.1))),
     (73, 3): ("Flt Travelso", ("set", 73, dict(tonal_dampening=1.513, bore_corner_hz=104.3,
-                                               even_harmonic_db=-8.253))),
+                                               even_harmonic_db=-8.253,
+                                               # (fitted on the flute's old model: kept off its
+                                               # lattice, its register law pinned -- 2026-12-01)
+                                               lattice_table=(), octave_dampening=-0.0131,
+                                               initial_gain=OpenPipeProperties.initial_gain / 1.1310))),
     # --- THE SC-88 PRO's OTHER ENSEMBLES (2026-10-26) -------------------------
     # the cellos alone, a section; the strings an octave apart, doubled
     (48, 3): ("Cello sect.", ("set", 42, dict(section_players=6, section_spread_cents=6.0, section_width_m=2.0))),

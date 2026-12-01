@@ -28552,11 +28552,25 @@ class OpenPipeProperties(StoppedPipeProperties):
     # the chiff by f0/440, so a piccolo picks up more of it than a flute -- 2.9
     # dB against 1.5 -- and one class-level number cannot hold both. The mean,
     # -2.23 dB, leaves each 0.7 dB from where it was.
-    initial_gain = StoppedPipeProperties.initial_gain * 1.0952 * 0.7732
-    tonal_dampening = 1.256
-    # ZERO, and measured to be: see the class docstring. It was 0.3.
-    octave_dampening = -0.0131
-    bore_corner_hz = 1580.8
+    initial_gain = StoppedPipeProperties.initial_gain * 1.0952 * 0.7732 * 1.1310   # (+1.07 dB with the lattice: matched on a phrase, every register -1.04 to -1.13)
+    # THE TONE-HOLE LATTICE (2026-12-01; SynthProperties.lattice_*): the Boehm
+    # flute's cutoff, UNSW's ("a little above 2 kHz": 2050), HELD; the rest
+    # refitted around it on Iowa's Flute.nonvib.mf, B3-C7
+    # (examples/flute_lattice_fit.py) -- held physical as the clarinets' were
+    # (knee >= 4, the inside's fall >= 12 dB an octave, the mouth's top over
+    # 4 kHz: free, the fit ran a plain lowpass down to do the lattice's work).
+    # On the h1-h12 ladder: 10.92 -> 6.95 dB RMS, the Philharmonia's flute,
+    # held out, 15.17 -> 10.69. The mouth's top went to the bound (no top of
+    # its own: the lattice and its fall carry the whole roll-off). The register
+    # law the docstring found flat comes back, -0.43: with the cutoff fixed in
+    # Hz, a high note has fewer harmonics under it -- the lattice now does what
+    # the flat tilt measured, and the slope's change answers the rest.
+    lattice_table = ((40, 2050.0), (100, 2050.0))
+    lattice_sharp = 4.0
+    lattice_fall_db = 12.0
+    tonal_dampening = 2.2877
+    octave_dampening = -0.4260
+    bore_corner_hz = 20000.0
     bore_order = 1.310
     max_harmonic = 49
     # The tube stops radiating below its own lowest resonance.
@@ -28590,6 +28604,11 @@ class VesselFluteProperties(OpenPipeProperties):
     fall-off a resonator gives, and a low ceiling because there is nothing up
     there to render. If a reference ever turns up, this is the class to fit.
     """
+    # NOT A BOEHM FLUTE: off the flute's tone-hole lattice (2026-12-01), and what
+    # it took from the flute's old fit pinned where it was, so its sound stays
+    lattice_table = ()
+    initial_gain = StoppedPipeProperties.initial_gain * 1.0952 * 0.7732
+
     # (not a transverse flute: OpenPipeProperties' measured effort law is the
     # flute's -- none here, as before)
     effort_tilt = 0.0
@@ -28963,6 +28982,10 @@ class RecorderProperties(OpenPipeProperties):
     loud passage would simply play sharp. The attack bloom below is the part of
     it that is honestly velocity-scaled, being a transient that settles.
     """
+    # NOT A BOEHM FLUTE: off the flute's tone-hole lattice (2026-12-01), and what
+    # it took from the flute's old fit pinned where it was, so its sound stays
+    lattice_table = ()
+
     # (not a transverse flute: OpenPipeProperties' measured effort law is the
     # flute's -- none here, as before)
     effort_tilt = 0.0
@@ -29145,6 +29168,12 @@ class ShakuhachiProperties(OpenPipeProperties):
     recorder's pressure-sharpening does: it is a gesture the player makes, not a
     property of the note. Left for whoever wires a breath controller.
     """
+    # NOT A BOEHM FLUTE: off the flute's tone-hole lattice (2026-12-01), and what
+    # it took from the flute's old fit pinned where it was, so its sound stays
+    lattice_table = ()
+    tonal_dampening = 1.256
+    octave_dampening = -0.0131
+
     # (not a transverse flute: OpenPipeProperties' measured effort law is the
     # flute's -- none here, as before)
     effort_tilt = 0.0
@@ -29333,10 +29362,22 @@ class AltoFluteProperties(OpenPipeProperties):
     # claimed -- one law both ways
     effort_tilt = 0.129
     effort_tilt_up = None
-    bore_corner_hz = 1947.7
-    bell_cutoff_hz = 205.1
+    # ITS LATTICE (2026-12-01): not published -- the Boehm flute's 2050 Hz by
+    # its size (in G, a fourth down: x0.75); its top and low cutoff refitted on
+    # it, the rest the flute's (examples/flute_lattice_fit.py): 14.71 -> 7.86
+    lattice_table = ((40, 1537.5), (100, 1537.5))
+    bore_corner_hz = 20000.0
+    bell_cutoff_hz = 258.5
     bell_order = 3.635
     max_harmonic = 59
+
+
+class PiccoloProperties(OpenPipeProperties):
+    """GM 72 from D5 up (patch_map's range). A flute half the size, an octave
+    up. ITS LATTICE: not published and no recording to fit (neither Iowa nor
+    the Philharmonia has a piccolo) -- the Boehm flute's 2050 Hz by its size,
+    x2, ~4.1 kHz, an assumption as the bass clarinet's; the rest the flute's."""
+    lattice_table = ((40, 4100.0), (100, 4100.0))
 
 
 class BassFluteProperties(OpenPipeProperties):
@@ -29350,8 +29391,11 @@ class BassFluteProperties(OpenPipeProperties):
     # EFFORT, MEASURED (Iowa's BassFlute runs, 63 pairs): +0.244 to mf, +0.053 above
     effort_tilt = 0.244
     effort_tilt_up = 0.053
-    bore_corner_hz = 1156.9
-    bell_cutoff_hz = 160.4
+    # ITS LATTICE (2026-12-01): not published -- the Boehm flute's by its size
+    # (an octave down: x0.5); refitted as the alto's: 13.45 -> 9.22
+    lattice_table = ((40, 1025.0), (100, 1025.0))
+    bore_corner_hz = 20000.0
+    bell_cutoff_hz = 197.5
     bell_order = 3.135
     max_harmonic = 82
 

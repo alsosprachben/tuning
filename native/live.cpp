@@ -3547,6 +3547,10 @@ nv_vkmask nv_voicing_knobs(const NoteClass *k, double *v0)
             m |= NV_VK_BIT(NV_VK_AIR);
             v0[NV_VK_AIR] = 0.0;
         }
+        if (s.lat_n) {                  // (a flute's tone holes: the woodwinds' TONE HOLES, piano_knobs._lattice_ref)
+            m |= NV_VK_BIT(NV_VK_HOLES);
+            v0[NV_VK_HOLES] = s.lat_hz[s.lat_n / 2] * s.lat_scale;
+        }
         return m;
     }
     if (s.kind == 4 && s.sax_set) {
@@ -4005,6 +4009,11 @@ void nv_voicing_apply(NoteClass *d, const double *t, nv_vkmask mask)
             for (int i = 0; d->bn_low_set && i < d->n_bn; i++)
                 if (d->bn_low[i] == d->bn_low[i])     // (NaN where the low register has none)
                     d->bn_low[i] += t[NV_VK_AIR];
+        }
+        if (mask >> NV_VK_HOLES & 1 && s.lat_n) {   // (a flute's tone holes: piano_knobs._holes_attrs)
+            s.lat_scale = s.lat_scale * t[NV_VK_HOLES];
+            if (s.fbody && s.n_fm > 0)
+                nv_body_scale(&s, t[NV_VK_HOLES]);
         }
         return;
     }

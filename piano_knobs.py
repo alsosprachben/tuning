@@ -765,6 +765,8 @@ def knobs_of(cls):
             out[JET] = float(cls.jet_offset)
         if _air(cls):
             out[AIR] = 0.0
+        if cls.lattice_table:           # (a flute's tone holes: the woodwinds' TONE HOLES)
+            out[HOLES] = _lattice_ref(cls)
         return out
     if _sax(cls):
         lay, baffle, throat = cls.sax_mp
@@ -994,8 +996,8 @@ def _attrs(base, t, mask):
             a['breath_noise_db'] = tuple((hz, db + t[AIR]) for hz, db in base.breath_noise_db)
         if getattr(base, 'breath_noise_low_db', None):
             a['breath_noise_low_db'] = tuple((hz, db + t[AIR]) for hz, db in base.breath_noise_low_db)
-    if _sax(base) and mask >> HOLES & 1 and base.lattice_table:
-        # (a saxophone's tone holes: the woodwinds' TONE HOLES)
+    if (_sax(base) or _jet(base) or _air(base)) and mask >> HOLES & 1 and base.lattice_table:
+        # (a saxophone's or a flute's tone holes: the woodwinds' TONE HOLES)
         a.update(_holes_attrs(base, t[HOLES]))
     if _sax(base) and mask & (1 << LAY | 1 << BAFFLE | 1 << THROAT):
         # (the saxophone's mouthpiece: its measured slope, the new one's less the
