@@ -22,7 +22,8 @@ HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, HERE)
 
 # (program: its name, the phrase's lowest key)
-WHO = {68: ("oboe", 64), 69: ("english_horn", 57), 70: ("bassoon", 43), 71: ("clarinet", 55)}
+WHO = {68: ("oboe", 64), 69: ("english_horn", 57), 70: ("bassoon", 43), 71: ("clarinet", 55),
+       109: ("bagpipe", 67), 111: ("shanai", 62)}
 
 
 def phrase(lo):

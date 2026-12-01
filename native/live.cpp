@@ -3393,6 +3393,10 @@ nv_vkmask nv_voicing_knobs(const NoteClass *k, double *v0)
             m |= NV_VK_BIT(NV_VK_HOLES);
             v0[NV_VK_HOLES] = s.lat_hz[s.lat_n / 2] * s.lat_scale;
         }
+        if (s.air_set) {                // (a folk reed's hiss: the bagpipe's, the shanai's)
+            m |= NV_VK_BIT(NV_VK_AIR);
+            v0[NV_VK_AIR] = 0.0;
+        }
         return m;
     }
     if (s.tine) {
@@ -3852,6 +3856,17 @@ void nv_voicing_apply(NoteClass *d, const double *t, nv_vkmask mask)
                 nv_body_scale(&v, r);
             if (d->init.even_db_set && d->init.even_harmonic_db_per_octave != 0.0)
                 d->init.even_harmonic_db = d->init.even_harmonic_db - d->init.even_harmonic_db_per_octave * (log(r) / log(2.0));
+        }
+        if (mask >> NV_VK_AIR & 1 && v.air_set) {
+            // (a folk reed's hiss by t dB, as a flute's breath -- _woodwind_attrs)
+            const double k = pow(10.0, t[NV_VK_AIR] / 20.0);
+            d->init.sustain_jitter *= k;
+            d->sustain_jitter *= k;
+            for (int i = 0; i < d->n_bn; i++)
+                d->bn_db[i] += t[NV_VK_AIR];
+            for (int i = 0; d->bn_low_set && i < d->n_bn; i++)
+                if (d->bn_low[i] == d->bn_low[i])     // (NaN where the low register has none)
+                    d->bn_low[i] += t[NV_VK_AIR];
         }
         return;
     }

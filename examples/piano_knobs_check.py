@@ -101,6 +101,8 @@ def main():
     GM += [19]
     # (the tonewheel organs: their contacts, leakage, filters and percussion, on the organ)
     GM += [16, 17, 18]
+    # (the bagpipe and the shanai: the woodwind card's REED, AIR, the bagpipe's drones)
+    GM += [109, 111]
     # (the woodwinds: oboe, English horn, bassoon, clarinet)
     GM += [68, 69, 70, 71]
     # (the free reeds: the accordion, the harmonica, the bandoneon)
@@ -127,7 +129,7 @@ def main():
     # (the variations with classes of their own: Honky-tonk 2 and the like)
     seen = {c for _, c in voices}
     for (p, v), _ in sorted(PM.VARIATIONS.items(), key=lambda kv: kv[0]) if hasattr(PM, 'VARIATIONS') else ():
-        if not (p <= 7 or 8 <= p <= 14 or 21 <= p <= 23 or p in (16, 17, 18, 19, 20, 52, 53, 15, 32, 45, 46, 104, 105, 106, 107, 108) or 68 <= p <= 71 or p in (47, 112, 114) or 24 <= p <= 37 or 40 <= p <= 49 or 56 <= p <= 61 or 64 <= p <= 67 or 72 <= p <= 79) or v >= 4096:
+        if not (p <= 7 or 8 <= p <= 14 or 21 <= p <= 23 or p in (16, 17, 18, 19, 20, 109, 111, 52, 53, 15, 32, 45, 46, 104, 105, 106, 107, 108) or 68 <= p <= 71 or p in (47, 112, 114) or 24 <= p <= 37 or 40 <= p <= 49 or 56 <= p <= 61 or 64 <= p <= 67 or 72 <= p <= 79) or v >= 4096:
             continue
         try:
             c = PM.variation_class(p, v)

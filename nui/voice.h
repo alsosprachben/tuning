@@ -141,7 +141,8 @@ inline std::string voice_words(const std::string &name, double v, double cap, bo
         snprintf(t, sizeof t, "%.1f kHz", v / 1000.0);
     return t;
 }
-inline const char *voice_label(const std::string &name, bool sung = false, bool pipe = false, bool wheel = false)
+inline const char *voice_label(const std::string &name, bool sung = false, bool pipe = false, bool wheel = false,
+                               bool ww = false)
 {
     if (wheel && name == "action") return N_("KEY CLICK");
     if (wheel && name == "sympathetic") return N_("LEAKAGE");
@@ -226,8 +227,9 @@ inline const char *voice_label(const std::string &name, bool sung = false, bool 
 }
 inline const char *voice_about(const std::string &name, bool guitar = false, bool sax = false, bool mallet = false,
                                bool reed = false, bool sung = false, bool clav = false, bool tine = false,
-                               bool pipe = false, bool wheel = false)
+                               bool pipe = false, bool wheel = false, bool ww = false)
 {
+    if (ww && name == "air") return N_("The reed's hiss under the tone, against the voice's own.");
     if (wheel && name == "action") return N_("The contacts' bounce as each key closes its nine busbars. Down, clean new contacts; up, a worn console's dirty click.");
     if (wheel && name == "sympathetic") return N_("The other wheels heard faintly through each drawn drawbar. Down, a clean generator; up, an old console's leaky hum.");
     if (wheel && name == "cane") return N_("The tone generator's filters over the wheels. Down, fresh filters and pure sine wheels; up, aged capacitors letting the wheels' own harmonics through.");
@@ -503,6 +505,7 @@ inline void draw_voice(App &a)
         mallet = mallet || str(&k, "name") == "mallet";
     }
     const bool wheel = has_action && has_cane;  // (a tonewheel organ's: its KEY CLICK and FILTERS among them)
+    const bool ww = has_cane && !has_action;    // (a reed's: its REED among them -- AIR its hiss)
     // (a brass instrument's standard sizes: its family's chips, under the knobs, in
     // place of the knobs' words -- brass_sizes.py, nui/brasssizes.h)
     const int fam = (int)num(&V.st, "brass_family", 0);
@@ -537,7 +540,7 @@ inline void draw_voice(App &a)
         if (dg != drag.end())
             v01 = dg->second;
         const double shown = from01(v01);
-        const int f = knob(a, id.c_str(), cx, ky, KS, v01, T(voice_label(name, sung, pipe, wheel)),
+        const int f = knob(a, id.c_str(), cx, ky, KS, v01, T(voice_label(name, sung, pipe, wheel, ww)),
                            voice_words(name, dg != drag.end() ? shown : v, cap, guitar, pipe, wheel), false, {}, cw - 10, own);
         if (f & K_ACTIVE)
             drag[kn] = v01;
@@ -558,7 +561,7 @@ inline void draw_voice(App &a)
         }
         if (!chips) {                       // (what it is, under it)
             const float ay = ky + KS / 2 + 14 + 2 * (a.lh(14) + 2) + (PH ? 6 : 10);
-            const auto ls = wrap(a, a.font, 14, T(voice_about(name, guitar, sax, mallet, reed, sung, clav, tine, pipe, wheel)), cw - 16);
+            const auto ls = wrap(a, a.font, 14, T(voice_about(name, guitar, sax, mallet, reed, sung, clav, tine, pipe, wheel, ww)), cw - 16);
             const float room = (PH ? card_y1(a) - 46 : IP ? card_y1(a) - 70 : 960) - ay;
             const size_t most = (size_t)std::max(1.0f, room / (a.lh(14) + 2));
             for (size_t j = 0; j < ls.size() && j < most; j++)

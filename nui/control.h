@@ -433,14 +433,14 @@ inline void draw_control(App &a)
             ha = ha || str(&k, "name") == "action";
             hc = hc || str(&k, "name") == "cane";
         }
-        const bool wheel = ha && hc;
+        const bool wheel = ha && hc, ww = hc && !ha;
         for (const J &k : (ks && ks->is(J::ARR)) ? ks->a : std::vector<J>()) {
             const int key = 0x4000 + (int)num(&k, "k", -1);         // (nv.h NV_DST_VOICE)
-            w.push_back(T(voice_label(str(&k, "name"), sung, pipe, wheel)));
+            w.push_back(T(voice_label(str(&k, "name"), sung, pipe, wheel, ww)));
             lit.push_back(C.dst == key);
             keys.push_back(key);
             if (C.dst == key)
-                vlabel = std::string(T("VOICE")) + " " + T(voice_label(str(&k, "name"), sung, pipe, wheel));
+                vlabel = std::string(T("VOICE")) + " " + T(voice_label(str(&k, "name"), sung, pipe, wheel, ww));
         }
         if (!w.empty()) {
             text(a, a.bold, 14, RX + 12, ry + (LB - a.lh(14)) / 2, SILK_DIM, T("VOICE"));

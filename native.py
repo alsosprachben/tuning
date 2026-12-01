@@ -1202,8 +1202,10 @@ def air_voice(cls):
     (sustain_jitter), the others' tables the engine plays (breath_noise) -- its
     VOICE card's AIR, piano_knobs (VoiceSnap.air_set)."""
     import tonelib as T
-    return (issubclass(cls, (T.OpenPipeProperties, T.PanFluteProperties)) and wind_voice(cls)
-            and (cls.sustain_jitter > 0.0 or breath_noise(cls)))
+    return ((issubclass(cls, (T.OpenPipeProperties, T.PanFluteProperties)) and wind_voice(cls)
+             and (cls.sustain_jitter > 0.0 or breath_noise(cls)))
+            # (...and the folk reeds' fitted hiss: the bagpipe's, the shanai's)
+            or (issubclass(cls, (T.BagpipeProperties, T.ShanaiProperties)) and bool(breath_noise(cls))))
 
 
 def sax_voice(cls):

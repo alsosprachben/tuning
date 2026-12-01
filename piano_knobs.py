@@ -783,6 +783,8 @@ def _woodwind_knobs(cls):
     out = {CANE: 0.0}
     if cls.lattice_table:
         out[HOLES] = _lattice_ref(cls)
+    if _air(cls):                       # (a folk reed's hiss: the bagpipe's, the shanai's)
+        out[AIR] = 0.0
     return out
 
 
@@ -800,6 +802,14 @@ def _woodwind_attrs(base, t, mask):
         a.update(_holes_attrs(base, r))
         if base.even_harmonic_db is not None and base.even_harmonic_db_per_octave:
             a['even_harmonic_db'] = base.even_harmonic_db - base.even_harmonic_db_per_octave * (T._log(r) / T._log(2.0))
+    if on(AIR):
+        # (the reed's hiss by t dB, as a flute's breath: live.cpp's woodwind branch)
+        k = 10.0 ** (t[AIR] / 20.0)
+        a['sustain_jitter'] = base.sustain_jitter * k
+        if base.breath_noise_db:
+            a['breath_noise_db'] = tuple((hz, db + t[AIR]) for hz, db in base.breath_noise_db)
+        if getattr(base, 'breath_noise_low_db', None):
+            a['breath_noise_low_db'] = tuple((hz, db + t[AIR]) for hz, db in base.breath_noise_low_db)
     return a
 
 

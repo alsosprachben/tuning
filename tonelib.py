@@ -29562,6 +29562,9 @@ class ShanaiProperties(ConicalReedProperties):
     breath_noise_slur = True
     # an Indian instrument: a secondary tuning (ragas.py) tunes it, when set
     tuning_family = 'indian'
+    # ITS VOICE CARD (piano_knobs' _woodwind): REED, the reed as made (its
+    # source's slope), and AIR, its fitted hiss (2026-12-01)
+    woodwind_knobs = True
     # A shehnai player CAN tongue, so this is a slur they elect -- the clarinet's
     # value, and the distinction the bagpipe above does not get to make.
     legato_attack_s = 0.012
@@ -29823,6 +29826,11 @@ class BagpipeProperties(ConicalReedProperties):
     # once for the channel, across its whole range.
     unison_spans_part = True
     drone_wheel = True          # CC1 corks them; see the docstring
+    # ITS VOICE CARD (piano_knobs' _woodwind, 2026-12-01): REED, the chanter's
+    # reed as made (its source's slope), and AIR, its fitted hiss. (Not yet the
+    # drones' tuning: they are classes of their own, BagpipeTenorDroneProperties
+    # and its fellows, their pitches set at import -- a knob must reach them)
+    woodwind_knobs = True
 
     # AND IT IS NOT TOUCH SENSITIVE, which is the same argument as the organ's
     # and reaches it by a different route. Ben: "it should be more like an
@@ -35724,10 +35732,11 @@ for _c in (HarpProperties, SitarProperties, BanjoProperties, ShamisenProperties,
 del _c
 
 # THE WOODWIND VOICE CARD's (piano_knobs' woodwind family) is the orchestra's
-# double reeds' and clarinets': not the instruments that share the oboe's
-# conical bore class -- the saxophones have their mouthpiece's knobs, the
-# folk reeds and pipes none yet
-for _c in (SaxophoneProperties, BagpipeProperties, ShanaiProperties, HichirikiProperties, PungiProperties,
+# double reeds' and clarinets', the bagpipe's and the shanai's (2026-12-01:
+# REED and AIR): not the other instruments that
+# share the oboe's conical bore class -- the saxophones have their
+# mouthpiece's knobs, the other folk reeds and pipes none yet
+for _c in (SaxophoneProperties, HichirikiProperties, PungiProperties,
            PungiDroneProperties, UilleannPipeProperties):
     _c.woodwind_knobs = False
 del _c
