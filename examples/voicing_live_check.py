@@ -144,7 +144,7 @@ def main(argv):
             40: ["body", "bow", "players", "spread", "vibrato"], 48: ["body", "bow", "players", "spread", "vibrato"],
             56: ["buzz", "cup", "bell", "bore", "cup_width", "throat", "shape"], 57: ["buzz", "cup", "bell", "bore", "cup_width", "throat", "shape"], 60: ["buzz", "cup", "bell", "bore", "cup_width", "throat", "shape"],
             61: ["players", "spread", "vibrato"] + ["buzz", "cup", "bell", "bore", "cup_width", "throat", "shape"],
-            65: ["throat", "lay", "baffle", "holes"], 73: ["jet", "air"], 77: ["air"]}.get(
+            65: ["throat", "lay", "baffle", "holes"], 73: ["jet", "air", "holes"], 77: ["air"]}.get(
         prog, ["pick", "strings", "tone"])
     ok = names == want and not any(k["own"] for k in v["knobs"])
     ok = ok and all(abs(k["v"] - k["v0"]) < 1e-12 and k["lo"] <= k["v"] <= k["hi"] for k in v["knobs"])
@@ -437,6 +437,11 @@ def main(argv):
             return float(20 * np.log10(a[1] / a[0]))
         if "jet" in kn:
             knob("jet centred", 31, 0.0, lambda a, b: (h2(b) < h2(a) - 6.0, "h2 %.1f dB re h1 (plain %.1f)" % (h2(b), h2(a))))
+        if "holes" in kn:
+            # (a flute's tone holes: the lattice's cutoff alone -- no formants to move, so
+            # gentler than a reed's: the byte check's +7% at x1.6)
+            knob("holes big", 61, kn["holes"]["v0"] * 1.6, brighter(1.03), take=lambda: held(keys[2]))
+            knob("holes small", 61, kn["holes"]["v0"] * 0.75, brighter(0.99), take=lambda: held(keys[2]))
             knob("jet far off", 31, 2.0, brighter(1.02))
 
         def gaps(x):
