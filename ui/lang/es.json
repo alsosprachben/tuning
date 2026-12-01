@@ -882,5 +882,13 @@
  "How the organ's wind gives under the music. Down, a steady modern regulator; up, an old wedge bellows that breathes, chords pulling the held notes flat.": "Cómo cede el viento del órgano bajo la música. Abajo, un regulador moderno estable; arriba, un viejo fuelle de cuña que respira, y los acordes bajan las notas tenidas.",
  "The size of each key's wind channel against the full organ's draw. Small, a big registration starves on one key: flatter and softer as it speaks.": "El tamaño del canal de cada tecla frente al consumo del lleno. Pequeño, una registración grande se queda sin viento en una tecla: más baja y más suave al hablar.",
  "How deeply the Tremulant beats the Swell and Positive wind, as the pressure's swing. Heard with the Tremulant drawn.": "Con qué profundidad el trémolo agita el viento del Expresivo y del Positivo, como oscilación de la presión. Se oye con el trémolo puesto.",
- "How fast the Tremulant's valve beats. Heard with the Tremulant drawn.": "Con qué rapidez late la válvula del trémolo. Se oye con el trémolo puesto."
+ "How fast the Tremulant's valve beats. Heard with the Tremulant drawn.": "Con qué rapidez late la válvula del trémolo. Se oye con el trémolo puesto.",
+ "KEY CLICK": "CLIC DE TECLA",
+ "LEAKAGE": "FUGA",
+ "FILTERS": "FILTROS",
+ "PERC DECAY": "CAÍDA PERC",
+ "The contacts' bounce as each key closes its nine busbars. Down, clean new contacts; up, a worn console's dirty click.": "El rebote de los contactos cuando cada tecla cierra sus nueve barras. Abajo, contactos nuevos y limpios; arriba, el clic sucio de una consola gastada.",
+ "The other wheels heard faintly through each drawn drawbar. Down, a clean generator; up, an old console's leaky hum.": "Las otras ruedas que se oyen débilmente por cada tirador abierto. Abajo, un generador limpio; arriba, el zumbido de fuga de una consola vieja.",
+ "The tone generator's filters over the wheels. Down, fresh filters and pure sine wheels; up, aged capacitors letting the wheels' own harmonics through.": "Los filtros del generador de tono sobre las ruedas. Abajo, filtros nuevos y ruedas senoidales puras; arriba, condensadores envejecidos que dejan pasar los armónicos propios de las ruedas.",
+ "How long the percussion tap rings: the console's fast setting, or longer toward its slow one.": "Cuánto suena el golpe de percusión: el ajuste rápido de la consola, o más largo hacia el lento."
 }

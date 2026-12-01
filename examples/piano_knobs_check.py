@@ -99,6 +99,8 @@ def main():
     GM += [20]
     # (the pipe organ: its chests' knobs, on its organ)
     GM += [19]
+    # (the tonewheel organs: their contacts, leakage, filters and percussion, on the organ)
+    GM += [16, 17, 18]
     # (the woodwinds: oboe, English horn, bassoon, clarinet)
     GM += [68, 69, 70, 71]
     # (the free reeds: the accordion, the harmonica, the bandoneon)
@@ -125,7 +127,7 @@ def main():
     # (the variations with classes of their own: Honky-tonk 2 and the like)
     seen = {c for _, c in voices}
     for (p, v), _ in sorted(PM.VARIATIONS.items(), key=lambda kv: kv[0]) if hasattr(PM, 'VARIATIONS') else ():
-        if not (p <= 7 or 8 <= p <= 14 or 21 <= p <= 23 or p in (19, 20, 52, 53, 15, 32, 45, 46, 104, 105, 106, 107, 108) or 68 <= p <= 71 or p in (47, 112, 114) or 24 <= p <= 37 or 40 <= p <= 49 or 56 <= p <= 61 or 64 <= p <= 67 or 72 <= p <= 79) or v >= 4096:
+        if not (p <= 7 or 8 <= p <= 14 or 21 <= p <= 23 or p in (16, 17, 18, 19, 20, 52, 53, 15, 32, 45, 46, 104, 105, 106, 107, 108) or 68 <= p <= 71 or p in (47, 112, 114) or 24 <= p <= 37 or 40 <= p <= 49 or 56 <= p <= 61 or 64 <= p <= 67 or 72 <= p <= 79) or v >= 4096:
             continue
         try:
             c = PM.variation_class(p, v)
@@ -258,6 +260,27 @@ def main():
                     else:
                         line.append("%s %.4g: wind x%.3g, sag %.4g, groove %.3g, valve %.4g, vent %.4g" % (
                             PK.NAMES[i], val, oc.wsc, oc.sag_per_unit, oc.groove_margin, oc.v_q0, oc.v_vent))
+                if PK._tonewheel(base):
+                    # (a tonewheel's contacts, leakage and percussion pipes: its organ's
+                    # copy moved as nv_voice_organ moves it, against Python's export)
+                    OS = type(N.organ(base))
+                    oc = OS.from_buffer_copy(OS.from_address(nb.organ))
+                    d.nv_voicing_apply_organ(ctypes.byref(oc), D7(*t),
+                                             mask & (1 << PK.ACTION | 1 << PK.SYMPATHETIC | 1 << PK.CANE | 1 << PK.RING))
+                    oa = OS.from_buffer_copy(OS.from_address(na.organ))
+                    oa.family = oc.family
+                    for j in range(oc.n_pipe):
+                        oa.pipe[j].tmpl.bore_norm = oc.pipe[j].tmpl.bore_norm
+                    asked += 1
+                    if bytes(oc) != bytes(oa):
+                        bad += 1
+                        bc_, ba_ = bytes(oc), bytes(oa)
+                        diff = [f for f, _ in OS._fields_
+                                if bc_[getattr(OS, f).offset:getattr(OS, f).offset + getattr(OS, f).size]
+                                != ba_[getattr(OS, f).offset:getattr(OS, f).offset + getattr(OS, f).size]]
+                        print(who, base.__name__, PK.NAMES[i], "%.4g" % val, "the tonewheel's organ differs:", diff)
+                    else:
+                        line.append("%s %.4g: click %.4g dB, leak %.4g dB" % (PK.NAMES[i], val, oc.cn_db[0], oc.leak_db))
                 if PK._harpsi(base):
                     # (a harpsichord's other ranks: the organ's pipes, moved on a
                     # copy as nv_voice_variant moves them, against Python's)

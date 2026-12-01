@@ -426,18 +426,21 @@ inline void draw_control(App &a)
         std::vector<std::string> w;
         std::vector<bool> lit;
         std::vector<int> keys;
-        bool sung = false, pipe = false;    // (the VOICE card's: a choir's section, a pipe organ's Tremulant)
+        bool sung = false, pipe = false, ha = false, hc = false;    // (the VOICE card's: a choir's, a pipe organ's, a tonewheel's)
         for (const J &k : (ks && ks->is(J::ARR)) ? ks->a : std::vector<J>()) {
             sung = sung || str(&k, "name") == "phonation";
             pipe = pipe || str(&k, "name") == "wind";
+            ha = ha || str(&k, "name") == "action";
+            hc = hc || str(&k, "name") == "cane";
         }
+        const bool wheel = ha && hc;
         for (const J &k : (ks && ks->is(J::ARR)) ? ks->a : std::vector<J>()) {
             const int key = 0x4000 + (int)num(&k, "k", -1);         // (nv.h NV_DST_VOICE)
-            w.push_back(T(voice_label(str(&k, "name"), sung, pipe)));
+            w.push_back(T(voice_label(str(&k, "name"), sung, pipe, wheel)));
             lit.push_back(C.dst == key);
             keys.push_back(key);
             if (C.dst == key)
-                vlabel = std::string(T("VOICE")) + " " + T(voice_label(str(&k, "name"), sung, pipe));
+                vlabel = std::string(T("VOICE")) + " " + T(voice_label(str(&k, "name"), sung, pipe, wheel));
         }
         if (!w.empty()) {
             text(a, a.bold, 14, RX + 12, ry + (LB - a.lh(14)) / 2, SILK_DIM, T("VOICE"));

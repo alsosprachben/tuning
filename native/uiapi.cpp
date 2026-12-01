@@ -461,6 +461,12 @@ J voicing_of(nv_host *h, int row)
             break;
         case NV_VK_MUFFLE:  // (their damping, the ring's, the cymbals': a ratio of their own)
         case NV_VK_RING:
+            if (have >> NV_VK_CANE & 1) {   // (a tonewheel's percussion: its cut-off, s)
+                snprintf(t, sizeof t, "%.2f s", v[i]);
+                break;
+            }
+            snprintf(t, sizeof t, "x%.2f", v[i]);
+            break;
         case NV_VK_CLOSED:
             snprintf(t, sizeof t, "x%.2f", v[i]);
             break;

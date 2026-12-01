@@ -15,7 +15,7 @@
 "2/3 rendering, streamed on the GPU"	fileplay.h:636
 "3/3 adding the room"	fileplay.h:638
 "8' OFF"	amp.h:550
-"A %.2f mm cup, %.2f mm deep, a %.2f mm throat (its maker likens it to: %s)."	voice.h:415
+"A %.2f mm cup, %.2f mm deep, a %.2f mm throat (its maker likens it to: %s)."	voice.h:426
 "A CONTROLLER (LEARN)"	control.h:376
 "A FINGER DRAWN ALONG A HELD KEY"	keys.h:162
 "A KEY (LEARN)"	control.h:375
@@ -29,11 +29,11 @@
 "A0 to C8: each octave's stretch from 2:1, in cents"	tuning.h:1008
 "A4 for every tuning"	tuning.h:820
 "ACCENT"	seq.h:196
-"ADD THE ROUTE"	control.h:491
+"ADD THE ROUTE"	control.h:494
 "AFTERTOUCH"	control.h:377 keys.h:169 matrix.h:75
-"AIR"	voice.h:193
+"AIR"	voice.h:200
 "ALL"	library.h:304 panel.h:80 parts.h:232
-"ALL AS THE VOICE"	voice.h:558
+"ALL AS THE VOICE"	voice.h:573
 "ALL CH"	panel.h:184 panel.h:283 panel.h:353
 "AMP"	amp.h:246 nui.cpp:81
 "AMPLIFIER"	synth.h:297 synth.h:515
@@ -56,27 +56,27 @@
 "BACK TO THE PATCH"	sheet.h:90
 "BACK TO THE PATCH'S %.2f"	amp.h:451 stops.h:292
 "BACK TO THE PATCH'S {0}"	amp.h:394
-"BAFFLE"	voice.h:217
+"BAFFLE"	voice.h:224
 "BARS"	seq.h:249
 "BASS"	panel.h:34
 "BEATS A BAR"	seq.h:250
-"BELL"	voice.h:189 voice.h:426
+"BELL"	voice.h:196 voice.h:437
 "BEND"	keys.h:169
 "BEST QUALITY"	files.h:516
 "BIG BORE"	brasssizes.h:90
 "BLUETOOTH MIDI…"	setup.h:163
-"BODY"	voice.h:179
-"BORE"	voice.h:190 voice.h:422
+"BODY"	voice.h:186
+"BORE"	voice.h:197 voice.h:433
 "BORROW TIME WHEN LATE"	setup.h:384
 "BORROWED TIME"	setup.h:374
-"BOW"	voice.h:180
+"BOW"	voice.h:187
 "BRASS"	panel.h:35
 "BRIDGE"	amp.h:163
 "BRIDGE THIRD"	tuning.h:633 tuning.h:635 tuning.h:643
 "BUILDING"	panel.h:151
-"BUILDING THE NEW SOUND..."	voice.h:458
+"BUILDING THE NEW SOUND..."	voice.h:469
 "BUILDING {0}%"	panel.h:149
-"BUZZ"	voice.h:184
+"BUZZ"	voice.h:191
 "Baroque"	tuning.h:191
 "Baroque for pipes"	tuning.h:194
 "Bass"	library.h:18
@@ -89,25 +89,25 @@
 "Brass"	library.h:19
 "C4 to B4, cents from equal temperament"	tuning.h:992
 "CANCEL"	scenes.h:147
-"CASE"	voice.h:214
+"CASE"	voice.h:221
 "CATHEDRAL"	amp.h:588
 "CH"	panel.h:46 parts.h:232 parts.h:332
 "CH {0}"	panel.h:184 panel.h:283 panel.h:353
-"CHANNEL {0}"	control.h:470
+"CHANNEL {0}"	control.h:473
 "CHOOSE"	files.h:194 files.h:200
 "CHORUS"	effects.h:214 effects.h:461 panel.h:45
 "CHROMATIC PERC."	panel.h:34
 "CLAVITONE"	tuning.h:516 tuning.h:740 tuning.h:746
 "CLEAR"	library.h:196 sheet.h:83
 "CLOSE"	help.h:144 seq.h:235 seq.h:236
-"CLOSED"	voice.h:200
+"CLOSED"	voice.h:207
 "CONE ROTOR"	amp.h:299 amp.h:573
 "CONTROL"	control.h:103 nui.cpp:82
 "CONTROLS"	control.h:105 control.h:110
 "COUPLERS"	amp.h:555
-"CUP DEPTH"	voice.h:185
-"CUP SHAPE"	voice.h:188
-"CUP WIDTH"	voice.h:186
+"CUP DEPTH"	voice.h:192
+"CUP SHAPE"	voice.h:195
+"CUP WIDTH"	voice.h:193
 "Callbacks that waited"	setup.h:393
 "Channel aftertouch"	matrix.h:94
 "Choose a MIDI or audio file on the left."	files.h:303
@@ -122,7 +122,7 @@
 "Cutoff"	matrix.h:96
 "Cuts"	setup.h:397
 "Cymbals"	drums.h:117 drums.h:162
-"DAMPER"	voice.h:178
+"DAMPER"	voice.h:185
 "DAMPERS"	piano.h:135 piano.h:192
 "DELAY"	effects.h:214 effects.h:464 panel.h:45
 "DELETE"	files.h:278 scenes.h:189 scenes.h:203
@@ -145,7 +145,7 @@
 "ENV"	synth.h:403
 "ENVELOPE"	synth.h:518
 "ETHNIC"	panel.h:36
-"EVERY CHANNEL"	control.h:466
+"EVERY CHANNEL"	control.h:469
 "Each tuning's own"	tuning.h:805
 "Ensemble"	library.h:18
 "Envelopes"	synth.h:290 synth.h:460 synth.h:463
@@ -155,12 +155,13 @@
 "Every part"	tuning.h:788
 "Every part back to program 000, the controllers, effects and receive settings to power-on, as a sequencer's GS Reset."	scenes.h:280
 "FAST"	amp.h:621
-"FELT"	voice.h:163
-"FELT LEFT"	voice.h:164
+"FELT"	voice.h:170
+"FELT LEFT"	voice.h:171
 "FILES"	files.h:192 nui.cpp:83
 "FILES…"	files.h:226
 "FILL {0}"	panel.h:155
 "FILTER"	synth.h:297 synth.h:515
+"FILTERS"	voice.h:148
 "FIRMWARE BEFORE 1.0.7"	setup.h:222
 "FIXED"	parts.h:254 parts.h:344 parts.h:426
 "FOLDERS"	files.h:215
@@ -168,7 +169,7 @@
 "Favourites"	library.h:219
 "Filter"	matrix.h:96 matrix.h:96 synth.h:289
 "GLISSANDO"	keys.h:169
-"GROOVE"	voice.h:146
+"GROOVE"	voice.h:153
 "GS (Init CM-64: an MT-32 file on a Sound Canvas)"	files.h:334
 "GS RESET"	scenes.h:278 scenes.h:287
 "GS reset sent"	scenes.h:292
@@ -180,13 +181,13 @@
 "Guitar"	library.h:18
 "HALF"	piano.h:178
 "HALF {0}"	piano.h:74
-"HAMMER SWING"	voice.h:172
-"HANDS"	voice.h:215
+"HAMMER SWING"	voice.h:179
+"HANDS"	voice.h:222
 "HARD END"	touchvel.h:180
 "HEARD"	amp.h:637 effects.h:364
 "HELP"	help.h:114 nui.cpp:196
 "HITS"	seq.h:189
-"HOW"	control.h:452
+"HOW"	control.h:455
 "HOW HARD A TOUCH PLAYS ON THESE KEYS"	keys.h:153
 "HOW HARD A TOUCH PLAYS ON THESE PADS"	drums.h:300
 "Headroom"	setup.h:267
@@ -196,30 +197,31 @@
 "High"	effects.h:493
 "High gain"	effects.h:494
 "Historical temperaments"	tuning.h:776
-"How deep the players' own vibrato is at rest. The mod wheel adds to it."	voice.h:278
-"How deep the singers' own vibrato is at rest. The mod wheel adds to it."	voice.h:208 voice.h:246
-"How deeply the Tremulant beats the Swell and Positive wind, as the pressure's swing. Heard with the Tremulant drawn."	voice.h:226
-"How far a note's strings are tuned apart."	voice.h:289
-"How far apart the players are in tune. Wider is a bigger, looser section."	voice.h:277
-"How far apart the singers are in tune. Wider is a bigger, looser choir."	voice.h:207 voice.h:245
-"How far the hammer throws the tine or reed. Wider barks and buzzes."	voice.h:295
-"How far the wet reeds are tuned from the dry one: 0 is dry, about 8 cents American, 16 French musette, past 25 Scottish."	voice.h:251
-"How fast the Tremolo stop's bellows flutters the wind. It still quickens as you press harder."	voice.h:235
-"How fast the Tremulant's valve beats. Heard with the Tremulant drawn."	voice.h:227
-"How fast the strings lose their highs. Fresh strings ring bright; old ones go dull."	voice.h:298
-"How fast the vibraphone's fans turn. The mod wheel sets how deep the pulse is."	voice.h:258
-"How long it rings after the strike: from half to twice its own."	voice.h:259
-"How long the cymbals ring: from half to twice their own."	voice.h:269
-"How long the damper takes to stop the note after the key comes up."	voice.h:260
-"How long the felts on the jacks take to stop a string after the key comes up."	voice.h:300
-"How long the steel tongue rings after it is plucked: from half to twice its own."	voice.h:237
-"How long the woven yarn takes to stop a string after the key comes up. Worn yarn lets it ring on."	voice.h:241
-"How many play the part, from a soloist to a full section. The section stays as loud."	voice.h:276
-"How many sing the part, from a soloist to a large choir. The choir stays as loud."	voice.h:206 voice.h:244
-"How much breath is heard in the singers' voices, against the voice's own."	voice.h:209 voice.h:247
-"How much breath is heard with the tone, against the voice's own. Up, airy; down, pure."	voice.h:263
-"How quickly the thumb laid back on the tine stops it after the key comes up."	voice.h:238
-"How the organ's wind gives under the music. Down, a steady modern regulator; up, an old wedge bellows that breathes, chords pulling the held notes flat."	voice.h:224
+"How deep the players' own vibrato is at rest. The mod wheel adds to it."	voice.h:289
+"How deep the singers' own vibrato is at rest. The mod wheel adds to it."	voice.h:215 voice.h:257
+"How deeply the Tremulant beats the Swell and Positive wind, as the pressure's swing. Heard with the Tremulant drawn."	voice.h:237
+"How far a note's strings are tuned apart."	voice.h:300
+"How far apart the players are in tune. Wider is a bigger, looser section."	voice.h:288
+"How far apart the singers are in tune. Wider is a bigger, looser choir."	voice.h:214 voice.h:256
+"How far the hammer throws the tine or reed. Wider barks and buzzes."	voice.h:306
+"How far the wet reeds are tuned from the dry one: 0 is dry, about 8 cents American, 16 French musette, past 25 Scottish."	voice.h:262
+"How fast the Tremolo stop's bellows flutters the wind. It still quickens as you press harder."	voice.h:246
+"How fast the Tremulant's valve beats. Heard with the Tremulant drawn."	voice.h:238
+"How fast the strings lose their highs. Fresh strings ring bright; old ones go dull."	voice.h:309
+"How fast the vibraphone's fans turn. The mod wheel sets how deep the pulse is."	voice.h:269
+"How long it rings after the strike: from half to twice its own."	voice.h:270
+"How long the cymbals ring: from half to twice their own."	voice.h:280
+"How long the damper takes to stop the note after the key comes up."	voice.h:271
+"How long the felts on the jacks take to stop a string after the key comes up."	voice.h:311
+"How long the percussion tap rings: the console's fast setting, or longer toward its slow one."	voice.h:234
+"How long the steel tongue rings after it is plucked: from half to twice its own."	voice.h:248
+"How long the woven yarn takes to stop a string after the key comes up. Worn yarn lets it ring on."	voice.h:252
+"How many play the part, from a soloist to a full section. The section stays as loud."	voice.h:287
+"How many sing the part, from a soloist to a large choir. The choir stays as loud."	voice.h:213 voice.h:255
+"How much breath is heard in the singers' voices, against the voice's own."	voice.h:216 voice.h:258
+"How much breath is heard with the tone, against the voice's own. Up, airy; down, pure."	voice.h:274
+"How quickly the thumb laid back on the tine stops it after the key comes up."	voice.h:249
+"How the organ's wind gives under the music. Down, a steady modern regulator; up, an old wedge bellows that breathes, chords pulling the held notes flat."	voice.h:235
 "IN THE ROOM"	amp.h:654 stops.h:318
 "INPUT"	setup.h:71 setup.h:77
 "INSERTION EFFECT"	effects.h:241
@@ -234,13 +236,14 @@
 "It could not be deleted: {0}."	files.h:301
 "It plays through the same output as the keyboard, mixed beside it: play along, or listen back to a render."	files.h:465
 "Its parts, by their names"	files.h:44
-"JAWARI"	voice.h:152
-"JET OFFSET"	voice.h:192
+"JAWARI"	voice.h:159
+"JET OFFSET"	voice.h:199
 "Just"	tuning.h:325
-"KEEP THE ORIGINAL TOO"	control.h:453
+"KEEP THE ORIGINAL TOO"	control.h:456
 "KEY"	panel.h:45 parts.h:226 parts.h:326
+"KEY CLICK"	voice.h:146
 "KEY {0}"	kits.h:174
-"KEY-UP KNOCK"	voice.h:153
+"KEY-UP KNOCK"	voice.h:160
 "KEYS"	keys.h:81 nui.cpp:81
 "KIT"	library.h:386 library.h:387 library.h:388
 "KITS"	kits.h:36 nui.cpp:81
@@ -250,13 +253,14 @@
 "LANE {0}: ITS DRUM"	seq.h:290
 "LANGUAGE"	setup.h:349
 "LARGE BORE"	brasssizes.h:92
-"LATCH (PRESS ON, PRESS OFF)"	control.h:457
+"LATCH (PRESS ON, PRESS OFF)"	control.h:460
 "LATE NOTE"	panel.h:132
 "LATE x{0}"	panel.h:132
-"LAY"	voice.h:191
+"LAY"	voice.h:198
 "LAYER"	parts.h:100
 "LAYER A"	synth.h:439
 "LAYER B"	synth.h:439
+"LEAKAGE"	voice.h:147
 "LEARN"	matrix.h:135 matrix.h:136
 "LEARN A KEY"	piano.h:313
 "LEVEL"	files.h:457 kits.h:200 panel.h:44
@@ -265,7 +269,7 @@
 "LFO 2"	matrix.h:95 matrix.h:95 matrix.h:95
 "LFO · ENV · DELAY"	synth.h:416
 "LIBRARY"	nui.cpp:79
-"LID"	voice.h:167
+"LID"	voice.h:174
 "LOAD"	scenes.h:189
 "Left hand"	synth.h:291 synth.h:463 synth.h:486
 "Level"	scenes.h:270
@@ -273,9 +277,9 @@
 "Looked for when the program is a Messenger patch."	setup.h:219
 "Low"	effects.h:491
 "Low gain"	effects.h:492
-"MALLET"	voice.h:201
+"MALLET"	voice.h:208
 "MATRIX"	matrix.h:70 nui.cpp:82
-"METAPHONE"	voice.h:159
+"METAPHONE"	voice.h:166
 "METRONOME"	control.h:105 control.h:110 scenes.h:223
 "MICS"	effects.h:372
 "MIDI IN"	setup.h:134
@@ -284,14 +288,14 @@
 "MIX · FILTER"	synth.h:403
 "MODE"	files.h:354
 "MODULE"	setup.h:71
-"MOTOR"	voice.h:203
-"MOUTHPIECE"	voice.h:407
+"MOTOR"	voice.h:210
+"MOUTHPIECE"	voice.h:418
 "MOVE A CONTROL…"	control.h:376
 "MOVE ONE…"	matrix.h:136
 "MOVE…"	matrix.h:135
 "MT-32 VELOCITY {0}"	files.h:372
-"MUFFLE"	voice.h:195
-"MUSETTE"	voice.h:213
+"MUFFLE"	voice.h:202
+"MUSETTE"	voice.h:220
 "MUSIC"	files.h:219
 "MUTE"	kits.h:204 panel.h:247 panel.h:387
 "Master"	setup.h:267
@@ -329,8 +333,8 @@
 "Not saved: {0}"	seq.h:278
 "Not set"	drums.h:162 drums.h:165
 "Nothing matches."	library.h:420
-"OCTAVE REED"	voice.h:216
-"OCTAVE TOOTH"	voice.h:155
+"OCTAVE REED"	voice.h:223
+"OCTAVE TOOTH"	voice.h:162
 "OCTAVE ▶"	keys.h:102
 "OCTAVES"	tuning.h:681 tuning.h:696
 "OFF"	files.h:372 setup.h:289
@@ -368,13 +372,14 @@
 "PAUSE"	files.h:428
 "PEDAL KEY"	piano.h:272
 "PEDALS"	piano.h:135 piano.h:161
+"PERC DECAY"	voice.h:149
 "PERCUSSIVE"	panel.h:36
-"PHONATION"	voice.h:148
+"PHONATION"	voice.h:155
 "PIANO"	nui.cpp:80 panel.h:34 piano.h:130
-"PICK"	voice.h:174
-"PICKUP"	amp.h:293 amp.h:318 voice.h:218
-"PICKUP GAP"	voice.h:171
-"PIN"	voice.h:154
+"PICK"	voice.h:181
+"PICKUP"	amp.h:293 amp.h:318 voice.h:225
+"PICKUP GAP"	voice.h:178
+"PIN"	voice.h:161
 "PIPE"	panel.h:35
 "PITCH"	kits.h:199
 "PLAY"	files.h:194 files.h:200 files.h:428
@@ -383,16 +388,16 @@
 "PLAY LIVE"	files.h:472 files.h:474
 "PLAY ▶"	seq.h:133
 "PLAYER"	files.h:424
-"PLAYERS"	voice.h:181
-"PLUCK"	voice.h:177
-"PLUCK POINT"	voice.h:150
+"PLAYERS"	voice.h:188
+"PLUCK"	voice.h:184
+"PLUCK POINT"	voice.h:157
 "POSITION"	touchvel.h:141
 "PRESETS"	scenes.h:169
 "PRESS A KEY…"	control.h:375
 "PRESS THE KEY NOW… (TAP TO STOP)"	piano.h:313
 "PROGRAM %03d%s · %s"	panel.h:182 panel.h:281 panel.h:351
 "PROGRAM CHANGES READ AS"	setup.h:334
-"PUSH INTO IT TO DAMP"	control.h:462
+"PUSH INTO IT TO DAMP"	control.h:465
 "Percussion"	drums.h:121 drums.h:162
 "Percussive"	library.h:20
 "Period pianos"	tuning.h:777
@@ -408,18 +413,18 @@
 "Pure"	tuning.h:54
 "READ ITS KNOBS"	setup.h:222
 "RECALL"	scenes.h:203
-"REED"	panel.h:35 voice.h:161
-"REED OFFSET"	voice.h:170
+"REED"	panel.h:35 voice.h:168
+"REED OFFSET"	voice.h:177
 "REMOVE"	control.h:203 control.h:307 control.h:356
 "REMOVE…"	control.h:148
 "RENDER AS HEARD INSTEAD"	files.h:554
 "RENDER OFFLINE"	files.h:506
 "RENDER WHOLE ANYWAY"	files.h:550
-"RESERVOIR"	voice.h:157
-"RESONATOR"	voice.h:202
+"RESERVOIR"	voice.h:164
+"RESONATOR"	voice.h:209
 "REVERB"	effects.h:214 effects.h:460 panel.h:44
 "REVERSE"	touchvel.h:183
-"RING"	voice.h:199
+"RING"	voice.h:206
 "ROOM"	effects.h:370 setup.h:71
 "ROTARY"	amp.h:299 amp.h:607 stops.h:300
 "ROTATE"	seq.h:190
@@ -454,11 +459,11 @@
 "SEQ"	nui.cpp:81 seq.h:91
 "SET"	sheet.h:100 sheet.h:101
 "SETUP"	nui.cpp:83 setup.h:69
-"SETUPS"	voice.h:391
+"SETUPS"	voice.h:402
 "SHAPE"	tuning.h:740 tuning.h:954
 "SHOW THE {0} CARD"	help.h:331
-"SINGER'S FORMANT"	voice.h:149
-"SINGERS"	voice.h:147
+"SINGER'S FORMANT"	voice.h:156
+"SINGERS"	voice.h:154
 "SLOW"	amp.h:621
 "SMALL BORE"	brasssizes.h:91
 "SOFT"	piano.h:164
@@ -467,28 +472,28 @@
 "SOSTENUTO"	piano.h:166
 "SOUND"	setup.h:71 setup.h:77 setup.h:260
 "SOUND EFFECTS"	panel.h:37
-"SOUNDBOARD"	voice.h:168
+"SOUNDBOARD"	voice.h:175
 "SPACE"	library.h:198
 "SPEAKER"	amp.h:296 amp.h:473
 "SPEED"	amp.h:587 amp.h:620
 "SPLIT"	parts.h:102
-"SPREAD"	amp.h:662 stops.h:326 voice.h:182
+"SPREAD"	amp.h:662 stops.h:326 voice.h:189
 "STAND-IN"	panel.h:128
 "STAND-IN x{0}"	panel.h:128
 "STEPS"	seq.h:188
 "STEPS A BEAT"	seq.h:154
 "STEPS AS STRUCK"	seq.h:206
-"STICK"	voice.h:196
+"STICK"	voice.h:203
 "STOP"	amp.h:621 files.h:430 files.h:476
 "STOP RENDER"	files.h:518
 "STOPS"	nui.cpp:80 stops.h:94 stops.h:176
-"STRIKE POINT"	voice.h:165
-"STRING AGE"	voice.h:175
+"STRIKE POINT"	voice.h:172
+"STRING AGE"	voice.h:182
 "STRINGS"	panel.h:35
 "SURE?"	files.h:278
 "SUSTAIN"	keys.h:98 piano.h:171
 "SWING"	seq.h:153
-"SYMPATHETIC"	voice.h:151
+"SYMPATHETIC"	voice.h:158
 "SYNC"	seq.h:156
 "SYNTH"	nui.cpp:80 synth.h:389
 "SYNTH EFFECTS"	panel.h:36
@@ -504,7 +509,7 @@
 "Setup's: fixed, velocity {0}."	touchvel.h:161
 "Sixteen parts, one per channel; OFF puts your parts back."	setup.h:198
 "Snares"	drums.h:114 drums.h:162
-"Soft felt over a worn hammer's hard layer. Thin, a hard blow reaches it and rings bright."	voice.h:287
+"Soft felt over a worn hammer's hard layer. Thin, a hard blow reaches it and rings bright."	voice.h:298
 "Sound Effects"	library.h:20
 "Sounds"	drums.h:162 drums.h:165
 "Stand-in"	setup.h:269
@@ -525,22 +530,22 @@
 "THE TUNING"	tuning.h:972
 "THEATER"	amp.h:588
 "THIS PART ON IT"	effects.h:257
-"THROAT"	voice.h:187
-"THUMB"	voice.h:156
+"THROAT"	voice.h:194
+"THUMB"	voice.h:163
 "TIMING"	seq.h:165 setup.h:71
-"TINE OFFSET"	voice.h:169
-"TIP"	voice.h:198
+"TINE OFFSET"	voice.h:176
+"TIP"	voice.h:205
 "TO"	control.h:395
-"TONE"	voice.h:176
-"TONE BAR"	voice.h:173
-"TONE HOLES"	voice.h:162
+"TONE"	voice.h:183
+"TONE BAR"	voice.h:180
+"TONE HOLES"	voice.h:169
 "TOO BIG: MIDDLE FIRST"	panel.h:150
 "TOUCH"	setup.h:71 setup.h:77 setup.h:236
-"TREMOLO"	voice.h:158
-"TREMULANT DEPTH"	voice.h:143
-"TREMULANT SPEED"	voice.h:144
+"TREMOLO"	voice.h:165
+"TREMULANT DEPTH"	voice.h:150
+"TREMULANT SPEED"	voice.h:151
 "TRY"	setup.h:249
-"TUNE"	voice.h:194
+"TUNE"	voice.h:201
 "TUNERS"	tuning.h:740 tuning.h:746
 "TUNING"	nui.cpp:82 tuning.h:738
 "TWO MICS"	amp.h:656 stops.h:320
@@ -548,70 +553,73 @@
 "Tempo"	scenes.h:247
 "The Indian instruments' parts play {0}, Sa on {1} (unless the tuner above is itself Indian)."	tuning.h:1128
 "The Indian instruments' parts play {0}, raga {1}, Sa on {2} (unless the tuner above is itself Indian)."	tuning.h:1129
-"The baffle's height over the reed. High is bright and cutting; flat is round."	voice.h:272
-"The bell's diameter. A bigger bell is fuller and rounder; a smaller one, thinner and more direct."	voice.h:284
-"The body's size, by its lowest resonance. A bigger box is lower and boomier; a smaller one, tighter."	voice.h:274
-"The bore. Smaller brightens more as the player pushes; larger stays broader and opens up."	voice.h:285
-"The bow on the string. Pressed near the bridge, bright and edgy; light over the fingerboard, sweet and veiled."	voice.h:275
-"The box's grille and lid over the reeds. Down, as a closed grille or a tone chamber: darker and softer. Up, open and bright."	voice.h:252
+"The baffle's height over the reed. High is bright and cutting; flat is round."	voice.h:283
+"The bell's diameter. A bigger bell is fuller and rounder; a smaller one, thinner and more direct."	voice.h:295
+"The body's size, by its lowest resonance. A bigger box is lower and boomier; a smaller one, tighter."	voice.h:285
+"The bore. Smaller brightens more as the player pushes; larger stays broader and opens up."	voice.h:296
+"The bow on the string. Pressed near the bridge, bright and edgy; light over the fingerboard, sweet and veiled."	voice.h:286
+"The box's grille and lid over the reeds. Down, as a closed grille or a tone chamber: darker and softer. Up, open and bright."	voice.h:263
 "The cabinet heard where it stands: its horn and drum turning toward you and away."	amp.h:669 stops.h:333
-"The cavity the cupped hands make round the harmonica. Cupped tight, low and dark; opened out, higher and brighter."	voice.h:253
+"The cavity the cupped hands make round the harmonica. Cupped tight, low and dark; opened out, higher and brighter."	voice.h:264
 "The console's rocker: Cathedral slow, Theater fast. The rotor takes several seconds to climb to Theater and drops back to Cathedral in about one."	amp.h:597
-"The cup's shape: a bowl rings bright and focused; a V, as a flugelhorn's, is soft and round."	voice.h:283
-"The cylinder's pin snapping off the tooth, and the comb's buzz after it. Down, a soft worn pin; up, a sharp snap."	voice.h:228
-"The cymbals' stick tip: up, a wooden tip's bright ping; down, a felt mallet's darker wash."	voice.h:268
+"The contacts' bounce as each key closes its nine busbars. Down, clean new contacts; up, a worn console's dirty click."	voice.h:231
+"The cup's shape: a bowl rings bright and focused; a V, as a flugelhorn's, is soft and round."	voice.h:294
+"The cylinder's pin snapping off the tooth, and the comb's buzz after it. Down, a soft worn pin; up, a sharp snap."	voice.h:239
+"The cymbals' stick tip: up, a wooden tip's bright ping; down, a felt mallet's darker wash."	voice.h:279
 "The file check: {0} thing to know"	files.h:386
 "The file check: {0} things to know"	files.h:387
-"The guitar's tone knob: 10 is full up; turned down, a capacitor darkens the pickup until it only honks."	voice.h:301
-"The hammer felt's stiffness. Harder is brighter."	voice.h:286
-"The heads' damping: up, shorter and drier -- a towel on the toms, a pillow in the kick, its thump left."	voice.h:265
-"The heads' tension, on every drum of the kit: tighter, higher. The stick's click stays where it is."	voice.h:264
-"The hi-hat's clutch and foot: tighter, shorter and drier; looser, more of a wash."	voice.h:270
-"The highest the soundboard radiates."	voice.h:291
-"The hiss of the air past the reeds and the valves' leak, against the voice's own."	voice.h:255
+"The guitar's tone knob: 10 is full up; turned down, a capacitor darkens the pickup until it only honks."	voice.h:312
+"The hammer felt's stiffness. Harder is brighter."	voice.h:297
+"The heads' damping: up, shorter and drier -- a towel on the toms, a pillow in the kick, its thump left."	voice.h:276
+"The heads' tension, on every drum of the kit: tighter, higher. The stick's click stays where it is."	voice.h:275
+"The hi-hat's clutch and foot: tighter, shorter and drier; looser, more of a wash."	voice.h:281
+"The highest the soundboard radiates."	voice.h:302
+"The hiss of the air past the reeds and the valves' leak, against the voice's own."	voice.h:266
 "The jazz tenor: a small bore and bell, a small shallow cup -- bright and agile."	brasssizes.h:91
 "The knob's position, 0 to 1 (0.5 the centre)."	widgets.h:55
 "The knob's position, 0 to 1."	widgets.h:55
-"The length of the mouthpiece's facing. A longer lay is brighter and blows more freely."	voice.h:262
-"The level of the reed an octave above each note. Down, a darker, plainer tone; up, brighter and more piercing."	voice.h:254
-"The lid: shut is darker, open is brighter."	voice.h:290
-"The lips' buzz. Relaxed, round and warm; tight, rich and bright."	voice.h:279
-"The mallet's hardness, by how long it stays on the bar: harder, more of the upper modes; softer, rounder."	voice.h:256
-"The mechanism's knock as the key comes up and the tangent leaves the string."	voice.h:239
+"The length of the mouthpiece's facing. A longer lay is brighter and blows more freely."	voice.h:273
+"The level of the reed an octave above each note. Down, a darker, plainer tone; up, brighter and more piercing."	voice.h:265
+"The lid: shut is darker, open is brighter."	voice.h:301
+"The lips' buzz. Relaxed, round and warm; tight, rich and bright."	voice.h:290
+"The mallet's hardness, by how long it stays on the bar: harder, more of the upper modes; softer, rounder."	voice.h:267
+"The mechanism's knock as the key comes up and the tangent leaves the string."	voice.h:250
 "The mod wheel is the swell."	amp.h:463
-"The mouthpiece cup's depth. Deeper is darker and fuller; shallower, brighter and easier up high."	voice.h:280
-"The mouthpiece cup's diameter. Wider is bigger and darker; narrower, brighter and tighter."	voice.h:281
-"The mouthpiece's throat into the neck. An open 8 mm throat is much darker; 7 mm is the brightest."	voice.h:261
-"The mouthpiece's throat. Open is freer and brighter; tight, more resistance and darker."	voice.h:282
+"The mouthpiece cup's depth. Deeper is darker and fuller; shallower, brighter and easier up high."	voice.h:291
+"The mouthpiece cup's diameter. Wider is bigger and darker; narrower, brighter and tighter."	voice.h:292
+"The mouthpiece's throat into the neck. An open 8 mm throat is much darker; 7 mm is the brightest."	voice.h:272
+"The mouthpiece's throat. Open is freer and brighter; tight, more resistance and darker."	voice.h:293
 "The number the module stores for it; the nearest one is taken."	effects.h:140
 "The orchestral tenor: a large bore and bell, a large deep cup -- broad and dark."	brasssizes.h:92
+"The other wheels heard faintly through each drawn drawbar. Down, a clean generator; up, an old console's leaky hum."	voice.h:232
 "The pedals still go to its channel; the dampers are drawn for a piano's strings."	piano.h:202
-"The piezo pickup's top."	voice.h:302
-"The reed as it was made. Up, a softer reed or a short scrape: brighter and buzzier. Down, a harder reed or a long scrape: darker and rounder."	voice.h:231
-"The reed's rest off the plate's slot. Further off, more bark at every touch."	voice.h:293
+"The piezo pickup's top."	voice.h:313
+"The reed as it was made. Up, a softer reed or a short scrape: brighter and buzzier. Down, a harder reed or a long scrape: darker and rounder."	voice.h:242
+"The reed's rest off the plate's slot. Further off, more bark at every touch."	voice.h:304
 "The rig's"	tuning.h:794
 "The rotors spin up and down between speeds as a real rotary speaker's do; a flick of the pitch wheel steps them too."	amp.h:631
-"The singers' voices: breathy and soft to pressed and bright -- how firmly the vocal folds close each cycle."	voice.h:204 voice.h:242
-"The sitar's wide, curved bridge, which keeps the string buzzing. None is a plain bridge; up, more of the buzz."	voice.h:212 voice.h:250
-"The size of each key's wind channel against the full organ's draw. Small, a big registration starves on one key: flatter and softer as it speaks."	voice.h:225
-"The size of the tone holes, by the frequency above which the bore stops holding the sound. Bigger holes, a brighter, more open instrument; smaller, darker and covered."	voice.h:232
-"The snare's wires against its head: down to off, the drum alone; up, more buzz."	voice.h:267
-"The stick's hardness: harder, more of the strike's top end; softer, a rounder strike."	voice.h:266
-"The strings nobody plucks, ringing in sympathy with the notes played. Down, a plain instrument; up, a shimmering halo."	voice.h:211 voice.h:249
+"The singers' voices: breathy and soft to pressed and bright -- how firmly the vocal folds close each cycle."	voice.h:211 voice.h:253
+"The sitar's wide, curved bridge, which keeps the string buzzing. None is a plain bridge; up, more of the buzz."	voice.h:219 voice.h:261
+"The size of each key's wind channel against the full organ's draw. Small, a big registration starves on one key: flatter and softer as it speaks."	voice.h:236
+"The size of the tone holes, by the frequency above which the bore stops holding the sound. Bigger holes, a brighter, more open instrument; smaller, darker and covered."	voice.h:243
+"The snare's wires against its head: down to off, the drum alone; up, more buzz."	voice.h:278
+"The stick's hardness: harder, more of the strike's top end; softer, a rounder strike."	voice.h:277
+"The strings nobody plucks, ringing in sympathy with the notes played. Down, a plain instrument; up, a shimmering halo."	voice.h:218 voice.h:260
 "The synth programs (Synth Lead, Synth Pad, the synth basses, brass and strings) bring their knobs here."	synth.h:395
-"The thumbnail's click on the tine. Down, the soft pad of the thumb; up, a hard nail."	voice.h:230
-"The tine to the pickup. Closer is louder and barks sooner."	voice.h:294
-"The tine's rest off the pickup's centre. Centred is a thin bell; off centre, warm with bark."	voice.h:292
-"The tone bar's ring in the attack: the bell."	voice.h:296
-"The tooth an octave below, ringing with the note on some keys. Down, a clean comb; up, a halo under the notes."	voice.h:229
-"The trained singer's ring near 3 kHz. Down, an amateur choir's softer sound; up, more ring and carry."	voice.h:205 voice.h:243
-"The tuned tube or box under each bar, which carries its note: down, covered and thin; up, fuller."	voice.h:257
-"The vowel the choir sings: ee, eh, ah, oh or oo -- the mouth's shape moving from front to back."	voice.h:233
+"The thumbnail's click on the tine. Down, the soft pad of the thumb; up, a hard nail."	voice.h:241
+"The tine to the pickup. Closer is louder and barks sooner."	voice.h:305
+"The tine's rest off the pickup's centre. Centred is a thin bell; off centre, warm with bark."	voice.h:303
+"The tone bar's ring in the attack: the bell."	voice.h:307
+"The tone generator's filters over the wheels. Down, fresh filters and pure sine wheels; up, aged capacitors letting the wheels' own harmonics through."	voice.h:233
+"The tooth an octave below, ringing with the note on some keys. Down, a clean comb; up, a halo under the notes."	voice.h:240
+"The trained singer's ring near 3 kHz. Down, an amateur choir's softer sound; up, more ring and carry."	voice.h:212 voice.h:254
+"The tuned tube or box under each bar, which carries its note: down, covered and thin; up, fuller."	voice.h:268
+"The vowel the choir sings: ee, eh, ah, oh or oo -- the mouth's shape moving from front to back."	voice.h:244
 "The whole render holds the entire song in memory, which a long song may not fit in."	files.h:543
-"The wind's reservoir. Small, the wind sags and breathes as chords draw on it; large, it stays steady."	voice.h:234
+"The wind's reservoir. Small, the wind sags and breathes as chords draw on it; large, it stays steady."	voice.h:245
 "This card's iPad layout is still to come; the laptop's has it."	nui.cpp:283
 "This part"	drums.h:250 kits.h:96 piano.h:198
-"This voice has no physical knobs yet. Pianos, electric pianos, electric guitars and basses, and harpsichords have them first; other families follow."	voice.h:462
+"This voice has no physical knobs yet. Pianos, electric pianos, electric guitars and basses, and harpsichords have them first; other families follow."	voice.h:473
 "This voice plays through no amplifier or speaker of its own -- an acoustic instrument is heard as it is. The electric pianos, the organs, the electric guitars and basses have one."	amp.h:267
 "Thru: the parts on it play dry. Choose a type."	effects.h:390
 "Time held, ever"	setup.h:394
@@ -621,51 +629,51 @@
 "Touch a stop for what it is."	stops.h:355
 "Touch a type for what it is."	effects.h:554
 "UNDERRUNS {0}"	panel.h:158
-"UNISON"	voice.h:166
+"UNISON"	voice.h:173
 "UP"	piano.h:74 piano.h:178
 "V"	brasssizes.h:33
 "VALVE"	amp.h:295 amp.h:415
 "VEL"	parts.h:254 parts.h:344 parts.h:426
 "VEL {0}"	drums.h:238 keys.h:110
 "VELOCITY"	touchvel.h:175
-"VIBRATO"	voice.h:183
-"VOICE"	control.h:440 control.h:443 nui.cpp:81
+"VIBRATO"	voice.h:190
+"VOICE"	control.h:443 control.h:446 nui.cpp:81
 "VOICES"	panel.h:205 panel.h:303
-"VOWEL"	voice.h:160
+"VOWEL"	voice.h:167
 "Value"	effects.h:139 effects.h:139 widgets.h:111
 "WHEEL DOWN"	control.h:377
 "WHEEL EITHER"	control.h:377
 "WHEEL UP"	control.h:376
 "WHEEL · BEND"	matrix.h:75
-"WIND"	voice.h:145
-"WIRES"	voice.h:197
+"WIND"	voice.h:152
+"WIRES"	voice.h:204
 "WITH THE WHEEL"	amp.h:438
 "WITH THE WHEEL is the drive as the mod wheel scales it (now x%.2f)."	amp.h:462
 "What the CM-64 does with it"	files.h:44
 "What the MT-32 did with the input"	setup.h:204
 "What the MT-32 does with it"	files.h:44
 "When a block is late, the sound already playing is held on and the time is borrowed; it is given back where no note falls."	setup.h:405
-"Where the Metaphone's felt softens the back stops when drawn. Down, a heavy felt and a muffled tone; up, a light one."	voice.h:236
-"Where the air jet meets the edge. Centred, the even harmonics go: hollow, a recorder's. Off centre, fuller."	voice.h:271
+"Where the Metaphone's felt softens the back stops when drawn. Down, a heavy felt and a muffled tone; up, a light one."	voice.h:247
+"Where the air jet meets the edge. Centred, the even harmonics go: hollow, a recorder's. Off centre, fuller."	voice.h:282
 "Where the dampers leave the strings, by the pedal's value: {0}. The bass dampers are heavier and leave later."	piano.h:260
-"Where the hammer meets the string. Each place silences its own partials."	voice.h:288
-"Where the pick strikes the string. Near the bridge is bright and thin; toward the neck, round."	voice.h:297
-"Where the quills pluck the strings. Near the string's end is nasal and bright; further along, round and full."	voice.h:299
-"Where the string is plucked. By the bridge, bright and thin; toward the soundhole and the neck, round and hollow."	voice.h:273
-"Where the string is plucked. Toward its end, bright and thin; toward the middle, round and hollow."	voice.h:210 voice.h:248
-"Where the tangent meets the string, by the anvil. Further along, darker and rounder; at the very end, the buzz."	voice.h:240
+"Where the hammer meets the string. Each place silences its own partials."	voice.h:299
+"Where the pick strikes the string. Near the bridge is bright and thin; toward the neck, round."	voice.h:308
+"Where the quills pluck the strings. Near the string's end is nasal and bright; further along, round and full."	voice.h:310
+"Where the string is plucked. By the bridge, bright and thin; toward the soundhole and the neck, round and hollow."	voice.h:284
+"Where the string is plucked. Toward its end, bright and thin; toward the middle, round and hollow."	voice.h:217 voice.h:259
+"Where the tangent meets the string, by the anvil. Further along, darker and rounder; at the very end, the buzz."	voice.h:251
 "Which parts"	tuning.h:812
 "Worth trying {0}: {1}."	files.h:349
-"a controller"	control.h:486
+"a controller"	control.h:489
 "a fifth up, two octaves down"	tuning.h:680
-"a key"	control.h:485
+"a key"	control.h:488
 "a piano's"	tuning.h:678
 "a piano's middle octave, by 2:1"	tuning.h:308
 "a piano's middle, by 2:1"	tuning.h:678
 "a piano's octaves"	tuning.h:307
 "a sequencer or DAW sending whole songs"	setup.h:174
 "adding the room"	fileplay.h:994
-"aftertouch"	control.h:488
+"aftertouch"	control.h:491
 "all lifted: every string rings"	piano.h:216
 "all on the strings"	piano.h:216
 "an octave down, a fourth"	tuning.h:680
@@ -720,7 +728,7 @@
 "its named parts share channels"	fileplay.h:312
 "its own sound"	kits.h:152
 "joined by three octaves; {0}"	tuning.h:314
-"key {0}"	control.h:485
+"key {0}"	control.h:488
 "kit {0}"	scenes.h:177
 "large"	brasssizes.h:43 brasssizes.h:53
 "large chamber"	setup.h:19
@@ -738,15 +746,15 @@
 "mono"	files.h:310
 "no class"	engine.cpp:1278
 "no organ of its family on its channel"	engine.cpp:1385
-"no such file"	uiapi.cpp:2304
+"no such file"	uiapi.cpp:2310
 "no such mode"	module.h:309
 "none"	scenes.h:259
 "none of its own: the rig's"	tuning.h:791
 "none: the lane rests"	seq.h:310
 "none: three octaves join the chains (on pure octaves, Helmholtz's)"	tuning.h:634
-"not a MIDI or audio file"	uiapi.cpp:2322
-"not a file"	uiapi.cpp:2326
-"not in the app's own folders"	uiapi.cpp:2324
+"not a MIDI or audio file"	uiapi.cpp:2328
+"not a file"	uiapi.cpp:2332
+"not in the app's own folders"	uiapi.cpp:2330
 "not set"	kits.h:118
 "off"	control.h:135 setup.h:156
 "on pure octaves the routes are one tuning (but three octaves: Helmholtz's bridge)"	tuning.h:699
@@ -816,9 +824,9 @@
 "the classical era's"	tuning.h:800
 "the keyboard's controls, rewritten first"	control.h:346
 "the modern standard"	tuning.h:801
-"the pitch wheel down"	control.h:487
-"the pitch wheel up"	control.h:487
-"the pitch wheel, either way"	control.h:487
+"the pitch wheel down"	control.h:490
+"the pitch wheel up"	control.h:490
+"the pitch wheel, either way"	control.h:490
 "the rig's tuning, the parts' own unchosen"	tuning.h:788
 "the voice refused it"	engine.cpp:1535
 "the whole mix"	effects.h:482

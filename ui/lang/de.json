@@ -882,5 +882,13 @@
  "How the organ's wind gives under the music. Down, a steady modern regulator; up, an old wedge bellows that breathes, chords pulling the held notes flat.": "Wie der Orgelwind unter der Musik nachgibt. Unten ein stabiler moderner Regler; oben ein alter Keilbalg, der atmet, und Akkorde ziehen gehaltene Töne tiefer.",
  "The size of each key's wind channel against the full organ's draw. Small, a big registration starves on one key: flatter and softer as it speaks.": "Die Größe jeder Tonkanzelle gegenüber dem Windverbrauch des vollen Werks. Klein, verhungert eine große Registrierung auf einer Taste: tiefer und leiser beim Ansprechen.",
  "How deeply the Tremulant beats the Swell and Positive wind, as the pressure's swing. Heard with the Tremulant drawn.": "Wie tief der Tremulant den Wind von Schwellwerk und Positiv schlagen lässt, als Schwankung des Drucks. Hörbar bei gezogenem Tremulant.",
- "How fast the Tremulant's valve beats. Heard with the Tremulant drawn.": "Wie schnell das Ventil des Tremulanten schlägt. Hörbar bei gezogenem Tremulant."
+ "How fast the Tremulant's valve beats. Heard with the Tremulant drawn.": "Wie schnell das Ventil des Tremulanten schlägt. Hörbar bei gezogenem Tremulant.",
+ "KEY CLICK": "TASTENKLICK",
+ "LEAKAGE": "ÜBERSPRECHEN",
+ "FILTERS": "FILTER",
+ "PERC DECAY": "PERC-ABKLINGEN",
+ "The contacts' bounce as each key closes its nine busbars. Down, clean new contacts; up, a worn console's dirty click.": "Das Prellen der Kontakte, wenn jede Taste ihre neun Sammelschienen schließt. Unten saubere neue Kontakte; oben das schmutzige Klicken einer abgenutzten Konsole.",
+ "The other wheels heard faintly through each drawn drawbar. Down, a clean generator; up, an old console's leaky hum.": "Die anderen Tonräder, leise durch jeden gezogenen Zugriegel zu hören. Unten ein sauberer Generator; oben das undichte Brummen einer alten Konsole.",
+ "The tone generator's filters over the wheels. Down, fresh filters and pure sine wheels; up, aged capacitors letting the wheels' own harmonics through.": "Die Filter des Tongenerators über den Tonrädern. Unten frische Filter und reine Sinusräder; oben gealterte Kondensatoren, die die eigenen Obertöne der Räder durchlassen.",
+ "How long the percussion tap rings: the console's fast setting, or longer toward its slow one.": "Wie lange der Perkussionsanschlag klingt: die schnelle Einstellung der Konsole oder länger, zur langsamen hin."
 }

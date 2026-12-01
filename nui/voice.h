@@ -46,10 +46,13 @@ inline void voice_card(App &a, bool open)
 }
 
 // a knob's words as the engine says them (uiapi's voicing_of), for a value being turned
-inline std::string voice_words(const std::string &name, double v, double cap, bool guitar = false, bool pipe = false)
+inline std::string voice_words(const std::string &name, double v, double cap, bool guitar = false, bool pipe = false,
+                               bool wheel = false)
 {
     char t[48];
-    if (name == "vibrato" && pipe)          // (a pipe organ's Tremulant: the pressure's swing -- uiapi's voicing_of)
+    if (name == "ring" && wheel)            // (a tonewheel's percussion: its cut-off -- uiapi's voicing_of)
+        snprintf(t, sizeof t, "%.2f s", v);
+    else if (name == "vibrato" && pipe)          // (a pipe organ's Tremulant: the pressure's swing -- uiapi's voicing_of)
         snprintf(t, sizeof t, "%.0f%%", v);
     else if (name == "wind")
         snprintf(t, sizeof t, "x%.2f", v);
@@ -138,8 +141,12 @@ inline std::string voice_words(const std::string &name, double v, double cap, bo
         snprintf(t, sizeof t, "%.1f kHz", v / 1000.0);
     return t;
 }
-inline const char *voice_label(const std::string &name, bool sung = false, bool pipe = false)
+inline const char *voice_label(const std::string &name, bool sung = false, bool pipe = false, bool wheel = false)
 {
+    if (wheel && name == "action") return N_("KEY CLICK");
+    if (wheel && name == "sympathetic") return N_("LEAKAGE");
+    if (wheel && name == "cane") return N_("FILTERS");
+    if (wheel && name == "ring") return N_("PERC DECAY");
     if (name == "vibrato" && pipe) return N_("TREMULANT DEPTH");
     if (name == "tremolo" && pipe) return N_("TREMULANT SPEED");
     if (name == "wind") return N_("WIND");
@@ -219,8 +226,12 @@ inline const char *voice_label(const std::string &name, bool sung = false, bool 
 }
 inline const char *voice_about(const std::string &name, bool guitar = false, bool sax = false, bool mallet = false,
                                bool reed = false, bool sung = false, bool clav = false, bool tine = false,
-                               bool pipe = false)
+                               bool pipe = false, bool wheel = false)
 {
+    if (wheel && name == "action") return N_("The contacts' bounce as each key closes its nine busbars. Down, clean new contacts; up, a worn console's dirty click.");
+    if (wheel && name == "sympathetic") return N_("The other wheels heard faintly through each drawn drawbar. Down, a clean generator; up, an old console's leaky hum.");
+    if (wheel && name == "cane") return N_("The tone generator's filters over the wheels. Down, fresh filters and pure sine wheels; up, aged capacitors letting the wheels' own harmonics through.");
+    if (wheel && name == "ring") return N_("How long the percussion tap rings: the console's fast setting, or longer toward its slow one.");
     if (name == "wind") return N_("How the organ's wind gives under the music. Down, a steady modern regulator; up, an old wedge bellows that breathes, chords pulling the held notes flat.");
     if (name == "groove") return N_("The size of each key's wind channel against the full organ's draw. Small, a big registration starves on one key: flatter and softer as it speaks.");
     if (name == "vibrato" && pipe) return N_("How deeply the Tremulant beats the Swell and Positive wind, as the pressure's swing. Heard with the Tremulant drawn.");
@@ -478,8 +489,11 @@ inline void draw_voice(App &a)
     bool clav = false;                  // (a Clavinet's: its KEY-UP KNOCK among them -- STRIKE and DAMPER its own words)
     bool tine = false;                  // (a music box's or a kalimba's: its PIN or THUMB among them -- RING and DAMPER its own words)
     bool pipe = false;                  // (a pipe organ's: its WIND among them -- VIBRATO and TREMOLO its Tremulant's)
+    bool has_action = false, has_cane = false;
     for (const J &k : ks->a) {
         pipe = pipe || str(&k, "name") == "wind";
+        has_action = has_action || str(&k, "name") == "action";
+        has_cane = has_cane || str(&k, "name") == "cane";
         clav = clav || str(&k, "name") == "action";
         tine = tine || str(&k, "name") == "pin" || str(&k, "name") == "thumb";
         sung = sung || str(&k, "name") == "phonation";
@@ -488,6 +502,7 @@ inline void draw_voice(App &a)
         sax = sax || str(&k, "name") == "lay";
         mallet = mallet || str(&k, "name") == "mallet";
     }
+    const bool wheel = has_action && has_cane;  // (a tonewheel organ's: its KEY CLICK and FILTERS among them)
     // (a brass instrument's standard sizes: its family's chips, under the knobs, in
     // place of the knobs' words -- brass_sizes.py, nui/brasssizes.h)
     const int fam = (int)num(&V.st, "brass_family", 0);
@@ -522,8 +537,8 @@ inline void draw_voice(App &a)
         if (dg != drag.end())
             v01 = dg->second;
         const double shown = from01(v01);
-        const int f = knob(a, id.c_str(), cx, ky, KS, v01, T(voice_label(name, sung, pipe)),
-                           voice_words(name, dg != drag.end() ? shown : v, cap, guitar, pipe), false, {}, cw - 10, own);
+        const int f = knob(a, id.c_str(), cx, ky, KS, v01, T(voice_label(name, sung, pipe, wheel)),
+                           voice_words(name, dg != drag.end() ? shown : v, cap, guitar, pipe, wheel), false, {}, cw - 10, own);
         if (f & K_ACTIVE)
             drag[kn] = v01;
         if ((f & K_ENDED) || ((f & K_CHANGED) && !(f & K_ACTIVE))) {
@@ -543,7 +558,7 @@ inline void draw_voice(App &a)
         }
         if (!chips) {                       // (what it is, under it)
             const float ay = ky + KS / 2 + 14 + 2 * (a.lh(14) + 2) + (PH ? 6 : 10);
-            const auto ls = wrap(a, a.font, 14, T(voice_about(name, guitar, sax, mallet, reed, sung, clav, tine, pipe)), cw - 16);
+            const auto ls = wrap(a, a.font, 14, T(voice_about(name, guitar, sax, mallet, reed, sung, clav, tine, pipe, wheel)), cw - 16);
             const float room = (PH ? card_y1(a) - 46 : IP ? card_y1(a) - 70 : 960) - ay;
             const size_t most = (size_t)std::max(1.0f, room / (a.lh(14) + 2));
             for (size_t j = 0; j < ls.size() && j < most; j++)

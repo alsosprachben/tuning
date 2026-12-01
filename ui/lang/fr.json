@@ -882,5 +882,13 @@
  "How the organ's wind gives under the music. Down, a steady modern regulator; up, an old wedge bellows that breathes, chords pulling the held notes flat.": "Comment le vent de l'orgue cède sous la musique. En bas, un régulateur moderne stable ; en haut, un vieux soufflet cunéiforme qui respire, les accords faisant baisser les notes tenues.",
  "The size of each key's wind channel against the full organ's draw. Small, a big registration starves on one key: flatter and softer as it speaks.": "La taille de la gravure de chaque touche face à la consommation du grand jeu. Petite, une forte registration s'affame sur une touche : plus basse et plus douce à l'attaque.",
  "How deeply the Tremulant beats the Swell and Positive wind, as the pressure's swing. Heard with the Tremulant drawn.": "La profondeur avec laquelle le Tremblant bat le vent du Récit et du Positif, en oscillation de la pression. Audible avec le Tremblant tiré.",
- "How fast the Tremulant's valve beats. Heard with the Tremulant drawn.": "La vitesse de battement de la soupape du Tremblant. Audible avec le Tremblant tiré."
+ "How fast the Tremulant's valve beats. Heard with the Tremulant drawn.": "La vitesse de battement de la soupape du Tremblant. Audible avec le Tremblant tiré.",
+ "KEY CLICK": "CLIC DE TOUCHE",
+ "LEAKAGE": "FUITE",
+ "FILTERS": "FILTRES",
+ "PERC DECAY": "DÉCLIN PERC",
+ "The contacts' bounce as each key closes its nine busbars. Down, clean new contacts; up, a worn console's dirty click.": "Le rebond des contacts quand chaque touche ferme ses neuf barres. En bas, des contacts neufs et propres ; en haut, le clic sale d'une console usée.",
+ "The other wheels heard faintly through each drawn drawbar. Down, a clean generator; up, an old console's leaky hum.": "Les autres roues entendues faiblement à travers chaque tirette tirée. En bas, un générateur propre ; en haut, le ronflement d'une vieille console qui fuit.",
+ "The tone generator's filters over the wheels. Down, fresh filters and pure sine wheels; up, aged capacitors letting the wheels' own harmonics through.": "Les filtres du générateur de sons sur les roues. En bas, des filtres neufs et des roues sinusoïdales pures ; en haut, des condensateurs vieillis qui laissent passer les harmoniques des roues.",
+ "How long the percussion tap rings: the console's fast setting, or longer toward its slow one.": "Combien de temps sonne la percussion : le réglage rapide de la console, ou plus long vers le lent."
 }

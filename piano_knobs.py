@@ -213,6 +213,18 @@ CANE, HOLES = 60, 61
 WIND, GROOVE = 62, 63
 TREM_SWING_PER_Q0 = 157.48
 TREM_RATE_A, TREM_RATE_B = 2.267, 0.2476
+# THE TONEWHEEL ORGAN (a Hammond: its contacts and leakage, native.organ's
+# n_cn and leak -- not the divider organ's; its drawbars, percussion tabs,
+# scanner, cabinet and drive the other cards'), on indices whose meaning it
+# shares (the knob mask is full): ACTION its KEY CLICK, the busbar contacts'
+# bounce (contact_noise_db, dB: every band by it); SYMPATHETIC its LEAKAGE,
+# the other wheels heard through each drawn contact (drawbar_leak_db, dB);
+# CANE its FILTERS, the wheels' own harmonics through the generator's filters
+# (tonal_dampening, an offset as a reed's: up, aged capacitors, rawer wheels
+# -- the percussion's wheels too); RING its PERC DECAY, the percussion tap's
+# fall (decay_db, the time a ratio: the console's fast to past its slow;
+# on the card the circuit's cut-off, TONEWHEEL_PERC_S x 55 / decay_db s)
+TONEWHEEL_PERC_S = 0.55
 N_KNOBS = 64
 # (their names in a session -- nv_host::VK_NAMES -- and on the VOICE card:
 # FELT the felt's stiffness, log10 of its K; FELT LEFT the soft felt over a
@@ -677,6 +689,62 @@ def _pipe_organ_attrs(base, t, mask):
     return a
 
 
+def _tonewheel(cls):
+    """A tonewheel organ as the engine plays it: a registered organ with its
+    contacts' bounce and its wheels' leakage (native.organ's n_cn, leak)"""
+    import native as N
+    if not (isinstance(cls, type) and getattr(cls, 'registerable', False) and getattr(cls, 'contact_noise_db', ())):
+        return False
+    o = N.organ(cls)
+    return o is not None and o.n_cn > 0 and bool(o.leak) and not o.wind
+
+
+def _perc_classes(cls):
+    return [r[3] for r in cls.stop_ranks if len(r) > 3 and isinstance(r[3], type) and r[3].decay_db]
+
+
+def _tonewheel_knobs(cls):
+    out = {ACTION: float(cls.contact_noise_db[0][1]), SYMPATHETIC: float(cls.drawbar_leak_db), CANE: 0.0}
+    pc = _perc_classes(cls)
+    if pc:
+        out[RING] = TONEWHEEL_PERC_S * 55.0 / float(pc[0].decay_db)
+    return out
+
+
+def _wheel_rank_class(c, t, mask):
+    """A tonewheel's percussion rank class c with its wheel and decay moved."""
+    key = (c, tuple(t), mask & (1 << CANE | 1 << RING))
+    got = _MADE.get(key)
+    if got is None:
+        a = {'section_salt_name': getattr(c, 'section_salt_name', None) or c.__name__ + "Rank"}
+        if mask >> CANE & 1:
+            a['tonal_dampening'] = c.tonal_dampening - t[CANE]
+        if mask >> RING & 1 and c.decay_db:
+            a['decay_db'] = c.decay_db / t[RING]
+        got = _MADE[key] = type('%s_voiced%d' % (c.__name__, len(_MADE)), (c,), a)
+    return got
+
+
+def _tonewheel_attrs(base, t, mask):
+    """A tonewheel organ's class attributes under its knobs (live.cpp's
+    nv_voicing_apply, the host's wheels, and nv_voicing_apply_organ, its
+    contacts, leakage and percussion pipes -- operation for operation)"""
+    a = {}
+    have = _tonewheel_knobs(base)
+    on = lambda i: mask >> i & 1 and i in have
+    if on(ACTION):
+        a['contact_noise_db'] = tuple((hz, db + t[ACTION]) for hz, db in base.contact_noise_db)
+    if on(SYMPATHETIC):
+        a['drawbar_leak_db'] = base.drawbar_leak_db + t[SYMPATHETIC]
+    if on(CANE):
+        a['tonal_dampening'] = base.tonal_dampening - t[CANE]
+    if on(CANE) or on(RING):
+        m = mask & ((1 << CANE if on(CANE) else 0) | (1 << RING if on(RING) else 0))
+        a['stop_ranks'] = [tuple(_wheel_rank_class(x, t, m) if j >= 3 and isinstance(x, type) else x
+                                 for j, x in enumerate(r)) for r in base.stop_ranks]
+    return a
+
+
 def _woodwind(cls):
     """An orchestral woodwind (tonelib's woodwind_knobs) as the engine plays it
     (VoiceSnap.ww)"""
@@ -792,6 +860,8 @@ def knobs_of(cls):
         return _harmonium_knobs(cls)
     if _pipe_organ(cls):
         return _pipe_organ_knobs(cls)
+    if _tonewheel(cls):
+        return _tonewheel_knobs(cls)
     if _woodwind(cls):
         return _woodwind_knobs(cls)
     if _reed(cls):
@@ -931,6 +1001,8 @@ def _attrs(base, t, mask):
         return _harmonium_attrs(base, t, mask)
     if _pipe_organ(base):
         return _pipe_organ_attrs(base, t, mask)
+    if _tonewheel(base):
+        return _tonewheel_attrs(base, t, mask)
     if _woodwind(base):
         return _woodwind_attrs(base, t, mask)
     if _reed(base):
@@ -1134,7 +1206,7 @@ def piano_class(base, t, mask):
                         or _bowed(base) or _brass(base) or _sax(base) or _jet(base) or _air(base) or _drum(base)
                         or _mallet(base) or _reed(base) or _sung(base)
                         or _plucked(base) or _clav(base) or _tine(base) or _harmonium(base)
-                        or _woodwind(base) or _pipe_organ(base)):
+                        or _woodwind(base) or _pipe_organ(base) or _tonewheel(base)):
         return base
     key = (base, tuple(t), mask)
     got = _MADE.get(key)

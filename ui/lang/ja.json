@@ -882,5 +882,13 @@
  "How the organ's wind gives under the music. Down, a steady modern regulator; up, an old wedge bellows that breathes, chords pulling the held notes flat.": "音楽につれてオルガンの風がどれだけたわむか。下げると安定した現代の調圧器、上げると呼吸する古い楔形ふいごで、和音が保持音を低く引きます。",
  "The size of each key's wind channel against the full organ's draw. Small, a big registration starves on one key: flatter and softer as it speaks.": "各鍵の風の溝の大きさ（フルオルガンの消費に対して）。小さいと、大きなレジストレーションが一つの鍵で風不足になり、鳴り始めが低く弱くなります。",
  "How deeply the Tremulant beats the Swell and Positive wind, as the pressure's swing. Heard with the Tremulant drawn.": "トレムラントがスウェルとポジティフの風をどれだけ深く揺らすか（圧力の振れ幅）。トレムラントを引いたときに聞こえます。",
- "How fast the Tremulant's valve beats. Heard with the Tremulant drawn.": "トレムラントの弁が打つ速さ。トレムラントを引いたときに聞こえます。"
+ "How fast the Tremulant's valve beats. Heard with the Tremulant drawn.": "トレムラントの弁が打つ速さ。トレムラントを引いたときに聞こえます。",
+ "KEY CLICK": "キークリック",
+ "LEAKAGE": "リーケージ",
+ "FILTERS": "フィルター",
+ "PERC DECAY": "パーカッション減衰",
+ "The contacts' bounce as each key closes its nine busbars. Down, clean new contacts; up, a worn console's dirty click.": "各鍵が9本のバスバーを閉じるときの接点のバウンス。下げると新しいきれいな接点、上げると使い込んだコンソールの汚れたクリック。",
+ "The other wheels heard faintly through each drawn drawbar. Down, a clean generator; up, an old console's leaky hum.": "引いた各ドローバーを通してかすかに聞こえる他のトーンホイール。下げるときれいなジェネレーター、上げると古いコンソールの漏れるハム。",
+ "The tone generator's filters over the wheels. Down, fresh filters and pure sine wheels; up, aged capacitors letting the wheels' own harmonics through.": "トーンホイールにかかるトーンジェネレーターのフィルター。下げると新しいフィルターと純粋な正弦波のホイール、上げると劣化したコンデンサーがホイール自身の倍音を通します。",
+ "How long the percussion tap rings: the console's fast setting, or longer toward its slow one.": "パーカッションがどれだけ長く鳴るか。コンソールのファスト設定から、スロー側へ長くします。"
 }

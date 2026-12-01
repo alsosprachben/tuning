@@ -2228,6 +2228,9 @@ typedef unsigned long long nv_vkmask;
 #define NV_TREM_SWING_PER_Q0 157.48
 #define NV_TREM_RATE_A 2.267
 #define NV_TREM_RATE_B 0.2476
+/* a tonewheel organ's percussion on the card (piano_knobs.TONEWHEEL_PERC_S):
+   the circuit's cut-off, s, at decay_db 55 */
+#define NV_TONEWHEEL_PERC_S 0.55
 #define NV_VK_BIT(i) (1ULL << (i))
 /* A VOICE KNOB FROM MIDI (Ben, 2026-11-29): a route's destination
    NV_DST_VOICE + knob (the router passes it as a continuous control past
