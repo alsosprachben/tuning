@@ -378,6 +378,42 @@ def _mallet(cls):
     return isinstance(cls, type) and bool(getattr(cls, 'mallet_contact_s', None)) and not _drum(cls)
 
 
+def _stroke(cls):
+    """A measured stroke PLAYED AT PITCH, as a program (tonelib's
+    PlayedAtPitchMixin: the taiko, the bodhran, the melodic agogo; native's
+    VoiceSnap.measured with pap_n) -- not a kit's key"""
+    import native as N
+    import tonelib as T
+    if not (isinstance(cls, type) and issubclass(cls, T.PlayedAtPitchMixin) and issubclass(cls, T.MeasuredStrokeProperties)):
+        return False
+    nc = N.note_class(cls)
+    return nc is not None and nc.dk_fam == 0 and bool(nc.tmpl.measured) and nc.tmpl.pap_n > 0
+
+
+def _stroke_knobs(cls):
+    out = {RING: 1.0}
+    if len(cls.CLICK_DB) > 1:
+        out[STICK] = 0.0
+    return out
+
+
+def _stroke_attrs(base, t, mask):
+    """A played-at-pitch stroke's class attributes under its knobs (live.cpp
+    nv_voicing_apply's stroke branch, operation for operation): RING its
+    modes' ring (ring_scale, their measured rates' multiple: the time a
+    ratio), STICK the kit's own -- the stick's hardness, dB at the impact's
+    top band, a tilt across its bands"""
+    a = {}
+    have = _stroke_knobs(base)
+    on = lambda i: mask >> i & 1 and i in have
+    if on(RING):
+        a['ring_scale'] = base.ring_scale / t[RING]
+    if on(STICK):
+        n = len(base.CLICK_DB)
+        a['CLICK_DB'] = tuple(db + t[STICK] * b / (n - 1) for b, db in enumerate(base.CLICK_DB))
+    return a
+
+
 def _mallet_knobs(cls):
     out = {MALLET: 1.0, RING: 1.0}
     if cls.resonator_tubes:
@@ -862,6 +898,8 @@ def knobs_of(cls):
     fam = _drum(cls)
     if fam:
         return {i: (0.0 if i in OFFSET else 1.0) for i in _DRUM_KNOBS[fam]}
+    if _stroke(cls):
+        return _stroke_knobs(cls)
     if _mallet(cls):
         return _mallet_knobs(cls)
     if _tine(cls):
@@ -1003,6 +1041,8 @@ def _attrs(base, t, mask):
     fam = _drum(base)
     if fam:
         return _drum_attrs(base, t, mask, fam)
+    if _stroke(base):
+        return _stroke_attrs(base, t, mask)
     if _mallet(base):
         return _mallet_attrs(base, t, mask)
     if _tine(base):
@@ -1216,7 +1256,7 @@ def piano_class(base, t, mask):
                         or _bowed(base) or _brass(base) or _sax(base) or _jet(base) or _air(base) or _drum(base)
                         or _mallet(base) or _reed(base) or _sung(base)
                         or _plucked(base) or _clav(base) or _tine(base) or _harmonium(base)
-                        or _woodwind(base) or _pipe_organ(base) or _tonewheel(base)):
+                        or _woodwind(base) or _pipe_organ(base) or _tonewheel(base) or _stroke(base)):
         return base
     key = (base, tuple(t), mask)
     got = _MADE.get(key)

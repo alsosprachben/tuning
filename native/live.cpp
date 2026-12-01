@@ -3535,6 +3535,17 @@ nv_vkmask nv_voicing_knobs(const NoteClass *k, double *v0)
         }
         return m;
     }
+    if (k->dk_fam == 0 && s.measured && s.pap_n > 0) {
+        // (a measured stroke played at pitch -- piano_knobs' _stroke: its ring,
+        // its stick's hardness, as the kit's)
+        nv_vkmask m = NV_VK_BIT(NV_VK_RING);
+        v0[NV_VK_RING] = 1.0;
+        if (s.n_click > 1) {
+            m |= NV_VK_BIT(NV_VK_STICK);
+            v0[NV_VK_STICK] = 0.0;
+        }
+        return m;
+    }
     if (k->organ && k->organ->hwind) {
         // (a harmonium -- piano_knobs' _harmonium: its reservoir (litres), its
         // Tremolo's bellows and its Metaphone's felt (Hz), each on its organ's copy)
@@ -3809,6 +3820,17 @@ void nv_voicing_apply(NoteClass *d, const double *t, nv_vkmask mask)
             if (v.retarget)
                 v.decay_target = v.decay_target * k;
         }
+        return;
+    }
+    if (d->dk_fam == 0 && d->tmpl.measured && d->tmpl.pap_n > 0) {
+        // A STROKE PLAYED AT PITCH (piano_knobs._stroke_attrs): its modes' ring,
+        // the stick's hardness across the impact's bands (the kit's STICK)
+        VoiceSnap &v = d->tmpl;
+        if (mask >> NV_VK_RING & 1)
+            v.ring_scale = v.ring_scale / t[NV_VK_RING];
+        if (mask >> NV_VK_STICK & 1 && v.n_click > 1)
+            for (int b = 0; b < v.n_click; b++)
+                v.click_db[b] = v.click_db[b] + t[NV_VK_STICK] * b / (v.n_click - 1);
         return;
     }
     if (d->tmpl.mc_s != 0.0) {

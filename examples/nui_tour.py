@@ -59,6 +59,8 @@ STATES = [
     ("churchorgan", dict(program=19, variation=0), ["voice"]),
     ("drawbarorgan", dict(program=16, variation=0), ["voice"]),
     ("bagpipe", dict(program=109, variation=0), ["voice"]),
+    ("woodblock", dict(program=115, variation=0), ["voice"]),
+    ("taiko", dict(program=116, variation=0), ["voice"]),
     ("oboe", dict(program=68, variation=0), ["voice"]),
     ("altosax", dict(program=65, variation=0), ["voice"]),
     ("flute", dict(program=73, variation=0), ["voice"]),

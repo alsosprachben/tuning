@@ -21383,7 +21383,8 @@ class SteelPanProperties(MetalPercussionProperties):
 # clapper 4). ASSUMED elsewhere, from the mallet each plays with: a plastic
 # glockenspiel mallet on steel 0.6 ms, a brass crotale mallet 0.5, a chime's
 # rawhide hammer 1.0, the balafon's rubber-wound beaters 1.5, the gamelan's
-# wooden panggul 1.0, a steelpan's rubber tip 1.5, a timpani's felt 3.0.
+# wooden panggul 1.0, a steelpan's rubber tip 1.5, a timpani's felt 3.0 --
+# and (2026-12-01) the agogo's and the woodblock's, set after their classes.
 for _c, _t in ((VibraphoneProperties, 0.003), (MarimbaProperties, 0.0025), (XylophoneProperties, 0.002),
                (CelestaProperties, 0.002), (ChurchBellProperties, 0.004), (GlockenspielProperties, 0.0006),
                (CrotaleProperties, 0.0005), (TubularBellProperties, 0.001), (BalafonProperties, 0.0015),
@@ -21677,6 +21678,14 @@ class WoodPercussionProperties(NoisyPercussionMixin, PercussionProperties):
     harmonic_decay_db = 40.0        # the upper modes go first: a tock, not a ring
     harmonic_decay_dampening = 0.0
 
+
+
+# THEIR STICKS' CONTACTS (the mallets' table above; the VOICE card's MALLET,
+# a ratio on it, 2026-12-01): ASSUMED from the stick each plays with -- the
+# agogo's wooden stick on iron 0.5 ms (as hard as the crotale's brass
+# mallet), the woodblock's stick on hardwood 0.7
+AgogoProperties.mallet_contact_s = 0.0005
+WoodPercussionProperties.mallet_contact_s = 0.0007
 
 
 class ClavesProperties(WoodPercussionProperties):
