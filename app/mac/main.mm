@@ -12,6 +12,7 @@
 // MIDI and audio files used where they are. Arguments given to the app are
 // passed on to nvlive after these (a test's --device=null, --midi=...).
 #import <AppKit/AppKit.h>
+#import <CoreAudioKit/CoreAudioKit.h>
 #import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
 
 #include <mutex>
@@ -22,6 +23,22 @@
 
 int nvlive_main(int argc, char **argv);         // (nvlive.cpp's main, renamed: C++ linkage)
 extern "C" void nv_ui_files_dirs(const char *music, const char *tmp);
+
+// THE SETUP CARD's BLUETOOTH MIDI (nui's hooks, as iOS's): Apple's own
+// pairing window (macOS's CABTLEMIDIWindowController -- iOS's is a view
+// controller), on the interface's (main) thread; a device paired there is a
+// CoreMIDI source, in MIDI IN's list to switch on
+static CABTLEMIDIWindowController *g_bt = nil;
+extern "C" int nui_bt_midi_available(void) { return 1; }
+extern "C" void nui_bt_midi_pair(void)
+{
+    @autoreleasepool {
+        if (!g_bt)
+            g_bt = [[CABTLEMIDIWindowController alloc] init];
+        [g_bt showWindow:nil];
+        [g_bt.window makeKeyAndOrderFront:nil];
+    }
+}
 
 // THE FILES PICKER (nui's hooks, as iOS's): the open panel, modal on the
 // interface's own thread (the main one); the file's path left for the card

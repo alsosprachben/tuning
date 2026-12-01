@@ -5420,7 +5420,8 @@ def build_mac_app():
     mm = os.path.join(HERE, 'app', 'mac', 'main.mm')
     return _build_nvlive_exe(os.path.join(HERE, 'clavitone'), extra_srcs=[mm],
                              extra_flags=['-Dmain=nvlive_main'],
-                             extra_libs=['-Wl,-framework,AppKit', '-Wl,-framework,UniformTypeIdentifiers'])
+                             extra_libs=['-Wl,-framework,AppKit', '-Wl,-framework,UniformTypeIdentifiers',
+                                         '-Wl,-framework,CoreAudioKit'])
 
 
 def _build_nvlive_exe(exe, extra_srcs=(), extra_flags=(), extra_libs=()):

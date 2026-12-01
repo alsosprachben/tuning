@@ -10,6 +10,9 @@
 #include "files.h"
 #include "touchvel.h"
 
+extern "C" int nui_bt_midi_available(void);     // (nui.cpp's weak defaults; an app shell's own)
+extern "C" void nui_bt_midi_pair(void);
+
 namespace nui {
 
 // (the rooms' names as the engine gives them, said with spaces: for the catalogue -- T() where shown)
@@ -131,7 +134,7 @@ inline void draw_setup(App &a)
     head(AX, y, T("MIDI IN"), T("several at once, merged; kept in the session"), "su:midi");   // i18n-skip (the help key)
     const J *ins = U.s.get("inputs");
     if (!ins || !ins->is(J::ARR) || ins->a.empty()) {
-        text(a, a.font, 14, AX + 12, y, SILK_DIM, T("No MIDI devices plugged in."));
+        text(a, a.font, 14, AX + 12, y, SILK_DIM, T("No MIDI devices connected."));
         y += 24;
     } else
         for (const J &d : ins->a) {
@@ -153,6 +156,14 @@ inline void draw_setup(App &a)
             text(a, a.font, 14, AX + 24, y + (IP ? 11 : 12) + LH, SILK_DIM, p + " \xc2\xb7 " + (on ? (flag(&d, "open") ? T("reading") : T("wanted, not open")) : T("off")));
             y += 56;
         }
+    // (a wireless keyboard or adapter: the system's pairing, where the app's
+    //  shell has one -- paired, it is in the list above to switch on)
+    if (nui_bt_midi_available()) {
+        const float bh = IP ? 44 : 40;
+        if (button(a, "subtmidi", AX + 12, y, AW - 24, bh, T("BLUETOOTH MIDI\xe2\x80\xa6")))
+            nui_bt_midi_pair();
+        y += bh + 8;
+    }
     if (!str(&U.s, "input_err").empty()) {
         text(a, a.font, 14, AX + 12, y, BAD, fit(a, a.font, 14, str(&U.s, "input_err"), AW - 24));
         y += 22;

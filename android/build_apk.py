@@ -69,7 +69,7 @@ def libmain(abi):
     os.makedirs(d, exist_ok=True)
     out = os.path.join(d, "libmain.so")
     subprocess.check_call(x(["clang++", "-shared", "-o", out] + objs + [nui_a, lib_a] +
-                            ["-L" + os.path.join(sdl, "lib"), "-lSDL3", "-lGLESv3", "-lEGL", "-laaudio", "-llog",
+                            ["-L" + os.path.join(sdl, "lib"), "-lSDL3", "-lGLESv3", "-lEGL", "-laaudio", "-lamidi", "-llog",
                              "-landroid", "-ldl", "-lm", "-static-libstdc++", "-Wl,-z,max-page-size=16384",
                              "-Wl,--no-undefined"]))
     shutil.copy(os.path.join(sdl, "lib", "libSDL3.so"), d)

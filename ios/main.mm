@@ -7,6 +7,7 @@
 // main (nvlive.cpp compiled with -Dmain=nvlive_main) in --app mode: the
 // engine, CoreMIDI in, RemoteIO out (macio.h), the native UI drawn on Metal.
 #import <AVFoundation/AVFoundation.h>
+#import <CoreAudioKit/CoreAudioKit.h>
 #import <Foundation/Foundation.h>
 #import <UIKit/UIKit.h>
 #import <UniformTypeIdentifiers/UniformTypeIdentifiers.h>
@@ -103,6 +104,50 @@ extern "C" void nui_pick_midi(void)
         [top presentViewController:dp animated:YES completion:nil];
     });
 }
+// THE SETUP CARD's BLUETOOTH MIDI (nui's hooks): Apple's own pairing view
+// (CABTMIDICentralViewController) in a sheet with a Done -- a keyboard or an
+// adapter paired there is a CoreMIDI source, in MIDI IN's list to switch on
+@interface ClavitoneBTDone : NSObject
+- (void)done;
+@end
+@implementation ClavitoneBTDone
+- (void)done
+{
+    UIViewController *top = nil;
+    for (UIScene *sc in UIApplication.sharedApplication.connectedScenes)
+        if ([sc isKindOfClass:[UIWindowScene class]])
+            for (UIWindow *w in ((UIWindowScene *)sc).windows)
+                if (w.isKeyWindow)
+                    top = w.rootViewController;
+    [top dismissViewControllerAnimated:YES completion:nil];
+}
+@end
+static ClavitoneBTDone *g_btdone = nil;
+extern "C" int nui_bt_midi_available(void) { return 1; }
+extern "C" void nui_bt_midi_pair(void)
+{
+    dispatch_async(dispatch_get_main_queue(), ^{
+        if (!g_btdone)
+            g_btdone = [ClavitoneBTDone new];
+        CABTMIDICentralViewController *bt = [CABTMIDICentralViewController new];
+        bt.navigationItem.title = @"Bluetooth MIDI";
+        bt.navigationItem.rightBarButtonItem = [[UIBarButtonItem alloc] initWithBarButtonSystemItem:UIBarButtonSystemItemDone
+                                                                                             target:g_btdone
+                                                                                             action:@selector(done)];
+        UINavigationController *nav = [[UINavigationController alloc] initWithRootViewController:bt];
+        nav.modalPresentationStyle = UIModalPresentationFormSheet;
+        UIViewController *top = nil;
+        for (UIScene *sc in UIApplication.sharedApplication.connectedScenes)
+            if ([sc isKindOfClass:[UIWindowScene class]])
+                for (UIWindow *w in ((UIWindowScene *)sc).windows)
+                    if (w.isKeyWindow)
+                        top = w.rootViewController;
+        while (top.presentedViewController)
+            top = top.presentedViewController;
+        [top presentViewController:nav animated:YES completion:nil];
+    });
+}
+
 extern "C" int nui_pick_take(char *path, int cap)
 {
     std::lock_guard<std::mutex> lk(g_pick_mu);

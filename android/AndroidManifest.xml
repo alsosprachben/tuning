@@ -1,7 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- CLAVITONE for Android (android/build_apk.py): one Activity, SDL3's, held
-     in landscape, the screen kept on; OpenGL ES 3 required; no permissions
-     (the data and session in the app's own external files folder). -->
+     in landscape, the screen kept on; OpenGL ES 3 required; the data and
+     session in the app's own external files folder. Its one permission is
+     Bluetooth's, asked only when the Setup card's BLUETOOTH MIDI is tapped:
+     the scan (never used for location) and the connection; before Android
+     12 the location permission stood for the scan. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.clavitone.app"
     android:versionCode="1"
@@ -9,6 +12,13 @@
     <uses-sdk android:minSdkVersion="29" android:targetSdkVersion="35" />
     <uses-feature android:glEsVersion="0x00030000" android:required="true" />
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
+    <uses-feature android:name="android.software.midi" android:required="false" />
+    <uses-feature android:name="android.hardware.bluetooth_le" android:required="false" />
+    <uses-permission android:name="android.permission.BLUETOOTH_SCAN" android:usesPermissionFlags="neverForLocation" />
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <uses-permission android:name="android.permission.BLUETOOTH" android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" android:maxSdkVersion="30" />
     <application
         android:label="Clavitone"
         android:hasCode="true"

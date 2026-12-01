@@ -599,6 +599,11 @@ extern "C" __attribute__((weak)) int nui_pick_take(char *, int) { return 0; }
 // (a file waiting that came from outside the picker -- Android's "open with":
 //  1 shows the FILES card, which takes it; Android's shell defines it)
 extern "C" __attribute__((weak)) int nui_pick_wants_files(void) { return 0; }
+// THE SYSTEM's BLUETOOTH MIDI PAIRING (the Setup card's BLUETOOTH MIDI: iOS's
+// and the Mac's CABTMIDICentralViewController, Android's scan -- each app
+// shell's; none on Linux, where the desktop pairs): whether there is one, open it
+extern "C" __attribute__((weak)) int nui_bt_midi_available(void) { return 0; }
+extern "C" __attribute__((weak)) void nui_bt_midi_pair(void) {}
 
 // THE WINDOW, on the calling thread until it closes: 0, or why it could not open
 // (stopped: the host's own stop -- Ctrl-C, the engine ending -- asked each turn)

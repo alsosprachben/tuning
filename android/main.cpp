@@ -25,6 +25,8 @@
 #include <unistd.h>
 #include <vector>
 
+#include "../native/androidio.h"                // (its MIDI devices: the Java side's, served to the engine)
+
 int nvlive_main(int argc, char **argv);         // (nvlive.cpp's main, renamed)
 extern "C" void nv_ui_files_dirs(const char *music, const char *tmp);
 
@@ -74,6 +76,41 @@ extern "C" int nui_pick_take(char *path, int cap)
     return 1;
 }
 extern "C" int nui_pick_wants_files(void) { return g_outside.exchange(0); }
+
+// MIDI DEVICES (ClavitoneActivity.java's MidiManager): each one opened there
+// -- USB as plugged in, Bluetooth as paired -- handed over as AMidi's own
+// handle, its output ports the engine's raw devices (androidio.h)
+extern "C" JNIEXPORT void JNICALL Java_com_clavitone_app_ClavitoneActivity_nativeMidiDevice(
+    JNIEnv *env, jclass, jobject dev, jint id, jstring jname, jint nout, jint nin)
+{
+    AMidiDevice *amd = nullptr;
+    if (AMidiDevice_fromJava(env, dev, &amd) != AMEDIA_OK || !amd)
+        return;
+    const char *n = env->GetStringUTFChars(jname, nullptr);
+    const std::string name = n ? n : "MIDI";
+    env->ReleaseStringUTFChars(jname, n);
+    androidio::midi_added((int)id, amd, name, (int)nout, (int)nin);
+    fprintf(stderr, "clavitone: MIDI device %d \"%s\": %d out, %d in\n", (int)id, name.c_str(), (int)nout, (int)nin);
+}
+extern "C" JNIEXPORT void JNICALL Java_com_clavitone_app_ClavitoneActivity_nativeMidiRemoved(JNIEnv *, jclass, jint id)
+{
+    androidio::midi_removed((int)id);
+    fprintf(stderr, "clavitone: MIDI device %d gone\n", (int)id);
+}
+// ...and THE SETUP CARD's BLUETOOTH MIDI: the Java side's scan and pairing
+extern "C" int nui_bt_midi_available(void) { return 1; }
+extern "C" void nui_bt_midi_pair(void)
+{
+    JNIEnv *env = (JNIEnv *)SDL_GetAndroidJNIEnv();
+    jobject act = (jobject)SDL_GetAndroidActivity();
+    if (!env || !act)
+        return;
+    jclass cls = env->GetObjectClass(act);
+    if (jmethodID m = env->GetMethodID(cls, "bluetoothMidi", "()V"))
+        env->CallVoidMethod(act, m);
+    env->DeleteLocalRef(cls);
+    env->DeleteLocalRef(act);
+}
 
 // A FINISHED RENDER (fileplay.h): into the phone's shared Music/Clavitone
 // (ClavitoneActivity.publish, the media store) -- the app's own folder is

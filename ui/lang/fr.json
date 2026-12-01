@@ -202,7 +202,7 @@
  "Multi-effects": "Multi-effets",
  "NECK": "MANCHE",
  "No GS reverb set: the room is the panel's, {0}.": "Pas de réverb GS réglée : la salle est celle du panneau, {0}.",
- "No MIDI devices plugged in.": "Aucun appareil MIDI branché.",
+ "No MIDI devices connected.": "Aucun appareil MIDI connecté.",
  "No amplifier of its own: it is heard straight from its pickups.": "Pas d'ampli propre : on l'entend directement depuis ses micros.",
  "No cone rotor on it now: choose CONE ROTOR or ROTOR CHORUS under SPEAKER for its two speakers turning.": "Pas de rotor à cône pour l'instant : choisissez ROTOR À CÔNE ou ROTOR CHORUS sous HAUT-PARLEUR pour faire tourner ses deux haut-parleurs.",
  "No favourites yet: tap a patch's star to keep it here.": "Aucun favori : touchez l'étoile d'un son pour le garder ici.",
@@ -870,5 +870,6 @@
  "How fast the Tremolo stop's bellows flutters the wind. It still quickens as you press harder.": "La vitesse à laquelle le soufflet du jeu Trémolo fait trembler le vent. Il s'accélère toujours quand on appuie plus fort.",
  "Where the Metaphone's felt softens the back stops when drawn. Down, a heavy felt and a muffled tone; up, a light one.": "Où le feutre du Métaphone adoucit les jeux du fond quand il est tiré. En bas, un feutre épais et un son voilé ; en haut, un feutre léger.",
  "VOWEL": "VOYELLE",
- "The vowel the choir sings: ee, eh, ah, oh or oo -- the mouth's shape moving from front to back.": "La voyelle que chante le chœur : ee, eh, ah, oh ou oo -- la forme de la bouche, de l'avant vers l'arrière."
+ "The vowel the choir sings: ee, eh, ah, oh or oo -- the mouth's shape moving from front to back.": "La voyelle que chante le chœur : ee, eh, ah, oh ou oo -- la forme de la bouche, de l'avant vers l'arrière.",
+ "BLUETOOTH MIDI…": "MIDI BLUETOOTH…"
 }

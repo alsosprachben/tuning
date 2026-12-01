@@ -14,9 +14,38 @@
 // private (Android 11+), the shared one is where the Files app, players,
 // sharing and a USB cable find it. An app needs no permission for its own
 // files there; a render of the same name replaces the last one.
+//
+// MIDI DEVICES: Android's MidiManager opens every device that can play us --
+// those there at the start, each USB one as it is plugged in -- and hands it
+// to native code (nativeMidiDevice: AMidi's handle; androidio.h serves its
+// ports to the engine as "amidi:ID:PORT", the Setup card's MIDI IN). A
+// BLUETOOTH one is found by the Setup card's BLUETOOTH MIDI (bluetoothMidi,
+// from native code): the permissions asked, a scan for the Bluetooth MIDI
+// service, the one tapped opened (openBluetoothDevice) and handed over the
+// same way; kept open for as long as the app runs.
 package com.clavitone.app;
 
+import android.Manifest;
+import android.app.AlertDialog;
+import android.bluetooth.BluetoothAdapter;
+import android.bluetooth.BluetoothDevice;
+import android.bluetooth.BluetoothManager;
+import android.bluetooth.le.BluetoothLeScanner;
+import android.bluetooth.le.ScanCallback;
+import android.bluetooth.le.ScanFilter;
+import android.bluetooth.le.ScanResult;
+import android.bluetooth.le.ScanSettings;
 import android.content.ClipData;
+import android.content.pm.PackageManager;
+import android.media.midi.MidiDevice;
+import android.media.midi.MidiDeviceInfo;
+import android.media.midi.MidiManager;
+import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.ParcelUuid;
+import android.widget.ArrayAdapter;
+import android.widget.Toast;
 import android.content.ContentResolver;
 import android.content.ContentValues;
 import android.content.Intent;
@@ -35,7 +64,11 @@ import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.UUID;
 
 public class ClavitoneActivity extends SDLActivity {
     private static final int PICK = 4101;
@@ -59,6 +92,218 @@ public class ClavitoneActivity extends SDLActivity {
         super.onCreate(state);              // (the libraries loaded: nativePicked is there)
         if (state == null)
             take(getIntent());
+        startMidi();
+    }
+
+    // ---- MIDI: every device that can play us, handed to native code ----
+
+    // (android/main.cpp: AMidi's handle taken from dev; its output ports the engine's inputs)
+    static native void nativeMidiDevice(MidiDevice dev, int id, String name, int nout, int nin);
+    static native void nativeMidiRemoved(int id);
+
+    private static final int BT_PERMS = 4102;
+    // the Bluetooth MIDI service (the BLE-MIDI specification's)
+    private static final UUID BLE_MIDI = UUID.fromString("03B80E5A-EDE8-4B33-A751-6CE34EC4C700");
+    private MidiManager midi;
+    private Handler ui;
+    private final List<MidiDevice> kept = new ArrayList<>();       // (open for as long as the app runs)
+    private final Set<Integer> handed = Collections.synchronizedSet(new HashSet<>());
+
+    private void startMidi() {
+        if (!getPackageManager().hasSystemFeature(PackageManager.FEATURE_MIDI))
+            return;
+        midi = (MidiManager) getSystemService(MIDI_SERVICE);
+        if (midi == null)
+            return;
+        ui = new Handler(Looper.getMainLooper());
+        MidiManager.DeviceCallback cb = new MidiManager.DeviceCallback() {
+            @Override
+            public void onDeviceAdded(MidiDeviceInfo info) {
+                open(info);
+            }
+
+            @Override
+            public void onDeviceRemoved(MidiDeviceInfo info) {
+                int id = info.getId();
+                synchronized (kept) {
+                    for (int i = kept.size() - 1; i >= 0; i--)
+                        if (kept.get(i).getInfo().getId() == id) {
+                            try {
+                                kept.get(i).close();
+                            } catch (Exception e) {
+                                Log.w("Clavitone", "MIDI close", e);
+                            }
+                            kept.remove(i);
+                        }
+                }
+                if (handed.remove(id))
+                    nativeMidiRemoved(id);
+            }
+        };
+        if (Build.VERSION.SDK_INT >= 33) {
+            for (MidiDeviceInfo info : midi.getDevicesForTransport(MidiManager.TRANSPORT_MIDI_BYTE_STREAM))
+                open(info);
+            midi.registerDeviceCallback(MidiManager.TRANSPORT_MIDI_BYTE_STREAM, getMainExecutor(), cb);
+        } else {
+            for (MidiDeviceInfo info : midi.getDevices())
+                open(info);
+            midi.registerDeviceCallback(cb, ui);
+        }
+    }
+
+    private static String nameOf(MidiDeviceInfo info) {
+        Bundle p = info.getProperties();
+        String n = p.getString(MidiDeviceInfo.PROPERTY_NAME);
+        if (n == null || n.isEmpty())
+            n = p.getString(MidiDeviceInfo.PROPERTY_PRODUCT);
+        if (n == null || n.isEmpty())
+            n = "MIDI " + info.getId();
+        return n;
+    }
+
+    // a device opened and handed over, once (a Bluetooth one we opened is
+    // reported to the callback too)
+    private void hand(MidiDevice dev) {
+        synchronized (kept) {
+            kept.add(dev);
+        }
+        MidiDeviceInfo info = dev.getInfo();
+        if (handed.add(info.getId()))
+            nativeMidiDevice(dev, info.getId(), nameOf(info), info.getOutputPortCount(), info.getInputPortCount());
+    }
+
+    private void open(MidiDeviceInfo info) {
+        if (info.getOutputPortCount() == 0 || handed.contains(info.getId()))
+            return;                     // (nothing it sends could play us; or ours already)
+        midi.openDevice(info, dev -> {
+            if (dev != null)
+                hand(dev);
+        }, ui);
+    }
+
+    // ---- BLUETOOTH MIDI: the Setup card's button (android/main.cpp) ----
+
+    public void bluetoothMidi() {
+        runOnUiThread(this::btStart);
+    }
+
+    private void say(String t) {
+        Toast.makeText(this, t, Toast.LENGTH_LONG).show();
+    }
+
+    private void btStart() {
+        if (midi == null) {
+            say("This device has no MIDI support.");
+            return;
+        }
+        String[] need = Build.VERSION.SDK_INT >= 31
+            ? new String[] {Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT}
+            : new String[] {Manifest.permission.ACCESS_FINE_LOCATION};
+        List<String> ask = new ArrayList<>();
+        for (String q : need)
+            if (checkSelfPermission(q) != PackageManager.PERMISSION_GRANTED)
+                ask.add(q);
+        if (!ask.isEmpty())
+            requestPermissions(ask.toArray(new String[0]), BT_PERMS);
+        else
+            btScan();
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int req, String[] perms, int[] results) {
+        super.onRequestPermissionsResult(req, perms, results);
+        if (req != BT_PERMS)
+            return;
+        boolean all = results.length > 0;
+        for (int r : results)
+            all = all && r == PackageManager.PERMISSION_GRANTED;
+        if (all)
+            btScan();
+        else
+            say("Bluetooth MIDI needs the Bluetooth permission.");
+    }
+
+    private void btScan() {
+        BluetoothManager bm = (BluetoothManager) getSystemService(BLUETOOTH_SERVICE);
+        BluetoothAdapter ad = bm != null ? bm.getAdapter() : null;
+        if (ad == null) {
+            say("This device has no Bluetooth.");
+            return;
+        }
+        if (!ad.isEnabled()) {
+            say("Turn Bluetooth on first.");
+            return;
+        }
+        BluetoothLeScanner sc = ad.getBluetoothLeScanner();
+        if (sc == null) {
+            say("Bluetooth scanning is not available.");
+            return;
+        }
+        List<BluetoothDevice> found = new ArrayList<>();
+        ArrayAdapter<String> names = new ArrayAdapter<>(this, android.R.layout.simple_list_item_1, new ArrayList<>());
+        ScanCallback cb = new ScanCallback() {
+            @Override
+            public void onScanResult(int type, ScanResult r) {
+                BluetoothDevice d = r.getDevice();
+                if (found.contains(d))
+                    return;
+                found.add(d);
+                String n = null;
+                try {
+                    n = d.getName();
+                } catch (SecurityException e) {
+                    n = null;
+                }
+                names.add(n != null && !n.isEmpty() ? n : d.getAddress());
+                names.notifyDataSetChanged();
+            }
+        };
+        final boolean[] scanning = {true};
+        Runnable stop = () -> {
+            if (!scanning[0])
+                return;
+            scanning[0] = false;
+            try {
+                sc.stopScan(cb);
+            } catch (Exception e) {
+                Log.w("Clavitone", "BLE stopScan", e);
+            }
+        };
+        AlertDialog dlg = new AlertDialog.Builder(this)
+            .setTitle("Bluetooth MIDI: searching\u2026")
+            .setAdapter(names, (di, which) -> {
+                stop.run();
+                pair(found.get(which));
+            })
+            .setNegativeButton("Cancel", null)
+            .create();
+        dlg.setOnDismissListener(di -> stop.run());
+        dlg.show();
+        ScanFilter f = new ScanFilter.Builder().setServiceUuid(new ParcelUuid(BLE_MIDI)).build();
+        ScanSettings st = new ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).build();
+        try {
+            sc.startScan(Collections.singletonList(f), st, cb);
+        } catch (SecurityException e) {
+            say("Bluetooth MIDI needs the Bluetooth permission.");
+            dlg.dismiss();
+            return;
+        }
+        ui.postDelayed(() -> {                  // (a scan's battery: twenty seconds of it)
+            stop.run();
+            if (dlg.isShowing())
+                dlg.setTitle(found.isEmpty() ? "Bluetooth MIDI: none found" : "Bluetooth MIDI");
+        }, 20000);
+    }
+
+    private void pair(BluetoothDevice d) {
+        midi.openBluetoothDevice(d, dev -> {
+            if (dev == null) {
+                say("Could not connect to it.");
+                return;
+            }
+            hand(dev);
+            say(nameOf(dev.getInfo()) + " connected: switch it on under MIDI IN.");
+        }, ui);
     }
 
     @Override

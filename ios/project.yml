@@ -35,7 +35,7 @@ targets:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         TARGETED_DEVICE_FAMILY: "1,2"          # (iPhone and iPad: the phone its own layout, nui.cpp)
         HEADER_SEARCH_PATHS: "$(SRCROOT)/../native $(SRCROOT)/../nui $(SRCROOT)/../third_party/imgui-1.93.0 $(SRCROOT)/../third_party/sdl3-ios-$(PLATFORM_NAME)/include"
-        OTHER_LDFLAGS: "$(SRCROOT)/../libnative-ios-$(PLATFORM_NAME).a $(SRCROOT)/../libnui-ios-$(PLATFORM_NAME).a $(SRCROOT)/../third_party/sdl3-ios-$(PLATFORM_NAME)/lib/libSDL3.a -framework CoreMedia -framework CoreVideo -framework CoreGraphics -framework GameController -framework Metal -framework QuartzCore -framework UIKit -framework AVFoundation -framework AudioToolbox -framework CoreMIDI -framework CoreFoundation -framework UniformTypeIdentifiers -lc++"
+        OTHER_LDFLAGS: "$(SRCROOT)/../libnative-ios-$(PLATFORM_NAME).a $(SRCROOT)/../libnui-ios-$(PLATFORM_NAME).a $(SRCROOT)/../third_party/sdl3-ios-$(PLATFORM_NAME)/lib/libSDL3.a -framework CoreMedia -framework CoreVideo -framework CoreGraphics -framework GameController -framework Metal -framework QuartzCore -framework UIKit -framework AVFoundation -framework AudioToolbox -framework CoreMIDI -framework CoreAudioKit -framework CoreFoundation -framework UniformTypeIdentifiers -lc++"
         CODE_SIGN_STYLE: Automatic
         DEVELOPMENT_TEAM: WB63Q3HT25         # (Ben's Personal Team: free signing, 7 days an install)
         INFOPLIST_KEY_UIFileSharingEnabled: YES
@@ -80,6 +80,7 @@ targets:
       path: Info.plist
       properties:
         ITSAppUsesNonExemptEncryption: false   # (no encryption of our own: the store's export question answered)
+        NSBluetoothAlwaysUsageDescription: "Clavitone uses Bluetooth to connect wireless MIDI keyboards and adapters."   # (the Setup card's BLUETOOTH MIDI)
         UILaunchScreen: {}               # (a launch screen: without one iOS runs the app at 1024x768, an old iPad's, scaled)
         UIApplicationSupportsIndirectInputEvents: true
         UIBackgroundModes: [audio]

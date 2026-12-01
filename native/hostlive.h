@@ -335,12 +335,18 @@ inline int midi_open(const std::string &path, int flags)
     if (!path.compare(0, 9, "coremidi:"))
         return macio::open(path, flags);
 #endif
+#ifdef __ANDROID__
+    if (!path.compare(0, 6, "amidi:"))
+        return androidio::midi_open(path, flags);
+#endif
     return ::open(path.c_str(), flags);
 }
 inline int midi_close(int fd)
 {
 #ifdef __APPLE__
     return macio::close(fd);
+#elif defined(__ANDROID__)
+    return androidio::midi_close(fd);
 #else
     return ::close(fd);
 #endif
@@ -350,6 +356,10 @@ inline bool midi_exists(const std::string &path)
 #ifdef __APPLE__
     if (!path.compare(0, 9, "coremidi:"))
         return macio::exists(path);
+#endif
+#ifdef __ANDROID__
+    if (!path.compare(0, 6, "amidi:"))
+        return androidio::midi_exists(path);
 #endif
     return access(path.c_str(), R_OK) == 0;
 }
@@ -916,7 +926,7 @@ inline std::vector<std::pair<std::string, std::string>> midi_devices()
     return macio::devices();                    // (CoreMIDI's sources, by display name)
 #endif
 #ifdef __ANDROID__
-    return {};                                  // (none yet: Android's are AMidi's, opened through Java -- not /dev/snd, which an app may not read)
+    return androidio::midi_devices();           // (AMidi's, opened through Java's MidiManager -- not /dev/snd, which an app may not read)
 #endif
     std::vector<std::pair<std::string, std::string>> ds;
     for (int c = 0; c < 32; c++)

@@ -2492,8 +2492,8 @@
   "t": "MIDI-Eingang"
  },
  "su:midi/intro": {
-  "en": "Every MIDI device plugged in. Several can be on at once; their notes are merged. The choice is kept in the session.",
-  "t": "Jedes angeschlossene MIDI-Gerät. Mehrere können gleichzeitig an sein; ihre Noten werden zusammengeführt. Die Auswahl bleibt in der Sitzung gespeichert."
+  "en": "Every MIDI device connected, plugged in or paired over Bluetooth. Several can be on at once; their notes are merged. The choice is kept in the session.",
+  "t": "Jedes verbundene MIDI-Gerät, angeschlossen oder über Bluetooth gekoppelt. Mehrere können gleichzeitig an sein; ihre Noten werden zusammengeführt. Die Auswahl bleibt in der Sitzung gespeichert."
  },
  "su:midi/terms/0/0": {
   "en": "A device",
@@ -2526,6 +2526,14 @@
  "su:midi/terms/3/1": {
   "en": "Not read.",
   "t": "Wird nicht gelesen."
+ },
+ "su:midi/terms/4/0": {
+  "en": "Bluetooth MIDI…",
+  "t": "Bluetooth-MIDI…"
+ },
+ "su:midi/terms/4/1": {
+  "en": "Finds a wireless keyboard or adapter nearby and pairs it; it then appears in the list to turn on. On Linux, pair it in the desktop's Bluetooth settings instead.",
+  "t": "Findet eine drahtlose Tastatur oder einen Adapter in der Nähe und koppelt ihn; danach erscheint er in der Liste zum Einschalten. Unter Linux koppelt man ihn stattdessen in den Bluetooth-Einstellungen des Desktops."
  },
  "su:module/title": {
   "en": "Play as a module",

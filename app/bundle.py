@@ -53,6 +53,7 @@ INFO_PLIST = """<?xml version="1.0" encoding="UTF-8"?>
   <key>LSApplicationCategoryType</key><string>public.app-category.music</string>
   <key>NSHighResolutionCapable</key><true/>
   <key>NSSupportsAutomaticGraphicsSwitching</key><true/>
+  <key>NSBluetoothAlwaysUsageDescription</key><string>Clavitone uses Bluetooth to connect wireless MIDI keyboards and adapters.</string>
 </dict>
 </plist>
 """

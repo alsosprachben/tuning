@@ -703,12 +703,15 @@ HELP = {
                 'There is no quit button. On a computer, close the window or press Ctrl+Q (Cmd+Q on a Mac): the engine '
                 'saves the session and stops. On the iPhone and iPad, leave the app as any other.']]},
     'su:midi': {'title': 'MIDI in',
-     'intro': 'Every MIDI device plugged in. Several can be on at once; their notes are merged. The choice is kept in '
-              'the session.',
+     'intro': 'Every MIDI device connected, plugged in or paired over Bluetooth. Several can be on at once; their '
+              'notes are merged. The choice is kept in the session.',
      'terms': [['A device', 'Tap to turn it on or off.'],
                ['reading', 'On and being read.'],
                ['wanted, not open', 'On, but it could not be opened (unplugged, or another program has it).'],
-               ['off', 'Not read.']]},
+               ['off', 'Not read.'],
+               ['Bluetooth MIDI…',
+                'Finds a wireless keyboard or adapter nearby and pairs it; it then appears in the list to turn on. On '
+                'Linux, pair it in the desktop\'s Bluetooth settings instead.']]},
     'su:module': {'title': 'Play as a module',
      'intro': 'For a sequencer or a DAW playing whole songs into Clavitone over MIDI, as into a Sound Canvas or an '
               'MT-32: each of the 16 channels its own part, and the input read as that module reads it. Your own parts '
