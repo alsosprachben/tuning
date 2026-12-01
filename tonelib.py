@@ -18215,11 +18215,16 @@ class AgogoHighProperties(MeasuredStrokeProperties):
     chiff_volume = 1.09125  
     chiff_width = 0.0878925  
     chiff_bandwidth = 0.15606  
-    mode_jitter = 0.13646  
+    # NO JITTER ON ITS MODES (2026-12-01): the fit's 0.13646 redrew the ringing
+    # modes' phases, each redraw a click -- Ben heard the ring "clicky" (RING x2
+    # made more of it), and with it off "clean" (percussion-fit-checks: keep
+    # jitter off ringing modes)
+    mode_jitter = 0.0
     sustain_jitter = 0.0400446  
     band_trim_db = ((177, -28.9), (354, -24.9), (707, 5.1), (1414, 13.5), (2828, 10.7), (5657, 5.2), (11314, 19.3))
     mode_scatter_db = 3.2      # takes of one stroke differ 5.5 dB; unscattered, ours 4.5
     initial_gain = 0.051765      # held at the old voice's level, -37.6 dB (velocity 100, its loudest 150 ms, the mean of 12 strokes)
+    initial_gain = initial_gain * 1.00705   # (+0.06 dB: held again with its jitter off, 2026-12-01)
     attack_time = 0.004  
 
 
@@ -18238,11 +18243,16 @@ class AgogoLowProperties(MeasuredStrokeProperties):
     chiff_volume = 10.5252  
     chiff_width = 0.0562527  
     chiff_bandwidth = 0.0374582  
-    mode_jitter = 0.628006  
+    # NO JITTER ON ITS MODES (2026-12-01): the fit's 0.628006 redrew the ringing
+    # modes' phases, each redraw a click -- Ben heard the ring "clicky" (RING x2
+    # made more of it), and with it off "clean" (percussion-fit-checks: keep
+    # jitter off ringing modes)
+    mode_jitter = 0.0
     sustain_jitter = 0.0267118  
     band_trim_db = ((177, -25.2), (354, -22.1), (707, 13.7), (1414, -1.2), (2828, 5.8), (5657, 17.8), (11314, 11.4))
     mode_scatter_db = 9.0      # takes of one stroke differ 6.6 dB; unscattered, ours 4.0
     initial_gain = 0.006078      # held at the old voice's level, -36.6 dB (velocity 100, its loudest 150 ms, the mean of 12 strokes)
+    initial_gain = initial_gain * 1.36537   # (+2.70 dB: held again with its jitter off, 2026-12-01)
     attack_time = 0.000537276
 
 
