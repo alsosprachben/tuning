@@ -29443,6 +29443,30 @@ class OboeProperties(ConicalReedProperties):
     initial_gain = ConicalReedProperties.initial_gain * 1.0447   # (+0.4 dB: matched on a three-register phrase)
 
 
+class EnglishHornProperties(OboeProperties):
+    """GM 69. The cor anglais: an oboe a fifth lower, bigger in its bore and
+    its holes -- its own tone-hole lattice (2026-12-01). ITS CUTOFF IS
+    PUBLISHED NOWHERE (Benade measured the oboe's), so it is FITTED
+    (examples/english_horn_fit.py) to the Philharmonia Orchestra's cor anglais
+    samples (mezzo-forte, 1.5 s, 29 notes, F3-Bb5; free to use, commercial
+    work included): the oboe's lattice a fifth lower, scaled, its formants
+    with it. The scale's error has a clear minimum (9.6 dB RMS at 0.667 of the
+    oboe's, 10.5-10.8 either side); the same fit of the oboe to the
+    Philharmonia's own oboe finds 0.863 of Benade's, so like for like the cor
+    anglais is 0.667/0.863 = 0.773 of the oboe: a cutoff of ~1120 Hz (the
+    oboe's 1450), its main formant at ~1005 Hz (the oboe's 1300) -- where the
+    cor anglais' is reported, ~950-1000. Fitted there: 9.85 dB RMS, against
+    11.4 for the oboe it played until now.
+    """
+    lattice_table = ((51, 1120.7), (64, 1120.7), (65, 1468.5))
+    formants = ((1004.8, 541.0, 3.0), (2318.7, 1082.0, 0.6))
+    lattice_sharp = 1.0
+    lattice_fall_db = 0.0
+    tonal_dampening = 1.7282
+    octave_dampening = -0.0934
+    initial_gain = OboeProperties.initial_gain * 0.9672   # (-0.3 dB: matched to the oboe it played, a three-register phrase)
+
+
 class ShanaiProperties(ConicalReedProperties):
     """GM 111. A double reed in a CONICAL bore, and no drone at all.
 
