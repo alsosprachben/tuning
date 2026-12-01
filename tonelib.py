@@ -29376,8 +29376,25 @@ class PiccoloProperties(OpenPipeProperties):
     """GM 72 from D5 up (patch_map's range). A flute half the size, an octave
     up. ITS LATTICE: not published and no recording to fit (neither Iowa nor
     the Philharmonia has a piccolo) -- the Boehm flute's 2050 Hz by its size,
-    x2, ~4.1 kHz, an assumption as the bass clarinet's; the rest the flute's."""
+    x2, ~4.1 kHz, an assumption as the bass clarinet's.
+
+    ITS SLOPE AND REGISTER LAW, FITTED (examples/piccolo_fit.py) to VSCO 2
+    Community Edition's piccolo (CC0; five sustains, G5-G7), LIKE FOR LIKE:
+    each note's ladder less VSCO's own flute at the same pitch (the same
+    sessions: the source's darkness cancels), added to the flute's model --
+    the flute's slope and register law, carried up, ran it 17.5 dB RMS off
+    (the flute's law brightens with pitch; at G7 that is three octaves of it);
+    fitted, 10.2. The piccolo is far PURER than the flute: h2 near -30 dB.
+    What the five notes do NOT pin: its cutoff (2-5 kHz within 2 dB; the
+    harmonics of G5-G7 sit above any of them), and anything of its bore --
+    neither a half-size flute (its note an octave below, the flute's: 16 dB
+    off) nor a smaller jet swing (14) explains it, and the walls' Kirchhoff
+    loss is ~1 dB a pass at 8 kHz, a flute's own. A wooden conical piccolo
+    and a metal one are told apart by their makers' bores, not by their
+    walls, and no recording here measures that."""
     lattice_table = ((40, 4100.0), (100, 4100.0))
+    tonal_dampening = 2.587
+    octave_dampening = 0.077
 
 
 class BassFluteProperties(OpenPipeProperties):
