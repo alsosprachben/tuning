@@ -862,5 +862,11 @@
  "The tooth an octave below, ringing with the note on some keys. Down, a clean comb; up, a halo under the notes.": "La dent une octave plus bas, qui sonne avec la note sur certaines touches. En bas, un peigne net ; en haut, un halo sous les notes.",
  "The thumbnail's click on the tine. Down, the soft pad of the thumb; up, a hard nail.": "Le clic de l'ongle du pouce sur la lame. En bas, la pulpe douce du pouce ; en haut, un ongle dur.",
  "How long the steel tongue rings after it is plucked: from half to twice its own.": "Combien de temps la lame d'acier sonne après avoir été pincée : de la moitié au double de sa durée propre.",
- "How quickly the thumb laid back on the tine stops it after the key comes up.": "La rapidité avec laquelle le pouce reposé sur la lame l'arrête quand la touche remonte."
+ "How quickly the thumb laid back on the tine stops it after the key comes up.": "La rapidité avec laquelle le pouce reposé sur la lame l'arrête quand la touche remonte.",
+ "RESERVOIR": "RÉSERVOIR",
+ "TREMOLO": "TRÉMOLO",
+ "METAPHONE": "MÉTAPHONE",
+ "The wind's reservoir. Small, the wind sags and breathes as chords draw on it; large, it stays steady.": "Le réservoir du vent. Petit, le vent fléchit et respire quand les accords le sollicitent ; grand, il reste stable.",
+ "How fast the Tremolo stop's bellows flutters the wind. It still quickens as you press harder.": "La vitesse à laquelle le soufflet du jeu Trémolo fait trembler le vent. Il s'accélère toujours quand on appuie plus fort.",
+ "Where the Metaphone's felt softens the back stops when drawn. Down, a heavy felt and a muffled tone; up, a light one.": "Où le feutre du Métaphone adoucit les jeux du fond quand il est tiré. En bas, un feutre épais et un son voilé ; en haut, un feutre léger."
 }

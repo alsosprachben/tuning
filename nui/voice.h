@@ -75,8 +75,12 @@ inline std::string voice_words(const std::string &name, double v, double cap, bo
         snprintf(t, sizeof t, "x%.2f", v);
     else if (name == "stick" || name == "resonator")
         snprintf(t, sizeof t, "%+.0f dB", v);
-    else if (name == "motor")
+    else if (name == "motor" || name == "tremolo")
         snprintf(t, sizeof t, "%.1f Hz", v);
+    else if (name == "reservoir")
+        snprintf(t, sizeof t, "%.0f l", v);
+    else if (name == "metaphone")
+        snprintf(t, sizeof t, "%.0f Hz", v);
     else if (name == "jawari")
         snprintf(t, sizeof t, v < 0.02 ? "none" : "x%.2f", v);
     else if (name == "musette")
@@ -134,6 +138,9 @@ inline const char *voice_label(const std::string &name, bool sung = false)
     if (name == "pin") return N_("PIN");
     if (name == "tooth") return N_("OCTAVE TOOTH");
     if (name == "thumb") return N_("THUMB");
+    if (name == "reservoir") return N_("RESERVOIR");
+    if (name == "tremolo") return N_("TREMOLO");
+    if (name == "metaphone") return N_("METAPHONE");
     if (name == "felt") return N_("FELT");
     if (name == "felt_left") return N_("FELT LEFT");
     if (name == "strike") return N_("STRIKE POINT");
@@ -197,6 +204,9 @@ inline const char *voice_about(const std::string &name, bool guitar = false, boo
     if (name == "pin") return N_("The cylinder's pin snapping off the tooth, and the comb's buzz after it. Down, a soft worn pin; up, a sharp snap.");
     if (name == "tooth") return N_("The tooth an octave below, ringing with the note on some keys. Down, a clean comb; up, a halo under the notes.");
     if (name == "thumb") return N_("The thumbnail's click on the tine. Down, the soft pad of the thumb; up, a hard nail.");
+    if (name == "reservoir") return N_("The wind's reservoir. Small, the wind sags and breathes as chords draw on it; large, it stays steady.");
+    if (name == "tremolo") return N_("How fast the Tremolo stop's bellows flutters the wind. It still quickens as you press harder.");
+    if (name == "metaphone") return N_("Where the Metaphone's felt softens the back stops when drawn. Down, a heavy felt and a muffled tone; up, a light one.");
     if (name == "ring" && tine) return N_("How long the steel tongue rings after it is plucked: from half to twice its own.");
     if (name == "damper" && tine) return N_("How quickly the thumb laid back on the tine stops it after the key comes up.");
     if (name == "action") return N_("The mechanism's knock as the key comes up and the tangent leaves the string.");

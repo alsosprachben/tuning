@@ -3272,6 +3272,15 @@ int nv_voicing_range(int i, nv_vkmask have, const double *cap, const double *v0,
     case NV_VK_TOOTH:   // (the comb's tooth an octave below, dB on its ring: near silent to a halo)
         lo = -24.0, hi = 18.0;
         break;
+    case NV_VK_RESERVOIR: // (a harmonium's reservoir, litres: a quarter, breathing under chords, to four times, steady)
+        lo = cap[i] * 0.25, hi = cap[i] * 4.0, lg = true;
+        break;
+    case NV_VK_TREMOLO: // (its Tremolo stop's bellows, Hz at 700 Pa: slow and wide to quick)
+        lo = cap[i] * 0.6, hi = cap[i] * 1.8, lg = true;
+        break;
+    case NV_VK_METAPHONE: // (its Metaphone's felt, the corner Hz: a heavy felt to a light one)
+        lo = cap[i] * 0.4, hi = cap[i] * 2.5, lg = true;
+        break;
     case NV_VK_SHAPE:   // (its cup, a bowl to a V)
         lo = 0.0, hi = 1.0;
         break;
@@ -3470,6 +3479,22 @@ nv_vkmask nv_voicing_knobs(const NoteClass *k, double *v0)
                 m |= NV_VK_BIT(NV_VK_VIBRATO);
                 v0[NV_VK_VIBRATO] = s.sect_vib_cents;
             }
+        }
+        return m;
+    }
+    if (k->organ && k->organ->hwind) {
+        // (a harmonium -- piano_knobs' _harmonium: its reservoir (litres), its
+        // Tremolo's bellows and its Metaphone's felt (Hz), each on its organ's copy)
+        const OrganSpec *og = k->organ;
+        nv_vkmask m = NV_VK_BIT(NV_VK_RESERVOIR);
+        v0[NV_VK_RESERVOIR] = og->hw_vres * 1000.0;
+        if (og->htrem_rank >= 0 && og->htrem_depth > 0.0) {
+            m |= NV_VK_BIT(NV_VK_TREMOLO);
+            v0[NV_VK_TREMOLO] = og->htrem_hz;
+        }
+        if (og->meta_rank[0] >= 0 || og->meta_rank[1] >= 0) {
+            m |= NV_VK_BIT(NV_VK_METAPHONE);
+            v0[NV_VK_METAPHONE] = og->meta_hz;
         }
         return m;
     }
@@ -3854,6 +3879,8 @@ void nv_voicing_apply(NoteClass *d, const double *t, nv_vkmask mask)
         }
         return;
     }
+    if (d->organ && d->organ->hwind)
+        return;                             // (a harmonium's knobs are its chest's: nv_voicing_apply_organ, on the copy)
     if (d->organ && d->organ->n_choir > 0) {
         // (a harpsichord's lower 8', the host's string; its other ranks' are
         // the organ's pipes: nv_voicing_apply_organ, on nv_voice_variant's copy)
@@ -4088,6 +4115,16 @@ static std::map<const OrganSpec *, const OrganSpec *> g_vo_base;   // (a copy ->
 
 void nv_voicing_apply_organ(OrganSpec *o, const double *t, nv_vkmask mask)
 {
+    // (a harmonium's chest -- piano_knobs._harmonium_attrs: the reservoir, the
+    // Tremolo's bellows, the Metaphone's felt)
+    if (o->hwind) {
+        if (mask >> NV_VK_RESERVOIR & 1)
+            o->hw_vres = o->hw_vres * t[NV_VK_RESERVOIR];
+        if (mask >> NV_VK_TREMOLO & 1 && o->htrem_rank >= 0 && o->htrem_depth > 0.0)
+            o->htrem_hz = o->htrem_hz * t[NV_VK_TREMOLO];
+        if (mask >> NV_VK_METAPHONE & 1 && (o->meta_rank[0] >= 0 || o->meta_rank[1] >= 0))
+            o->meta_hz = o->meta_hz * t[NV_VK_METAPHONE];
+    }
     // (piano_knobs._rank_class's: each rank's string, where it has the value)
     for (int i = 0; i < o->n_pipe; i++) {
         OrganPipe &q = o->pipe[i];
@@ -4101,9 +4138,12 @@ void nv_voicing_apply_organ(OrganSpec *o, const double *t, nv_vkmask mask)
 // (the lock held: the organ o as setting vid has it)
 static const OrganSpec *voice_organ(const OrganSpec *o, int vid)
 {
-    if (!o || o->n_choir <= 0 || vid <= 0 || (size_t)vid >= g_vc_set.size())
+    if (!o || (o->n_choir <= 0 && !o->hwind) || vid <= 0 || (size_t)vid >= g_vc_set.size())
         return o;
-    const nv_vkmask m = g_vc_set[(size_t)vid].mask & (NV_VK_BIT(NV_VK_PLUCK) | NV_VK_BIT(NV_VK_DAMPER));
+    // (a harpsichord's ranks; a harmonium's chest)
+    const nv_vkmask m = g_vc_set[(size_t)vid].mask
+                        & ((o->n_choir > 0 ? NV_VK_BIT(NV_VK_PLUCK) | NV_VK_BIT(NV_VK_DAMPER) : 0)
+                           | (o->hwind ? NV_VK_BIT(NV_VK_RESERVOIR) | NV_VK_BIT(NV_VK_TREMOLO) | NV_VK_BIT(NV_VK_METAPHONE) : 0));
     if (!m)
         return o;
     auto &e = g_vo_made[std::make_pair(o, vid)];

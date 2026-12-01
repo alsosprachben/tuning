@@ -3781,8 +3781,8 @@ def organ(cls):
                 getattr(o, fld)[h] = names.index(nm + side) if nm + side in names else -1
         o.box_s, o.box_alpha, o.box_alpha_hz = T.HARMONIUM_BOX_SURFACE_M2, T.HARMONIUM_BOX_ALPHA, T.HARMONIUM_BOX_ALPHA_HZ
         o.box_gap, o.box_lid = T.HARMONIUM_BOX_GAP_M2, T.HARMONIUM_BOX_LID_M2
-        o.fexpr_pa, o.fexpr_span, o.meta_hz = (T.HARMONIUM_FORTE_EXPR_PA, T.HARMONIUM_FORTE_EXPR_SPAN_PA,
-                                               T.HARMONIUM_METAPHONE_HZ)
+        o.fexpr_pa, o.fexpr_span = T.HARMONIUM_FORTE_EXPR_PA, T.HARMONIUM_FORTE_EXPR_SPAN_PA
+        o.meta_hz = float(getattr(cls, 'harmonium_metaphone_hz', T.HARMONIUM_METAPHONE_HZ))
     if T.organ_wind(cls):
         import wind as WND
         o.wind = 1

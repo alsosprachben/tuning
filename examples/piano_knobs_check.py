@@ -46,6 +46,7 @@ RANGE = {PK.HAMMER: (-1.0, 0.0, 1.0), PK.WEAR: (0.3, 1.0, 2.5), PK.STRIKE: (0.1,
          PK.HANDS: (0.6, 1.3, 1.6), PK.OCTAVE: (-24.0, -6.0, 9.0),
          PK.POINT: (0.4, 0.7, 2.5), PK.SYMPATHETIC: (-24.0, -6.0, 12.0), PK.JAWARI: (0.0, 0.5, 2.0), PK.ACTION: (-24.0, -6.0, 12.0),
          PK.PIN: (-18.0, -6.0, 12.0), PK.TOOTH: (-24.0, 6.0, 18.0), PK.THUMB: (-18.0, -6.0, 12.0),
+         PK.RESERVOIR: (0.25, 0.6, 4.0), PK.TREMOLO: (0.6, 1.3, 1.8), PK.METAPHONE: (0.4, 0.8, 2.5),
          PK.PHONATION: (-1.0, 0.3, 0.8), PK.FORMANT: (-15.0, -6.0, 6.0)}
 
 
@@ -92,6 +93,8 @@ def main():
     GM += list(range(8, 15)) + [47, 112, 114]
     # (the tines: the music box among the mallets' programs above, the kalimba)
     GM += [108]
+    # (the harmonium: its chest's knobs, on its organ)
+    GM += [20]
     # (the free reeds: the accordion, the harmonica, the bandoneon)
     GM += [21, 22, 23]
     # (the choir: Choir Aahs, Voice Oohs)
@@ -116,7 +119,7 @@ def main():
     # (the variations with classes of their own: Honky-tonk 2 and the like)
     seen = {c for _, c in voices}
     for (p, v), _ in sorted(PM.VARIATIONS.items(), key=lambda kv: kv[0]) if hasattr(PM, 'VARIATIONS') else ():
-        if not (p <= 7 or 8 <= p <= 14 or 21 <= p <= 23 or p in (52, 53, 15, 32, 45, 46, 104, 105, 106, 107, 108) or p in (47, 112, 114) or 24 <= p <= 37 or 40 <= p <= 49 or 56 <= p <= 61 or 64 <= p <= 67 or 72 <= p <= 79) or v >= 4096:
+        if not (p <= 7 or 8 <= p <= 14 or 21 <= p <= 23 or p in (20, 52, 53, 15, 32, 45, 46, 104, 105, 106, 107, 108) or p in (47, 112, 114) or 24 <= p <= 37 or 40 <= p <= 49 or 56 <= p <= 61 or 64 <= p <= 67 or 72 <= p <= 79) or v >= 4096:
             continue
         try:
             c = PM.variation_class(p, v)
@@ -205,6 +208,28 @@ def main():
                         print(who, base.__name__, "sympathetic %.4g: the strings differ" % val, fa[:5], fb[:5])
                     else:
                         line.append("sympathetic %.4g: drive %.4g" % (val, na.sym_g))
+                if PK._harmonium(base):
+                    # (a harmonium's chest: its organ's copy moved as nv_voice_organ
+                    # moves it, against the Python class's export -- the whole spec)
+                    OS = type(N.organ(base))
+                    oc = OS.from_buffer_copy(OS.from_address(nb.organ))
+                    d.nv_voicing_apply_organ(ctypes.byref(oc), D7(*t),
+                                             mask & (1 << PK.RESERVOIR | 1 << PK.TREMOLO | 1 << PK.METAPHONE))
+                    oa = OS.from_buffer_copy(OS.from_address(na.organ))
+                    oa.family = oc.family
+                    for j in range(oc.n_pipe):
+                        oa.pipe[j].tmpl.bore_norm = oc.pipe[j].tmpl.bore_norm
+                    asked += 1
+                    if bytes(oc) != bytes(oa):
+                        bad += 1
+                        bc_, ba_ = bytes(oc), bytes(oa)
+                        diff = [f for f, _ in OS._fields_
+                                if bc_[getattr(OS, f).offset:getattr(OS, f).offset + getattr(OS, f).size]
+                                != ba_[getattr(OS, f).offset:getattr(OS, f).offset + getattr(OS, f).size]]
+                        print(who, base.__name__, PK.NAMES[i], "%.4g" % val, "the harmonium's organ differs:", diff)
+                    else:
+                        line.append("%s %.4g: chest %.4g m3, tremolo %.4g Hz, metaphone %.4g Hz" % (
+                            PK.NAMES[i], val, oc.hw_vres, oc.htrem_hz, oc.meta_hz))
                 if PK._harpsi(base):
                     # (a harpsichord's other ranks: the organ's pipes, moved on a
                     # copy as nv_voice_variant moves them, against Python's)

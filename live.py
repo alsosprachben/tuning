@@ -12481,7 +12481,8 @@ class Live:
             cls, _ms = self._hstop(part, note, rank, hrel)
             if getattr(cls, "box_back", False):
                 om = self.slab.a["om"][idx].astype(np.float64)
-                g = np.array([T.harmonium_box_tone(cls, float(w) * (self.rate / (2.0 * math.pi)), o, meta)
+                mhz = getattr(part.patch._voice_class(note + part.transpose), 'harmonium_metaphone_hz', None)
+                g = np.array([T.harmonium_box_tone(cls, float(w) * (self.rate / (2.0 * math.pi)), o, meta, mhz)
                               for w in om], np.float64)
                 self.slab.channel_gain(sl, g.astype(np.float32))
         if p != T.HARMONIUM_PRESSURE_REF:

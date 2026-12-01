@@ -8184,7 +8184,8 @@ def _note_stops_py(em, props, nt, A, B, _CBW, _DL, _PUSH_SEG, _SPANNED, _TB, _TB
                     em.case_q = T.organ_case_q(nt.pc, _cdv, hf)
                     gM *= math.sqrt(em.case_q)
                 if em.hbox is not None:          # (its box's colour and the Metaphone's felt)
-                    gM *= float(T.harmonium_box_tone(_sc, hf, em.hbox[0], em.hbox[1]))
+                    gM *= float(T.harmonium_box_tone(_sc, hf, em.hbox[0], em.hbox[1],
+                                                     getattr(props, 'harmonium_metaphone_hz', None)))
                 gL = gM*props.hrtf_gain(hf, nt.li); gR = gM*props.hrtf_gain(hf, nt.ri)
                 cvp = cv_r * _cp.chiff_harmonic_gain(h)   # roll chiff off the upper harmonics
                 if mls > 0.0:

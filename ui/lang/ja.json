@@ -862,5 +862,11 @@
  "The tooth an octave below, ringing with the note on some keys. Down, a clean comb; up, a halo under the notes.": "1オクターブ下の歯が、一部の音で一緒に鳴る響き。下げるとすっきりした櫛、上げると音の下に響きの輪。",
  "The thumbnail's click on the tine. Down, the soft pad of the thumb; up, a hard nail.": "親指の爪がキーに当たるクリック音。下げると柔らかい指の腹、上げると硬い爪。",
  "How long the steel tongue rings after it is plucked: from half to twice its own.": "はじいた後に鋼の舌が鳴り続ける長さ。本来の半分から2倍まで。",
- "How quickly the thumb laid back on the tine stops it after the key comes up.": "キーを離した後、キーに戻した親指がどれだけ早く音を止めるか。"
+ "How quickly the thumb laid back on the tine stops it after the key comes up.": "キーを離した後、キーに戻した親指がどれだけ早く音を止めるか。",
+ "RESERVOIR": "リザーバー",
+ "TREMOLO": "トレモロ",
+ "METAPHONE": "メタフォン",
+ "The wind's reservoir. Small, the wind sags and breathes as chords draw on it; large, it stays steady.": "風を蓄えるリザーバー。小さいと和音で風がたるみ息づき、大きいと安定する。",
+ "How fast the Tremolo stop's bellows flutters the wind. It still quickens as you press harder.": "トレモロストップのふいごが風を震わせる速さ。強く踏むほど今まで通り速くなる。",
+ "Where the Metaphone's felt softens the back stops when drawn. Down, a heavy felt and a muffled tone; up, a light one.": "メタフォンを引いたとき、そのフェルトが奥のストップを和らげる帯域。下げると厚いフェルトでこもった音、上げると薄いフェルト。"
 }

@@ -10730,17 +10730,18 @@ def harmonium_box_level(o):
     return (harmonium_box_t(o, 0.0) / harmonium_box_t(0.0, 0.0)) ** 0.5
 
 
-def harmonium_box_tone(cls, f, o, meta):
+def harmonium_box_tone(cls, f, o, meta, meta_hz=None):
     """A partial at f Hz of stop cls at note-on: the box's colour beyond its
     level (lids open by o), and the Metaphone's felt where drawn -- back
-    stops only."""
+    stops only. meta_hz: the felt's corner, the host's
+    (harmonium_metaphone_hz: its VOICE card's METAPHONE), None the module's."""
     if not getattr(cls, 'box_back', False):
         return 1.0
     g = 1.0
     if o != 0.0:
         g = (harmonium_box_t(o, f) / harmonium_box_t(0.0, f)) ** 0.5 / harmonium_box_level(o)
     if meta:
-        g = g / (1.0 + (f / HARMONIUM_METAPHONE_HZ) ** 2) ** 0.5
+        g = g / (1.0 + (f / (HARMONIUM_METAPHONE_HZ if meta_hz is None else meta_hz)) ** 2) ** 0.5
     return g       # Double-Expression's knee boards, bass and treble (MIDI's undefined 21, 22)
 
 
@@ -10922,6 +10923,9 @@ ReedOrganFreeProperties.harmonium_player_s = 0.4
 ReedOrganFreeProperties.harmonium_foot_s = 0.03
 ReedOrganFreeProperties.harmonium_draw_exp = 0.773
 ReedOrganFreeProperties.stop_tremolo_depth = 0.125
+# ...AND THE METAPHONE's felt over the back stops' mouths: its corner (Mustel:
+# "close to the front stops' timbre"), the host's -- its VOICE card's METAPHONE
+ReedOrganFreeProperties.harmonium_metaphone_hz = HARMONIUM_METAPHONE_HZ
 
 
 class AccordionProperties(FormantBody, FreeReedProperties):

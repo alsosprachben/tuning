@@ -862,5 +862,11 @@
  "The tooth an octave below, ringing with the note on some keys. Down, a clean comb; up, a halo under the notes.": "El diente una octava más abajo, que resuena con la nota en algunas teclas. Abajo, un peine limpio; arriba, un halo bajo las notas.",
  "The thumbnail's click on the tine. Down, the soft pad of the thumb; up, a hard nail.": "El clic de la uña del pulgar sobre la lengüeta. Abajo, la yema blanda del pulgar; arriba, una uña dura.",
  "How long the steel tongue rings after it is plucked: from half to twice its own.": "Cuánto suena la lengüeta de acero tras pulsarla: de la mitad al doble de lo suyo.",
- "How quickly the thumb laid back on the tine stops it after the key comes up.": "Qué tan rápido el pulgar, apoyado de nuevo en la lengüeta, la detiene al soltar la tecla."
+ "How quickly the thumb laid back on the tine stops it after the key comes up.": "Qué tan rápido el pulgar, apoyado de nuevo en la lengüeta, la detiene al soltar la tecla.",
+ "RESERVOIR": "DEPÓSITO",
+ "TREMOLO": "TRÉMOLO",
+ "METAPHONE": "METÁFONO",
+ "The wind's reservoir. Small, the wind sags and breathes as chords draw on it; large, it stays steady.": "El depósito del viento. Pequeño, el viento cede y respira cuando los acordes lo consumen; grande, se mantiene estable.",
+ "How fast the Tremolo stop's bellows flutters the wind. It still quickens as you press harder.": "Qué tan rápido el fuelle del registro Trémolo hace temblar el viento. Sigue acelerándose al presionar más.",
+ "Where the Metaphone's felt softens the back stops when drawn. Down, a heavy felt and a muffled tone; up, a light one.": "Dónde el fieltro del Metáfono suaviza los registros traseros cuando está activado. Abajo, un fieltro grueso y un tono apagado; arriba, uno ligero."
 }

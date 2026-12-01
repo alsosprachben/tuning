@@ -174,7 +174,16 @@ ACTION = 52
 # filter keeps the voice's power, and a tine is nearly one partial -- moving
 # the box moved its fundamental 0.2 dB)
 PIN, TOOTH, THUMB = 53, 54, 55
-N_KNOBS = 56
+# THE HARMONIUM (its wind a chest of its own, wind.HarmoniumWind; its stops,
+# Expression, knees and boxes the STOPS card's): the values set by ear,
+# Mustel giving none -- RESERVOIR the reservoir's volume (litres,
+# harmonium_reservoir_m3: small, the wind sags and breathes under chords;
+# big, steady), TREMOLO the Tremolo stop's bellows (stop_tremolo_hz at 700
+# Pa), METAPHONE the felt's corner over the back stops
+# (harmonium_metaphone_hz) -- each on the engine's organ copy
+# (nv_voicing_apply_organ), as a harpsichord's ranks
+RESERVOIR, TREMOLO, METAPHONE = 56, 57, 58
+N_KNOBS = 59
 # (their names in a session -- nv_host::VK_NAMES -- and on the VOICE card:
 # FELT the felt's stiffness, log10 of its K; FELT LEFT the soft felt over a
 # worn hammer's hard layer, mm at the worn keys -- thin, a soft felt bottoms
@@ -184,7 +193,7 @@ NAMES = ('felt', 'felt_left', 'strike', 'unison', 'lid', 'board', 'pickup',
          'bow', 'players', 'spread', 'vibrato', 'buzz', 'cup', 'bell', 'bore', 'cup_width', 'throat', 'shape',
          'lay', 'baffle', 'jet', 'air', 'tune', 'muffle', 'stick', 'wires', 'tip', 'ring', 'closed',
          'mallet', 'resonator', 'motor', 'musette', 'case', 'hands', 'octave', 'phonation', 'formant', 'point', 'sympathetic', 'jawari', 'action',
-         'pin', 'tooth', 'thumb')
+         'pin', 'tooth', 'thumb', 'reservoir', 'tremolo', 'metaphone')
 # (how a knob's value moves the class: an offset, or a ratio)
 OFFSET = frozenset((HAMMER, LID, TINE, REED, BOW, SPREAD, BUZZ, SHAPE, BAFFLE, JET, AIR, STICK, WIRES, TIP,
                     RESONATOR, OCTAVE, PHONATION, FORMANT, SYMPATHETIC, ACTION, PIN, TOOTH, THUMB))
@@ -560,6 +569,42 @@ def _tine_attrs(base, t, mask):
     return a
 
 
+def _harmonium(cls):
+    """A harmonium as the engine plays it: a registered reed organ with its
+    own chest (native.organ's hwind)"""
+    import native as N
+    if not (isinstance(cls, type) and getattr(cls, 'harmonium_wind', False) and getattr(cls, 'registerable', False)):
+        return False
+    o = N.organ(cls)
+    return o is not None and bool(o.hwind)
+
+
+def _harmonium_knobs(cls):
+    import tonelib as T
+    keys = [r[0] for r in cls.stop_ranks]
+    out = {RESERVOIR: float(cls.harmonium_reservoir_m3) * 1000.0}
+    if 'tremolo' in keys and (getattr(cls, 'stop_tremolo_depth', 0.0) or 0.0) > 0.0:
+        out[TREMOLO] = float(cls.stop_tremolo_hz)
+    if 'metaphone B' in keys or 'metaphone T' in keys:
+        out[METAPHONE] = float(getattr(cls, 'harmonium_metaphone_hz', T.HARMONIUM_METAPHONE_HZ))
+    return out
+
+
+def _harmonium_attrs(base, t, mask):
+    """A harmonium's class attributes under its knobs (live.cpp
+    nv_voicing_apply_organ's chest, operation for operation)."""
+    a = {}
+    have = _harmonium_knobs(base)
+    on = lambda i: mask >> i & 1 and i in have
+    if on(RESERVOIR):
+        a['harmonium_reservoir_m3'] = base.harmonium_reservoir_m3 * t[RESERVOIR]
+    if on(TREMOLO):
+        a['stop_tremolo_hz'] = base.stop_tremolo_hz * t[TREMOLO]
+    if on(METAPHONE):
+        a['harmonium_metaphone_hz'] = base.harmonium_metaphone_hz * t[METAPHONE]
+    return a
+
+
 def _clav(cls):
     """A Clavinet as the engine plays it (native.clav_voice)"""
     import native as N
@@ -613,6 +658,8 @@ def knobs_of(cls):
         return _mallet_knobs(cls)
     if _tine(cls):
         return _tine_knobs(cls)
+    if _harmonium(cls):
+        return _harmonium_knobs(cls)
     if _reed(cls):
         return _reed_knobs(cls)
     if _sung(cls):
@@ -741,6 +788,8 @@ def _attrs(base, t, mask):
         return _mallet_attrs(base, t, mask)
     if _tine(base):
         return _tine_attrs(base, t, mask)
+    if _harmonium(base):
+        return _harmonium_attrs(base, t, mask)
     if _reed(base):
         return _reed_attrs(base, t, mask)
     if mask >> HAMMER & 1:
@@ -930,7 +979,7 @@ def piano_class(base, t, mask):
     if not mask or not (_family(base) or _ep(base) or _guitar(base) or _harpsi(base) or _acoustic(base)
                         or _bowed(base) or _brass(base) or _sax(base) or _jet(base) or _air(base) or _drum(base)
                         or _mallet(base) or _reed(base) or _sung(base)
-                        or _plucked(base) or _clav(base) or _tine(base)):
+                        or _plucked(base) or _clav(base) or _tine(base) or _harmonium(base)):
         return base
     key = (base, tuple(t), mask)
     got = _MADE.get(key)

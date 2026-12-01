@@ -512,6 +512,15 @@ J voicing_of(nv_host *h, int row)
         case NV_VK_THUMB:   // (a kalimba's thumbnail, dB)
             snprintf(t, sizeof t, "%+.0f dB", v[i]);
             break;
+        case NV_VK_RESERVOIR: // (a harmonium's reservoir, litres)
+            snprintf(t, sizeof t, "%.0f l", v[i]);
+            break;
+        case NV_VK_TREMOLO: // (its Tremolo's bellows, Hz)
+            snprintf(t, sizeof t, "%.1f Hz", v[i]);
+            break;
+        case NV_VK_METAPHONE: // (its Metaphone's felt, Hz)
+            snprintf(t, sizeof t, "%.0f Hz", v[i]);
+            break;
         case NV_VK_JET:     // (a jet's edge offset, in its half-widths)
             snprintf(t, sizeof t, v[i] < 0.005 ? "centred" : "%.2f", v[i]);
             break;
