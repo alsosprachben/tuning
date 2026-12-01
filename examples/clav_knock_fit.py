@@ -127,6 +127,8 @@ def ours(level=None, corner=None, dbs=None):
 def one(level, corner, dbs):
     import tonelib as T
     import blockrender as B
+    if os.environ.get('CLAV_NO_LOOP'):     # (the highs on the fitted law alone: a before)
+        T.ClavinetProperties.loop_from = 0
     if level != 'None':
         C = T.ClavinetProperties
         C.strike_noise_db = table(float(level), float(corner))

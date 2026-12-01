@@ -355,6 +355,12 @@ typedef struct {
     int clav, cl_sel, cl_nt, cl_nk;
     double cl_ref_m, cl_ref_hz, cl_pow, cl_pow_lo, cl_bridge, cl_c0, cl_c1, cl_qmax, cl_tdb;
     double cl_thump[8], cl_kh[8], cl_ka[8];
+    /* ...and its highs by the published loop (ClavinetProperties.harmonic_decay):
+       from harmonic cl_lfrom up, at least the one-pole loss of gain cl_lg,
+       pole cl_la0..cl_la1 over keys cl_lk0..cl_lk1, at cl_lfs, scaled by
+       harmonic_decay_db / cl_lref (0 cl_lfrom: none) */
+    int cl_lfrom;
+    double cl_lg, cl_lk0, cl_la0, cl_lk1, cl_la1, cl_lfs, cl_lref;
     int vk_n;
     double vk_hz[16], vk_amp[16];
     /* AN ORCHESTRA HIT's SECTION (OrchestraHitProperties.unison_voices): its

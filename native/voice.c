@@ -906,6 +906,15 @@ static double harmonic_decay_(const VoiceSnap *v, int harmonic)
     double h = (double)harmonic;                /* mode_ratios None */
     double base = v->decay_db + v->harmonic_decay_db * h * pow(h, v->harmonic_decay_dampening);
     base = base * v->decay_register_factor;
+    if (v->clav && v->cl_lfrom && harmonic >= v->cl_lfrom) {  /* ClavinetProperties: the published loop's highs */
+        double f0 = v->frequency_x * pow(2.0, v->octave_position);
+        double key = 69.0 + 12.0 * log(f0 / 440.0) / log(2.0);
+        double a = v->cl_la0 + (v->cl_la1 - v->cl_la0) * pymin(1.0, pymax(0.0, (key - v->cl_lk0) / (v->cl_lk1 - v->cl_lk0)));
+        double w = 2.0 * M_PI * harmonic * f0 / v->cl_lfs;
+        double mag = v->cl_lg * (1.0 + a) / sqrt(1.0 + 2.0 * a * cos(w) + a * a);
+        double loop = -10.0 * log10(mag) * f0 * (v->harmonic_decay_db / v->cl_lref);
+        return pymax(base, loop);
+    }
     if (v->kind == 0) {                         /* ElectricGrandProperties': the wound top's faster fall */
         double w = wound_weight(v, harmonic);
         if (w != 0.0)

@@ -10,7 +10,7 @@ import toolchain as _TC
 import random as _random
 import re as _re
 from math import exp as _exp, log as _log, sin as _sin, cos as _cos, pi as _pi, sqrt as _sqrt, tanh as _tanh
-from math import floor as _floor, ldexp as _ldexp
+from math import floor as _floor, ldexp as _ldexp, log10 as _log10
 verbose = os.environ.get("TUNING_VERBOSE", "") not in ("", "0")
 
 # Spatialization uses the Brown-Duda spherical-head model by default:
@@ -4733,6 +4733,40 @@ class ClavinetProperties(InharmonicStringProperties):
     decay_register_slope = 1.344
     harmonic_decay_dampening = 0.236
     release_valve_time = 0.035          # woven yarn, and it means it
+
+    # THE STRING'S HIGHS, BY THE PUBLISHED LOOP (2026-11-30; Ben: "the
+    # attack ... could have more funk slap"). The ring above was fitted on
+    # h1-h4 alone, and its power law held the upper partials to about half
+    # the loss the ICMC paper's loop filter gives them -- G2's 24th falling
+    # 121 dB/s against 183, A#3's 24th 308 against 518 -- so the strike's
+    # brightness lingered where a D6's snaps off in tens of ms. From
+    # loop_from up, each harmonic falls at least as fast as that loop: its
+    # one-pole loss a period (gain loop_gain, pole linear over the keys
+    # through loop_pole, at loop_fs) times f0 -- halved, the law's unit (the
+    # band level falls twice the figure) -- and scaled as harmonic_decay_db
+    # is by STRING AGE and the decay controller (loop_ref_hd its own value).
+    # Not the ripple filter: the paper matched it to the first two partials.
+    loop_from = 5
+    loop_gain = 0.996
+    loop_pole = ((29, -0.8), (88, -0.1))
+    loop_fs = 44100.0
+    loop_ref_hd = 8.391
+
+    def harmonic_decay(self, harmonic):
+        """the fitted law, or from loop_from up the published loop's loss if
+        that is faster (native/voice.c harmonic_decay_'s clav branch: the same
+        arithmetic)"""
+        base = SynthProperties.harmonic_decay(self, harmonic)
+        if not self.loop_from or harmonic < self.loop_from:
+            return base
+        f0 = self.frequency_x * (2.0 ** self.octave_position)
+        key = 69.0 + 12.0 * _log(f0 / 440.0) / _log(2.0)
+        (k0, a0), (k1, a1) = self.loop_pole
+        a = a0 + (a1 - a0) * min(1.0, max(0.0, (key - k0) / (k1 - k0)))
+        w = 2.0 * _pi * harmonic * f0 / self.loop_fs
+        mag = self.loop_gain * (1.0 + a) / _sqrt(1.0 + 2.0 * a * _cos(w) + a * a)
+        loop = -10.0 * _log10(mag) * f0 * (self.harmonic_decay_db / self.loop_ref_hd)
+        return max(base, loop)
 
     # THE KEY LETTING GO (examples/clav_published.py keyup): the tangent
     # leaves and the whole string -- "the pitch decrease after release is

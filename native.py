@@ -129,6 +129,7 @@ class VoiceSnap(ctypes.Structure):
                 ('clav', I), ('cl_sel', I), ('cl_nt', I), ('cl_nk', I),
                 ('cl_ref_m', C), ('cl_ref_hz', C), ('cl_pow', C), ('cl_pow_lo', C), ('cl_bridge', C), ('cl_c0', C), ('cl_c1', C),
                 ('cl_qmax', C), ('cl_tdb', C), ('cl_thump', C * 8), ('cl_kh', C * 8), ('cl_ka', C * 8),
+                ('cl_lfrom', I), ('cl_lg', C), ('cl_lk0', C), ('cl_la0', C), ('cl_lk1', C), ('cl_la1', C), ('cl_lfs', C), ('cl_lref', C),
                 ('vk_n', I), ('vk_hz', C * 16), ('vk_amp', C * 16),
                 ('hit_n', I), ('hit_cents', C * 8), ('hit_gain', C),
                 ('pd_max_hz', C), ('pd_dbs', C), ('pd_share', C), ('pap_hz', C), ('pap_n', I),
@@ -1505,6 +1506,7 @@ def clav_voice(cls):
     if not issubclass(cls, T.ClavinetProperties) or issubclass(cls, T.FormantBody):
         return False
     own = dict(_HARMONIC_OWN, bore_gain='SynthProperties', _body_trim=None, pickup_gain='SynthProperties',
+               harmonic_decay='ClavinetProperties',     # (its loop above the law: VoiceSnap.cl_l*)
                inharmonicity_coefficient_for_frequency='ClavinetProperties' if getattr(
                    cls, 'inharmonicity_table', None) else 'InharmonicStringProperties')
     if any(_owner(cls, n) != o for n, o in own.items()):
@@ -2634,6 +2636,9 @@ def snapshot(props):
                 s.cl_thump[:s.cl_nt] = [float(x) for x in c.keyup_thump_hz]
                 s.cl_kh[:s.cl_nk] = [float(h) for h, _ in c.keyup_string_harmonics]
                 s.cl_ka[:s.cl_nk] = [float(a) for _, a in c.keyup_string_harmonics]
+                if getattr(c, 'loop_from', 0):
+                    (s.cl_lk0, s.cl_la0), (s.cl_lk1, s.cl_la1) = c.loop_pole
+                    s.cl_lfrom, s.cl_lg, s.cl_lfs, s.cl_lref = int(c.loop_from), float(c.loop_gain), float(c.loop_fs), float(c.loop_ref_hd)
                 rcm = p.release_click_modes
                 s.vk_n = len(rcm)
                 s.vk_hz[:s.vk_n] = [float(hz) for hz, _ in rcm]
