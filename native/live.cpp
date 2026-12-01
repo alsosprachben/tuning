@@ -3780,6 +3780,8 @@ void nv_voicing_apply(NoteClass *d, const double *t, nv_vkmask mask)
         if (mask >> NV_VK_HOLES & 1 && v.lat_n) {
             const double r = t[NV_VK_HOLES];
             v.lat_scale = v.lat_scale * r;
+            if (v.fbody && v.n_fm > 0)      // (the peak the lattice makes: an oboe's or bassoon's formants with it)
+                nv_body_scale(&v, r);
             if (d->init.even_db_set && d->init.even_harmonic_db_per_octave != 0.0)
                 d->init.even_harmonic_db = d->init.even_harmonic_db - d->init.even_harmonic_db_per_octave * (log(r) / log(2.0));
         }

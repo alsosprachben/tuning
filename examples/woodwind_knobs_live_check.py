@@ -7,8 +7,10 @@ bassoon (70), the clarinet (71) -- and a held note:
 - each turned, the voice rebuilt, and the note moved the way the knob says:
   REED +0.5 (softer, a short scrape), the share over 2 kHz up 1.5 dB; -0.5,
   down 1.5 dB (the bassoon's formant holds its centroid, so the top end is
-  the measure); TONE HOLES x1.6 (bigger), the share over 2 kHz up 0.5 dB --
-  a gentle knob, as a real lattice's spread is -- and on
+  the measure); TONE HOLES x1.6 (bigger holes: the tone-hole lattice's
+  cutoff up, and on the oboe and bassoon the peak it makes, their formants,
+  with it), the harmonics' centroid up 15% (the clarinet's, no formants to
+  move, 10%) -- and on
   the clarinet, the even harmonics' share down 1 dB (the lattice holding
   them back to a higher note);
 - put back (voicing_forget): the note as it was.
@@ -172,7 +174,9 @@ def run(d, nvx, prog):
     case("REED +0.5 (over 2 kHz, dB)", "cane", 0.5, highs, lambda a, b: b > a + 1.5)
     case("REED -0.5 (over 2 kHz, dB)", "cane", -0.5, highs, lambda a, b: b < a - 1.5)
     if "holes" in have:
-        case("TONE HOLES x1.6 (over 2 kHz, dB)", "holes", 1.6 * have["holes"]["v"], highs, lambda a, b: b > a + 0.5)
+        # (the clarinet has no formants to move with its cutoff: 10%)
+        k = 1.10 if prog == 71 else 1.15
+        case("TONE HOLES x1.6 (centroid, Hz)", "holes", 1.6 * have["holes"]["v"], centroid, lambda a, b: b > k * a)
         if prog == 71:
             case("TONE HOLES x1.6 (evens/odds, dB)", "holes", 1.6 * have["holes"]["v"], even_odd, lambda a, b: b < a - 1.0)
     d.nv_host_close(h)

@@ -657,10 +657,21 @@ def _woodwind_attrs(base, t, mask):
     if on(CANE):
         a['tonal_dampening'] = base.tonal_dampening - t[CANE]
     if on(HOLES):
-        # (the holes' size: the lattice's cutoff by the ratio -- and on a clarinet
-        #  its even harmonics' return moved with it, as before)
+        # (the holes' size: the lattice's cutoff by the ratio -- and the peak it
+        #  makes with it, Benade's: on the oboe and bassoon the formants and the
+        #  notch kept on their lattice moved by the same ratio (the BODY
+        #  transform's, live.cpp's nv_body_scale), their own default untouched;
+        #  on a clarinet its even harmonics' return moved with the cutoff)
+        import tonelib as T2
         r = t[HOLES]
         a['lattice_scale'] = base.lattice_scale * r
+        if issubclass(base, T2.FormantBody) and base.formants:
+            a['formants'] = tuple((f * r, w * r, g) for f, w, g in base.formants)
+            a['antiformants'] = tuple((f * r, w * r, g) for f, w, g in base.antiformants)
+            if base.body_trim_db:
+                a['body_trim_db'] = tuple((f * r, db) for f, db in base.body_trim_db)
+            if base.bell_cutoff_hz:
+                a['bell_cutoff_hz'] = base.bell_cutoff_hz * r
         if base.even_harmonic_db is not None and base.even_harmonic_db_per_octave:
             a['even_harmonic_db'] = base.even_harmonic_db - base.even_harmonic_db_per_octave * (T._log(r) / T._log(2.0))
     return a
