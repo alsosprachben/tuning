@@ -104,6 +104,12 @@ static void draw(App &a)
         // (Android's window is in pixels: its height in points, the display's density out)
         const float dens = std::max(1.0f, SDL_GetDisplayContentScale(SDL_GetPrimaryDisplay()));
         a.ph = lay ? !strcmp(lay, "phone") : ds.y / dens < 500.0f;
+        // ANDROID's TABLETS are wider than an iPad: 16:10 and 5:3, their safe
+        // areas ~1.7-1.8 -- at the desktop's 1.45 they took the laptop's layout
+        // drawn at 0.62-0.67. The tablet's to 1.9 where under 1000 dp tall (a
+        // 16:10 at ~1.0, the iPad mini's canvas with bars at the sides); a big
+        // one (a 14.6-inch's 1848x1107) keeps the laptop's, at its own size
+        const bool droid_tab = ds.x / std::max(1.0f, ds.y) < 1.9f && ds.y / dens < 1000.0f;
 #else
         a.ph = lay ? !strcmp(lay, "phone") : ds.y < 500.0f;
 #endif
@@ -114,7 +120,12 @@ static void draw(App &a)
 #else
         const float narrow = 1.45f;
 #endif
+#ifdef __ANDROID__
+        a.tab = a.ph || (lay ? !strcmp(lay, "ipad") : droid_tab);
+        (void)narrow;
+#else
         a.tab = a.ph || (lay ? !strcmp(lay, "ipad") : ds.x / std::max(1.0f, ds.y) < narrow);
+#endif
         a.W = a.ph ? 832.0f : a.tab ? 1133.0f : 1920.0f;
         // (the iPad's as tall as the screen's shape: 744 on an iPad mini's
         //  1133x744, 787 on an 11-inch iPad's 1180x820 -- the cards' feet follow, card_y1)
