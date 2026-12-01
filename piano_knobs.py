@@ -162,8 +162,7 @@ POINT, SYMPATHETIC, JAWARI = 49, 50, 51
 # share of the speaking length -- an estimate, its tip's size unpublished),
 # STRINGS their loss, DAMPER the woven yarn's time (release_valve_time), and
 # ACTION the mechanism's knock as the key comes up (release_click_db, dB). (Not
-# the strike's click: chiff_volume moves nothing on this voice, in either
-# engine -- found 2026-11-30, left for Ben's ear)
+# the strike's knock, strike_noise_db: fitted to a D6's strikes, 2026-11-30)
 ACTION = 52
 N_KNOBS = 53
 # (their names in a session -- nv_host::VK_NAMES -- and on the VOICE card:

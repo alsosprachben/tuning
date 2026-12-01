@@ -4751,13 +4751,43 @@ class ClavinetProperties(InharmonicStringProperties):
     keyup_string_harmonics = ((2 * 2 ** (-3 / 12.0), 1.0), (3 * 2 ** (-3 / 12.0), 1.0), (4 * 2 ** (-3 / 12.0), 1.0))
     attack_time = 0.0015
 
-    # The key, its rebound and the tangent on the anvil. Loud enough to mask the
-    # string's own onset, which is what the paper says it does.
-    chiff_volume = 0.55
+    # THE KEY, ITS REBOUND AND THE TANGENT ON THE ANVIL (the strike's knock,
+    # 2026-11-30). Carried before as a chiff -- chiff_volume 0.55 with
+    # chiff_cycle 0, which is no noise at all, only the partial itself
+    # nudged for the 1.5 ms of its attack: every note was identical with it
+    # at 0, 0.55 or four times it, in both engines, and the Clavinet started
+    # with no mechanism under it (Ben: "it could have more funk slap").
+    # Now the grand's knock machinery: noise rows a third octave apart at
+    # the onset. ITS SHAPE FROM THE MECHANISM: the impact shakes the string
+    # broadband, and the magnet reads its velocity (+6 dB an octave, as
+    # pickup_velocity), flat in force up to the rubber tip's corner and
+    # falling 12 dB an octave past it (a short contact's envelope) -- so +6
+    # under the corner, -6 over it. ITS FALL A CLICK'S: rubber on a steel
+    # stud, gone in ~10 ms (3000 dB/s). At 600 it still sounded 30-60 ms on
+    # and a fit to the strike's jump pushed it to swamp the note (+13 dB
+    # over the riff's level). ITS LEVEL BY THE PEAK AND BEN'S EAR: its bands
+    # start together, so the knock is an impulse -- at the level the strike's
+    # jump asks for (+6 dB at its peak band) it peaked 13 dB over the notes
+    # and clipped (the riff's crest 35 dB, Ruffing's 19, ours bare 20). Banked at the loudest that does not
+    # spike, -12 dB at its peak band (the riff's peak +3 dB, its level +0.1;
+    # Ben, 2026-11-30: "a lot better than before"). Checked with
+    # examples/clav_knock_fit.py against Ruffing's D6 (each band's first 8 ms
+    # over its 30-60 ms, a ratio a slow wah moves alike): his 2.6 / 8.0 /
+    # 14.5 dB at 0.3-1 / 1-4 / 4-12 kHz, ours -6.2 / -4.9 / 5.8. THE REST OF
+    # THAT GAP IS THE STRING'S, not the mechanism's: our bass notes build
+    # over their first 30 ms where his slap. The same knock under every key
+    # (one mechanism); how much faster than the note it grows with force
+    # (strike_noise_vel_power 1) is assumed.
+    strike_noise_db = ((45, -40.9), (57, -38.9), (71, -37.0), (90, -34.9), (113, -33.0), (143, -30.9), (180, -28.9), (226, -27.0), (285, -24.9), (359, -23.0), (453, -20.9), (570, -19.0), (718, -17.1), (905, -15.2), (1140, -13.6), (1437, -12.4), (1810, -12.0), (2281, -12.5), (2874, -13.7), (3620, -15.3), (4561, -17.2), (5747, -19.1), (7241, -21.1), (9123, -23.1), (11494, -25.2))
+    strike_noise_octave_db = 0.0
+    strike_noise_dbs = 3000.0
+    strike_noise_fade_s = 0.0005
+    strike_noise_len_s = 0.05
+    strike_noise_vel_power = 1.0
+    chiff_volume = 0.0                  # (the knock above is the strike's noise)
     chiff_cycle = 0.0
     chiff_min_valve_time = 0.001
     chiff_max_valve_time = 0.006
-    strike_noise_slope = 1.3            # and it grows with how hard the key is hit
 
     # Balance-normalised the way the rest of the set is: C3/C4/C5 at velocity
     # 100, same room and master, matched on rms against the grand piano. It
