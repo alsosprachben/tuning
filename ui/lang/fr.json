@@ -874,5 +874,13 @@
  "BLUETOOTH MIDI…": "MIDI BLUETOOTH…",
  "TONE HOLES": "TROUS",
  "The reed as it was made. Up, a softer reed or a short scrape: brighter and buzzier. Down, a harder reed or a long scrape: darker and rounder.": "L'anche telle qu'elle a été faite. En haut, une anche plus douce ou un grattage court : plus brillante et nasillarde. En bas, une anche plus forte ou un grattage long : plus sombre et ronde.",
- "The size of the tone holes, by the frequency above which the bore stops holding the sound. Bigger holes, a brighter, more open instrument; smaller, darker and covered.": "La taille des trous, par la fréquence au-dessus de laquelle le corps ne retient plus le son. Des trous plus grands, un instrument plus brillant et ouvert ; plus petits, plus sombre et couvert."
+ "The size of the tone holes, by the frequency above which the bore stops holding the sound. Bigger holes, a brighter, more open instrument; smaller, darker and covered.": "La taille des trous, par la fréquence au-dessus de laquelle le corps ne retient plus le son. Des trous plus grands, un instrument plus brillant et ouvert ; plus petits, plus sombre et couvert.",
+ "WIND": "VENT",
+ "GROOVE": "GRAVURE",
+ "TREMULANT DEPTH": "PROFONDEUR DU TREMBLANT",
+ "TREMULANT SPEED": "VITESSE DU TREMBLANT",
+ "How the organ's wind gives under the music. Down, a steady modern regulator; up, an old wedge bellows that breathes, chords pulling the held notes flat.": "Comment le vent de l'orgue cède sous la musique. En bas, un régulateur moderne stable ; en haut, un vieux soufflet cunéiforme qui respire, les accords faisant baisser les notes tenues.",
+ "The size of each key's wind channel against the full organ's draw. Small, a big registration starves on one key: flatter and softer as it speaks.": "La taille de la gravure de chaque touche face à la consommation du grand jeu. Petite, une forte registration s'affame sur une touche : plus basse et plus douce à l'attaque.",
+ "How deeply the Tremulant beats the Swell and Positive wind, as the pressure's swing. Heard with the Tremulant drawn.": "La profondeur avec laquelle le Tremblant bat le vent du Récit et du Positif, en oscillation de la pression. Audible avec le Tremblant tiré.",
+ "How fast the Tremulant's valve beats. Heard with the Tremulant drawn.": "La vitesse de battement de la soupape du Tremblant. Audible avec le Tremblant tiré."
 }

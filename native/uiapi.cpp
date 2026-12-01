@@ -430,7 +430,10 @@ J voicing_of(nv_host *h, int row)
             snprintf(t, sizeof t, "%.1f c", v[i]);
             break;
         case NV_VK_VIBRATO: // (the players' resting depth: a quarter of the program's to three times it)
-            snprintf(t, sizeof t, "%.0f c", v[i]);
+            if (have >> NV_VK_WIND & 1)     // (a pipe organ's Tremulant: the pressure's swing)
+                snprintf(t, sizeof t, "%.0f%%", v[i]);
+            else
+                snprintf(t, sizeof t, "%.0f c", v[i]);
             break;
         case NV_VK_BUZZ:    // (the lips' buzz: the source's slope, dB an octave -- relaxed and round to tight and rich)
             snprintf(t, sizeof t, "%.1f dB/oct", 6.0206 * v[i]);
@@ -514,6 +517,12 @@ J voicing_of(nv_host *h, int row)
             break;
         case NV_VK_RESERVOIR: // (a harmonium's reservoir, litres)
             snprintf(t, sizeof t, "%.0f l", v[i]);
+            break;
+        case NV_VK_WIND:    // (a pipe organ's wind, its flexibility)
+            snprintf(t, sizeof t, "x%.2f", v[i]);
+            break;
+        case NV_VK_GROOVE:  // (its grooves' margin)
+            snprintf(t, sizeof t, "x%.1f", v[i]);
             break;
         case NV_VK_TREMOLO: // (its Tremolo's bellows, Hz)
             snprintf(t, sizeof t, "%.1f Hz", v[i]);

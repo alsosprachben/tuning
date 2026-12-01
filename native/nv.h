@@ -2223,6 +2223,11 @@ void nv_mouthpiece_pop(const double *mp, double *fp, double *q);
 double nv_sax_mp_slope(const double *mp);
 /* the knobs' mask: bit i knob i (NV_VK_BIT) -- 64 bits, the knobs past 31 */
 typedef unsigned long long nv_vkmask;
+/* a pipe organ's Tremulant on the VOICE card (piano_knobs.TREM_*): the swing,
+   %, per unit of the valve's setting; the beat, Hz, against its vent */
+#define NV_TREM_SWING_PER_Q0 157.48
+#define NV_TREM_RATE_A 2.267
+#define NV_TREM_RATE_B 0.2476
 #define NV_VK_BIT(i) (1ULL << (i))
 /* A VOICE KNOB FROM MIDI (Ben, 2026-11-29): a route's destination
    NV_DST_VOICE + knob (the router passes it as a continuous control past
@@ -2242,7 +2247,7 @@ enum { NV_VK_HAMMER, NV_VK_WEAR, NV_VK_STRIKE, NV_VK_UNISON, NV_VK_LID, NV_VK_BO
        NV_VK_MALLET, NV_VK_RESONATOR, NV_VK_MOTOR, NV_VK_MUSETTE, NV_VK_CASE, NV_VK_HANDS, NV_VK_OCTAVE,
        NV_VK_PHONATION, NV_VK_FORMANT, NV_VK_POINT, NV_VK_SYMPATHETIC, NV_VK_JAWARI,
        NV_VK_ACTION, NV_VK_PIN, NV_VK_TOOTH, NV_VK_THUMB, NV_VK_RESERVOIR, NV_VK_TREMOLO, NV_VK_METAPHONE, NV_VK_VOWEL,
-       NV_VK_CANE, NV_VK_HOLES, NV_VK_N };
+       NV_VK_CANE, NV_VK_HOLES, NV_VK_WIND, NV_VK_GROOVE, NV_VK_N };
 static inline int nv_voicing_offset(int i)
 {
     return i == NV_VK_HAMMER || i == NV_VK_LID || i == NV_VK_TINE || i == NV_VK_REED || i == NV_VK_BOW

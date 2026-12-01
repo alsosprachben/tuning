@@ -874,5 +874,13 @@
  "BLUETOOTH MIDI…": "BLUETOOTH-MIDI…",
  "TONE HOLES": "TONLÖCHER",
  "The reed as it was made. Up, a softer reed or a short scrape: brighter and buzzier. Down, a harder reed or a long scrape: darker and rounder.": "Das Blatt, wie es gemacht ist. Hoch, ein weicheres Blatt oder ein kurzer Ausstich: heller und schnarrender. Runter, ein härteres Blatt oder ein langer Ausstich: dunkler und runder.",
- "The size of the tone holes, by the frequency above which the bore stops holding the sound. Bigger holes, a brighter, more open instrument; smaller, darker and covered.": "Die Größe der Tonlöcher, als die Frequenz, über der die Bohrung den Klang nicht mehr hält. Größere Löcher, ein helleres, offeneres Instrument; kleinere, dunkler und gedeckt."
+ "The size of the tone holes, by the frequency above which the bore stops holding the sound. Bigger holes, a brighter, more open instrument; smaller, darker and covered.": "Die Größe der Tonlöcher, als die Frequenz, über der die Bohrung den Klang nicht mehr hält. Größere Löcher, ein helleres, offeneres Instrument; kleinere, dunkler und gedeckt.",
+ "WIND": "WIND",
+ "GROOVE": "KANZELLE",
+ "TREMULANT DEPTH": "TREMULANT-TIEFE",
+ "TREMULANT SPEED": "TREMULANT-TEMPO",
+ "How the organ's wind gives under the music. Down, a steady modern regulator; up, an old wedge bellows that breathes, chords pulling the held notes flat.": "Wie der Orgelwind unter der Musik nachgibt. Unten ein stabiler moderner Regler; oben ein alter Keilbalg, der atmet, und Akkorde ziehen gehaltene Töne tiefer.",
+ "The size of each key's wind channel against the full organ's draw. Small, a big registration starves on one key: flatter and softer as it speaks.": "Die Größe jeder Tonkanzelle gegenüber dem Windverbrauch des vollen Werks. Klein, verhungert eine große Registrierung auf einer Taste: tiefer und leiser beim Ansprechen.",
+ "How deeply the Tremulant beats the Swell and Positive wind, as the pressure's swing. Heard with the Tremulant drawn.": "Wie tief der Tremulant den Wind von Schwellwerk und Positiv schlagen lässt, als Schwankung des Drucks. Hörbar bei gezogenem Tremulant.",
+ "How fast the Tremulant's valve beats. Heard with the Tremulant drawn.": "Wie schnell das Ventil des Tremulanten schlägt. Hörbar bei gezogenem Tremulant."
 }

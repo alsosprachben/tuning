@@ -198,7 +198,22 @@ VOWEL = 59
 # the even harmonics' return with it (the lattice opening: its octave law's
 # crossover moved by log2 of the ratio, even_harmonic_db_per_octave)
 CANE, HOLES = 60, 61
-N_KNOBS = 62
+# THE PIPE ORGAN's WIND (its chests, wind.Wind; its stops, Tremulant and Swell
+# the STOPS card's), each set by Ben's ear in the rebuild: WIND the shared
+# wind's flexibility (wind_flex: a steady modern regulator to a breathing
+# wedge bellows -- chords sag held notes), GROOVE the pallet's size over the
+# key's full-organ draw (groove_margin: small, one key's big registration
+# starves), and the Tremulant's valve (Pykett's), on the indices that mean a
+# tremolo's depth and rate elsewhere: VIBRATO its DEPTH, the pressure's swing,
+# % (the valve's setting, tremulant_valve_q0: linear in the simulated
+# valve, TREM_SWING_PER_Q0), TREMOLO its SPEED, Hz (the vent,
+# tremulant_vent: the beat ~ TREM_RATE_A vent^TREM_RATE_B, fitted on the
+# simulated valve, 4-7.4 Hz) -- each on the engine's organ copy
+# (nv_voicing_apply_organ), as the harmonium's chest
+WIND, GROOVE = 62, 63
+TREM_SWING_PER_Q0 = 157.48
+TREM_RATE_A, TREM_RATE_B = 2.267, 0.2476
+N_KNOBS = 64
 # (their names in a session -- nv_host::VK_NAMES -- and on the VOICE card:
 # FELT the felt's stiffness, log10 of its K; FELT LEFT the soft felt over a
 # worn hammer's hard layer, mm at the worn keys -- thin, a soft felt bottoms
@@ -208,7 +223,7 @@ NAMES = ('felt', 'felt_left', 'strike', 'unison', 'lid', 'board', 'pickup',
          'bow', 'players', 'spread', 'vibrato', 'buzz', 'cup', 'bell', 'bore', 'cup_width', 'throat', 'shape',
          'lay', 'baffle', 'jet', 'air', 'tune', 'muffle', 'stick', 'wires', 'tip', 'ring', 'closed',
          'mallet', 'resonator', 'motor', 'musette', 'case', 'hands', 'octave', 'phonation', 'formant', 'point', 'sympathetic', 'jawari', 'action',
-         'pin', 'tooth', 'thumb', 'reservoir', 'tremolo', 'metaphone', 'vowel', 'cane', 'holes')
+         'pin', 'tooth', 'thumb', 'reservoir', 'tremolo', 'metaphone', 'vowel', 'cane', 'holes', 'wind', 'groove')
 # (how a knob's value moves the class: an offset, or a ratio)
 OFFSET = frozenset((HAMMER, LID, TINE, REED, BOW, SPREAD, BUZZ, SHAPE, BAFFLE, JET, AIR, STICK, WIRES, TIP,
                     RESONATOR, OCTAVE, PHONATION, FORMANT, SYMPATHETIC, ACTION, PIN, TOOTH, THUMB, VOWEL, CANE))
@@ -623,6 +638,45 @@ def _harmonium_attrs(base, t, mask):
     return a
 
 
+def _pipe_organ(cls):
+    """A registered pipe organ as the engine plays it: its chests' shared wind
+    (native.organ's wind, not a harmonium's)"""
+    import native as N
+    if not (isinstance(cls, type) and getattr(cls, 'registerable', False) and getattr(cls, 'shared_wind', False)):
+        return False
+    o = N.organ(cls)
+    return o is not None and bool(o.wind) and not o.hwind and o.wsc > 0.0
+
+
+def _pipe_organ_knobs(cls):
+    import native as N
+    o = N.organ(cls)
+    out = {WIND: float(cls.wind_flex)}
+    if o.groove_margin > 0.0:
+        out[GROOVE] = float(cls.groove_margin)
+    if o.trem_rank >= 0 and o.tvalve:
+        out[VIBRATO] = float(cls.tremulant_valve_q0) * TREM_SWING_PER_Q0
+        out[TREMOLO] = TREM_RATE_A * float(cls.tremulant_vent) ** TREM_RATE_B
+    return out
+
+
+def _pipe_organ_attrs(base, t, mask):
+    """A pipe organ's class attributes under its knobs (live.cpp
+    nv_voicing_apply_organ's chests, operation for operation)"""
+    a = {}
+    have = _pipe_organ_knobs(base)
+    on = lambda i: mask >> i & 1 and i in have
+    if on(WIND):
+        a['wind_flex'] = base.wind_flex * t[WIND]
+    if on(GROOVE):
+        a['groove_margin'] = base.groove_margin * t[GROOVE]
+    if on(VIBRATO):
+        a['tremulant_valve_q0'] = base.tremulant_valve_q0 * t[VIBRATO]
+    if on(TREMOLO):
+        a['tremulant_vent'] = base.tremulant_vent * t[TREMOLO] ** (1.0 / TREM_RATE_B)
+    return a
+
+
 def _woodwind(cls):
     """An orchestral woodwind (tonelib's woodwind_knobs) as the engine plays it
     (VoiceSnap.ww)"""
@@ -736,6 +790,8 @@ def knobs_of(cls):
         return _tine_knobs(cls)
     if _harmonium(cls):
         return _harmonium_knobs(cls)
+    if _pipe_organ(cls):
+        return _pipe_organ_knobs(cls)
     if _woodwind(cls):
         return _woodwind_knobs(cls)
     if _reed(cls):
@@ -873,6 +929,8 @@ def _attrs(base, t, mask):
         return _tine_attrs(base, t, mask)
     if _harmonium(base):
         return _harmonium_attrs(base, t, mask)
+    if _pipe_organ(base):
+        return _pipe_organ_attrs(base, t, mask)
     if _woodwind(base):
         return _woodwind_attrs(base, t, mask)
     if _reed(base):
@@ -1076,7 +1134,7 @@ def piano_class(base, t, mask):
                         or _bowed(base) or _brass(base) or _sax(base) or _jet(base) or _air(base) or _drum(base)
                         or _mallet(base) or _reed(base) or _sung(base)
                         or _plucked(base) or _clav(base) or _tine(base) or _harmonium(base)
-                        or _woodwind(base)):
+                        or _woodwind(base) or _pipe_organ(base)):
         return base
     key = (base, tuple(t), mask)
     got = _MADE.get(key)

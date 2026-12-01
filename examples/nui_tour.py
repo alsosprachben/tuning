@@ -56,6 +56,7 @@ STATES = [
     ("musicbox", dict(program=10, variation=0), ["voice"]),
     ("kalimba", dict(program=108, variation=0), ["voice"]),
     ("harmonium", dict(program=20, variation=0), ["voice"]),
+    ("churchorgan", dict(program=19, variation=0), ["voice"]),
     ("oboe", dict(program=68, variation=0), ["voice"]),
     ("altosax", dict(program=65, variation=0), ["voice"]),
     ("flute", dict(program=73, variation=0), ["voice"]),

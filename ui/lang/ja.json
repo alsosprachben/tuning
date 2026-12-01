@@ -874,5 +874,13 @@
  "BLUETOOTH MIDI…": "Bluetooth MIDI…",
  "TONE HOLES": "トーンホール",
  "The reed as it was made. Up, a softer reed or a short scrape: brighter and buzzier. Down, a harder reed or a long scrape: darker and rounder.": "リードの作り。上げると柔らかいリードや短い削り：明るく鳴りが強い。下げると硬いリードや長い削り：暗く丸い。",
- "The size of the tone holes, by the frequency above which the bore stops holding the sound. Bigger holes, a brighter, more open instrument; smaller, darker and covered.": "トーンホールの大きさを、管が音を保てなくなる周波数で表す。大きい穴は明るく開いた音、小さい穴は暗くこもった音。"
+ "The size of the tone holes, by the frequency above which the bore stops holding the sound. Bigger holes, a brighter, more open instrument; smaller, darker and covered.": "トーンホールの大きさを、管が音を保てなくなる周波数で表す。大きい穴は明るく開いた音、小さい穴は暗くこもった音。",
+ "WIND": "風",
+ "GROOVE": "溝",
+ "TREMULANT DEPTH": "トレムラントの深さ",
+ "TREMULANT SPEED": "トレムラントの速さ",
+ "How the organ's wind gives under the music. Down, a steady modern regulator; up, an old wedge bellows that breathes, chords pulling the held notes flat.": "音楽につれてオルガンの風がどれだけたわむか。下げると安定した現代の調圧器、上げると呼吸する古い楔形ふいごで、和音が保持音を低く引きます。",
+ "The size of each key's wind channel against the full organ's draw. Small, a big registration starves on one key: flatter and softer as it speaks.": "各鍵の風の溝の大きさ（フルオルガンの消費に対して）。小さいと、大きなレジストレーションが一つの鍵で風不足になり、鳴り始めが低く弱くなります。",
+ "How deeply the Tremulant beats the Swell and Positive wind, as the pressure's swing. Heard with the Tremulant drawn.": "トレムラントがスウェルとポジティフの風をどれだけ深く揺らすか（圧力の振れ幅）。トレムラントを引いたときに聞こえます。",
+ "How fast the Tremulant's valve beats. Heard with the Tremulant drawn.": "トレムラントの弁が打つ速さ。トレムラントを引いたときに聞こえます。"
 }

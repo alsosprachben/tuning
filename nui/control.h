@@ -426,13 +426,18 @@ inline void draw_control(App &a)
         std::vector<std::string> w;
         std::vector<bool> lit;
         std::vector<int> keys;
+        bool sung = false, pipe = false;    // (the VOICE card's: a choir's section, a pipe organ's Tremulant)
+        for (const J &k : (ks && ks->is(J::ARR)) ? ks->a : std::vector<J>()) {
+            sung = sung || str(&k, "name") == "phonation";
+            pipe = pipe || str(&k, "name") == "wind";
+        }
         for (const J &k : (ks && ks->is(J::ARR)) ? ks->a : std::vector<J>()) {
             const int key = 0x4000 + (int)num(&k, "k", -1);         // (nv.h NV_DST_VOICE)
-            w.push_back(T(voice_label(str(&k, "name"))));
+            w.push_back(T(voice_label(str(&k, "name"), sung, pipe)));
             lit.push_back(C.dst == key);
             keys.push_back(key);
             if (C.dst == key)
-                vlabel = std::string(T("VOICE")) + " " + T(voice_label(str(&k, "name")));
+                vlabel = std::string(T("VOICE")) + " " + T(voice_label(str(&k, "name"), sung, pipe));
         }
         if (!w.empty()) {
             text(a, a.bold, 14, RX + 12, ry + (LB - a.lh(14)) / 2, SILK_DIM, T("VOICE"));
