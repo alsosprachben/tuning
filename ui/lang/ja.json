@@ -871,5 +871,8 @@
  "Where the Metaphone's felt softens the back stops when drawn. Down, a heavy felt and a muffled tone; up, a light one.": "メタフォンを引いたとき、そのフェルトが奥のストップを和らげる帯域。下げると厚いフェルトでこもった音、上げると薄いフェルト。",
  "VOWEL": "母音",
  "The vowel the choir sings: ee, eh, ah, oh or oo -- the mouth's shape moving from front to back.": "合唱が歌う母音：ee、eh、ah、oh、oo。口の形が前から後ろへ移る。",
- "BLUETOOTH MIDI…": "Bluetooth MIDI…"
+ "BLUETOOTH MIDI…": "Bluetooth MIDI…",
+ "TONE HOLES": "トーンホール",
+ "The reed as it was made. Up, a softer reed or a short scrape: brighter and buzzier. Down, a harder reed or a long scrape: darker and rounder.": "リードの作り。上げると柔らかいリードや短い削り：明るく鳴りが強い。下げると硬いリードや長い削り：暗く丸い。",
+ "The size of the tone holes, by the frequency above which the bore stops holding the sound. Bigger holes, a brighter, more open instrument; smaller, darker and covered.": "トーンホールの大きさを、管が音を保てなくなる周波数で表す。大きい穴は明るく開いた音、小さい穴は暗くこもった音。"
 }

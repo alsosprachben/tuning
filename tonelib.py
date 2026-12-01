@@ -3284,6 +3284,9 @@ class SynthProperties:
     # ...a plucked steel tongue's (piano_knobs' tine family): 'comb' a music
     # box's, 'thumb' a kalimba's; None, neither
     tine_knobs = None
+    # ...an orchestral woodwind's (piano_knobs' woodwind family: the oboe and
+    # English horn, the bassoon, the clarinets): its REED and TONE HOLES
+    woodwind_knobs = False
 
     def _contact_ratio(self, harmonic):
         f0 = self.frequency_x * (2.0 ** self.octave_position)
@@ -29337,6 +29340,10 @@ class ConicalReedProperties(FormantBody, CylindricalReedProperties):
     effort_tilt = -0.048
     effort_tilt_up = 0.249
     odd_only = False
+    # ITS VOICE CARD (piano_knobs' woodwind family): the oboe, the English
+    # horn and the bassoon; not the saxophones (their mouthpiece's knobs) nor
+    # the folk reeds that share this bore (switched off where they begin)
+    woodwind_knobs = True
     # FITTED across Bb3B3, C4B4 and C5B5: RMS 10.14 -> 4.55 dB.
     tonal_dampening = 1.6
     octave_dampening = 0.3
@@ -30265,6 +30272,7 @@ class ClarinetProperties(CylindricalReedProperties):
     # measured -- the saxophones and double reeds keep the 0.0 default until
     # someone measures them.
     effort_tilt = 0.13
+    woodwind_knobs = True           # (its VOICE card: REED, TONE HOLES -- piano_knobs' woodwind family)
     even_harmonic_db = -7.161
     even_harmonic_db_per_octave = 6.794
     tonal_dampening = 1.386       # fitted
@@ -35462,4 +35470,13 @@ for _c in (HarpProperties, SitarProperties, BanjoProperties, ShamisenProperties,
            HammeredDulcimerProperties, KanunProperties, OudProperties, PizzicatoStringsProperties,
            AcousticBassProperties):
     _c.pluck_knobs = True
+del _c
+
+# THE WOODWIND VOICE CARD's (piano_knobs' woodwind family) is the orchestra's
+# double reeds' and clarinets': not the instruments that share the oboe's
+# conical bore class -- the saxophones have their mouthpiece's knobs, the
+# folk reeds and pipes none yet
+for _c in (SaxophoneProperties, BagpipeProperties, ShanaiProperties, HichirikiProperties, PungiProperties,
+           PungiDroneProperties, UilleannPipeProperties):
+    _c.woodwind_knobs = False
 del _c

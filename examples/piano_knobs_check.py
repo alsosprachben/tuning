@@ -47,7 +47,7 @@ RANGE = {PK.HAMMER: (-1.0, 0.0, 1.0), PK.WEAR: (0.3, 1.0, 2.5), PK.STRIKE: (0.1,
          PK.POINT: (0.4, 0.7, 2.5), PK.SYMPATHETIC: (-24.0, -6.0, 12.0), PK.JAWARI: (0.0, 0.5, 2.0), PK.ACTION: (-24.0, -6.0, 12.0),
          PK.PIN: (-18.0, -6.0, 12.0), PK.TOOTH: (-24.0, 6.0, 18.0), PK.THUMB: (-18.0, -6.0, 12.0),
          PK.RESERVOIR: (0.25, 0.6, 4.0), PK.TREMOLO: (0.6, 1.3, 1.8), PK.METAPHONE: (0.4, 0.8, 2.5),
-         PK.VOWEL: (-4.0, -2.0, -1.0, 1.0, 2.0, 4.0),
+         PK.VOWEL: (-4.0, -2.0, -1.0, 1.0, 2.0, 4.0), PK.CANE: (-0.5, -0.2, 0.5), PK.HOLES: (0.6, 0.85, 1.6),
          PK.PHONATION: (-1.0, 0.3, 0.8), PK.FORMANT: (-15.0, -6.0, 6.0)}
 
 
@@ -59,7 +59,7 @@ def settings(i, v0):
             continue
         if i == PK.HAMMER:
             out.append(v0 + x + 0.25)
-        elif i in (PK.BOW, PK.SPREAD, PK.BUZZ, PK.SHAPE, PK.BAFFLE, PK.JET, PK.AIR, PK.STICK, PK.WIRES, PK.TIP, PK.RESONATOR, PK.OCTAVE, PK.PHONATION, PK.FORMANT, PK.SYMPATHETIC, PK.ACTION, PK.PIN, PK.TOOTH, PK.THUMB, PK.VOWEL):     # (SHAPE's first under 0 and last over 1: the clamp)     # (offsets; SPREAD's first under 0: the floor)
+        elif i in (PK.BOW, PK.SPREAD, PK.BUZZ, PK.SHAPE, PK.BAFFLE, PK.JET, PK.AIR, PK.STICK, PK.WIRES, PK.TIP, PK.RESONATOR, PK.OCTAVE, PK.PHONATION, PK.FORMANT, PK.SYMPATHETIC, PK.ACTION, PK.PIN, PK.TOOTH, PK.THUMB, PK.VOWEL, PK.CANE):     # (SHAPE's first under 0 and last over 1: the clamp)     # (offsets; SPREAD's first under 0: the floor)
             out.append(v0 + x)
         elif i == PK.PLAYERS:               # (players, absolute: a soloist to a full section)
             out.append(x)
@@ -96,6 +96,8 @@ def main():
     GM += [108]
     # (the harmonium: its chest's knobs, on its organ)
     GM += [20]
+    # (the woodwinds: oboe, English horn, bassoon, clarinet)
+    GM += [68, 69, 70, 71]
     # (the free reeds: the accordion, the harmonica, the bandoneon)
     GM += [21, 22, 23]
     # (the choir: Choir Aahs, Voice Oohs)
@@ -120,7 +122,7 @@ def main():
     # (the variations with classes of their own: Honky-tonk 2 and the like)
     seen = {c for _, c in voices}
     for (p, v), _ in sorted(PM.VARIATIONS.items(), key=lambda kv: kv[0]) if hasattr(PM, 'VARIATIONS') else ():
-        if not (p <= 7 or 8 <= p <= 14 or 21 <= p <= 23 or p in (20, 52, 53, 15, 32, 45, 46, 104, 105, 106, 107, 108) or p in (47, 112, 114) or 24 <= p <= 37 or 40 <= p <= 49 or 56 <= p <= 61 or 64 <= p <= 67 or 72 <= p <= 79) or v >= 4096:
+        if not (p <= 7 or 8 <= p <= 14 or 21 <= p <= 23 or p in (20, 52, 53, 15, 32, 45, 46, 104, 105, 106, 107, 108) or 68 <= p <= 71 or p in (47, 112, 114) or 24 <= p <= 37 or 40 <= p <= 49 or 56 <= p <= 61 or 64 <= p <= 67 or 72 <= p <= 79) or v >= 4096:
             continue
         try:
             c = PM.variation_class(p, v)

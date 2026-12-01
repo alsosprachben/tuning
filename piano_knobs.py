@@ -188,7 +188,16 @@ RESERVOIR, TREMOLO, METAPHONE = 56, 57, 58
 # measured sung vowel in place of the class's (sung_vowel), on each note's own
 # body, the breath through it as a sung text's; its own, the fitted formants
 VOWEL = 59
-N_KNOBS = 60
+# THE ORCHESTRA's WOODWINDS (tonelib's woodwind_knobs: the oboe and English
+# horn, the bassoon, the clarinets): REED (name 'cane') the reed as made --
+# a softer reed or a shorter scrape, the source brighter (tonal_dampening,
+# an offset, as BOW's: right is brighter); TONE HOLES the tone-hole
+# lattice's cutoff (Benade: bigger holes, a higher cutoff, a brighter
+# instrument -- bore_corner_hz, a ratio, Hz on the card), and on a clarinet
+# the even harmonics' return with it (the lattice opening: its octave law's
+# crossover moved by log2 of the ratio, even_harmonic_db_per_octave)
+CANE, HOLES = 60, 61
+N_KNOBS = 62
 # (their names in a session -- nv_host::VK_NAMES -- and on the VOICE card:
 # FELT the felt's stiffness, log10 of its K; FELT LEFT the soft felt over a
 # worn hammer's hard layer, mm at the worn keys -- thin, a soft felt bottoms
@@ -198,10 +207,10 @@ NAMES = ('felt', 'felt_left', 'strike', 'unison', 'lid', 'board', 'pickup',
          'bow', 'players', 'spread', 'vibrato', 'buzz', 'cup', 'bell', 'bore', 'cup_width', 'throat', 'shape',
          'lay', 'baffle', 'jet', 'air', 'tune', 'muffle', 'stick', 'wires', 'tip', 'ring', 'closed',
          'mallet', 'resonator', 'motor', 'musette', 'case', 'hands', 'octave', 'phonation', 'formant', 'point', 'sympathetic', 'jawari', 'action',
-         'pin', 'tooth', 'thumb', 'reservoir', 'tremolo', 'metaphone', 'vowel')
+         'pin', 'tooth', 'thumb', 'reservoir', 'tremolo', 'metaphone', 'vowel', 'cane', 'holes')
 # (how a knob's value moves the class: an offset, or a ratio)
 OFFSET = frozenset((HAMMER, LID, TINE, REED, BOW, SPREAD, BUZZ, SHAPE, BAFFLE, JET, AIR, STICK, WIRES, TIP,
-                    RESONATOR, OCTAVE, PHONATION, FORMANT, SYMPATHETIC, ACTION, PIN, TOOTH, THUMB, VOWEL))
+                    RESONATOR, OCTAVE, PHONATION, FORMANT, SYMPATHETIC, ACTION, PIN, TOOTH, THUMB, VOWEL, CANE))
 # (a drum family's knobs: native.drum_family -- shell, kick, snare, cymbal, hat)
 _DRUM_KNOBS = {1: (TUNE, MUFFLE, STICK), 2: (TUNE, MUFFLE, STICK), 3: (TUNE, MUFFLE, STICK, WIRES),
                4: (TIP, RING), 5: (TIP, CLOSED)}
@@ -613,6 +622,40 @@ def _harmonium_attrs(base, t, mask):
     return a
 
 
+def _woodwind(cls):
+    """An orchestral woodwind (tonelib's woodwind_knobs) as the engine plays it
+    (VoiceSnap.ww)"""
+    import native as N
+    if not (isinstance(cls, type) and getattr(cls, 'woodwind_knobs', False)):
+        return False
+    nc = N.note_class(cls)
+    return nc is not None and bool(nc.tmpl.ww)
+
+
+def _woodwind_knobs(cls):
+    out = {CANE: 0.0}
+    if cls.bore_corner_hz:
+        out[HOLES] = float(cls.bore_corner_hz)
+    return out
+
+
+def _woodwind_attrs(base, t, mask):
+    """A woodwind's class attributes under its knobs (live.cpp
+    nv_voicing_apply's woodwind branch, operation for operation)."""
+    import tonelib as T
+    a = {}
+    have = _woodwind_knobs(base)
+    on = lambda i: mask >> i & 1 and i in have
+    if on(CANE):
+        a['tonal_dampening'] = base.tonal_dampening - t[CANE]
+    if on(HOLES):
+        r = t[HOLES]
+        a['bore_corner_hz'] = base.bore_corner_hz * r
+        if base.even_harmonic_db is not None and base.even_harmonic_db_per_octave:
+            a['even_harmonic_db'] = base.even_harmonic_db - base.even_harmonic_db_per_octave * (T._log(r) / T._log(2.0))
+    return a
+
+
 def _clav(cls):
     """A Clavinet as the engine plays it (native.clav_voice)"""
     import native as N
@@ -668,6 +711,8 @@ def knobs_of(cls):
         return _tine_knobs(cls)
     if _harmonium(cls):
         return _harmonium_knobs(cls)
+    if _woodwind(cls):
+        return _woodwind_knobs(cls)
     if _reed(cls):
         return _reed_knobs(cls)
     if _sung(cls):
@@ -798,6 +843,8 @@ def _attrs(base, t, mask):
         return _tine_attrs(base, t, mask)
     if _harmonium(base):
         return _harmonium_attrs(base, t, mask)
+    if _woodwind(base):
+        return _woodwind_attrs(base, t, mask)
     if _reed(base):
         return _reed_attrs(base, t, mask)
     if mask >> HAMMER & 1:
@@ -995,7 +1042,8 @@ def piano_class(base, t, mask):
     if not mask or not (_family(base) or _ep(base) or _guitar(base) or _harpsi(base) or _acoustic(base)
                         or _bowed(base) or _brass(base) or _sax(base) or _jet(base) or _air(base) or _drum(base)
                         or _mallet(base) or _reed(base) or _sung(base)
-                        or _plucked(base) or _clav(base) or _tine(base) or _harmonium(base)):
+                        or _plucked(base) or _clav(base) or _tine(base) or _harmonium(base)
+                        or _woodwind(base)):
         return base
     key = (base, tuple(t), mask)
     got = _MADE.get(key)
