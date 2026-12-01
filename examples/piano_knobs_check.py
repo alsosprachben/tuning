@@ -47,6 +47,7 @@ RANGE = {PK.HAMMER: (-1.0, 0.0, 1.0), PK.WEAR: (0.3, 1.0, 2.5), PK.STRIKE: (0.1,
          PK.POINT: (0.4, 0.7, 2.5), PK.SYMPATHETIC: (-24.0, -6.0, 12.0), PK.JAWARI: (0.0, 0.5, 2.0), PK.ACTION: (-24.0, -6.0, 12.0),
          PK.PIN: (-18.0, -6.0, 12.0), PK.TOOTH: (-24.0, 6.0, 18.0), PK.THUMB: (-18.0, -6.0, 12.0),
          PK.RESERVOIR: (0.25, 0.6, 4.0), PK.TREMOLO: (0.6, 1.3, 1.8), PK.METAPHONE: (0.4, 0.8, 2.5),
+         PK.VOWEL: (-4.0, -2.0, -1.0, 1.0, 2.0, 4.0),
          PK.PHONATION: (-1.0, 0.3, 0.8), PK.FORMANT: (-15.0, -6.0, 6.0)}
 
 
@@ -58,7 +59,7 @@ def settings(i, v0):
             continue
         if i == PK.HAMMER:
             out.append(v0 + x + 0.25)
-        elif i in (PK.BOW, PK.SPREAD, PK.BUZZ, PK.SHAPE, PK.BAFFLE, PK.JET, PK.AIR, PK.STICK, PK.WIRES, PK.TIP, PK.RESONATOR, PK.OCTAVE, PK.PHONATION, PK.FORMANT, PK.SYMPATHETIC, PK.ACTION, PK.PIN, PK.TOOTH, PK.THUMB):     # (SHAPE's first under 0 and last over 1: the clamp)     # (offsets; SPREAD's first under 0: the floor)
+        elif i in (PK.BOW, PK.SPREAD, PK.BUZZ, PK.SHAPE, PK.BAFFLE, PK.JET, PK.AIR, PK.STICK, PK.WIRES, PK.TIP, PK.RESONATOR, PK.OCTAVE, PK.PHONATION, PK.FORMANT, PK.SYMPATHETIC, PK.ACTION, PK.PIN, PK.TOOTH, PK.THUMB, PK.VOWEL):     # (SHAPE's first under 0 and last over 1: the clamp)     # (offsets; SPREAD's first under 0: the floor)
             out.append(v0 + x)
         elif i == PK.PLAYERS:               # (players, absolute: a soloist to a full section)
             out.append(x)

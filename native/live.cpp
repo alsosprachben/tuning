@@ -3281,6 +3281,9 @@ int nv_voicing_range(int i, nv_vkmask have, const double *cap, const double *v0,
     case NV_VK_METAPHONE: // (its Metaphone's felt, the corner Hz: a heavy felt to a light one)
         lo = cap[i] * 0.4, hi = cap[i] * 2.5, lg = true;
         break;
+    case NV_VK_VOWEL:   // (a choir's vowel, along the mouth's path: ee, eh, ah, oh, oo)
+        lo = 0.0, hi = 4.0;
+        break;
     case NV_VK_SHAPE:   // (its cup, a bowl to a V)
         lo = 0.0, hi = 1.0;
         break;
@@ -3421,6 +3424,10 @@ nv_vkmask nv_voicing_knobs(const NoteClass *k, double *v0)
         if (k->n_bn > 0) {
             m |= NV_VK_BIT(NV_VK_AIR);
             v0[NV_VK_AIR] = 0.0;
+        }
+        if (k->init.vw_own >= 0) {
+            m |= NV_VK_BIT(NV_VK_VOWEL);
+            v0[NV_VK_VOWEL] = k->init.vw_own;
         }
         return m;
     }
@@ -3825,13 +3832,34 @@ void nv_voicing_apply(NoteClass *d, const double *t, nv_vkmask mask)
         // from it) and the template note's own; the section; the breath
         if (mask >> NV_VK_PHONATION & 1)
             d->init.tonal_dampening -= t[NV_VK_PHONATION];
+        // (its VOWEL: the nearest of the five, rint -- another in the class's
+        // place, the class's own kept as the breath's reference; its own, as it was)
+        bool vowel = false;
+        if (mask >> NV_VK_VOWEL & 1 && d->init.vw_own >= 0) {
+            VoiceInit &c = d->init;
+            const int q = (int)std::min(4.0, std::max(0.0, rint(c.vw_own + t[NV_VK_VOWEL])));
+            if (q != c.vw_own) {
+                vowel = true;
+                c.n_vr = c.n_vb;
+                memcpy(c.vr_fm, c.vb_fm, sizeof c.vr_fm);
+                memset(c.vb_fm, 0, sizeof c.vb_fm);
+                c.n_vb = c.vw_n[q];
+                for (int i = 0; i < c.n_vb; i++)
+                    for (int j = 0; j < 3; j++)
+                        c.vb_fm[i][j] = c.vw_fm[q][i][j];
+            }
+        }
         if (mask >> NV_VK_FORMANT & 1) {
             const double g = pow(10.0, t[NV_VK_FORMANT] / 20.0);
             for (int i = 2; i < d->init.n_vb; i++)
                 d->init.vb_fm[i][2] = d->init.vb_fm[i][2] * g;
+            for (int i = 2; i < d->init.n_vr; i++)
+                d->init.vr_fm[i][2] = d->init.vr_fm[i][2] * g;
             for (int i = 2; i < s.n_fm; i++)
                 s.fm[i][2] = s.fm[i][2] * g;
         }
+        if (vowel)          // (the template note's own, from the vowel now sung)
+            nv_sung_formants(&d->init, s.frequency_x * pow(2.0, s.octave_position), &s);
         nv_section_apply(d, t, mask);
         if (mask >> NV_VK_AIR & 1) {
             const double k = pow(10.0, t[NV_VK_AIR] / 20.0);

@@ -3,7 +3,7 @@
 Oohs through the live engine (the host library in
 step, no device) -- for each of its knobs, the instrument as it is, then at
 the knob's low end, then its high end (the VOICE card's range), a pause
-between -- one file a knob.
+between -- one file a knob; the VOWEL every one of its five, ee to oo.
 
     python3 examples/choir_knobs_ab.py EXPORT.nvx OUTDIR [PROGRAM ...]
 
@@ -112,7 +112,8 @@ def main(argv):
             call({"call": "voicing_forget", "row": 0, "k": -1})
             settle()
             parts += [play(wheel), gap]
-            for v in (k["lo"], k["hi"]):
+            # (the VOWEL: every one of the five in turn, ee to oo, after the plain)
+            for v in ((0.0, 1.0, 2.0, 3.0, 4.0) if k["name"] == "vowel" else (k["lo"], k["hi"])):
                 call({"call": "voicing_set", "row": 0, "k": k["k"], "v": v})
                 settle()
                 parts += [play(wheel), gap]

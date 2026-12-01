@@ -79,6 +79,10 @@ inline std::string voice_words(const std::string &name, double v, double cap, bo
         snprintf(t, sizeof t, "%.1f Hz", v);
     else if (name == "reservoir")
         snprintf(t, sizeof t, "%.0f l", v);
+    else if (name == "vowel") {             // (the nearest of the five: uiapi's voicing_of, the same words)
+        static const char *const VW[5] = {"ee", "eh", "ah", "oh", "oo"};
+        snprintf(t, sizeof t, "%s", VW[(int)std::min(4.0, std::max(0.0, std::rint(v)))]);
+    }
     else if (name == "metaphone")
         snprintf(t, sizeof t, "%.0f Hz", v);
     else if (name == "jawari")
@@ -141,6 +145,7 @@ inline const char *voice_label(const std::string &name, bool sung = false)
     if (name == "reservoir") return N_("RESERVOIR");
     if (name == "tremolo") return N_("TREMOLO");
     if (name == "metaphone") return N_("METAPHONE");
+    if (name == "vowel") return N_("VOWEL");
     if (name == "felt") return N_("FELT");
     if (name == "felt_left") return N_("FELT LEFT");
     if (name == "strike") return N_("STRIKE POINT");
@@ -204,6 +209,7 @@ inline const char *voice_about(const std::string &name, bool guitar = false, boo
     if (name == "pin") return N_("The cylinder's pin snapping off the tooth, and the comb's buzz after it. Down, a soft worn pin; up, a sharp snap.");
     if (name == "tooth") return N_("The tooth an octave below, ringing with the note on some keys. Down, a clean comb; up, a halo under the notes.");
     if (name == "thumb") return N_("The thumbnail's click on the tine. Down, the soft pad of the thumb; up, a hard nail.");
+    if (name == "vowel") return N_("The vowel the choir sings: ee, eh, ah, oh or oo -- the mouth's shape moving from front to back.");
     if (name == "reservoir") return N_("The wind's reservoir. Small, the wind sags and breathes as chords draw on it; large, it stays steady.");
     if (name == "tremolo") return N_("How fast the Tremolo stop's bellows flutters the wind. It still quickens as you press harder.");
     if (name == "metaphone") return N_("Where the Metaphone's felt softens the back stops when drawn. Down, a heavy felt and a muffled tone; up, a light one.");

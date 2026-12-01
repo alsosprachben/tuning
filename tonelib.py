@@ -30500,6 +30500,14 @@ class _VocalBody:
     # (+0.28-0.31), the tenors least (+0.13).
     effort_tilt = 0.23
 
+    # THE VOWELS A VOICE CARD SINGS (VOWEL: vowels.MEASURED, VocalSet's sung
+    # vowels), ordered along the mouth's path -- ee, eh, ah, oh, oo; own_vowel
+    # the class's (its fitted formants), sung_vowel the one sung in its place
+    SUNG_VOWELS = ('i', 'E', 'a', 'o', 'u')
+    own_vowel = None
+    sung_vowel = None
+    formant_cluster_g = 1.0     # (FORMANT's gain on a sung_vowel's formants from the third)
+
     # TUNING_VOCAL_FLAT=1 renders the SOURCE only -- the glottal buzz with its
     # pitch, vibrato, section spread and mouth radiation, and no tract at all --
     # so vocaltract.py can apply the formants as a filter that MOVES. Formants
@@ -30516,7 +30524,17 @@ class _VocalBody:
         # this body -- breath_noise_at reshapes the air by the difference.
         # Without it every /i/ and /u/ carried an "ah" whispered under it
         # (Ben, the Lacrimosa: "I hear 'ah' on top of sung vowels").
-        self._breath_ref = (self._sung_formants(frequency, part=part)
+        # THE VOWEL ON ITS VOICE CARD (sung_vowel: one of SUNG_VOWELS, its own
+        # vowel None): the measured sung vowel in place of the class's -- as a
+        # sung text's syllable would choose it, a text's own still first
+        if base is None and getattr(type(self), 'sung_vowel', None):
+            import vowels as _VW
+            base = _VW.MEASURED[type(self).sung_vowel]
+            g = type(self).formant_cluster_g     # (its singer's formant as FORMANT sets the class's)
+            if g != 1.0:
+                base = tuple((f, w, x * g) if i >= 2 else (f, w, x) for i, (f, w, x) in enumerate(base))
+        # (the reference the rows were fitted on: the class's own vowel, on this body)
+        self._breath_ref = (self._sung_formants(frequency, part=part, base=type(self).formants)
                             if base is not None and base is not type(self).formants else None)
         # base overrides the class vowel, so a sung TEXT can choose it
         base = base if base is not None else type(self).formants
@@ -30614,6 +30632,7 @@ class ChoirAahsProperties(_VocalBody, VocalProperties):
     # A SLUR: the singer never stopped singing, so the breath takes the
     # legato attack too (breath_noise_slur)
     breath_noise_slur = True
+    own_vowel = 'a'                 # (its VOICE card's VOWEL: SUNG_VOWELS)
     # THE NOTE-OFF IS A RELEASE, NOT A CUT (examples/gm_release.py): GM
     # consensus, no recording holding a released note -- the median of three
     # sets' releases, 1.80 s (2.40, 1.80, 1.70), to our smoothstep's -40 dB at the same
@@ -30665,6 +30684,7 @@ class VoiceOohsProperties(_VocalBody, VocalProperties):
     # A SLUR: the singer never stopped singing, so the breath takes the
     # legato attack too (breath_noise_slur)
     breath_noise_slur = True
+    own_vowel = 'u'                 # (its VOICE card's VOWEL: SUNG_VOWELS)
     # THE NOTE-OFF IS A RELEASE, NOT A CUT (examples/gm_release.py): GM
     # consensus, no recording holding a released note -- the median of three
     # sets' releases, 0.96 s (0.96, 0.83, 1.02), to our smoothstep's -40 dB at the same

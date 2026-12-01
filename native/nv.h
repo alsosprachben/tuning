@@ -182,6 +182,10 @@ typedef struct {
        amplitude or depth), the body trim ((Hz, dB), log-interpolated) */
     int fbody, n_fm, n_afm, n_bt;
     double formant_floor, fm[16][3], afm[8][3], bt[32][2];
+    /* ...a sung voice's own vowel on this note's body where another is sung
+       (VoiceInit.vr_fm: the breath's reference, _VocalBody._breath_ref; 0 none) */
+    int n_fr;
+    double fr[16][3];
     double comb[257];
     /* AN ACOUSTIC GUITAR's (a NylonGuitarProperties: the VOICE card's PLUCK,
        STRINGS, BODY): ac_gtr set, and its comb's plucked_harmonic and
@@ -643,6 +647,12 @@ typedef struct {
     double vb_tract, vb_sigma, vb_mb, vb_xhz, vb_xoct, vb_ftop, vb_sfhz;
     int part_set;
     double part_ratio, part_cluster, sung_hz;
+    /* ...ITS VOICE CARD's VOWEL (_VocalBody.SUNG_VOWELS, vowels.MEASURED): the
+       five sung vowels (vw_n formants each), the class's own among them
+       (vw_own, -1 none); and where another is sung in its place (vb_fm), the
+       class's own vowel (vr_fm, n_vr; 0 none) -- the breath's reference */
+    int vw_own, vw_n[5], n_vr;
+    double vw_fm[5][8][3], vr_fm[16][3];
 } VoiceInit;
 
 struct OrganPipe {
@@ -2222,7 +2232,7 @@ enum { NV_VK_HAMMER, NV_VK_WEAR, NV_VK_STRIKE, NV_VK_UNISON, NV_VK_LID, NV_VK_BO
        NV_VK_TUNE, NV_VK_MUFFLE, NV_VK_STICK, NV_VK_WIRES, NV_VK_TIP, NV_VK_RING, NV_VK_CLOSED,
        NV_VK_MALLET, NV_VK_RESONATOR, NV_VK_MOTOR, NV_VK_MUSETTE, NV_VK_CASE, NV_VK_HANDS, NV_VK_OCTAVE,
        NV_VK_PHONATION, NV_VK_FORMANT, NV_VK_POINT, NV_VK_SYMPATHETIC, NV_VK_JAWARI,
-       NV_VK_ACTION, NV_VK_PIN, NV_VK_TOOTH, NV_VK_THUMB, NV_VK_RESERVOIR, NV_VK_TREMOLO, NV_VK_METAPHONE, NV_VK_N };
+       NV_VK_ACTION, NV_VK_PIN, NV_VK_TOOTH, NV_VK_THUMB, NV_VK_RESERVOIR, NV_VK_TREMOLO, NV_VK_METAPHONE, NV_VK_VOWEL, NV_VK_N };
 static inline int nv_voicing_offset(int i)
 {
     return i == NV_VK_HAMMER || i == NV_VK_LID || i == NV_VK_TINE || i == NV_VK_REED || i == NV_VK_BOW
@@ -2230,9 +2240,11 @@ static inline int nv_voicing_offset(int i)
            || i == NV_VK_SHAPE || i == NV_VK_BAFFLE || i == NV_VK_JET
            || i == NV_VK_AIR || i == NV_VK_STICK || i == NV_VK_WIRES || i == NV_VK_TIP || i == NV_VK_RESONATOR
            || i == NV_VK_OCTAVE || i == NV_VK_PHONATION || i == NV_VK_FORMANT
-           || i == NV_VK_SYMPATHETIC || i == NV_VK_ACTION || i == NV_VK_PIN || i == NV_VK_TOOTH || i == NV_VK_THUMB;
+           || i == NV_VK_SYMPATHETIC || i == NV_VK_ACTION || i == NV_VK_PIN || i == NV_VK_TOOTH || i == NV_VK_THUMB
+           || i == NV_VK_VOWEL;
 }
 nv_vkmask nv_voicing_knobs(const NoteClass *k, double *v0);
+void nv_sung_formants(const VoiceInit *c, double frequency, VoiceSnap *s);  /* (voice.c: _VocalBody._sung_formants) */
 void nv_pluck_comb(VoiceSnap *v);           /* (voice.c: tonelib._pluck_comb into v->comb) */
 void nv_voicing_apply(NoteClass *d, const double *t, nv_vkmask mask);
 int nv_voicing_id(const double *t, nv_vkmask mask);

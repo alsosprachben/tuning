@@ -183,7 +183,12 @@ PIN, TOOTH, THUMB = 53, 54, 55
 # (harmonium_metaphone_hz) -- each on the engine's organ copy
 # (nv_voicing_apply_organ), as a harpsichord's ranks
 RESERVOIR, TREMOLO, METAPHONE = 56, 57, 58
-N_KNOBS = 59
+# THE CHOIR's VOWEL (tonelib._VocalBody.SUNG_VOWELS: ee, eh, ah, oh, oo -- the
+# mouth's path, front to back; an offset, its own vowel's place): another
+# measured sung vowel in place of the class's (sung_vowel), on each note's own
+# body, the breath through it as a sung text's; its own, the fitted formants
+VOWEL = 59
+N_KNOBS = 60
 # (their names in a session -- nv_host::VK_NAMES -- and on the VOICE card:
 # FELT the felt's stiffness, log10 of its K; FELT LEFT the soft felt over a
 # worn hammer's hard layer, mm at the worn keys -- thin, a soft felt bottoms
@@ -193,10 +198,10 @@ NAMES = ('felt', 'felt_left', 'strike', 'unison', 'lid', 'board', 'pickup',
          'bow', 'players', 'spread', 'vibrato', 'buzz', 'cup', 'bell', 'bore', 'cup_width', 'throat', 'shape',
          'lay', 'baffle', 'jet', 'air', 'tune', 'muffle', 'stick', 'wires', 'tip', 'ring', 'closed',
          'mallet', 'resonator', 'motor', 'musette', 'case', 'hands', 'octave', 'phonation', 'formant', 'point', 'sympathetic', 'jawari', 'action',
-         'pin', 'tooth', 'thumb', 'reservoir', 'tremolo', 'metaphone')
+         'pin', 'tooth', 'thumb', 'reservoir', 'tremolo', 'metaphone', 'vowel')
 # (how a knob's value moves the class: an offset, or a ratio)
 OFFSET = frozenset((HAMMER, LID, TINE, REED, BOW, SPREAD, BUZZ, SHAPE, BAFFLE, JET, AIR, STICK, WIRES, TIP,
-                    RESONATOR, OCTAVE, PHONATION, FORMANT, SYMPATHETIC, ACTION, PIN, TOOTH, THUMB))
+                    RESONATOR, OCTAVE, PHONATION, FORMANT, SYMPATHETIC, ACTION, PIN, TOOTH, THUMB, VOWEL))
 # (a drum family's knobs: native.drum_family -- shell, kick, snare, cymbal, hat)
 _DRUM_KNOBS = {1: (TUNE, MUFFLE, STICK), 2: (TUNE, MUFFLE, STICK), 3: (TUNE, MUFFLE, STICK, WIRES),
                4: (TIP, RING), 5: (TIP, CLOSED)}
@@ -472,6 +477,9 @@ def _sung_knobs(cls):
         out[VIBRATO] = float(cls.section_vibrato_cents)
     if N.breath_noise(cls):
         out[AIR] = 0.0
+    own = getattr(cls, 'own_vowel', None)
+    if own in getattr(cls, 'SUNG_VOWELS', ()):
+        out[VOWEL] = float(cls.SUNG_VOWELS.index(own))
     return out
 
 
@@ -890,10 +898,18 @@ def _attrs(base, t, mask):
         a['bloom_gain'] = base.bloom_gain * t[JAWARI]
     if mask >> PHONATION & 1:
         a['tonal_dampening'] = base.tonal_dampening - t[PHONATION]
+    if mask >> VOWEL & 1 and getattr(base, 'own_vowel', None) in getattr(base, 'SUNG_VOWELS', ()):
+        # (the nearest of the vowels, rint: live.cpp's; its own, the class's formants)
+        vs = base.SUNG_VOWELS
+        q = int(min(len(vs) - 1, max(0, round(vs.index(base.own_vowel) + t[VOWEL]))))
+        if vs[q] != base.own_vowel:
+            a['sung_vowel'] = vs[q]
     if mask >> FORMANT & 1:
-        # (every formant from the third, by t dB: live.cpp's nv_voicing_apply)
+        # (every formant from the third, by t dB: live.cpp's nv_voicing_apply --
+        # the class's, and a VOWEL's sung in its place)
         g = 10.0 ** (t[FORMANT] / 20.0)
         a['formants'] = tuple((f, w, x * g) if i >= 2 else (f, w, x) for i, (f, w, x) in enumerate(base.formants))
+        a['formant_cluster_g'] = getattr(base, 'formant_cluster_g', 1.0) * g
     if mask >> AIR & 1 and (_air(base) or _sung(base)):
         # (the breath by t dB: the wash's level, the tables' every band --
         # live.cpp's nv_voicing_apply, the low register's where it has one)

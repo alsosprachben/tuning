@@ -9,7 +9,9 @@ a part on Choir Aahs (52) and Voice Oohs (53), and a held note:
   1, the level's swing (the section's beating) under 0.7 of it; SPREAD 4 c,
   the 6th harmonic's peak narrower (its spread in cents under 0.8 of it);
   VIBRATO x3, wider (over 1.3); AIR +15 dB, the noise between the harmonics
-  up 6 dB;
+  up 6 dB; VOWEL (ee, eh, ah, oh, oo): Choir Aahs to oo, the centroid down
+  15%, and to ee, the share at 1.8-2.6 kHz (its F2) up 4 dB; Voice Oohs to
+  ah, the centroid up 15%;
 - put back (voicing_forget): the note as it was.
 Each reading the mean of three notes (a section is never twice alike).
     python3 examples/choir_knobs_live_check.py EXPORT.nvx [PROGRAM ...]
@@ -79,6 +81,11 @@ def run(d, nvx, prog):
         e = np.sqrt(np.convolve(x * x, np.ones(int(0.02 * sr)) / int(0.02 * sr), "same"))[int(0.5 * sr):int(2.9 * sr)]
         e = np.log(e + 1e-12)
         return e - np.polyval(np.polyfit(np.arange(len(e)), e, 1), np.arange(len(e)))
+
+    def f2(x):
+        """the share at 1.8-2.6 kHz, dB: a front vowel's F2"""
+        f, s = spec(x)
+        return db(s[(f > 1800) & (f < 2600)].sum()) - db(s.sum())
 
     def cluster(x):
         """the share at 2.2-3.8 kHz, dB: the singer's formant"""
@@ -174,6 +181,12 @@ def run(d, nvx, prog):
     case("VIBRATO x3 (h6 width, c)", "vibrato", 3.0 * have.get("vibrato", {}).get("v", 0.0), width,
          lambda a, b: b > 1.3 * a)
     case("AIR +15 (between)", "air", 15.0, gaps, lambda a, b: b > a + 6.0)
+    own = have.get("vowel", {}).get("v")
+    if own == 2.0:                          # (Choir Aahs: ah)
+        case("VOWEL oo (centroid)", "vowel", 4.0, centroid, lambda a, b: b < 0.85 * a)
+        case("VOWEL ee (F2's share, dB)", "vowel", 0.0, f2, lambda a, b: b > a + 4.0)
+    elif own == 4.0:                        # (Voice Oohs: oo)
+        case("VOWEL ah (centroid)", "vowel", 2.0, centroid, lambda a, b: b > 1.15 * a)
     d.nv_host_close(h)
     return bad
 

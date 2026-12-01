@@ -93,7 +93,7 @@ class VoiceSnap(ctypes.Structure):
                 ('mode_phases', C * 400), ('throat', I), ('n_mb', I), ('stroke_tilt_db', C),
                 ('formant_scale', C), ('formant_morph', C), ('breath_volume', C), ('mb', (C * 2) * 128),
                 ('fbody', I), ('n_fm', I), ('n_afm', I), ('n_bt', I), ('formant_floor', C), ('fm', (C * 3) * 16),
-                ('afm', (C * 3) * 8), ('bt', (C * 2) * 32), ('comb', C * 257),
+                ('afm', (C * 3) * 8), ('bt', (C * 2) * 32), ('n_fr', I), ('fr', (C * 3) * 16), ('comb', C * 257),
                 ('ac_gtr', I), ('pl_harm', C), ('pl_damp', C), ('bowed', I), ('sect_w', C), ('brass', I), ('mp_set', I), ('mp', C * 5), ('mp0', C * 5),
                 ('bore_in', C), ('bell_in', C), ('brass_fam', I),
                 ('sax_set', I), ('sax_mp', C * 3), ('jet_set', I), ('jet_y', C), ('jet_y0', C), ('air_set', I),
@@ -210,7 +210,8 @@ class VoiceInit(ctypes.Structure):
                    ('n_open', I), ('open_st', C * 8), ('pluck_open', C),
                    ('vbody', I), ('n_vb', I), ('vb_fm', (C * 3) * 16)]
                 + [(f, C) for f in ('vb_tract', 'vb_sigma', 'vb_mb', 'vb_xhz', 'vb_xoct', 'vb_ftop', 'vb_sfhz')]
-                + [('part_set', I), ('part_ratio', C), ('part_cluster', C), ('sung_hz', C)])
+                + [('part_set', I), ('part_ratio', C), ('part_cluster', C), ('sung_hz', C)]
+                + [('vw_own', I), ('vw_n', I * 5), ('n_vr', I), ('vw_fm', ((C * 3) * 8) * 5), ('vr_fm', (C * 3) * 16)])
 
 
 class VoiceNote(ctypes.Structure):
@@ -2351,6 +2352,13 @@ def snapshot(props):
     # (a plucked string's VOICE card: tonelib's pluck_knobs -- not the biwa's sawari)
     s.plk = int(bool(getattr(p, 'pluck_knobs', False)) and not isinstance(p, getattr(T, 'SawariContact', ())))
     s.tine = {'comb': 1, 'thumb': 2}.get(getattr(p, 'tine_knobs', None), 0)     # (its VOICE card: piano_knobs' tine family)
+    _bref = getattr(p, '_breath_ref', None)
+    if _bref and getattr(type(p), 'sung_vowel', None):
+        # (a vowel sung in the class's place: the class's own on this body, the
+        # breath's reference -- VoiceInit.vr_fm's, nv_voice_init's)
+        s.n_fr = len(_bref)
+        for i, row in enumerate(_bref):
+            s.fr[i][:] = [float(x) for x in row]
     s.harmonic_decay_dampening, s.decay_register_factor = p.harmonic_decay_dampening, p.decay_register_factor
     for f in ('chiff_harmonic_power', 'bloom_seconds', 'bloom_center_hz', 'bloom_octaves', 'bloom_shape',
               'exp_vibrato_cents', 'solo_vibrato_spread', 'solo_vibrato_hz', 'radiation_distance', 'hrtf_beta',
@@ -3195,9 +3203,30 @@ def _class(cls):
             # note's part (the file's, or the tone's own voice_part) and
             # tessitura are its own (NoteIn.part, sung_hz)
             c.vbody = 1
-            c.n_vb = len(cls.formants)
-            for i, row in enumerate(cls.formants):
+            # (its VOICE card's VOWEL: the vowel sung in the class's place, the
+            # class's own the breath's reference -- _VocalBody._sung_formants)
+            base = cls.formants
+            sv = getattr(cls, 'sung_vowel', None)
+            if sv:
+                import vowels as VW
+                base = VW.MEASURED[sv]
+                g = cls.formant_cluster_g
+                if g != 1.0:
+                    base = tuple((f, w, x * g) if i >= 2 else (f, w, x) for i, (f, w, x) in enumerate(base))
+                c.n_vr = len(cls.formants)
+                for i, row in enumerate(cls.formants):
+                    c.vr_fm[i][:] = [float(x) for x in row]
+            c.n_vb = len(base)
+            for i, row in enumerate(base):
                 c.vb_fm[i][:] = [float(x) for x in row]
+            own = getattr(cls, 'own_vowel', None)
+            c.vw_own = cls.SUNG_VOWELS.index(own) if own in getattr(cls, 'SUNG_VOWELS', ()) else -1
+            if c.vw_own >= 0:
+                import vowels as VW
+                for q, v in enumerate(cls.SUNG_VOWELS):
+                    c.vw_n[q] = len(VW.MEASURED[v])
+                    for i, row in enumerate(VW.MEASURED[v]):
+                        c.vw_fm[q][i][:] = [float(x) for x in row]
             c.vb_tract, c.vb_sigma, c.vb_mb = float(cls.tract_ratio), float(cls.tract_sigma), float(cls.mixture_broadening)
             c.vb_xhz, c.vb_xoct = float(cls.voice_crossover_hz), float(cls.voice_crossover_oct)
             c.vb_ftop, c.vb_sfhz = float(cls.female_top_formant), float(cls.singers_formant_hz)

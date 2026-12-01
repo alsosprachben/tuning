@@ -539,6 +539,22 @@ int nv_note(const NoteClass *K, const NoteIn *n, PyRandom *rs,
             for (int q = 0; q < K->n_bn; q++)
                 bdb[q] = bdb[q] + d;
         }
+        // (a vowel sung in the class's place -- its VOICE card's VOWEL: the air
+        // through the vowel actually sung, each row moved by how much more or
+        // less its tract passes there than the class's own vowel on the same
+        // body, the rows' reference -- _VocalBody.breath_noise_at)
+        if (s.n_fr && !(s.n_fr == s.n_fm && memcmp(s.fr, s.fm, sizeof(double) * 3 * (size_t)s.n_fm) == 0)) {
+            auto g = [&](double f, const double (*fm)[3], int n) {
+                double v = s.formant_floor;
+                for (int i = 0; i < n; i++) {
+                    const double d = (f - fm[i][0]) / (fm[i][1] * 0.5);
+                    v += fm[i][2] / (1.0 + d * d);
+                }
+                return v;
+            };
+            for (int q = 0; q < K->n_bn; q++)
+                bdb[q] = bdb[q] + 20.0 * log(g(K->bn_hz[q], s.fm, s.n_fm) / g(K->bn_hz[q], s.fr, s.n_fr)) / log(10.0);
+        }
         // (on a slur the player never stopped blowing: the legato attack, breath_noise_slur)
         double bfs = (n->slurred && K->bn_slur && K->legato_set) ? pymin(K->bn_fade_s, K->legato_attack_s)
                                                                  : K->bn_fade_s;

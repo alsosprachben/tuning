@@ -1903,22 +1903,39 @@ static void formant_tune(double (*out)[3], int n, double f)
 /* _VocalBody._sung_formants: the class's vowel on this note's body -- a
    declared part's tract, or the draw between a man's and a woman's by its
    part's tessitura (seeded on its key), broadened where both sing */
+static void sung_body(const VoiceInit *c, double frequency, int n, const double (*vb)[3], double (*dst)[3]);
 static void sung_formants(const VoiceInit *c, double frequency, VoiceSnap *s)
 {
-    int n = c->n_vb;
+    s->n_fm = c->n_vb;
+    sung_body(c, frequency, c->n_vb, c->vb_fm, s->fm);
+    // (another vowel sung in the class's place: the class's own on the same
+    // body, the breath's reference -- _VocalBody._breath_ref)
+    s->n_fr = c->n_vr;
+    if (c->n_vr)
+        sung_body(c, frequency, c->n_vr, c->vr_fm, s->fr);
+}
+
+/* (the same for a template note at frequency: the VOICE card's VOWEL, live.cpp) */
+void nv_sung_formants(const VoiceInit *c, double frequency, VoiceSnap *s)
+{
+    sung_formants(c, frequency, s);
+}
+
+/* ...a vowel's formants vb (n of them) on the note's body, into dst */
+static void sung_body(const VoiceInit *c, double frequency, int n, const double (*vb)[3], double (*dst)[3])
+{
     double out[16][3];
-    s->n_fm = n;
     if (!n || c->vb_tract == 0.0) {
         for (int i = 0; i < n; i++)
             for (int j = 0; j < 3; j++)
-                s->fm[i][j] = c->vb_fm[i][j];
+                dst[i][j] = vb[i][j];
         return;
     }
     double f0 = c->sung_hz != 0.0 ? c->sung_hz : frequency;
     if (c->part_set) {
         double ratio = c->part_ratio, cl = c->part_cluster;
         for (int i = 0; i < n; i++) {
-            double ce = c->vb_fm[i][0], bw = c->vb_fm[i][1], amp = c->vb_fm[i][2];
+            double ce = vb[i][0], bw = vb[i][1], amp = vb[i][2];
             double a = amp * ((ratio > 1.0 && i >= 2 && ce * ratio >= c->vb_sfhz) ? c->vb_ftop : 1.0)
                        * (i >= 2 ? cl : 1.0);
             out[i][0] = ce * ratio;
@@ -1938,7 +1955,7 @@ static void sung_formants(const VoiceInit *c, double frequency, VoiceSnap *s)
         ratio *= exp(pyr_gauss(&r, 0.0, c->vb_sigma));
         double blend = 1.0 + c->vb_mb * 4.0 * w * (1.0 - w);
         for (int i = 0; i < n; i++) {
-            double ce = c->vb_fm[i][0], bw = c->vb_fm[i][1], a = c->vb_fm[i][2];
+            double ce = vb[i][0], bw = vb[i][1], a = vb[i][2];
             if (i >= 2 && ce * ratio >= c->vb_sfhz)
                 a *= (1.0 - w) + w * c->vb_ftop;
             out[i][0] = ce * ratio;
@@ -1949,7 +1966,7 @@ static void sung_formants(const VoiceInit *c, double frequency, VoiceSnap *s)
     }
     for (int i = 0; i < n; i++)
         for (int j = 0; j < 3; j++)
-            s->fm[i][j] = out[i][j];
+            dst[i][j] = out[i][j];
 }
 
 /* _bore_norm: the series' power at the voice's own tonal dampening,
