@@ -2212,7 +2212,8 @@ enum { NV_VK_HAMMER, NV_VK_WEAR, NV_VK_STRIKE, NV_VK_UNISON, NV_VK_LID, NV_VK_BO
        NV_VK_BOW, NV_VK_PLAYERS, NV_VK_SPREAD, NV_VK_VIBRATO, NV_VK_BUZZ, NV_VK_CUP, NV_VK_BELL, NV_VK_BORE, NV_VK_CUP_WIDTH, NV_VK_THROAT, NV_VK_SHAPE, NV_VK_LAY, NV_VK_BAFFLE, NV_VK_JET, NV_VK_AIR,
        NV_VK_TUNE, NV_VK_MUFFLE, NV_VK_STICK, NV_VK_WIRES, NV_VK_TIP, NV_VK_RING, NV_VK_CLOSED,
        NV_VK_MALLET, NV_VK_RESONATOR, NV_VK_MOTOR, NV_VK_MUSETTE, NV_VK_CASE, NV_VK_HANDS, NV_VK_OCTAVE,
-       NV_VK_PHONATION, NV_VK_FORMANT, NV_VK_POINT, NV_VK_SYMPATHETIC, NV_VK_JAWARI, NV_VK_N };
+       NV_VK_PHONATION, NV_VK_FORMANT, NV_VK_POINT, NV_VK_SYMPATHETIC, NV_VK_JAWARI,
+       NV_VK_ACTION, NV_VK_N };
 static inline int nv_voicing_offset(int i)
 {
     return i == NV_VK_HAMMER || i == NV_VK_LID || i == NV_VK_TINE || i == NV_VK_REED || i == NV_VK_BOW
@@ -2220,7 +2221,7 @@ static inline int nv_voicing_offset(int i)
            || i == NV_VK_SHAPE || i == NV_VK_BAFFLE || i == NV_VK_JET
            || i == NV_VK_AIR || i == NV_VK_STICK || i == NV_VK_WIRES || i == NV_VK_TIP || i == NV_VK_RESONATOR
            || i == NV_VK_OCTAVE || i == NV_VK_PHONATION || i == NV_VK_FORMANT
-           || i == NV_VK_SYMPATHETIC;
+           || i == NV_VK_SYMPATHETIC || i == NV_VK_ACTION;
 }
 nv_vkmask nv_voicing_knobs(const NoteClass *k, double *v0);
 void nv_pluck_comb(VoiceSnap *v);           /* (voice.c: tonelib._pluck_comb into v->comb) */

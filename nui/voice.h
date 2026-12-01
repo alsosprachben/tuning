@@ -83,7 +83,7 @@ inline std::string voice_words(const std::string &name, double v, double cap, bo
         snprintf(t, sizeof t, v < 0.25 ? "dry" : "%.0f c", v);
     else if (name == "hands")
         snprintf(t, sizeof t, "%.0f Hz", v);
-    else if (name == "octave" || name == "formant" || name == "sympathetic")
+    else if (name == "octave" || name == "formant" || name == "sympathetic" || name == "action")
         snprintf(t, sizeof t, "%+.0f dB", v);
     else if (name == "wires")
         snprintf(t, sizeof t, v <= -29.5 ? "off" : "%+.0f dB", v);
@@ -129,6 +129,7 @@ inline const char *voice_label(const std::string &name, bool sung = false)
     if (name == "point") return N_("PLUCK POINT");
     if (name == "sympathetic") return N_("SYMPATHETIC");
     if (name == "jawari") return N_("JAWARI");
+    if (name == "action") return N_("KEY-UP KNOCK");
     if (name == "felt") return N_("FELT");
     if (name == "felt_left") return N_("FELT LEFT");
     if (name == "strike") return N_("STRIKE POINT");
@@ -187,8 +188,11 @@ inline const char *voice_label(const std::string &name, bool sung = false)
     return N_("PICKUP");
 }
 inline const char *voice_about(const std::string &name, bool guitar = false, bool sax = false, bool mallet = false,
-                               bool reed = false, bool sung = false)
+                               bool reed = false, bool sung = false, bool clav = false)
 {
+    if (name == "action") return N_("The mechanism's knock as the key comes up and the tangent leaves the string.");
+    if (name == "strike" && clav) return N_("Where the tangent meets the string, by the anvil. Further along, darker and rounder; at the very end, the buzz.");
+    if (name == "damper" && clav) return N_("How long the woven yarn takes to stop a string after the key comes up. Worn yarn lets it ring on.");
     if (name == "phonation") return N_("The singers' voices: breathy and soft to pressed and bright -- how firmly the vocal folds close each cycle.");
     if (name == "formant") return N_("The trained singer's ring near 3 kHz. Down, an amateur choir's softer sound; up, more ring and carry.");
     if (name == "players" && sung) return N_("How many sing the part, from a soloist to a large choir. The choir stays as loud.");
@@ -425,7 +429,9 @@ inline void draw_voice(App &a)
     bool mallet = false;                // (a struck bar's: its MALLET among them -- RING and DAMPER its own words)
     bool reed = false;                  // (a free reed's: its CASE or HANDS among them -- AIR its own words)
     bool sung = false;                  // (a choir's: its PHONATION among them -- the section's knobs its singers')
+    bool clav = false;                  // (a Clavinet's: its KEY-UP KNOCK among them -- STRIKE and DAMPER its own words)
     for (const J &k : ks->a) {
+        clav = clav || str(&k, "name") == "action";
         sung = sung || str(&k, "name") == "phonation";
         reed = reed || str(&k, "name") == "case" || str(&k, "name") == "hands";
         guitar = guitar || str(&k, "name") == "body";
@@ -487,7 +493,7 @@ inline void draw_voice(App &a)
         }
         if (!chips) {                       // (what it is, under it)
             const float ay = ky + KS / 2 + 14 + 2 * (a.lh(14) + 2) + (PH ? 6 : 10);
-            const auto ls = wrap(a, a.font, 14, T(voice_about(name, guitar, sax, mallet, reed, sung)), cw - 16);
+            const auto ls = wrap(a, a.font, 14, T(voice_about(name, guitar, sax, mallet, reed, sung, clav)), cw - 16);
             const float room = (PH ? card_y1(a) - 46 : IP ? card_y1(a) - 70 : 960) - ay;
             const size_t most = (size_t)std::max(1.0f, room / (a.lh(14) + 2));
             for (size_t j = 0; j < ls.size() && j < most; j++)

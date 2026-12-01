@@ -850,5 +850,9 @@
  "JAWARI": "ジャワリ",
  "Where the string is plucked. Toward its end, bright and thin; toward the middle, round and hollow.": "弦をはじく位置。端に近いほど明るく細く、中央に近いほど丸く空ろに。",
  "The strings nobody plucks, ringing in sympathy with the notes played. Down, a plain instrument; up, a shimmering halo.": "誰も弾かない弦が、弾いた音に共鳴して鳴る。下げると素朴な楽器、上げるときらめく響きの輪。",
- "The sitar's wide, curved bridge, which keeps the string buzzing. None is a plain bridge; up, more of the buzz.": "シタールの幅広く湾曲した駒で、弦がうなり続ける。なしは普通の駒、上げるとうなりが増す。"
+ "The sitar's wide, curved bridge, which keeps the string buzzing. None is a plain bridge; up, more of the buzz.": "シタールの幅広く湾曲した駒で、弦がうなり続ける。なしは普通の駒、上げるとうなりが増す。",
+ "Where the tangent meets the string, by the anvil. Further along, darker and rounder; at the very end, the buzz.": "タンジェントが弦を打つ位置（アンビル側）。内側ほど暗く丸く、端ではあのバズ。",
+ "How long the woven yarn takes to stop a string after the key comes up. Worn yarn lets it ring on.": "キーを離したあと、織り糸のダンパーが弦を止めるまでの時間。すり減った糸だと鳴り続ける。",
+ "KEY-UP KNOCK": "離鍵ノック",
+ "The mechanism's knock as the key comes up and the tangent leaves the string.": "キーを離してタンジェントが弦から離れるときの機構のノック音。"
 }

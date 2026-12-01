@@ -157,7 +157,15 @@ PHONATION, FORMANT = 47, 48
 # buzzing copy of the partials (bloom_gain, a ratio: 0 a plain bridge); a
 # section's PLAYERS, SPREAD, VIBRATO (the pizzicato strings)
 POINT, SYMPATHETIC, JAWARI = 49, 50, 51
-N_KNOBS = 52
+# THE CLAVINET (native.clav_voice; its tone rockers and pickup switch are the
+# AMP card's): STRIKE where the tangent meets the string (strike_point, a
+# share of the speaking length -- an estimate, its tip's size unpublished),
+# STRINGS their loss, DAMPER the woven yarn's time (release_valve_time), and
+# ACTION the mechanism's knock as the key comes up (release_click_db, dB). (Not
+# the strike's click: chiff_volume moves nothing on this voice, in either
+# engine -- found 2026-11-30, left for Ben's ear)
+ACTION = 52
+N_KNOBS = 53
 # (their names in a session -- nv_host::VK_NAMES -- and on the VOICE card:
 # FELT the felt's stiffness, log10 of its K; FELT LEFT the soft felt over a
 # worn hammer's hard layer, mm at the worn keys -- thin, a soft felt bottoms
@@ -166,10 +174,10 @@ NAMES = ('felt', 'felt_left', 'strike', 'unison', 'lid', 'board', 'pickup',
          'tine', 'gap', 'swing', 'tonebar', 'reed', 'pick', 'strings', 'tone', 'pluck', 'damper', 'body',
          'bow', 'players', 'spread', 'vibrato', 'buzz', 'cup', 'bell', 'bore', 'cup_width', 'throat', 'shape',
          'lay', 'baffle', 'jet', 'air', 'tune', 'muffle', 'stick', 'wires', 'tip', 'ring', 'closed',
-         'mallet', 'resonator', 'motor', 'musette', 'case', 'hands', 'octave', 'phonation', 'formant', 'point', 'sympathetic', 'jawari')
+         'mallet', 'resonator', 'motor', 'musette', 'case', 'hands', 'octave', 'phonation', 'formant', 'point', 'sympathetic', 'jawari', 'action')
 # (how a knob's value moves the class: an offset, or a ratio)
 OFFSET = frozenset((HAMMER, LID, TINE, REED, BOW, SPREAD, BUZZ, SHAPE, BAFFLE, JET, AIR, STICK, WIRES, TIP,
-                    RESONATOR, OCTAVE, PHONATION, FORMANT, SYMPATHETIC))
+                    RESONATOR, OCTAVE, PHONATION, FORMANT, SYMPATHETIC, ACTION))
 # (a drum family's knobs: native.drum_family -- shell, kick, snare, cymbal, hat)
 _DRUM_KNOBS = {1: (TUNE, MUFFLE, STICK), 2: (TUNE, MUFFLE, STICK), 3: (TUNE, MUFFLE, STICK, WIRES),
                4: (TIP, RING), 5: (TIP, CLOSED)}
@@ -500,6 +508,24 @@ def _plucked_knobs(cls):
     return out
 
 
+def _clav(cls):
+    """A Clavinet as the engine plays it (native.clav_voice)"""
+    import native as N
+    return isinstance(cls, type) and bool(N.clav_voice(cls))
+
+
+def _clav_knobs(cls):
+    out = {STRIKE: float(cls.strike_point)}
+    x = float(getattr(cls, _string_loss(cls)))
+    if x > 0.0:
+        out[STRINGS] = x
+    if cls.release_valve_time:
+        out[DAMPER] = float(cls.release_valve_time)
+    if cls.release_click_db is not None:
+        out[ACTION] = 0.0
+    return out
+
+
 def _jet(cls):
     """A jet-driven voice as the engine plays it (native.py's VoiceSnap.jet_set)."""
     import native as N
@@ -539,6 +565,8 @@ def knobs_of(cls):
         return _sung_knobs(cls)
     if _plucked(cls):
         return _plucked_knobs(cls)
+    if _clav(cls):
+        return _clav_knobs(cls)
     if _harpsi(cls):
         out = {}
         if cls.strike_point:
@@ -742,6 +770,9 @@ def _attrs(base, t, mask):
     if mask >> JET & 1 and _jet(base):
         # (the jet's edge moved, held within 0-2 -- live.cpp's nv_voicing_apply)
         a['jet_offset'] = min(2.0, max(0.0, base.jet_offset + t[JET]))
+    if mask >> ACTION & 1:
+        # (the key-up's knock by t dB -- live.cpp's nv_voicing_apply)
+        a['release_click_db'] = base.release_click_db + t[ACTION]
     if mask >> POINT & 1:
         # (where it is plucked: the class's point, and the open string's where
         # the note's is a fixed distance -- live.cpp's nv_voicing_apply)
@@ -843,7 +874,7 @@ def piano_class(base, t, mask):
     if not mask or not (_family(base) or _ep(base) or _guitar(base) or _harpsi(base) or _acoustic(base)
                         or _bowed(base) or _brass(base) or _sax(base) or _jet(base) or _air(base) or _drum(base)
                         or _mallet(base) or _reed(base) or _sung(base)
-                        or _plucked(base)):
+                        or _plucked(base) or _clav(base)):
         return base
     key = (base, tuple(t), mask)
     got = _MADE.get(key)

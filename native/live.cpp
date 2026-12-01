@@ -3121,7 +3121,10 @@ int nv_voicing_range(int i, nv_vkmask have, const double *cap, const double *v0,
         lo = cap[i] * 0.3, hi = cap[i] * 20.0, lg = true;
         break;
     case NV_VK_STRIKE:  // (the strike point at A4, a ratio of the string)
-        lo = 1.0 / 12.0, hi = 1.0 / 5.0;
+        if (have >> NV_VK_ACTION & 1)       // (a Clavinet's tangent: half to three times its own share)
+            lo = cap[i] * 0.5, hi = cap[i] * 3.0, lg = true;
+        else
+            lo = 1.0 / 12.0, hi = 1.0 / 5.0;
         break;
     case NV_VK_UNISON:  // (the strings' spread, cents: in tune to three times the program's)
         lo = 0.0, hi = std::max(6.0, 3.0 * cap[i]);
@@ -3259,6 +3262,9 @@ int nv_voicing_range(int i, nv_vkmask have, const double *cap, const double *v0,
     case NV_VK_JAWARI:  // (the sitar's bridge, its late buzzing copy: none, a plain bridge, to twice)
         lo = 0.0, hi = 2.0;
         break;
+    case NV_VK_ACTION:  // (a Clavinet's key-up knock, dB: near silent to louder)
+        lo = -24.0, hi = 12.0;
+        break;
     case NV_VK_SHAPE:   // (its cup, a bowl to a V)
         lo = 0.0, hi = 1.0;
         break;
@@ -3376,6 +3382,26 @@ nv_vkmask nv_voicing_knobs(const NoteClass *k, double *v0)
         if (k->n_bn > 0) {
             m |= NV_VK_BIT(NV_VK_AIR);
             v0[NV_VK_AIR] = 0.0;
+        }
+        return m;
+    }
+    if (s.kind == 4 && s.elec && s.clav) {
+        // (a Clavinet -- piano_knobs' _clav: the tangent's point, the strings'
+        // loss, the yarn's time, the key-up's knock)
+        nv_vkmask m = NV_VK_BIT(NV_VK_STRIKE);
+        v0[NV_VK_STRIKE] = s.eg_sp;
+        const double x = s.sp_decay ? s.sp_wind : s.harmonic_decay_db;
+        if (x > 0.0) {
+            m |= NV_VK_BIT(NV_VK_STRINGS);
+            v0[NV_VK_STRINGS] = x;
+        }
+        if (k->release_valve_set && k->release_valve_time != 0.0) {
+            m |= NV_VK_BIT(NV_VK_DAMPER);
+            v0[NV_VK_DAMPER] = k->release_valve_time;
+        }
+        if (k->n_click > 0) {
+            m |= NV_VK_BIT(NV_VK_ACTION);
+            v0[NV_VK_ACTION] = 0.0;
         }
         return m;
     }
@@ -3664,6 +3690,27 @@ void nv_voicing_apply(NoteClass *d, const double *t, nv_vkmask mask)
         return;
     }
     VoiceSnap &s = d->tmpl;
+    if (s.kind == 4 && s.elec && s.clav) {
+        // A CLAVINET's (piano_knobs._attrs): the tangent's point (the pick's
+        // three, as an electric guitar's), the strings' loss, the yarn, the
+        // mechanism's knock at key-up by t dB
+        if (mask >> NV_VK_STRIKE & 1) {
+            s.eg_sp *= t[NV_VK_STRIKE];
+            s.pk_sp *= t[NV_VK_STRIKE];
+            s.strike_point *= t[NV_VK_STRIKE];
+        }
+        if (mask >> NV_VK_STRINGS & 1) {
+            if (s.sp_decay)
+                s.sp_wind *= t[NV_VK_STRINGS];
+            else
+                s.harmonic_decay_db *= t[NV_VK_STRINGS];
+        }
+        if (mask >> NV_VK_DAMPER & 1)
+            d->release_valve_time *= t[NV_VK_DAMPER];
+        if (mask >> NV_VK_ACTION & 1)
+            d->click_db = d->click_db + t[NV_VK_ACTION];
+        return;
+    }
     if (s.kind == 4 && s.plk) {
         // A PLUCKED STRING's (piano_knobs._attrs): the point (and the open
         // string's, each note's own from it: nv_voice_init's), the strings'

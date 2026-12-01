@@ -506,6 +506,9 @@ J voicing_of(nv_host *h, int row)
         case NV_VK_JAWARI:  // (the sitar's bridge, a ratio of its own buzz: 0 a plain bridge)
             snprintf(t, sizeof t, v[i] < 0.02 ? "none" : "x%.2f", v[i]);
             break;
+        case NV_VK_ACTION:  // (a Clavinet's key-up knock, dB)
+            snprintf(t, sizeof t, "%+.0f dB", v[i]);
+            break;
         case NV_VK_JET:     // (a jet's edge offset, in its half-widths)
             snprintf(t, sizeof t, v[i] < 0.005 ? "centred" : "%.2f", v[i]);
             break;
