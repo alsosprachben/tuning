@@ -18,7 +18,9 @@ except Exception:
     ds = []
 for d in ds:
     hw, cp = d.get('hardwareProperties', {}), d.get('connectionProperties', {})
-    if hw.get('platform') == 'iOS' and cp.get('pairingState') == 'paired' and cp.get('tunnelState') != 'unavailable':
+    # (a simulator that has been booted is listed too, as paired: nothing can be installed on it this way)
+    if (hw.get('platform') == 'iOS' and hw.get('reality') != 'simulated' and cp.get('pairingState') == 'paired'
+            and cp.get('tunnelState') != 'unavailable'):
         print(hw.get('udid'))
 PY
 }
