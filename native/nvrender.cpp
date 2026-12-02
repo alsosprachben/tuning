@@ -2246,10 +2246,15 @@ static int run(int argc, char **argv)
     // (nv_cab_variant), put in K past its end before anything reads K
     nv_cab_terms((int)(E.cabt.size() / 36), E.cabt.data());
     {
+        // (a variant's place in K has its voice's entry in the classes' map too: what
+        //  reads a note's class by its index -- its organ, its sends -- reads the voice's.
+        //  Before 2026-12-02 the map ended where K's first entries did, and a note through
+        //  a cabinet or a pickup read past its end)
         struct Cx {
             std::vector<const NoteClass *> *K;
+            std::vector<int> *cmap;
             std::map<std::pair<int, int>, int> made;
-        } cx{&K, {}};
+        } cx{&K, &E.cmap, {}};
         nv_song_cab_resolve(song, [](void *ctx, int q, int c, int *ec) {
             Cx &x = *(Cx *)ctx;
             if (q < 0 || q >= (int)x.K->size() || !(*x.K)[q])
@@ -2265,6 +2270,7 @@ static int run(int argc, char **argv)
             int r = q;
             if (d != (*x.K)[q]) {
                 x.K->push_back(d);
+                x.cmap->push_back((*x.cmap)[q]);
                 r = (int)x.K->size() - 1;
             }
             x.made[std::make_pair(q, c)] = r;
@@ -2282,7 +2288,8 @@ static int run(int argc, char **argv)
             std::map<std::pair<int, std::vector<std::pair<int, double>>>, int> made;
             const Export *E;
             void *kh;
-        } mx{&K, &msgr_made, {}, &E, nullptr};
+            std::vector<int> *cmap;             // (the classes' map, grown with K: as the cabinet's voices')
+        } mx{&K, &msgr_made, {}, &E, nullptr, &E.cmap};
         const int rc = nv_song_msgr_resolve(song, [](void *ctx, int q, int n, const int *ks, const double *vs) {
             Mx &x = *(Mx *)ctx;
             if (q < 0 || q >= (int)x.K->size() || !(*x.K)[q] || (*x.K)[q]->moog.n_layer < 1)
@@ -2311,6 +2318,7 @@ static int run(int argc, char **argv)
             if (nv_moog_build(pn, &k0->moog.L[0], &d->moog.L[0]) != 0)
                 return -1;
             x.K->push_back(d.get());
+            x.cmap->push_back((*x.cmap)[q]);
             x.own->push_back(std::move(d));
             const int r = (int)x.K->size() - 1;
             x.made[std::make_pair(q, key)] = r;
