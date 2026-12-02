@@ -91,8 +91,9 @@ def main(argv):
             return x
 
         def avg(measure):
-            """measure over four hits, their powers' mean (the bloom's noise draws differ each)"""
-            return 10 * np.log10(np.mean([10 ** (measure(hit(), sr) / 10) for _ in range(4)]))
+            """measure over eight hits, their powers' mean (the bloom's noise draws differ each: over
+            four, a stop's 10 dB could read 9.97 -- 2026-12-02, the same engine)"""
+            return 10 * np.log10(np.mean([10 ** (measure(hit(), sr) / 10) for _ in range(8)]))
 
         def settle(k=None):
             t0, saw = time.time(), False
