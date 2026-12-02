@@ -63,10 +63,10 @@ targets:
       # THE SOUND DATA: a Release build (the store's) carries both exports
       # from ~/nvx (NV_DATA overrides), cloned on APFS (cp -c: no extra disk).
       # They must be the exports of THIS tree's build -- re-export on the Mac
-      # before archiving. A Debug build (devloop's) carries live.nvx, as the
+      # before archiving. A Debug build (devloop's) carries them too, as the
       # Android APK carries its exports (Ben, 2026-12-01): a 1.3 GB copy into
       # Documents over Wi-Fi drops, an install does not. main.mm reads the
-      # bundle first, then Documents/live.nvx (a build without it).
+      # bundle first, then Documents (a build without them).
       - name: The sound data
         script: |
           if [ "$CONFIGURATION" = "Release" ]; then
@@ -78,12 +78,14 @@ targets:
             done
           else
             dst="$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH"
-            src="${NV_DATA:-$HOME/nvx}/live.nvx"
-            if [ -n "$TARGET_BUILD_DIR" ] && [ -d "$dst" ] && [ -r "$src" ]; then
-              cp -f "$src" "$dst/live.nvx"
-            else
-              echo "warning: $src missing: this build carries no sound data (Documents/live.nvx then)"
-            fi
+            for f in live.nvx file.nvx; do
+              src="${NV_DATA:-$HOME/nvx}/$f"
+              if [ -n "$TARGET_BUILD_DIR" ] && [ -d "$dst" ] && [ -r "$src" ]; then
+                cp -f "$src" "$dst/$f"
+              else
+                echo "warning: $src missing: this build carries no $f (Documents' then)"
+              fi
+            done
           fi
         basedOnDependencyAnalysis: false
     info:
