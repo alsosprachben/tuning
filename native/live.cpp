@@ -2978,6 +2978,7 @@ const NoteClass *nv_cab_variant(const NoteClass *k, int c)
         return slot.get();
     const double *T = g_cab_terms.data() + 36 * (size_t)c;
     std::unique_ptr<NoteClass> d(new NoteClass(*k));
+    nv::own::own_all(d.get());              // (kept past its class's export: no table of it that export's)
     d->leslie = T[0] != 0.0 ? (k->leslie ? k->leslie : k->cab_lfast) : 0;
     d->spectra = (int)T[34];                // (a Spectra-Tone: patch_map.SPECTRA_CHOICES)
     d->cab_set = (int)T[1];
@@ -3027,6 +3028,7 @@ const NoteClass *nv_pk_variant(const NoteClass *k, int p)
         return slot.get();
     const double *T = g_cab_terms.data() + b;
     std::unique_ptr<NoteClass> d(new NoteClass(*k));
+    nv::own::own_all(d.get());              // (kept past its class's export)
     VoiceSnap &s = d->tmpl;
     // (the template's own fret: its coils' places over its class's -- nv_voice_init's again per note)
     const double sc = k->tmpl.pk_q0[0] > 0.0 ? k->tmpl.pk_q[0] / k->tmpl.pk_q0[0] : 1.0;
@@ -4410,7 +4412,8 @@ int nv_voicing_tid(int vid)
 // written into every class: the copy's would be the old room's); a copy
 // replaced is kept too (a cache built from it may still hold it)
 struct VoicedClass {
-    std::unique_ptr<NoteClass> base, made;
+    nv::own::Was base;                  // (the class it was made from, as it was then)
+    std::unique_ptr<NoteClass> made;
 };
 static std::map<std::pair<const NoteClass *, int>, VoicedClass> g_vc_made;
 static std::vector<std::unique_ptr<NoteClass>> g_vc_old;
@@ -4510,6 +4513,7 @@ static const OrganSpec *voice_organ(const OrganSpec *o, int vid)
     auto &e = g_vo_made[std::make_pair(o, vid)];
     if (!e) {
         e.reset(new OrganSpec(*o));
+        nv::own::own_all(e.get());              // (kept past its organ's export)
         nv_voicing_apply_organ(e.get(), g_vc_set[(size_t)vid].t.data(), m);
         g_vo_base[e.get()] = o;
     }
@@ -4534,12 +4538,13 @@ const NoteClass *nv_voice_variant(const NoteClass *k, int vid)
     if ((size_t)vid >= g_vc_set.size() || !g_vc_set[(size_t)vid].mask)
         return k;                           // (a tuning alone moves no class: its cache's table)
     VoicedClass &e = g_vc_made[std::make_pair(k, vid)];
-    if (e.made && memcmp(e.base.get(), k, sizeof(NoteClass)) == 0)
+    if (e.made && nv::own::same(e.base, *k))
         return e.made.get();
     if (e.made)
         g_vc_old.push_back(std::move(e.made));
-    e.base.reset(new NoteClass(*k));
+    nv::own::keep(e.base, *k);
     e.made.reset(new NoteClass(*k));
+    nv::own::own_all(e.made.get());         // (kept past its class's export: no table of it that export's)
     nv_voicing_apply(e.made.get(), g_vc_set[(size_t)vid].t.data(), g_vc_set[(size_t)vid].mask);
     e.made->organ = voice_organ(k->organ, vid);     // (a harpsichord's other ranks)
     return e.made.get();
