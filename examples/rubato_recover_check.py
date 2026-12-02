@@ -21,11 +21,13 @@ than that, and piece after piece all of it comes back.
 nvlive --test, paced, an app's callback (--rubato=256:0.75), the render thread
 stalled to order (--stall=EVERY:MS[:FROM:TO]):
 
-  behind    every block three times its length for four seconds of the music,
-            then none: by the end ALL of it returned -- nothing owed -- and at
-            no callback was the render thread more than a piece (and a cut's
-            look ahead) past what had been handed out: what a key played then
-            waits;
+  behind    every block three times its length (or more: a stall is a sleep,
+            and a Mac's runs long) for three seconds of the music, then none:
+            by the end ALL of it returned -- nothing owed -- and at no callback
+            was the render thread more than a piece (and a cut's look ahead)
+            past what had been handed out: what a key played then waits. The
+            run is long: the time comes back only as fast as the machine gets
+            ahead (a second and a quarter a second, on an M3);
   as it was the same with --rubato-piece=0 (all that is owed in one cut): the
             fault itself -- seconds owed at the end, the ring full. The check
             has teeth only if this run shows it;
@@ -50,7 +52,7 @@ LINE = re.compile(r"nvlive: rubato: callbacks of (\d+) frames, waiting ([0-9.]+)
 def run(nvx, out, name, extra):
     wav, log = os.path.join(out, name + ".wav"), os.path.join(out, name + ".log")
     cmd = [os.path.join(HERE, "nvlive"), nvx, "--test", os.path.join(HERE, "tests", "live", "midi", "chords3.mid"), wav,
-           "--program=0", "--cpu", "--no-register", "--paced", "--rubato=%d:0.75" % CB, "--seconds=24"] + extra
+           "--program=0", "--cpu", "--no-register", "--paced", "--rubato=%d:0.75" % CB, "--seconds=45"] + extra
     with open(log, "w") as f:
         rc = subprocess.run(cmd, stdout=f, stderr=f, timeout=600).returncode
     m = None
@@ -82,7 +84,7 @@ def main(argv):
     #  callback's, and the block being made)
     far = CB + PIECE + LOOK + CB + BLK
     bad = []
-    r = run(nvx, out, "behind", ["--stall=1:8:2:6"])
+    r = run(nvx, out, "behind", ["--stall=1:8:2:5"])
     print(say("behind", r))
     if r is None:
         bad.append("behind: not run")
@@ -94,7 +96,7 @@ def main(argv):
         if r["ahead_max"] > far:
             bad.append("behind: the render thread up to %.3f s ahead -- a key played then waits that long (a piece's: %.3f s)" % (
                 r["ahead_max"] / SR, far / SR))
-    r0 = run(nvx, out, "as_it_was", ["--stall=1:8:2:6", "--rubato-piece=0"])
+    r0 = run(nvx, out, "as_it_was", ["--stall=1:8:2:5", "--rubato-piece=0"])
     print(say("as it was", r0))
     if r0 is None:
         bad.append("as it was: not run")
