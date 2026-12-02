@@ -5,7 +5,7 @@ each side's output hashed, the hashes compared.
 
     python3 examples/engine_ident.py files EXPORT.nvx OUT.txt [--tree=TREE] [--against=REF.txt] [MIDI ...]
     python3 examples/engine_ident.py live  EXPORT.nvx OUT.txt [--tree=TREE] [--against=REF.txt]
-                                           [--programs=0,1,..|all] [--knobs] [--stops]
+                                           [--programs=0,1,..|all] [--knobs] [--stops] [--rooms]
 
 files: TREE's nvrender (this tree's by default) renders each MIDI file
 (tests/live/midi's, by default) from the file export; the WAV's and the room
@@ -16,7 +16,8 @@ at three velocities, the pedal, the wheels), its samples' hash and peak; a
 drum set (program 128 + its number); --knobs: then each of the part's VOICE
 knobs moved a third of its travel, the sound built again, the phrase again;
 --stops: each of an organ's first twelve stops pushed in (or drawn) alone,
-the phrase each time.
+the phrase each time; --rooms: the room switched (church, booth, dry,
+grand_hall, hall), the phrase in each once it is the engine's room.
 A QUIET MACHINE: a rebuild is given four seconds of blocks, and a loaded
 machine overruns them -- the blocks' count, so the hash, then differs. Run
 the two sides back to back and build nothing meanwhile. Some programs (the
@@ -111,7 +112,7 @@ PHRASE = [(0.00, bytes([0x90, 48, 60])), (0.10, bytes([0x90, 60, 100])), (0.20, 
 DRUM_PHRASE = [(0.05 * i, bytes([0x99, k, 70 + 10 * (i % 5)])) for i, k in enumerate(range(35, 60))] + [(1.6, None)]
 
 
-def live_one(nvx, tree, prog, knobs, stops=False):
+def live_one(nvx, tree, prog, knobs, stops=False, rooms=False):
     """the item lines of one program, made in a process of its own (this one)"""
     import numpy as np
     sys.path.insert(0, tree)
@@ -128,6 +129,9 @@ def live_one(nvx, tree, prog, knobs, stops=False):
     d.nv_ui_call.restype = vp
     d.nv_ui_call.argtypes = [vp, vp, cp]
     d.nv_ui_free.argtypes = [vp]
+    d.nv_host_set_room.argtypes = [vp, cp]
+    d.nv_host_room.restype = cp
+    d.nv_host_room.argtypes = [vp]
     drums = prog >= 128
     av = [b"nvlive", nvx.encode(), b"--cpu", b"--no-pipeline", b"--no-register", b"--reg-sync", b"--no-governor",
           b"--dry"]
@@ -201,6 +205,21 @@ def live_one(nvx, tree, prog, knobs, stops=False):
             blocks(int(1.0 * sr / blk))
             call({"call": "stops_set", "row": 0, "drawn": drawn})
             blocks(int(0.5 * sr / blk))
+    if rooms:
+        for room in (b"church", b"booth", b"dry", b"grand_hall", b"hall"):
+            blocks(int(1.0 * sr / blk))
+            d.nv_host_set_room(h, room)
+            n, t0 = 0, time.time()
+            while time.time() - t0 < 180:   # (until it is the engine's room: its patches built again, swapped in)
+                blocks(1)
+                n += 1
+                if n >= 64 and d.nv_host_room(h) == room:
+                    break
+                if n % 4 == 0:
+                    time.sleep(0.004)
+            blocks(-n % (2 * WAIT))         # (...then on to the same count of blocks however long it took)
+            blocks(int(1.0 * sr / blk))
+            items.append(('p%03d.room.%s' % (prog, room.decode()), phrase()))
     if knobs:
         blocks(int(1.0 * sr / blk))
         v = call({"call": "voicing", "row": 0})["voicing"]
@@ -220,7 +239,7 @@ def live_one(nvx, tree, prog, knobs, stops=False):
     return items
 
 
-def live(nvx, out, tree, progs, knobs, stops=False):
+def live(nvx, out, tree, progs, knobs, stops=False, rooms=False):
     done = load(out)
     with open(out, 'a') as log:
         for p in progs:
@@ -228,7 +247,7 @@ def live(nvx, out, tree, progs, knobs, stops=False):
                 continue
             r = subprocess.run(CAP + [sys.executable,
                                 os.path.abspath(__file__), 'live-one', nvx, tree, str(p), '1' if knobs else '0',
-                                      '1' if stops else '0'],
+                                      '1' if stops else '0', '1' if rooms else '0'],
                                capture_output=True, text=True)
             got = [ln[5:].split('\t', 1) for ln in r.stdout.splitlines() if ln.startswith('ITEM ')]
             if not got:
@@ -246,7 +265,8 @@ def main(argv):
     args = [a for a in argv if not a.startswith('--')]
     mode = args[0]
     if mode == 'live-one':
-        for k, v in live_one(args[1], args[2], int(args[3]), args[4] == '1', len(args) > 5 and args[5] == '1'):
+        for k, v in live_one(args[1], args[2], int(args[3]), args[4] == '1', len(args) > 5 and args[5] == '1',
+                             len(args) > 6 and args[6] == '1'):
             print('ITEM %s\t%s' % (k, v), flush=True)
         return 0
     nvx, out = os.path.abspath(args[1]), os.path.abspath(args[2])
@@ -262,7 +282,7 @@ def main(argv):
         ps = opt.get('programs', 'all')
         progs = list(range(128)) + [128, 128 + 8, 128 + 16, 128 + 24, 128 + 25, 128 + 32, 128 + 40, 128 + 48, 128 + 56] \
             if ps == 'all' else [int(x) for x in ps.split(',')]
-        got = live(nvx, out, tree, progs, bool(opt.get('knobs')), bool(opt.get('stops')))
+        got = live(nvx, out, tree, progs, bool(opt.get('knobs')), bool(opt.get('stops')), bool(opt.get('rooms')))
     if opt.get('against'):
         return compare(got, opt['against'])
     print('%d item(s) in %s' % (len(got), out))
