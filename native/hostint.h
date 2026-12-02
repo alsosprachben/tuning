@@ -17,9 +17,9 @@ enum { K_SR, K_BLK, K_CHUNK, K_MASTER, K_RING_FLOOR, K_RING_MAX, K_XDEC, K_REG_S
        K_PRESS_DB = K_SH + 4, K_THRESH, K_BEND_RANGE, K_TAU, K_FADER_TAIL, K_STAMP_S, K_STAMPED_SHARE,
        K_BEND_SEMIS, K_GM_VOL, K_GM_EXPR, K_GSPLACE, K_MAPKITS = K_GSPLACE + 13, K_EFX = K_MAPKITS + 33 };
 
-// A RECORD IN THE MAPPED EXPORT (read_export maps the file copy-on-write):
-// only the pages touched are in memory, and only those a host writes (a
-// class's organ, its struck layer, a room's fields) are its own copies
+// A RECORD OF THE EXPORT, made in memory from its sparse stream (read_export:
+// class_mem) -- a class as the engine holds it, its tables in the mapped
+// file; a host writes its organ, its struck layer and a room's fields in it
 struct Mapped {
     unsigned char *p = nullptr;
     size_t n = 0;

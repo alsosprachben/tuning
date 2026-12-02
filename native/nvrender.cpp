@@ -593,9 +593,9 @@ static long long tremolo_expand(double **rowsp, long long *Pp, void **dm, const 
                              mask ? (long long)mask->size() : 0, sr);
 }
 
-// A CLASS IN THE EXPORT, mapped from the file where it lies (copy on write):
-// only the classes a song plays are ever read in -- prepare's way, which
-// builds the voices a file uses and no others
+// A CLASS OF THE EXPORT, made in memory from its sparse stream (class_mem:
+// nvreloc.h, the compact layout), its tables in the mapped file -- of those
+// only what a song's classes read is ever paged in
 struct ClassRef {
     unsigned char *p = nullptr;
     unsigned char *data() const { return p; }

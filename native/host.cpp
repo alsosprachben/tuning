@@ -75,8 +75,10 @@ bool read_export(const char *path, Export &E)
     // (a path, or a window of an open file: Android's APK, exportfile.h)
     nvx::Window w;
     FILE *f = nvx::open_window(path, w) ? nvx::fopen_window(w) : nullptr;
-    // THE FILE MAPPED, copy on write: the classes and organs (nine tenths of
-    // it) used where they lie, only the pages a session touches in memory
+    // THE FILE MAPPED: the classes' and organs' tables (BLOB), the rooms'
+    // rows -- read where they lie, only the pages a session touches in
+    // memory. The classes and organs themselves are made in memory from
+    // their sparse streams (nvreloc.h: the compact layout)
     if (f) {
         if (void *m = nvx::map(w, PROT_READ | PROT_WRITE)) {
             E.map = m;
