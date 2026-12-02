@@ -34,8 +34,7 @@ def main():
                 c = N.VoiceInit.from_buffer_copy(nc.init)
                 c.detune_lo, c.detune_hi = nc.detune_lo, nc.detune_hi
                 tm = N.VoiceSnap.from_buffer_copy(nc.tmpl)
-                d.nv_voice_init(ctypes.byref(c), ctypes.byref(tm), f, 0.0, (vel / 127.0) ** 2, 1.0, 0.0, None,
-                                ctypes.byref(s), ctypes.byref(o))
+                N.nv_voice_init(c, tm, f, 0.0, (vel / 127.0) ** 2, 1.0, 0.0, None, s, o)
                 asked += 1
                 diff = 0.0
                 for h in range(1, 41):

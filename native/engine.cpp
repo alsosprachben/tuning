@@ -155,8 +155,9 @@ int nv_note(const NoteClass *K, const NoteIn *n, PyRandom *rs,
         }
     }
     VoiceSnap s;
+    VoiceOwn so;                        // (the note's own tables: s reads them here)
     VoiceNote o;
-    nv_voice_init(&c, &K->tmpl, n->f0, n->pan, pow(n->vel / 127.0, 2.0), n->chan_vol, n->effort, rs, &s, &o);
+    nv_voice_init(&c, &K->tmpl, n->f0, n->pan, pow(n->vel / 127.0, 2.0), n->chan_vol, n->effort, rs, &s, &o, &so);
     if (n->fx_set == 1 && n->fx_p3d)    // THE PART PLACED IN 3D (gsefx's pos3d): where its onset finds it
         nv_voice_turn(&c, &s, &o, n->fx_angle);
     if (n->press != 0.0)                // ...and its level: PRESS_DB x pressure (db_amplitude)
@@ -164,7 +165,7 @@ int nv_note(const NoteClass *K, const NoteIn *n, PyRandom *rs,
     if (n->gliss_lv > 0.0 && n->gliss_lv != 1.0)
         nv_voice_regain(&c, &s, n->gliss_lv);   // HALF-VALVING LOSES SUPPORT (_GLISS: the step's level)
     if (n->sym_drv)                     // the driver of its channel's strings (_SYM_CH: this note's props)
-        memcpy(n->sym_drv, &s, sizeof s);
+        nv_snap_keep(n->sym_drv, &s);   // (kept past this note: its own tables with it)
     const double av = s.attack_volume;  // (an [RND] strike's, varied)
     if (s.throat) {
         // A THROAT'S PULSE (SfxThroatProperties), as the note sets it on the
@@ -671,7 +672,7 @@ int nv_note(const NoteClass *K, const NoteIn *n, PyRandom *rs,
     // layer -- for the caller's knob row -- and the key)
     out->n_ft = 0;
     if (s.kind == 6) {
-        const MoogSpec &M = K->moog;
+        const MoogSpec &M = *K->moog;
         if (M.n_layer < 1 || M.n_layer > 2)
             return -2;
         ToneIn tm = t;
@@ -736,8 +737,9 @@ int nv_note(const NoteClass *K, const NoteIn *n, PyRandom *rs,
         lc.fixed_touch = n->fixed_touch;
         lc.soft_pedal_down = n->soft_pedal_down;
         VoiceSnap ls;
+        VoiceOwn lso;
         VoiceNote lo;
-        nv_voice_init(&lc, &L->tmpl, ft, n->pan, 1.0, n->chan_vol, 0.0, rs, &ls, &lo);
+        nv_voice_init(&lc, &L->tmpl, ft, n->pan, 1.0, n->chan_vol, 0.0, rs, &ls, &lo, &lso);
         int nm = K->sl_nm;
         double hv[64], hmax = 0.0;
         for (int m = 1; m <= nm && m <= 64; m++) {
@@ -945,8 +947,9 @@ static double one_shot_ring(const NoteClass *K, const NoteIn *n, const PyRandom 
     }
     PyRandom r = *rs;
     VoiceSnap s;
+    VoiceOwn so;
     VoiceNote o;
-    nv_voice_init(&c, &K->tmpl, n->f0, n->pan, pow(n->vel / 127.0, 2.0), n->chan_vol, n->effort, &r, &s, &o);
+    nv_voice_init(&c, &K->tmpl, n->f0, n->pan, pow(n->vel / 127.0, 2.0), n->chan_vol, n->effort, &r, &s, &o, &so);
     int top_m = s.max_harmonic ? s.max_harmonic : 8;
     if (top_m > 512)
         top_m = 512;
@@ -1332,7 +1335,7 @@ int nv_play(void *song, const NoteClass *const *K, const NoteIn *tmpl, const dou
             n.channel = (double)mpe_mgr;
         }
         n.fbr = n.br;                       // (the fader's: the other strings' row, off the wheel)
-        n.sym_drv = k->sym_kind == 3 ? nv_song_sym_driver(song, (long long)n.channel, (int)sizeof(VoiceSnap))
+        n.sym_drv = k->sym_kind == 3 ? nv_song_sym_driver(song, (long long)n.channel, nv_snap_keep_size())
                                      : nullptr;
         n.ring_on = 0;
         if (k->ring_n) {                    // ITS OTHER STRINGS, tuned as the notes are (_note_ring)
@@ -1568,7 +1571,7 @@ int nv_play(void *song, const NoteClass *const *K, const NoteIn *tmpl, const dou
         }
         long long lr0 = total;                  // (its layers' rows, from its first: an MF-104M's)
         for (int l = 0; l < out.n_ft; l++) {   // (its layers' filter rows, each on its knob row)
-            const MoogLayer &L = k->moog.L[l];
+            const MoogLayer &L = k->moog->L[l];
             if (L.mf_on && !nv_moog_neutral())  // (not into a live template: live stamps its own repeats)
                 nv_song_add_mf104(song, lr0, lr0 + out.lay_rows[l], &L);
             lr0 += out.lay_rows[l];

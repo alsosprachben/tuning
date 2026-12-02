@@ -1,5 +1,6 @@
 // host.cpp -- the native live host in libnative (host.h): today the
 // export's reader, moved from nvlive.cpp whole; nvlive's main() follows.
+#include "nvreloc.h"
 #include "natural.h"
 #include "nvenv.h"
 #include "exportfile.h"
@@ -90,8 +91,9 @@ bool read_export(const char *path, Export &E)
         return false;
     char magic[4];
     int nk, csz, ncls;
-    bool ok = fread(magic, 1, 4, f) == 4 && !memcmp(magic, "NVX1", 4) && fread(&nk, 4, 1, f) == 1
+    bool ok = fread(magic, 1, 4, f) == 4 && !memcmp(magic, "NVX2", 4) && fread(&nk, 4, 1, f) == 1
               && fread(&csz, 4, 1, f) == 1 && fread(&ncls, 4, 1, f) == 1 && csz == (int)sizeof(NoteClass);
+    nvx::Blob blob;                         // (the classes' and organs' out-of-line tables: nvreloc.h)
     if (ok) {
         E.k.resize(nk); E.freq.resize(128); E.trim.resize(512); E.cmap.resize(2 * NV_K_DRUMS);
         E.kit_f0.resize(16384); E.kit_seat.resize(16384); E.kit_choke.resize(2 * 16384);
@@ -99,17 +101,16 @@ bool read_export(const char *path, Export &E)
         E.kind.resize(NCOLS); E.fin.resize(NCOLS);
         ok = fread(E.k.data(), 8, nk, f) == (size_t)nk && fread(E.freq.data(), 8, 128, f) == 128
              && fread(E.trim.data(), 8, 512, f) == 512;
-        {
-            const long c0 = ftell(f);
-            unsigned char *b = in_map(c0, (size_t)ncls * (size_t)csz);
-            ok = ok && b && fseek(f, (long)ncls * csz, SEEK_CUR) == 0;
+        {   // THE CLASSES, kept sparse in the file, made in memory of their own (nvreloc.h)
+            ok = ok && E.map && nvx::read_sparse(f, E.class_mem, (size_t)ncls, (size_t)csz);
+            unsigned char *b = (unsigned char *)E.class_mem.data();
             for (int i = 0; ok && i < ncls; i++)
                 E.classes.push_back(Mapped{b + (size_t)i * csz, (size_t)csz});
         }
         ok = ok && fread(E.cmap.data(), 4, 2 * NV_K_DRUMS, f) == 2 * NV_K_DRUMS
              && fread(E.kit_f0.data(), 8, 16384, f) == 16384 && fread(E.kit_seat.data(), 8, 16384, f) == 16384
              && fread(E.kit_choke.data(), 8, 2 * 16384, f) == 2 * 16384
-             && fread(E.kit_skind.data(), 4, 16384, f) == 16384 && fread(E.kit_spar.data(), 8, NV_SPAR * 16384, f) == NV_SPAR * 16384
+             && fread(E.kit_skind.data(), 4, 16384, f) == 16384 && nvx::read_sparse_rows(f, E.kit_spar.data(), 16384, NV_SPAR)
              && fread(E.kind.data(), 4, NCOLS, f) == NCOLS
              && fread(E.fin.data(), 4, NCOLS, f) == NCOLS;
         std::string *ss[4] = {&E.room, &E.libs[0], &E.libs[1], &E.libs[2]};
@@ -127,15 +128,21 @@ bool read_export(const char *path, Export &E)
         ok = ok && fread(om, 1, 4, f) == 4 && !memcmp(om, "ORGA", 4) && fread(&norg, 4, 1, f) == 1
              && fread(&osz, 4, 1, f) == 1 && osz == (int)sizeof(OrganSpec) && fread(&opad, 4, 1, f) == 1
              && fseek(f, opad, SEEK_CUR) == 0;
-        if (ok) {
-            const long o0 = ftell(f);
-            unsigned char *b = in_map(o0, (size_t)norg * sizeof(OrganSpec));
-            ok = b && (o0 % alignof(OrganSpec)) == 0 && fseek(f, (long)norg * (long)sizeof(OrganSpec), SEEK_CUR) == 0;
-            E.organs.p = (OrganSpec *)b;
+        if (ok) {                           // (the organs: sparse in the file, made in memory as the classes)
+            ok = norg >= 0 && nvx::read_sparse(f, E.organ_mem, (size_t)norg, sizeof(OrganSpec));
+            E.organs.p = (OrganSpec *)E.organ_mem.data();
             E.organs.n = ok ? (size_t)norg : 0;
+
             E.cls_organ.resize(ncls);
             E.prog_organ.resize(128);
             ok = ok && fread(E.cls_organ.data(), 4, ncls, f) == (size_t)ncls && fread(E.prog_organ.data(), 4, 128, f) == 128;
+            // BLOB: the classes' and the organs' tables (the compact layout), each
+            // struct's out-of-line places made addresses, once
+            ok = ok && nvx::read_blob(f, (const unsigned char *)E.map, (long long)E.map_n, blob);
+            for (int i = 0; ok && i < ncls; i++)
+                ok = nvx::relocate(E.classes[(size_t)i].data(), NV_SLOTS_NoteClass, NV_NSLOTS_NoteClass, blob);
+            for (int i = 0; ok && i < norg; i++)
+                ok = nvx::relocate(&E.organs.p[i], NV_SLOTS_OrganSpec, NV_NSLOTS_OrganSpec, blob);
         }
         // LESL: the rotating speaker's constants (leslie.cpp's) and the lobe's kernel
         char lt[4];
@@ -485,11 +492,21 @@ bool read_export(const char *path, Export &E)
                             at += ln > 0 ? ln : 0;
                             rd.reflect = i32() != 0;
                             rd.spec = f64s(i32());
-                            if (rd.reflect) {
-                                size_t nb = (size_t)per * E.room_ncls;
-                                if (at + nb <= rb.size())
-                                    rd.fields = rb.p + at;
-                                at += nb;
+                            if (rd.reflect) {       // (its rows, each distinct one once, and each class's)
+                                const int nrow = i32();
+                                const size_t ni = 4 * (size_t)E.room_ncls, nb = (size_t)per * (size_t)(nrow > 0 ? nrow : 0);
+                                bool good = nrow > 0 && at + ni + nb <= rb.size();
+                                for (int c = 0; good && c < E.room_ncls; c++) {
+                                    uint32_t ix;
+                                    memcpy(&ix, rb.p + at + 4 * (size_t)c, 4);
+                                    good = ix < (uint32_t)nrow;
+                                }
+                                if (good) {
+                                    rd.index = rb.p + at;
+                                    rd.rows = rb.p + at + ni;
+                                } else
+                                    at = rb.size() + 1;     // (not this build's: refused below)
+                                at += ni + nb;
                             }
                             E.rooms.push_back(std::move(rd));
                         }
@@ -2138,7 +2155,9 @@ int nv_host::open(int argc, char **argv)
                 per += rg.second;
             for (int c = 0; c < E.room_ncls; c++) {
                 uint8_t *dst = E.classes[c].data();
-                const uint8_t *src = rd->fields + (size_t)per * c;
+                uint32_t ix;
+                memcpy(&ix, rd->index + 4 * (size_t)c, 4);
+                const uint8_t *src = rd->rows + (size_t)per * ix;
                 for (const auto &rg : E.room_rng) {
                     memcpy(dst + rg.first, src, rg.second);
                     src += rg.second;

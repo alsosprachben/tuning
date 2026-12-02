@@ -36,6 +36,7 @@
 #include <utility>
 #include <vector>
 
+#include "nvown.h"
 #include "live.h"
 #include "nv.h"
 #include "pycompat.h"          // a section's entries: random.Random
@@ -3749,14 +3750,15 @@ struct Part {
             const double *C = efx_x + 132 + NV_EFX_NAT * (size_t)efx_x[131] + 30 + 33 * w;
             fx_cabbuf[w].assign(sizeof(NoteClass), 0);
             NoteClass *nc = (NoteClass *)fx_cabbuf[w].data();
+            nv::own::blank(nc);                 // (a class of the cabinet alone: its tables the zeros)
             nc->cab_set = (int)C[0];
             nc->n_cab_fm = (int)C[1];
             nc->n_cab_afm = (int)C[2];
             nc->cab_floor = C[3];
             for (int r = 0; r < 4; r++)
                 for (int x = 0; x < 3; x++) {
-                    nc->cab_fm[r][x] = C[4 + 3 * r + x];
-                    nc->cab_afm[r][x] = C[16 + 3 * r + x];
+                    NV_OWN(*nc, NoteClass, cab_fm)[r][x] = C[4 + 3 * r + x];
+                    NV_OWN(*nc, NoteClass, cab_afm)[r][x] = C[16 + 3 * r + x];
                 }
             nc->cab_corner = C[28]; nc->cab_order = C[29]; nc->cab_cut = C[30]; nc->cab_bell = C[31];
             nc->cab_ref = C[32];
@@ -4449,8 +4451,8 @@ struct Part {
         p.scanner = k ? k->scanner : 0;
         p.clav = !p.drums && k && k->clav_panel;
         p.wheel_vib = !p.drums && k && k->wheel_vibrato;
-        p.moog = !p.drums && k && k->init.kind == 6 && k->moog.n_layer >= 1 ? &k->moog.L[0] : nullptr;
-        p.moog_b = p.moog && k->moog.n_layer >= 2 ? &k->moog.L[1] : nullptr;
+        p.moog = !p.drums && k && k->init.kind == 6 && k->moog->n_layer >= 1 ? &k->moog->L[0] : nullptr;
+        p.moog_b = p.moog && k->moog->n_layer >= 2 ? &k->moog->L[1] : nullptr;
         p.snd = !p.drums && k ? k->snd_mask : 0;
         p.organ = og;
         if (!og)

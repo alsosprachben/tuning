@@ -87,22 +87,37 @@ def main():
         getattr(d, f).restype = None
         getattr(d, f).argtypes = [ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p]
 
+    # (the engine's classes and organs are of the compact layout -- native.py's
+    # wire_struct: Python's whole struct is handed over as its twin; a change
+    # the engine makes is made on the twin, the tables it takes for itself in
+    # an arena of this check's own (dropped after), and read back whole)
+    d.nv_own_new.restype = ctypes.c_void_p
+    d.nv_own_use.argtypes = d.nv_own_free.argtypes = [ctypes.c_void_p]
+
     def knobs_of(cls_p, v0):
         w = W2()
-        d.nv_voicing_knobs_w(cls_p, v0, w)
+        d.nv_voicing_knobs_w(ctypes.byref(N.wire_of(cls_p._obj)), v0, w)
         return w[0] | w[1] << 64
 
     def words(mask):
         return W2(mask & (2 ** 64 - 1), mask >> 64)
 
+    def changed(p, call):
+        k = p._obj                          # (ctypes.byref's object)
+        a = d.nv_own_new()
+        d.nv_own_use(a)
+        call(ctypes.byref(N.wire_of(k)))
+        N.wire_back(k)
+        d.nv_own_use(None)
+        d.nv_own_free(a)
+
     def apply(cls_p, t, mask):
-        d.nv_voicing_apply_w(cls_p, t, words(mask))
+        changed(cls_p, lambda w: d.nv_voicing_apply_w(w, t, words(mask)))
 
     def apply_organ(o_p, t, mask):
-        d.nv_voicing_apply_organ_w(o_p, t, words(mask))
+        changed(o_p, lambda w: d.nv_voicing_apply_organ_w(w, t, words(mask)))
     d.nv_noteclass_size.restype = ctypes.c_size_t
     d.nv_harmonic_decay.restype = ctypes.c_double
-    d.nv_harmonic_decay.argtypes = [ctypes.c_void_p, ctypes.c_int]
     # (the pianos and electric pianos, GM 0-5; the acoustic guitars, 24-25; the electric guitars and basses,
     # 26-37; the bowed strings, 40-44, 48-49 and the solo fiddle, 110; the brass, 56-61 -- and a section's
     # other keys' classes, a brass part's other instruments and the blends across their breaks)
@@ -178,8 +193,8 @@ def main():
             continue
         if NC is None:
             NC = type(nb)
-            if ctypes.sizeof(NC) != d.nv_noteclass_size():
-                print("NoteClass size: ctypes %d, engine %d" % (ctypes.sizeof(NC), d.nv_noteclass_size()))
+            if ctypes.sizeof(N.wire_struct(NC)) != d.nv_noteclass_size():
+                print("NoteClass size: ctypes %d, engine %d" % (ctypes.sizeof(N.wire_struct(NC)), d.nv_noteclass_size()))
                 return 1
         v0 = D7()
         m = knobs_of(ctypes.byref(nb), v0)
@@ -358,8 +373,7 @@ def main():
                                 s_, n_ = N.VoiceSnap(), N.VoiceNote()
                                 c_ = N.VoiceInit.from_buffer_copy(o_.pipe[j].init)
                                 tm_ = N.VoiceSnap.from_buffer_copy(o_.pipe[j].tmpl)
-                                d.nv_voice_init(ctypes.byref(c_), ctypes.byref(tm_), f, 0.0, vel / 127.0, 1.0, 0.0,
-                                                None, ctypes.byref(s_), ctypes.byref(n_))
+                                N.nv_voice_init(c_, tm_, f, 0.0, vel / 127.0, 1.0, 0.0, None, s_, n_)
                                 got.append((bytes(s_), bytes(n_)))
                             asked += 1
                             if got[0] != got[1]:
@@ -386,8 +400,7 @@ def main():
                         c = N.VoiceInit.from_buffer_copy(k.init)
                         c.detune_lo, c.detune_hi = k.detune_lo, k.detune_hi
                         tm = N.VoiceSnap.from_buffer_copy(k.tmpl)
-                        d.nv_voice_init(ctypes.byref(c), ctypes.byref(tm), f, 0.0, vel / 127.0, 1.0, 0.0, None,
-                                        ctypes.byref(s), ctypes.byref(o))
+                        N.nv_voice_init(c, tm, f, 0.0, vel / 127.0, 1.0, 0.0, None, s, o)
                         vols = [d.nv_harmonic_volume(ctypes.byref(s), h) for h in range(1, 41)]
                         out.append((bytes(s), bytes(o), vols))
                     asked += 1

@@ -102,13 +102,14 @@ static double push_rate(const OrganPipe *p, double w)
 }
 
 /* pipe i's voice at the key, as the rank borrows it */
-static void organ_build(const OrganSpec *og, int i, double f0, const NoteIn *n, double av, VoiceSnap *pv, char *built)
+static void organ_build(const OrganSpec *og, int i, double f0, const NoteIn *n, double av, VoiceSnap *pv,
+                        VoiceOwn *po, char *built)
 {
     VoiceInit c = og->pipe[i].init;
     c.fixed_touch = n->fixed_touch;
     c.soft_pedal_down = n->soft_pedal_down;
     VoiceNote o;
-    nv_voice_init(&c, &og->pipe[i].tmpl, f0, n->pan, av, n->chan_vol, 0.0, NULL, &pv[i], &o);
+    nv_voice_init(&c, &og->pipe[i].tmpl, f0, n->pan, av, n->chan_vol, 0.0, NULL, &pv[i], &o, &po[i]);
     built[i] = 1;
 }
 
@@ -121,6 +122,7 @@ int nv_organ_tone(const OrganSpec *og, const VoiceSnap *host, const ToneIn *t, c
     const OrganPipe *hp = &og->pipe[0];
     /* each pipe's voice at the key (rank_spectrum(cls)(f0, pan, av, chan_vol)) */
     VoiceSnap *pv = (VoiceSnap *)malloc(sizeof(VoiceSnap) * (og->n_pipe > 0 ? og->n_pipe : 1));
+    VoiceOwn *po = (VoiceOwn *)malloc(sizeof(VoiceOwn) * (og->n_pipe > 0 ? og->n_pipe : 1));   /* (each voice's own tables) */
     char built[24] = {0};
     double av = (og->pipe[0].init.touch_sensitive || !n->fixed_touch) ? pow(n->vel / 127.0, 2.0) : 1.0;
     int seg_row[33];
@@ -138,7 +140,7 @@ int nv_organ_tone(const OrganSpec *og, const VoiceSnap *host, const ToneIn *t, c
     double pos_x = t->pos_x0;
     int ret = 0;
     fin[0] = t->li; fin[1] = t->ri; fin[2] = t->dl; fin[3] = t->dr; fin[4] = NAN; fin[5] = 0.0;
-#define VOICE(i) (built[i] ? &pv[i] : (organ_build(og, i, f0, n, av, pv, built), &pv[i]))
+#define VOICE(i) (built[i] ? &pv[i] : (organ_build(og, i, f0, n, av, pv, po, built), &pv[i]))
     for (int ri = 0; ri < og->n_rank; ri++) {
         const OrganRank *rk = &og->rank[ri];
         if (rk->n_ratio == 0)
@@ -544,5 +546,6 @@ int nv_organ_tone(const OrganSpec *og, const VoiceSnap *host, const ToneIn *t, c
 done:
 #undef VOICE
     free(pv);
+    free(po);
     return ret;
 }

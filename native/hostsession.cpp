@@ -162,10 +162,10 @@ bool nv_host::moog_pn_of(int prog, int var, double *pn) const
             q = NV_K_VAR + 128LL * E.vents[en].ls[0][0] + 60;
     }
     const NoteClass *k = q >= 0 && q < (long long)K.size() ? K[q] : nullptr;
-    if (!k || k->moog.n_layer < 1)
+    if (!k || k->moog->n_layer < 1)
         return false;
     for (int i = 0; i < NV_MK_N; i++)
-        pn[i] = k->moog.L[0].pn[i];
+        pn[i] = k->moog->L[0].pn[i];
     return true;
 }
 

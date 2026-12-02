@@ -21,7 +21,7 @@ t = N.cab_terms(); L.nv_cab_terms(len(t)//36, (ctypes.c_double*len(t))(*t))
 sz = ctypes.sizeof(N.NoteClass)
 off_org = N.NoteClass.organ.offset
 PER_NOTE = [(N.NoteClass.tmpl.offset + getattr(N.VoiceSnap, f).offset, getattr(N.VoiceSnap, f).size)
-            for f in ('pk_q', 'pk_sp', 'strike_point', 'touch')] + [(off_org, 8)]
+            for f in ('pk_q', 'pk_sp', 'strike_point', 'touch')] + [(off_org, 8), (N.NoteClass.sl.offset, 8)]
 
 
 def mask(b, w):
@@ -47,8 +47,9 @@ for p in range(128):
                 if cab:
                     cls = P.cabinet_class(cls, cab)
                 kd = N.note_class(cls)
-                got = L.nv_variant(ctypes.addressof(kb), c << 4 | cab)
-                gb, wb = ctypes.string_at(got, sz), ctypes.string_at(ctypes.addressof(kd), sz)
+                # (the engine's class is of the compact layout: handed kb's twin, its copy read back whole)
+                got = L.nv_variant(ctypes.addressof(N.wire_of(kb)), c << 4 | cab)
+                gb, wb = N.fat_at(N.NoteClass, got), ctypes.string_at(ctypes.addressof(kd), sz)
                 if mask(gb, wb) == wb:
                     ok += 1
                     continue

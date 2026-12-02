@@ -7393,14 +7393,14 @@ def _organ_rows_check(song, rankev_of, Grows, Srows, sh, wrow_of, BRrows, BCrows
     for _p in range(128):
         _pc = property_class_for_program(_p)
         _o = _NV.organ(_pc) if getattr(_pc, 'registerable', False) else None
-        po[_p] = ctypes.addressof(_o) if _o is not None else None
+        po[_p] = ctypes.addressof(_NV.wire_of(_o)) if _o is not None else None
     for (_c, _fam) in rankev_of:
         _pc = _ORGAN_PC[(_c, _fam)]
         _o = _NV.organ(_pc)
         if _o is None:
             print("  native organ: no table for %s" % _fam)
             return
-        d.nv_song_organ(song.p, _c, ctypes.addressof(_o), po)
+        d.nv_song_organ(song.p, _c, ctypes.addressof(_NV.wire_of(_o)), po)
     w0 = min(wrow_of.values()) if wrow_of else len(BRrows)
     nw = d.nv_song_organ_wind_rows(song.p, w0)
     G = np.zeros((max(1, d.nv_song_n_grows(song.p)), nblk), np.float32)

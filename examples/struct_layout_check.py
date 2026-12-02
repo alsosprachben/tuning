@@ -21,7 +21,7 @@ sys.path.insert(0, HERE)
 
 def structs(N):
     """(the C name, the ctypes class the engine is handed) for each shared struct"""
-    names = ['VoiceSnap', 'VoiceInit', 'VoiceNote', 'ToneIn', 'MoogLayer', 'MoogSpec', 'NoteClass', 'NoteIn',
+    names = ['VoiceSnap', 'VoiceOwn', 'VoiceInit', 'VoiceNote', 'ToneIn', 'MoogLayer', 'MoogSpec', 'NoteClass', 'NoteIn',
              'NoteOut', 'OrganPipe', 'OrganRank', 'OrganSpec', 'StringMode']
     wire = getattr(N, 'wire_struct', lambda t: t)       # (the compact twin, where the engine's struct is one)
     out = [(n, wire(getattr(N, n))) for n in names]

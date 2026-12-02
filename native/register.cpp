@@ -1587,8 +1587,9 @@ static void sym_strike(void *song, const NoteClass *k, const NoteIn *tmpl, long 
                 VoiceInit rc = k->init;
                 rc.fixed_touch = tmpl->fixed_touch;
                 VoiceSnap rv;
+                VoiceOwn rvo;
                 VoiceNote ro;
-                nv_voice_init(&rc, &k->tmpl, rf, 0.0, 1.0, 1.0, 0.0, nullptr, &rv, &ro);
+                nv_voice_init(&rc, &k->tmpl, rf, 0.0, 1.0, 1.0, 0.0, nullptr, &rv, &ro, &rvo);
                 dd[q] = nv_sym_coupling(dv_, &rv, k->sym_g, k->sym_wmin) * k->sym_d[q];
             }
             sc = sym_cache.emplace(std::make_tuple((const void *)k, ch, drv), dd).first;

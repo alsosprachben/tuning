@@ -15,6 +15,25 @@ extern "C" {
 
 #define NCOLS 50                /* blockrender.EMIT_COLS */
 #include <math.h>
+
+/* THE COMPACT LAYOUT (native.py's rule, COMPACT_*; examples/compact_layout.py
+ * writes these declarations from it, and nvslots.h). A class or an organ is
+ * sized for every family's tables at once, so most of each was zeros (an
+ * export 1.3 GB). A table kept OUT OF LINE is a pointer to what its array
+ * was -- NV_OUT(double, lay_hz, 32, [32]) reads as `double lay_hz[32][32]`
+ * did: k->lay_hz[i][j] -- shared between the classes that hold the same
+ * table (in an export: mapped, read where it lies), a table left empty the
+ * same run of zeros for all. Never written through: a copy that changes one
+ * takes its own first (nvown.h). NV_OUT1(type, name): a struct kept whole,
+ * read k->name->field. sizeof such a field is a pointer's: its table's
+ * bytes are NV_BYTES_Struct_field (nvslots.h).
+ * A NEW FIELD: declared here as an array, and in native.py's _fields_ at
+ * the same place; then `python3 examples/compact_layout.py header` and
+ * `... slots` (an array of 64 bytes or more goes out of line by the rule),
+ * examples/engine_syntax.py for what writes it, and
+ * examples/struct_layout_check.py: the two sides field for field. */
+#define NV_OUT(type, name, n, rest) const type (*name) rest
+#define NV_OUT1(type, name) const type *name
 #define NV_TOO_SMALL (-2000000000)      /* nv_play: the row store was too small */
 
 typedef struct {
@@ -84,9 +103,10 @@ typedef struct {
     double hm_wear_center_hz, hm_wear_octaves, hm_level_tilt, hm_tonal, hm_bass_level_db, hm_bass_level_top_hz;
     double hm_max_partial_hz;
     int hm_level_harmonics, hm_n_pts;
-    double hm_pts_hz[32], hm_pts_db[32];
+    NV_OUT(double, hm_pts_hz, 32, );
+    NV_OUT(double, hm_pts_db, 32, );
     int hm_n;
-    double hm_g[400];
+    NV_OUT(double, hm_g, 400, );
     /* WHOSE METHODS THE VOICE HAS: 0 the grand's (its hammer and board, its
        strings, its aftersound -- above); 1 a kit drum's (KitDrumProperties:
        its measured modes, its stick's click, its two-stage decay -- below),
@@ -94,13 +114,13 @@ typedef struct {
     int kind;
     double unison_gain;
     int n_unison;
-    double unison_detune[8];
+    NV_OUT(double, unison_detune, 8, );
     /* KitDrumProperties: DRUM_MODES (ratio, dB under the first, amplitude dB/s);
        the click's CLICK_DB bands of click_per_band partials from CLICK_HZ0 */
     int n_modes;
-    double modes[128][3];
+    NV_OUT(double, modes, 128, [3]);
     int n_click, click_per_band;
-    double click_db[32];
+    NV_OUT(double, click_db, 32, );
     double click_hz0, click_cal_db, click_scatter, click_dbs, click_stroke_slope, stroke_ref_db;
     double slow_share, slow_dbs, slow_max_hz;       /* slow_max_hz 0: None */
     /* NoisyPercussionMixin: the partials' and the chiff's roll-off above
@@ -111,7 +131,7 @@ typedef struct {
        (0: no sampler) */
     double nyquist;
     int n_trim;
-    double trim[32][2];
+    NV_OUT(double, trim, 32, [2]);
     /* AcousticSnareProperties: the head's two rates, the shell's remainder on
        the head modes alone, each partial's jitter (the wires', the head's);
        SideStickProperties: the rim's modes from rim_from (0 none) and rate */
@@ -138,7 +158,8 @@ typedef struct {
        harmonic series (mode_ratios None: partial m at m) */
     int mm_harm;
     int n_mm;
-    double mm_ratio[400], mm_gain[400];         /* (a TR-606 hat: 400) */
+    NV_OUT(double, mm_ratio, 400, );
+    NV_OUT(double, mm_gain, 400, );         /* (a TR-606 hat: 400) */
     /* CymbalProperties: decay by octaves from the ring's peak (ring_peak_hz
        0: SynthProperties'), the aftersound's share and rate */
     int cymbal;
@@ -163,31 +184,36 @@ typedef struct {
     /* TunedBarProperties: only the bar's own modes sound (bar_modes: the
        series' index, its gain) */
     int n_bar;
-    int bar_n[16];
-    double bar_g[16];
+    NV_OUT(int, bar_n, 16, );
+    NV_OUT(double, bar_g, 16, );
     /* ModeDecays: each mode's own decay (x decay_register_factor);
        TR808Properties: each mode's aftersound (share, its dB/s; aftersound_
        partial) and where it starts (mode_phase, radians) */
     int n_md, n_ma, n_mp;
-    double mode_decays[400], mode_after[400][2], mode_phases[400];
+    NV_OUT(double, mode_decays, 400, );
+    NV_OUT(double, mode_after, 400, [2]);
+    NV_OUT(double, mode_phases, 400, );
     /* SfxThroatProperties: a pulse's tilt (dB at 4 kHz over 1 kHz), its
        mouth (the formants scaled) and its vowel moved toward DRUM_MODES_B
        (n_mb of (ratio, dB)) -- the note's, set after the voice is built;
        its breath (chiff_volume: breath_volume, tilted) */
     int throat, n_mb;
     double stroke_tilt_db, formant_scale, formant_morph, breath_volume;
-    double mb[128][2];
+    NV_OUT(double, mb, 128, [2]);
     /* kind 4, A HARMONIC VOICE (a guitar: SynthProperties' series and the
        pluck's comb, comb[h], tonelib._pluck_comb's), its body a FormantBody
        (fbody): the floor, the formants and antiformants (centre Hz, width Hz,
        amplitude or depth), the body trim ((Hz, dB), log-interpolated) */
     int fbody, n_fm, n_afm, n_bt;
-    double formant_floor, fm[16][3], afm[8][3], bt[32][2];
+    double formant_floor;
+    NV_OUT(double, fm, 16, [3]);
+    NV_OUT(double, afm, 8, [3]);
+    NV_OUT(double, bt, 32, [2]);
     /* ...a sung voice's own vowel on this note's body where another is sung
        (VoiceInit.vr_fm: the breath's reference, _VocalBody._breath_ref; 0 none) */
     int n_fr;
-    double fr[16][3];
-    double comb[257];
+    NV_OUT(double, fr, 16, [3]);
+    NV_OUT(double, comb, 257, );
     /* AN ACOUSTIC GUITAR's (a NylonGuitarProperties: the VOICE card's PLUCK,
        STRINGS, BODY): ac_gtr set, and its comb's plucked_harmonic and
        pluck_dampening, to make comb[] again where PLUCK moves (nv_voicing_apply) */
@@ -228,14 +254,19 @@ typedef struct {
        (sect_seats) sect_dx[i] metres from the voice's place
        (section_position_x) */
     int sect_n, sect_vib, sect_seats;
-    double sect_spread_cents, sect_vib_cents, sect_vib_hz[2], sect_onset_ms, sect_ofm, sect_dx[16];
+    double sect_spread_cents, sect_vib_cents, sect_vib_hz[2], sect_onset_ms, sect_ofm;
+    NV_OUT(double, sect_dx, 16, );
     /* AN ORGAN PIPE'S REGISTER (a kind 2 mode set by pitch: mode_gains_at):
        measured tables at anchor pitches (n_pts of pts_hz, pts_g, n_ptg
        gains each), blended in dB along log frequency; or a low register's
        table (low_set: mode_gains_low, low_g) blended in under register_low_hz.
        mm_gain the note's (mode_gains_here) */
     int n_pts, n_ptg, low_set, n_low, pts_n[8];
-    double pts_hz[8], pts_g[8][64], low_g[64], low_hz[2], pipe_g[64];
+    NV_OUT(double, pts_hz, 8, );
+    NV_OUT(double, pts_g, 8, [64]);
+    NV_OUT(double, low_g, 64, );
+    double low_hz[2];
+    NV_OUT(double, pipe_g, 64, );
     int n_pipe;
     /* A FREE REED (FreeReedProperties' flow spectrum, on a kind 4 voice: the
        accordions', the harmonica's): its geometry (gate, edge, spread over
@@ -247,7 +278,7 @@ typedef struct {
     int reed, reed_points, n_reed, n_bank;
     double reed_gate, reed_edge, reed_spread, reed_direct, reed_gate_oct, reed_spread_oct, reed_scatter,
         reed_scatter_oct;
-    double reed_s[1025];                /* (a bandoneon's low key: 12 kHz of harmonics) */
+    NV_OUT(double, reed_s, 1025, );                /* (a bandoneon's low key: 12 kHz of harmonics) */
     double bank_g[4], bank_cents[4], bank_oct[4], bank_ratio[4];
     /* ITS UPPER HARMONICS SPEAK LATE (speech_harmonic_exp: harmonic m's attack
        m^-exp of the note's, the exponent's law by octave from 415 Hz, never
@@ -270,8 +301,13 @@ typedef struct {
        ep_w; the tonebar's modes after them, at ep_r too) */
     int ep_kind, ep_harm, ep_terms, n_tb, n_lay;
     double ep_p[6], ep_defl, ep_defl_slope, ep_defl_power, ep_defl_max, ep_rho, ep_max_hz, ep_floor_db, ep_share;
-    double tb_coeff, tb_power, tb_decay, tb_ratio[8], tb_g[8];
-    double ep_a0, ep_r[408], ep_n[400], ep_w[400];
+    double tb_coeff, tb_power, tb_decay;
+    NV_OUT(double, tb_ratio, 8, );
+    NV_OUT(double, tb_g, 8, );
+    double ep_a0;
+    NV_OUT(double, ep_r, 408, );
+    NV_OUT(double, ep_n, 400, );
+    NV_OUT(double, ep_w, 400, );
     /* AN ELECTRIC GUITAR'S STRING AND MAGNET (elec, on a kind 4 voice:
        ElectricGuitarProperties): the pick's comb (at eg_sp, notched eg_depth
        at every force: a plectrum), the coils (n_pk at pk_q0, each its sign
@@ -286,8 +322,9 @@ typedef struct {
        tone_r0, 0 none; turned to tone_turn; its capacitor tone_c; the coil's
        load capacitance pk_cload: tonelib._tone_pot_gain) */
     int elec, n_pk, pk_vel, n_os;
-    double eg_sp, eg_depth, pk_q0[4], pk_sign[4], pk_turns, pk_width, pk_res_hz, pk_qf, lp_hz, lp_order, os_hz[8],
-        fret_max, pk_sp, pk_q[4];
+    double eg_sp, eg_depth, pk_q0[4], pk_sign[4], pk_turns, pk_width, pk_res_hz, pk_qf, lp_hz, lp_order;
+    NV_OUT(double, os_hz, 8, );
+    double fret_max, pk_sp, pk_q[4];
     int n_touch, touches[4], touch0, touch, leak_set;
     double leak_db, leak_dbs;
     double tone_r0, tone_turn, tone_c, pk_cload;
@@ -299,22 +336,28 @@ typedef struct {
        conductance (its fall to the joint, its frequency exponent, the joint,
        the body's share) and the mounting's dB/s */
     int sp_decay, sp_B;
-    double sp_scale, sp_gauge[8], sp_core[8], sp_mass, sp_wind, sp_qte, sp_g, sp_fall, sp_fexp, sp_joint,
-        sp_body, sp_mount;
+    double sp_scale;
+    NV_OUT(double, sp_gauge, 8, );
+    NV_OUT(double, sp_core, 8, );
+    double sp_mass, sp_wind, sp_qte, sp_g, sp_fall, sp_fexp, sp_joint, sp_body, sp_mount;
     /* A STRING DRIVEN INTO ITS FRETS (tonelib.FretContact: the slap, the pop):
        its baked table (fc_tab, 1 + its index in nv_fret_contact_set's; 0
        none) and the note's modes from it -- n_fc of them, each its level
        (over the free string's first), the share ringing on at the string's
        own rate, the contact's fast fall (the class's dB) */
     int fc_tab, n_fc;
-    double fc_amp[64], fc_share[64], fc_fast[64];
+    NV_OUT(double, fc_amp, 64, );
+    NV_OUT(double, fc_share, 64, );
+    NV_OUT(double, fc_fast, 64, );
     /* A SILK STRING ON ITS SAWARI (tonelib.SawariContact: the biwa): on
        (sw_on), each partial falls at the free silk's rate, 10 (sw_sigma0 +
        sw_sigma2 f^2) / ln 10 at f = m sw_f0 (the note's frequency), and the
        note's modes from the baked table (nv_sawari_set) -- n_sw of them,
        each the share the strip feeds and its slow fall (the class's dB) */
     int sw_on, n_sw;
-    double sw_f0, sw_sigma0, sw_sigma2, sw_share[96], sw_slow[96];
+    double sw_f0, sw_sigma0, sw_sigma2;
+    NV_OUT(double, sw_share, 96, );
+    NV_OUT(double, sw_slow, 96, );
     /* A PIPE'S MODE LOCK (mode_lock_*: a played pipe's, a reed's, a brass
        instrument's): each harmonic above the first starting sharp by
        ml_spread x/(1+x), x = (m/ml_knee)^2, pulled into lock over ml_time
@@ -323,12 +366,13 @@ typedef struct {
     /* A MUTE IN THE BELL (MutedTrumpetProperties.bore_gain): muted minus
        open, n_mute (Hz, dB) log-interpolated, held flat past its ends */
     int n_mute;
-    double mute[24][2];
+    NV_OUT(double, mute, 24, [2]);
     /* A CHIME'S TUBE (TubularBellProperties): n_tube modes, each (ratio, its
        slope, dB, its slope) a line in the note's octaves from tube_ref_hz,
        held at -0.6 and 0.85 (_tube_oct); their decays are mode_decays */
     int n_tube;
-    double tube_ref_hz, tube[32][4];
+    double tube_ref_hz;
+    NV_OUT(double, tube, 32, [4]);
     /* A COMB TOOTH'S OCTAVE BELOW (MusicBoxProperties.mode_gains_here): mode
        7 sounds on a key random.Random(key 7919 + 10) chooses -- its draw
        under or_share, an octave under the key not below or_lowest_hz -- at
@@ -346,7 +390,9 @@ typedef struct {
        clarinet's even partials radiating as above cutoff (lat_even); the
        note's cutoff, Hz (lat_fc: bore_norm's, at the note's setup) */
     int lat_n, lat_even;
-    double lat_key[12], lat_hz[12], lat_scale, lat_p, lat_fall, lat_fc;
+    NV_OUT(double, lat_key, 12, );
+    NV_OUT(double, lat_hz, 12, );
+    double lat_scale, lat_p, lat_fall, lat_fc;
     /* A DULCIMER'S COURSE (HammeredDulcimerProperties): its other dul_n
        strings, each beating dul_beat Hz (a draw by key, string and
        harmonic) at unison_gain, ringing as the harmonic does; each mode's
@@ -371,7 +417,9 @@ typedef struct {
        46, then the string's harmonics kh at ka -- the note's in vk_* */
     int clav, cl_sel, cl_nt, cl_nk;
     double cl_ref_m, cl_ref_hz, cl_pow, cl_pow_lo, cl_bridge, cl_c0, cl_c1, cl_qmax, cl_tdb;
-    double cl_thump[8], cl_kh[8], cl_ka[8];
+    NV_OUT(double, cl_thump, 8, );
+    NV_OUT(double, cl_kh, 8, );
+    NV_OUT(double, cl_ka, 8, );
     /* ...and its highs by the published loop (ClavinetProperties.harmonic_decay):
        from harmonic cl_lfrom up, at least the one-pole loss of gain cl_lg,
        pole cl_la0..cl_la1 over keys cl_lk0..cl_lk1, at cl_lfs, scaled by
@@ -379,11 +427,13 @@ typedef struct {
     int cl_lfrom;
     double cl_lg, cl_lk0, cl_la0, cl_lk1, cl_la1, cl_lfs, cl_lref;
     int vk_n;
-    double vk_hz[16], vk_amp[16];
+    NV_OUT(double, vk_hz, 16, );
+    NV_OUT(double, vk_amp, 16, );
     /* AN ORCHESTRA HIT's SECTION (OrchestraHitProperties.unison_voices): its
        players a few cents each way (hit_cents, hit_n of them) at hit_gain */
     int hit_n;
-    double hit_cents[8], hit_gain;
+    NV_OUT(double, hit_cents, 8, );
+    double hit_gain;
     /* A TWO-STAGE DECAY (PromptDecay): every partial under pd_max_hz falls
        at pd_dbs at first, pd_share of it ringing on at the law; 0 none */
     double pd_max_hz, pd_dbs, pd_share;
@@ -396,12 +446,13 @@ typedef struct {
        level range (dB, the clapper's), each mode's gong (A 0, B 1), whether
        a stroke past the note's end is dropped; the cap on an entry is sect_ofm */
     int tap_kind, n_tap, n_gong, tap_drop;
-    double tap_t[192], tap_gain, tap_jit, tap_ldb;
-    int gong[16];
+    NV_OUT(double, tap_t, 192, );
+    double tap_gain, tap_jit, tap_ldb;
+    NV_OUT(int, gong, 16, );
     /* A MEASURED SERIES (HelicopterProperties.harmonic_volume): gain x
        hvt[h - 1], nothing past n_hvt; 0 none */
     int n_hvt;
-    double hvt[512];
+    NV_OUT(double, hvt, 512, );
     /* ...a played pipe's table UNDER ITS BORE (SynthProperties' series over
        mode_gains_here, the bore after: the blown reeds'), each note's from
        pipe_g and its low register's (nv_mode_gains_at) at init; 0 the
@@ -440,11 +491,12 @@ typedef struct {
        nearest fb_band_hz), its series (fbs: multiple, gain) late copies
        fb_delay s after the pluck, swelling over fb_swell s, sinking fb_dbs */
     int fb_set, fb_fixed, n_fbs;
-    double fb_band_hz, fb_delay, fb_swell, fb_gain, fb_dbs, fbs[8][2];
+    double fb_band_hz, fb_delay, fb_swell, fb_gain, fb_dbs;
+    NV_OUT(double, fbs, 8, [2]);
     /* ...the loop's partial by KEY (Feedback._fb_table: its gain round the
        loop, at the key's equal-tempered pitch), where fb_table is set */
     int fb_table;
-    unsigned char fb_k[128];
+    NV_OUT(unsigned char, fb_k, 128, );
     /* A STRING'S WANDER (the ukulele's voice_vibrato): each voice's depth up
        to sw_cents, rate in sw_hz, phase drawn by the key; sw_set 0 none */
     int sw_set;
@@ -470,7 +522,8 @@ typedef struct {
        hm_vp_n (Hz, power) points, in octaves; the hammer's partials take
        attack_volume ** (power / 2) more */
     int hm_vp_n;
-    double hm_vp_hz[32], hm_vp_p[32];
+    NV_OUT(double, hm_vp_hz, 32, );
+    NV_OUT(double, hm_vp_p, 32, );
     /* THE OPEN LID (lid_db, lid_hz, lid_order): a shelf in the grand board's
        radiation (board_kind 0); lid_db 0 none */
     double lid_db, lid_hz, lid_order;
@@ -522,7 +575,9 @@ typedef struct {
        tail's beat (Hz), pol_split its share split, pol_spread its rates';
        pol_fund set: the fundamental's own (early, ratio, share) */
     int pol_n, pol_fund;
-    double pol_below, pol_tab[16][4], pol_beat[2], pol_split[2], pol_spread, pol_fund_v[3];
+    double pol_below;
+    NV_OUT(double, pol_tab, 16, [4]);
+    double pol_beat[2], pol_split[2], pol_spread, pol_fund_v[3];
     /* THE MALLET'S CONTACT (SynthProperties.mallet_contact_s, _r): mc_s the
        class's contact (s; 0 none), mc_r the VOICE card's multiple of it --
        harmonic_volume's ratio of the two contacts' spectra, 1 none; mc_res a
@@ -534,6 +589,23 @@ typedef struct {
     int plk;
 } VoiceSnap;
 
+/* A NOTE's OWN TABLES (the compact layout). nv_voice_init copies its class's
+ * snapshot for the note -- the tables still the class's, shared, never
+ * written -- and what it works out for the note itself (the hammer's
+ * spectrum and its modes' phases, a reed's series, an electric piano's
+ * layers, a pipe's or a reed's register table, the fret's and the sawari's
+ * modes, a Clavinet's key noise, a strike's wobble, a sung voice's formants
+ * on the note's body) it writes HERE, each
+ * first a copy of the class's: the note's snapshot reads them from here, so
+ * a VoiceOwn lives as long as the snapshot made with it. The names and
+ * sizes are VoiceSnap's (native.py's VoiceOwn, from the same list). */
+typedef struct {
+    double hm_g[400], mode_phases[400], fc_amp[64], fc_share[64], fc_fast[64], sw_share[96], sw_slow[96];
+    double unison_detune[8], reed_s[1025], vk_hz[16], vk_amp[16], ep_r[408], ep_n[400], ep_w[400];
+    double mm_gain[400], hvt[512];
+    double fm[16][3], fr[16][3];
+} VoiceOwn;
+
 /* AN ORGAN PIPE (a class an organ's ranks draw on: the host, a borrowed
    spectrum, a named pipe): its voice's constructor and template, and what
    its speech, chiff, ceiling and push are */
@@ -544,30 +616,33 @@ typedef struct OrganPipe OrganPipe;
    its speech class's release, band by band, at every key */
 typedef struct {
     int n_ratio, compound;
-    double ratio[8], gain;
+    NV_OUT(double, ratio, 8, );
+    double gain;
     int spec, pipe, lo, hi;
     double sp_off, sp_split;
-    int n_comp, comp_n[64];
-    double comp_hz[64], comp_r[64][8];
-    double rel_band[128][3];
+    int n_comp;
+    NV_OUT(int, comp_n, 64, );
+    NV_OUT(double, comp_hz, 64, );
+    NV_OUT(double, comp_r, 64, [8]);
+    NV_OUT(double, rel_band, 128, [3]);
     /* a reed organ's: the rank's own mistuning at every key (rank_detune_cents,
        0 none), and whether the Percussion stop strikes it (percussion_ranks) */
-    double detune[128];
+    NV_OUT(double, detune, 128, );
     int perc;
     /* A HAMMOND'S: when this drawbar's contact closes at every key
        (contact_offset_s), its name's length (the leak's seed), whether it is
        nothing until its channel draws it (rank_only_when_drawn: a percussion
        tap), and whether the leak skips it (a rank with a class of its own) */
-    double contact[128];
+    NV_OUT(double, contact, 128, );
     int keylen, only_drawn, no_leak;
     /* A HARPSICHORD'S: the choir it plucks (rank_choirs, a buffed string as
        its string: choir_of), its wire's stiffness at every key against choir
        A's (choir_stiffness), and whether its partials scatter (choir_beat_hz:
        not on choir A) -- each (choir, key, partial)'s own Hz, choir_partial_hz */
-    double stiff[128];
+    NV_OUT(double, stiff, 128, );
     char choir[16];
     int beat;
-    char key[64];           /* its stop's name (a jack's click's phase is drawn by it) */
+    NV_OUT(char, key, 64, );           /* its stop's name (a jack's click's phase is drawn by it) */
 } OrganRank;
 
 typedef struct {
@@ -602,12 +677,14 @@ typedef struct {
        (key, B), log B between them by the key, the first held below, the
        polynomial past the last; 0 none */
     int bt_n;
-    double bt_key[48], bt_B[48];
+    NV_OUT(double, bt_key, 48, );
+    NV_OUT(double, bt_B, 48, );
     /* the upright's (UprightPianoProperties.__init__): the hammer's contact
        from the velocity, and the level across the keyboard (Hz, dB) */
     int upright, n_level;
     double attack_time, hammer_soft_s, hammer_hard_s;
-    double level_hz[32], level_db[32];
+    NV_OUT(double, level_hz, 32, );
+    NV_OUT(double, level_db, 32, );
     /* 0 a grand's constructor (the key's strings and pitch error, the B law
        above); 1 a kit drum's (SynthProperties' alone: B the class's own);
        2 a measured mode set's (SynthProperties' alone too: the clap); 3 a
@@ -619,7 +696,8 @@ typedef struct {
        the square law ((velocity, dB), ascending: strike_volume_trim_db) */
     double chiff_volume, sustain_jitter, strike_noise_slope;
     int n_vtrim;
-    double vtrim_v[16], vtrim_db[16];
+    NV_OUT(double, vtrim_v, 16, );
+    NV_OUT(double, vtrim_db, 16, );
     /* the strike's wobble: a unison voice strike_wobble_hz off, its gain the stroke's */
     double strike_wobble_hz, strike_wobble_gain, strike_wobble_slope;
     /* [RND] (tonelib.RandomStrike): each strike varied by its own stream's
@@ -637,23 +715,25 @@ typedef struct {
     /* b_law 5 (ClavinetProperties.inharmonicity_table): B linear in the key
        between n_btab points (btab_key, btab_B), held past its ends */
     int n_btab;
-    double btab_key[8], btab_B[8];
+    NV_OUT(double, btab_key, 8, );
+    NV_OUT(double, btab_B, 8, );
     /* A BANK OF COURSES (course_keys: the dulcimer's): the register's
        strings only at the keys with course[key] set, has_course; else all */
     int has_course;
-    unsigned char course[128];
+    NV_OUT(unsigned char, course, 128, );
     /* A STOPPED STRING's PLUCK (stopped_pluck_point: the pizzicato's, the
        upright's): the open strings' keys, the open-string point -- the
        note's strike point from them; n_open 0: the template's */
     int n_open;
-    double open_st[8], pluck_open;
+    NV_OUT(double, open_st, 8, );
+    double pluck_open;
     /* A SUNG VOICE's BODY (tonelib._VocalBody): the class's own vowel (vb_fm,
        n_vb) and the draw between a male and a female tract -- the note's
        formants _sung_formants' at sung_hz (its part's tessitura: the median
        key of its channel), or a declared part's (part_set: its tract ratio
        and singer's-formant cluster); vbody 0 none */
     int vbody, n_vb;
-    double vb_fm[16][3];
+    NV_OUT(double, vb_fm, 16, [3]);
     double vb_tract, vb_sigma, vb_mb, vb_xhz, vb_xoct, vb_ftop, vb_sfhz;
     int part_set;
     double part_ratio, part_cluster, sung_hz;
@@ -662,7 +742,8 @@ typedef struct {
        (vw_own, -1 none); and where another is sung in its place (vb_fm), the
        class's own vowel (vr_fm, n_vr; 0 none) -- the breath's reference */
     int vw_own, vw_n[5], n_vr;
-    double vw_fm[5][8][3], vr_fm[16][3];
+    NV_OUT(double, vw_fm, 5, [8][3]);
+    NV_OUT(double, vr_fm, 16, [3]);
 } VoiceInit;
 
 struct OrganPipe {
@@ -676,28 +757,37 @@ struct OrganPipe {
        its band (band_set: centre harmonic, octaves) or tilt, its register */
     int push_band_set, n_push_reg;
     double push_gain, push_rise_s, push_dbs, push_settle_db, push_tilt, push_tilt_oct, push_band[2];
-    double push_reg[8][2];
+    NV_OUT(double, push_reg, 8, [2]);
     /* THE QUILL'S CATCH (HarpsiBase.pre_pluck_s): how long it holds the
        string by pitch (n_pp of pp_hz, pp_s, log-interpolated), the partials
        moving meanwhile (pp_partials) at pp_db, the slip's snap pp_snap_s */
     int n_pp, pp_partials;
-    double pp_hz[8], pp_s[8], pp_db, pp_snap_s;
+    NV_OUT(double, pp_hz, 8, );
+    NV_OUT(double, pp_s, 8, );
+    double pp_db, pp_snap_s;
     /* A HARMONIUM STOP'S ANSWER TO THE WIND (tonelib.harmonium_pressure_gain
        and friends): its table's pressures (the reservoir's among them, 0 dB),
        h1-h12's dB at each, sorted; its pitch's cents a kPa, speech exponent */
     int n_pres;
-    double pres_p[8], pres_db[8][12], pres_cents, pres_sexp;
+    NV_OUT(double, pres_p, 8, );
+    NV_OUT(double, pres_db, 8, [12]);
+    double pres_cents, pres_sexp;
     /* ...ITS LEVEL AND ITS DRAW (tonelib.harmonium_level_gain, harmonium_draw):
        hl_n points of (Pa, dB re the reference); a reed's wind at the
        reference, m3/s = hd_q * (f / hd_fr) ^ hd_ex */
     int hl_n;
-    double hl_p[16], hl_db[16], hd_q, hd_fr, hd_ex;
+    NV_OUT(double, hl_p, 16, );
+    NV_OUT(double, hl_db, 16, );
+    double hd_q, hd_fr, hd_ex;
     int box_back;           /* a back stop: it sounds into the Forte's box (tonelib box_back) */
     /* ...ITS ONSET (tonelib.harmonium_onset: on_n keys, each a row per touch
        and a column per pressure, s) and ITS HAMMER's rise (the host's:
        harmonium_percussion_rise, perc_n keys, a column per touch) */
     int on_n, perc_n;
-    double on_f[4], on_t[4][3][3], perc_f[4], perc_r[4][3];
+    double on_f[4];
+    NV_OUT(double, on_t, 4, [3][3]);
+    double perc_f[4];
+    NV_OUT(double, perc_r, 4, [3]);
 };
 
 /* AN ORGAN's RANKS AT MOST: the divider organ's upper manual is 39 with its
@@ -717,7 +807,9 @@ typedef struct OrganSpec {
        (wccs; the first 11 for an organ whose CC7 is its swell: swells), its
        default, the crescendo's order (rank indices), the swell's law
        (floor, power, hf_max, hf_ref); its family (organ_family's id) */
-    int n_wccs, wccs[4], default_stops, n_order, order[NV_MAX_RANK], swells, family;
+    int n_wccs, wccs[4], default_stops, n_order;
+    NV_OUT(int, order, NV_MAX_RANK, );
+    int swells, family;
     double swell_law[4];
     /* ITS CHEST'S WIND (wind.py, its constants as the Python's Wind made
        them for the export's block): a pipe organ's (wind), its scale (wsc),
@@ -727,10 +819,12 @@ typedef struct OrganSpec {
     int wind, trem_rank, has_ra;
     double wsc, trem_class_depth, wander_rms, wa, wgain, ra, reg_restore, sag_max, sag_per_unit, c1, c2, g;
     double trem_hz, trem_depth, tdecay, unit_hz, draw_exp, blk_s;
-    double fam_a[NV_MAX_RANK], fam_b[NV_MAX_RANK];
+    NV_OUT(double, fam_a, NV_MAX_RANK, );
+    NV_OUT(double, fam_b, NV_MAX_RANK, );
     // each rank's own draw law (wind.draw_law): units at unit_hz and exponent --
     // the simulated pipe's, or the generic 1, draw_exp
-    double draw_u[NV_MAX_RANK], draw_e[NV_MAX_RANK];
+    NV_OUT(double, draw_u, NV_MAX_RANK, );
+    NV_OUT(double, draw_e, NV_MAX_RANK, );
     // the key's groove (tonelib.groove_pressure): its pallet's capacity over
     // the key's full-organ draw, 0 none
     double groove_margin;
@@ -740,7 +834,9 @@ typedef struct OrganSpec {
     int touch_file_vel;     // (a file's touch: its velocity is its mix)
     // the divisions (tonelib.divisions): how many chests, each rank's, and the
     // chests the Tremulant shakes (a bit a division)
-    int n_div, rank_div[NV_MAX_RANK], trem_div_mask;
+    int n_div;
+    NV_OUT(int, rank_div, NV_MAX_RANK, );
+    int trem_div_mask;
     // the Tremulant as a valve (wind.Wind tremulant_valve): its spring's rate,
     // damping, the pressure's push and setting, the trunk's refill, the vent
     int tvalve;
@@ -750,14 +846,16 @@ typedef struct OrganSpec {
     // THE SWELL'S BOX (tonelib.organ_box_t): the division it encloses (-1 none), its constants
     int sbox_div;
     double sb_surf, sb_alpha, sb_alpha_hz, sb_gap, sb_shutter, sb_wall;
-    double sb_fc[9], sb_edge[8];    // (its octave bands' centres and edges: organ_box_band)
+    NV_OUT(double, sb_fc, 9, );
+    NV_OUT(double, sb_edge, 8, );    // (its octave bands' centres and edges: organ_box_band)
     // THE CASE (tonelib.organ_case_db): each division's gain, dB, at 10 Hz x 2^(i/12)
     int has_case;
-    double case_db[4][156];
+    NV_OUT(double, case_db, 4, [156]);
     // ...and its projection (tonelib.organ_case_q_db): 10 log10 Q, the same grid
     int has_caseq;
-    double caseq_db[4][156];
-    double touch_cyc[NV_MAX_RANK], touch_att[NV_MAX_RANK];   // (live's: each rank's wind class's speech)
+    NV_OUT(double, caseq_db, 4, [156]);
+    NV_OUT(double, touch_cyc, NV_MAX_RANK, );
+    NV_OUT(double, touch_att, NV_MAX_RANK, );   // (live's: each rank's wind class's speech)
     /* A REED ORGAN'S EFFECT STOPS (the harmonium's): its Expression,
        Percussion and Tremolo stops' ranks (-1 none), the Expression's tilt,
        the hammer's attack and the attack's share of the note (attack_fraction_max) */
@@ -779,7 +877,9 @@ typedef struct OrganSpec {
        wheels leaking through each drawn contact (drawbar_leak_db, leak 0
        none); each partial its own phase (partial_phase_spread, 0 none) */
     int n_cn, leak;
-    double cn_hz[16], cn_db[16], cn_dbs, leak_db, phase_spread;
+    NV_OUT(double, cn_hz, 16, );
+    NV_OUT(double, cn_db, 16, );
+    double cn_dbs, leak_db, phase_spread;
     int contact_on;         /* its contacts close at their own instants (contact_spread_s): live's t["cof"] */
     double beat_lo, beat_hi;    /* a harpsichord's choirs' partials' scatter (choir_beat_hz), Hz */
     /* ITS CHOIRS (string_choirs: n_choir 0 none), as the register's string
@@ -788,9 +888,14 @@ typedef struct OrganSpec {
        by (a buffed choir's plain one: choir_bname, choir_beat 0 none), its
        cents and wire at every key (choir_cents, choir_stiffness); the
        bridges' cross coupling, the buffs (buffed, plain), each rank's choir */
-    int n_choir, choir_pipe[8], choir_bridge[8], choir_beat[8], n_buff, buff[8][2], rank_choir[NV_MAX_RANK];
-    double choir_ratio[8], cross, choir_cents[8][128], choir_stiff[8][128];
-    char choir_bname[8][16];
+    int n_choir, choir_pipe[8], choir_bridge[8], choir_beat[8], n_buff;
+    NV_OUT(int, buff, 8, [2]);
+    NV_OUT(int, rank_choir, NV_MAX_RANK, );
+    NV_OUT(double, choir_ratio, 8, );
+    double cross;
+    NV_OUT(double, choir_cents, 8, [128]);
+    NV_OUT(double, choir_stiff, 8, [128]);
+    NV_OUT(char, choir_bname, 8, [16]);
     int siren_up;           // a double siren's ranks on its upper disc (siren_upper), a bit a rank
     /* ITS SUSTAIN (tonelib sustain_stops: the divider organ's tabs): each stop's rank
        and T60 (s); a note let go with one drawn decays on a damper track of its own */
@@ -800,13 +905,16 @@ typedef struct OrganSpec {
        tabs): each stop's rank, its group (level_groups: the loudest drawn of a group
        counts), the ranks it raises (a bit a rank) and by how much (dB) -- tonelib.level_db */
     int n_lvl, lvl_rank[8], lvl_group[8];
-    long long lvl_mask[8];
-    double lvl_db[8][NV_MAX_RANK];
+    NV_OUT(long long, lvl_mask, 8, );
+    NV_OUT(double, lvl_db, 8, [NV_MAX_RANK]);
     /* ITS COUPLER SWITCHES (tonelib.couple_divider: the divider organ's manuals,
        COUPLER_CC): has_cpl, where they start (default_couplers), and each rank's
        rule -- the tab it follows (-1 none: its own bit alone), the switch's bit,
        the state it wants (a copy: on; a coupled tab: its 8' Off off) */
-    int has_cpl, cpl_default, cpl_tab[NV_MAX_RANK], cpl_bit[NV_MAX_RANK], cpl_want[NV_MAX_RANK];
+    int has_cpl, cpl_default;
+    NV_OUT(int, cpl_tab, NV_MAX_RANK, );
+    NV_OUT(int, cpl_bit, NV_MAX_RANK, );
+    NV_OUT(int, cpl_want, NV_MAX_RANK, );
     /* A HARMONIUM'S WIND (tonelib.HARMONIUM_PRESSURE_*: CC11's range under the
        Expression, the reservoir's), its tremolo's bellows (HARMONIUM_TREMOLO_*)
        and the treble half's first key (HARMONIUM_SPLIT) */
@@ -818,7 +926,8 @@ typedef struct OrganSpec {
        half (0 bass, 1 treble) and its stop's pipe (tonelib.harmonium_stop_class) */
     int hwind;
     double hw_full, hw_vres, hw_qmax, hw_dexp, hw_afoot, hw_tplayer, hw_blk_s;
-    int rank_half[NV_MAX_RANK], rank_hpipe[NV_MAX_RANK];
+    NV_OUT(int, rank_half, NV_MAX_RANK, );
+    NV_OUT(int, rank_hpipe, NV_MAX_RANK, );
     /* ...AND ITS BOXES (tonelib.harmonium_box_*): each half's Forte-Fixe,
        Forte-Expressif and Metaphone stop (-1 none), the box's surface, its
        lining's alpha and where it rises, the gaps, the lid, the Expressif's
@@ -1307,7 +1416,12 @@ void nv_voice_regain(const VoiceInit *c, VoiceSnap *s, double k);
 void nv_voice_turn(const VoiceInit *c, const VoiceSnap *s, VoiceNote *o, double angle);
 void nv_voice_init(const VoiceInit *c, const VoiceSnap *tmpl, double frequency, double channel_pan,
                    double attack_volume, double channel_volume, double effort, PyRandom *rs,
-                   VoiceSnap *s, VoiceNote *o);
+                   VoiceSnap *s, VoiceNote *o, VoiceOwn *own);
+/* a note's snapshot kept past its note (a channel's strings' driver): into
+   dst -- nv_snap_keep_size() bytes -- the snapshot and, after it, its own
+   tables, the copy reading them there */
+int nv_snap_keep_size(void);
+void nv_snap_keep(void *dst, const VoiceSnap *s);
 int nv_tone_rs(const VoiceSnap *v, const ToneIn *t,
                int nimg, const int *nsurf, const int *surf, const double *img, const double *mir,
                double *rows, int cap, double *transverse, int *ntrans, double *qacc, double *azimuth,
@@ -1381,7 +1495,8 @@ typedef struct NoteClass {
     double sustain_level;
     int reflection_order;
     int n_strike;                       // the knock's bands (0: none)
-    double strike_hz[32], strike_db[32];
+    NV_OUT(double, strike_hz, 32, );
+    NV_OUT(double, strike_db, 32, );
     double strike_noise_dbs;
     int strike_span_set;
     double strike_span_lo, strike_span_hi;
@@ -1406,10 +1521,12 @@ typedef struct NoteClass {
     // reg_partner_k; the knock by its measured profile (reg_nkp (semitones,
     // dB) from the struck key) and its tilt by each mode's frequency
     int reg_keyed;
-    int reg_kb[128], reg_partner[128];
+    NV_OUT(int, reg_kb, 128, );
+    NV_OUT(int, reg_partner, 128, );
     double reg_cross, reg_partner_k, reg_ktilt;
     int reg_nkp;
-    double reg_kp_x[64], reg_kp_db[64];
+    NV_OUT(double, reg_kp_x, 64, );
+    NV_OUT(double, reg_kp_db, 64, );
     // a one-shot (a kit drum): its note held to at least one_shot_hold past
     // its onset, the key-up ignored (ONE_SHOT_MIN_S)
     int one_shot;
@@ -1430,7 +1547,8 @@ typedef struct NoteClass {
     // then the settle falling settle_db over settle_s, crossfaded over
     // shake_xfade_s; noise_rel the rows' width
     int shake, n_nb, noise_rows;
-    double nb_hz[32], nb_db[32];
+    NV_OUT(double, nb_hz, 32, );
+    NV_OUT(double, nb_db, 32, );
     double shake_min_s, shake_frac, shake_xfade_s, rise_s, settle_db, settle_s, noise_rel;
     // the strike fired strike_flam times (n_flam > 1: an ensemble clap), each
     // within flam_s and flam_db under the loudest
@@ -1446,16 +1564,23 @@ typedef struct NoteClass {
     // TIMED NOISE BANDS (noise_events: Hz, dB, start s, end s), noise_rows a
     // band, ramped nev_ramp_s; their width -noise_rel (in nb's noise_rel)
     int n_nev;
-    double nev[64][4], nev_ramp_s;
+    NV_OUT(double, nev, 64, [4]);
+    double nev_ramp_s;
     // ...or a machine's (strike_flam_times: each burst's offset s, dB, and
     // place in the balance -- the cos/sin of its angle -- where ft_bal)
     int n_ft, ft_bal;
-    double ft_t[64], ft_db[64], ft_c[64];
+    NV_OUT(double, ft_t, 64, );
+    NV_OUT(double, ft_db, 64, );
+    NV_OUT(double, ft_c, 64, );
     // MORE STRUCK THINGS THAN ONE (strike_noise_layers): each its table, rise
     // s, dB/s and length s, from the note's onset
     int n_layer;
-    int lay_n[32];
-    double lay_hz[32][32], lay_db[32][32], lay_rise[32], lay_dbs[32], lay_len[32];
+    NV_OUT(int, lay_n, 32, );
+    NV_OUT(double, lay_hz, 32, [32]);
+    NV_OUT(double, lay_db, 32, [32]);
+    NV_OUT(double, lay_rise, 32, );
+    NV_OUT(double, lay_dbs, 32, );
+    NV_OUT(double, lay_len, 32, );
     int played_backwards;               // a tape played backwards: every row reversed (ToneIn.rev)
     // THE BREATH (breath_noise_db, as breath_noise_at gives it: no low
     // register, no octave law): its bands (Hz, dB), bn_rows noise rows a
@@ -1465,16 +1590,19 @@ typedef struct NoteClass {
     // register_low_hz in dB (breath_noise_low_db: bn_low, NaN where it has
     // none; bn_low_set none at all)
     int bn_low_set;
-    double bn_low[64], bn_low_hz[2];
+    NV_OUT(double, bn_low, 64, );
+    double bn_low_hz[2];
     double bn_fade_s;
-    double bn_hz[64], bn_db[64];
+    NV_OUT(double, bn_hz, 64, );
+    NV_OUT(double, bn_db, 64, );
     int bendable;                       // pitch_bendable: a wheel moves it (blockrender's bend row)
     // CC71-78 AS IT ANSWERS THEM (sound_controls_of: bits in SOUND_CC's
     // order, 71 first), its own starting point (sound_bias, d each), and
     // tonelib's laws: time x/ snd_time_range, vibrato rate x/ snd_rate_range,
     // its delay to snd_delay_s
     int snd_mask;
-    double snd_bias[8], snd_time_range, snd_rate_range, snd_delay_s;
+    NV_OUT(double, snd_bias, 8, );
+    double snd_time_range, snd_rate_range, snd_delay_s;
     // ITS GLIDE (glide_mechanism: 0 none, 1 a hand's, 2 a circuit's, 3 a
     // valve's), its reach in semitones (NaN: any), and tonelib's portamento
     // laws (porta_semitone_time's ends, _PORTA_D_SEMI, PORTA_SETTLE_TAUS)
@@ -1504,7 +1632,7 @@ typedef struct NoteClass {
     // laws -- wobble dB, Hz; the noise's dB, Hz, share; the pitch's cents,
     // Hz, share (nv_breath_rows' p)
     int breath;
-    double breath_p[8];
+    NV_OUT(double, breath_p, 8, );
     // ITS TREMOLO (tremolo_depth: a voice's, not an organ's): its rate and
     // depth (the channel's first CC1 its share of it, or all of it where the
     // stroke is the tone: trem_intrinsic), stereo, a section's scatter
@@ -1516,7 +1644,10 @@ typedef struct NoteClass {
     // depth), its top corner and order, its low cutoff and order -- over its
     // own level at 1 kHz (cab_ref); cab_set 0 none
     int cab_set, n_cab_fm, n_cab_afm;
-    double cab_floor, cab_fm[4][3], cab_afm[4][3], cab_corner, cab_order, cab_cut, cab_bell, cab_ref;
+    double cab_floor;
+    NV_OUT(double, cab_fm, 4, [3]);
+    NV_OUT(double, cab_afm, 4, [3]);
+    double cab_corner, cab_order, cab_cut, cab_bell, cab_ref;
     // ...AND THE CABINETS IT OFFERS a part (patch_map.cab_choices: bit c a
     // CAB_CHOICES index), the Leslie's speed one would start at (1 chorale, 2
     // tremolo) and its level makeup (leslie_makeup_db) -- nv_cab_variant's
@@ -1533,11 +1664,14 @@ typedef struct NoteClass {
     // fixed modes (Hz, amplitude) at click_db, decaying click_dec dB/s for
     // click_s; on an organ with choirs (click_jacks), one a drawn stop's jack
     int n_click, click_jacks;
-    double click_db, click_hz[16], click_amp[16], click_dec, click_s;
+    double click_db;
+    NV_OUT(double, click_hz, 16, );
+    NV_OUT(double, click_amp, 16, );
+    double click_dec, click_s;
     int pre_pluck;          // a quill's catch (pre_pluck_s): live's catch rows end at the slip (rof)
     // A MOOG (moog.py; VoiceSnap.kind 6): each layer's panel as its note
     // reads it (native.moog_spec), n_layer 0 none
-    MoogSpec moog;
+    NV_OUT1(MoogSpec, moog);
     int brass;              // the horn's intonation (brass_fingering): 1 a trumpet's, 2 a tuba's; 0 none
     int bn_slur;            // on a slur the breath takes the legato attack (breath_noise_slur: slur_attack)
     // a MELODIC one-shot's hold (blockrender.one_shot_ring): until its last
@@ -1561,7 +1695,7 @@ typedef struct NoteClass {
     // the corner's
     double sh_et, sh_corner, sh_order, sh_sp, sh_sd, sh_B, sh_mq, sh_mhz, sh_mdb, sh_popen;
     int sh_pluck, sh_mh, sh_nopen;
-    double sh_open[8];
+    NV_OUT(double, sh_open, 8, );
     // ITS ENTRY SCATTER, LIVE (t["scatter_ms"]: the class's section_onset_ms,
     // a section's or not -- a Moog's players come in apart too)
     double scatter_ms;
@@ -1574,7 +1708,7 @@ typedef struct NoteClass {
     const struct NoteClass *sl;
     // ITS CHORUS's COMB (chorus.offsets_for: chorus_cents, else the default), cents
     int n_cho;
-    double cho_cents[8];
+    NV_OUT(double, cho_cents, 8, );
     // ITS SYMPATHETIC STRINGS, BY CONTACT (sympathetic.expand): sym_kind 1 a
     // fixed set (sym_pitch the strings' keys, sym_d each one's level,
     // 10^(dB/20), its drive that times sym_g -- the VOICE card's SYMPATHETIC
@@ -1583,15 +1717,19 @@ typedef struct NoteClass {
     // the set's floor and count; sym_nobend: a meend leaves them (bend_detents)
     int sym_kind, sym_n, sym_top, sym_nobend;
     double sym_floor;
-    int sym_pitch[32];
-    double sym_d[32], sym_cents[32];
+    NV_OUT(int, sym_pitch, 32, );
+    NV_OUT(double, sym_d, 32, );
+    NV_OUT(double, sym_cents, 32, );
     // THE OTHER STRINGS (ring_db): ring_n rows, each its Hz (12-TET at A440,
     // the note's table moves it), dB and dB/s; one on the note's own modes
     // within ring_skip is the plucked string itself
     int ring_n;
-    double ring_hz[48], ring_db[48], ring_dps[48], ring_skip;
+    NV_OUT(double, ring_hz, 48, );
+    NV_OUT(double, ring_db, 48, );
+    NV_OUT(double, ring_dps, 48, );
+    double ring_skip;
     int ring_nown;                  // the note's own modes' ratios (mode_ratios, or 1 and 2)
-    double ring_own[16];
+    NV_OUT(double, ring_own, 16, );
     int indian;                     // tuning_family 'indian': the secondary tuning's table (FREQ_E)
     char ntuner[24];                // natural_tuner: its own temperament's tuner name ("" the rig's)
     // ...BY COINCIDENCE (sym_kind 3, a fixed set: sym_pitch the strings'
@@ -1609,7 +1747,7 @@ typedef struct NoteClass {
     // GRAINS (grains): each row lo Hz, hi Hz, a second (negative: a clock),
     // dB, its scatter dB, dB/s, a glide's rise (0 none) and time, a cluster's sines
     int n_grain;
-    double grain[8][9];
+    NV_OUT(double, grain, 8, [9]);
     // A PULSE (pulse: the gunshot's N-wave) in place of the series: its
     // length's range (ms), its spectrum's peak x T (N_WAVE_PEAK), band and taper
     int pulse;
@@ -1621,8 +1759,8 @@ typedef struct NoteClass {
     int sfx_prog, sfx_key;
     // ITS OWN SCALE (scale_cents): offsets from the tonic note and their cents; scale_n 0 none
     int scale_n, scale_tonic;
-    int scale_off[32];
-    double scale_c[32];
+    NV_OUT(int, scale_off, 32, );
+    NV_OUT(double, scale_c, 32, );
     // A STRIKE-IN SET BY THE HAND (strike_in_s): the attack, soft to hard; si_set 0 none
     int si_set;
     double si0, si1;
@@ -1635,7 +1773,7 @@ typedef struct NoteClass {
     // the first CC1 in even steps over these choices, the default with none;
     // the drone_k[0] class, never corked; n_dchoice 0 none
     int n_dchoice, dchoice_def;
-    int dchoice[16];
+    NV_OUT(int, dchoice, 16, );
     int dchoice_var;            // live's: the drone's own patch, this variation (Patch.drone_note_var)
     // ...LIVE's (Patch.drone_wheel, drone_ratios, drone_gain): the wheel corks
     // them, each sounding at the tonic x its ratio, at its gain
@@ -1673,19 +1811,21 @@ typedef struct NoteClass {
     double efx_level, efx_od, efx_eq[5], efx_rev;
     // ...AS SET (live's: nvlive builds its chain, gsefx.chain(tone_state)):
     // efx_raw 0 none, else its type (msb, lsb) and parameters 1-20 (-1 unset)
-    int efx_raw, efx_raw_ty[2], efx_raw_p[21];
+    int efx_raw, efx_raw_ty[2];
+    NV_OUT(int, efx_raw_p, 21, );
     // ...ITS CHORUS DEVICE (its 'cf': chorus.gs_copies), efx_cf 0 none: tau,
     // rate, vd, fb, lpf (0 none), share, taps, the head's beta; each output's
     // place (l, r, c: left and right incidence, left and right delay in
     // samples); each tap's output (0 l, 1 r, 2 c), phase, extra delay, depth
     int efx_cf;
-    double cf_p[40];
+    NV_OUT(double, cf_p, 40, );
     // ...ITS DELAY (its 'dly': gsdelay.expand), efx_dly 0 none: level, fb,
     // lpf (0 none), tc, taps; each tap's tau, level, output (0 l, 1 r, 2 c),
     // period -- and the outputs' places (efx_place: the head's beta, then l,
     // r, c's left and right incidence, left and right delay in samples)
     int efx_dly;
-    double dly_p[24], efx_place[13];
+    NV_OUT(double, dly_p, 24, );
+    NV_OUT(double, efx_place, 13, );
     // ...ITS TREMOLO (an Auto Pan's 'trem': rate, depth, stereo, scatter), efx_trem 0 none
     int efx_trem;
     double trem_cfg[4];
@@ -1700,12 +1840,15 @@ typedef struct NoteClass {
     // centres sorted closed to open (the wheel's), the dwell's median and log
     // spread, the glide, the seed's offset (MOUTH_SEED_OFFSET); n_mouth 0 none
     int n_mouth, mouth_seed;
-    double mouth_st[16][3], mouth_cdf[16], mouth_wst[16][3], mouth_dw[2], mouth_glide;
+    NV_OUT(double, mouth_st, 16, [3]);
+    NV_OUT(double, mouth_cdf, 16, );
+    NV_OUT(double, mouth_wst, 16, [3]);
+    double mouth_dw[2], mouth_glide;
     // ...ITS BUS (efxbus.Bus), efx_bus 0 none: 1 Lo-Fi (step, quantum, pre
     // and post filters' a, 0 none), 2 a compressor (threshold dB, ratio,
     // attack and release k, makeup); bus_p[10], [11] its dry and wet
     int efx_bus;
-    double bus_p[12];
+    NV_OUT(double, bus_p, 12, );
     // THE SAME PLATE STRUCK AGAIN (fold_restrike: a gong): each strike of the
     // key folds into the next, as a gesture's plain strokes do
     int fold_restrike;
@@ -1716,7 +1859,8 @@ typedef struct NoteClass {
     // points (seconds, semitones), joined straight in semitones, held past
     // its ends -- the note's own row (nvrender's prows; live's contour row)
     int ct_n;
-    double ct_s[16], ct_st[16];
+    NV_OUT(double, ct_s, 16, );
+    NV_OUT(double, ct_st, 16, );
     // A LIVE TEMPLATE's FLOOR (template_floor_db): rows under it against the
     // template's loudest dropped (Cache::build); tfloor_set 0 none
     int tfloor_set;
@@ -1729,20 +1873,23 @@ typedef struct NoteClass {
     // revolution on with rec_pr's probability; their levels from rec_q's
     // quantiles (percent, dB; n_rq 0: uniform under flam_db)
     int flam_record, n_rq;
-    double rec_per, rec_pr, rec_qx[8], rec_qy[8];
+    double rec_per, rec_pr;
+    NV_OUT(double, rec_qx, 8, );
+    NV_OUT(double, rec_qy, 8, );
     // THE BREATH ACROSS THE REGISTER (breath_noise_octave_db): every band
     // bn_oct dB an octave from bn_ref Hz (0: the table as it is)
     double bn_oct, bn_ref;
     // A PALM-MUTED OPEN STRING RINGS ON (open_string_ring): the open strings'
     // pitches (osr_n of osr_open, ascending), the ring at most osr_cap s
     int osr_n;
-    double osr_open[8], osr_cap;
+    NV_OUT(double, osr_open, 8, );
+    double osr_cap;
     // ITS OWN NOISE GATE, keyed (efxbus.NoiseGate, noise_gate): ng_p 0 hold
     // (samples), 1 the peak's fall (dB a sample), 2 a body (1) or none, 3 its
     // sustain_db, 4 ratio, 5 make-up, 6 floor, 7-8 the body's poles, 9-10 the
     // gain's (open, close), 11 the peak at the start (dB)
     int ng_set;
-    double ng_p[12];
+    NV_OUT(double, ng_p, 12, );
     // SYMPATHY PER MODE (sympathetic_per_mode): each copied mode as loud as
     // it coincides with the strike's partials, Lorentzians sym_bw Hz wide
     int sym_per_mode;
@@ -1758,17 +1905,20 @@ typedef struct NoteClass {
     // (strike_noise_vel_power_register: strike_vp_n (Hz, power) points in
     // place of strike_vel_power), read at the note's f0 in octaves
     int strike_reg_n;
-    double strike_reg_hz[16], strike_reg_db[16];
+    NV_OUT(double, strike_reg_hz, 16, );
+    NV_OUT(double, strike_reg_db, 16, );
     int strike_vp_n;
-    double strike_vp_hz[16], strike_vp_p[16];
+    NV_OUT(double, strike_vp_hz, 16, );
+    NV_OUT(double, strike_vp_p, 16, );
     // THE OTHER STRINGS' -- OR THE CASE'S -- RINGING, further: ring_tuned 0
     // keeps them in Hz (a case's modes), each row its own velocity power
     // (ring_vp: dB += it x 10 log10 attack_volume), and the register's level
     // (ring_register_db: ring_reg_n (Hz, dB) points at the note's f0)
     int ring_tuned;
-    double ring_vp[48];
+    NV_OUT(double, ring_vp, 48, );
     int ring_reg_n;
-    double ring_reg_hz[16], ring_reg_db[16];
+    NV_OUT(double, ring_reg_hz, 16, );
+    NV_OUT(double, ring_reg_db, 16, );
     // ITS SPECTRA-TONE (spectratone.py: the divider organ's, a part's speaker
     // choice -- patch_map.SPECTRA_CHOICES): 0 the console speakers, 1 the
     // rotor, 2 the rotor and the console (Chorus); whether its rocker starts

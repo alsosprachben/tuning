@@ -51,6 +51,8 @@
 #include <dlfcn.h>
 #include <functional>
 #include <map>
+#include "nvreloc.h"
+#include "nvown.h"
 #include "kernels.h"             // (the kernels, linked in: no dlopen of our own)
 #include "gsdisplay.h"
 #include <unistd.h>
@@ -611,6 +613,7 @@ struct Export {
     }
     std::vector<double> k, freq, trim;
     std::vector<ClassRef> classes;
+    std::vector<uint64_t> class_mem, organ_mem;     // (the classes and the organs, made from the file's sparse streams)
     std::vector<int> cmap, kind, fin;     // cmap: the programs' keys, then the drum sets'
     std::vector<double> kit_f0, kit_seat;
     std::vector<int> mk_ids, mk_map;            // MKIT: the maps' own drum sets, their keys' classes
@@ -629,7 +632,7 @@ struct Export {
     struct RoomRec {
         std::string name;
         bool reflect = true;
-        const unsigned char *fields = nullptr;
+        const unsigned char *rows = nullptr, *index = nullptr;   // (each distinct row once; each class's row)
     };
     std::vector<RoomRec> rooms;
     OrganSpec *organs = nullptr;          // ORGA: the registered organs' tables, mapped as the classes
@@ -667,8 +670,9 @@ static bool read_export(const char *path, Export &E)
     }
     char magic[4];
     int nk, csz, ncls;
-    bool ok = fread(magic, 1, 4, f) == 4 && !memcmp(magic, "NVX1", 4) && fread(&nk, 4, 1, f) == 1
+    bool ok = fread(magic, 1, 4, f) == 4 && !memcmp(magic, "NVX2", 4) && fread(&nk, 4, 1, f) == 1
               && fread(&csz, 4, 1, f) == 1 && fread(&ncls, 4, 1, f) == 1 && csz == (int)sizeof(NoteClass);
+    nvx::Blob blob;                         // (the classes' and organs' out-of-line tables: nvreloc.h)
     if (ok) {
         E.k.resize(nk); E.freq.resize(128); E.trim.resize(512); E.cmap.resize(2 * NV_K_DRUMS);
         E.kit_f0.resize(16384); E.kit_seat.resize(16384); E.kit_choke.resize(2 * 16384);
@@ -678,28 +682,30 @@ static bool read_export(const char *path, Export &E)
              && fread(E.trim.data(), 8, 512, f) == 512;
         void *m = MAP_FAILED;
         long len = 0;
-        if (ok) {                           // (the classes mapped, not read: nothing loaded until used)
+        if (ok) {                           // (the file mapped: the classes' and organs' tables, the rooms, read where they lie)
             const long off = ftell(f);
             fseek(f, 0, SEEK_END);
             len = ftell(f);
             m = len > off && len == w.len ? nvx::map(w, PROT_READ | PROT_WRITE) : nullptr;
             if (!m)
                 m = MAP_FAILED;
-            ok = m != MAP_FAILED && off + (long)csz * ncls <= len && off % alignof(NoteClass) == 0;
-            if (ok)                         // (no readahead: a class's few fields, not the classes around it)
+            ok = m != MAP_FAILED && fseek(f, off, SEEK_SET) == 0;
+            if (ok)                         // (no readahead: a table's few values, not the tables around it)
                 madvise(m, (size_t)len, MADV_RANDOM);
             if (ok) {
                 E.map = (const unsigned char *)m;
                 E.maplen = len;
             }
+            // THE CLASSES, kept sparse in the file, made in memory of their own (nvreloc.h)
+            ok = ok && nvx::read_sparse(f, E.class_mem, (size_t)ncls, (size_t)csz);
             for (int i = 0; ok && i < ncls; i++)
-                E.classes.push_back(ClassRef{(unsigned char *)m + off + (long)csz * i});
-            ok = ok && fseek(f, off + (long)csz * ncls, SEEK_SET) == 0;
+                E.classes.push_back(ClassRef{(unsigned char *)E.class_mem.data() + (size_t)csz * (size_t)i});
+
         }
         ok = ok && fread(E.cmap.data(), 4, 2 * NV_K_DRUMS, f) == 2 * NV_K_DRUMS
              && fread(E.kit_f0.data(), 8, 16384, f) == 16384 && fread(E.kit_seat.data(), 8, 16384, f) == 16384
              && fread(E.kit_choke.data(), 8, 2 * 16384, f) == 2 * 16384
-             && fread(E.kit_skind.data(), 4, 16384, f) == 16384 && fread(E.kit_spar.data(), 8, NV_SPAR * 16384, f) == NV_SPAR * 16384
+             && fread(E.kit_skind.data(), 4, 16384, f) == 16384 && nvx::read_sparse_rows(f, E.kit_spar.data(), 16384, NV_SPAR)
              && fread(E.kind.data(), 4, NCOLS, f) == NCOLS
              && fread(E.fin.data(), 4, NCOLS, f) == NCOLS;
         std::string *ss[4] = {&E.room, &E.libs[0], &E.libs[1], &E.libs[2]};
@@ -718,14 +724,20 @@ static bool read_export(const char *path, Export &E)
         int norg = 0, osz = 0, opad = 0;
         ok = ok && fread(om, 1, 4, f) == 4 && !memcmp(om, "ORGA", 4) && fread(&norg, 4, 1, f) == 1
              && fread(&osz, 4, 1, f) == 1 && osz == (int)sizeof(OrganSpec) && fread(&opad, 4, 1, f) == 1;
-        if (ok) {
-            const long ooff = ftell(f) + opad;
-            ok = ooff % (long)alignof(OrganSpec) == 0 && ooff + (long)sizeof(OrganSpec) * norg <= len;
-            E.organs = (OrganSpec *)((unsigned char *)m + ooff);
+        if (ok) {                           // (the organs: sparse in the file, made in memory as the classes)
+            ok = norg >= 0 && fseek(f, opad, SEEK_CUR) == 0 && nvx::read_sparse(f, E.organ_mem, (size_t)norg, sizeof(OrganSpec));
+            E.organs = (OrganSpec *)E.organ_mem.data();
+
             E.cls_organ.resize(ncls);
             E.prog_organ.resize(128);
-            ok = ok && fseek(f, ooff + (long)sizeof(OrganSpec) * norg, SEEK_SET) == 0
-                 && fread(E.cls_organ.data(), 4, ncls, f) == (size_t)ncls && fread(E.prog_organ.data(), 4, 128, f) == 128;
+            ok = ok && fread(E.cls_organ.data(), 4, ncls, f) == (size_t)ncls && fread(E.prog_organ.data(), 4, 128, f) == 128;
+            // BLOB: the classes' and the organs' tables (the compact layout), each
+            // struct's out-of-line places made addresses, once
+            ok = ok && nvx::read_blob(f, (const unsigned char *)m, (long long)len, blob);
+            for (int i = 0; ok && i < ncls; i++)
+                ok = nvx::relocate(E.classes[(size_t)i].data(), NV_SLOTS_NoteClass, NV_NSLOTS_NoteClass, blob);
+            for (int i = 0; ok && i < norg; i++)
+                ok = nvx::relocate(&E.organs[i], NV_SLOTS_OrganSpec, NV_NSLOTS_OrganSpec, blob);
         }
         // LESL: the rotating speaker's constants (leslie.cpp's) and the lobe's kernel
         char lt[4];
@@ -950,9 +962,18 @@ static bool read_export(const char *path, Export &E)
                 r.reflect = i32() != 0;
                 const int ns = i32();
                 k += 8 * (size_t)(ns > 0 ? ns : 0);     // (its tail's spec: nvroomtail's)
-                if (r.reflect) {
-                    r.fields = rb + k;
-                    k += (size_t)per * (size_t)ncls;
+                if (r.reflect) {                        // (its rows, each distinct one once, and each class's)
+                    const int nrow = i32();
+                    const size_t ni = 4 * (size_t)(ncls > 0 ? ncls : 0), nb = (size_t)per * (size_t)(nrow > 0 ? nrow : 0);
+                    g = g && nrow > 0 && k + ni + nb <= len;
+                    for (int c = 0; g && c < ncls; c++) {
+                        uint32_t ix;
+                        memcpy(&ix, rb + k + 4 * (size_t)c, 4);
+                        g = ix < (uint32_t)nrow;
+                    }
+                    r.index = rb + k;
+                    r.rows = rb + k + ni;
+                    k += ni + nb;
                 }
                 rs.push_back(r);
             }
@@ -985,7 +1006,9 @@ static bool use_room(Export &E, const std::string &name)
                 per += rg.second;
             for (int c = 0; c < E.room_ncls; c++) {
                 unsigned char *dst = (unsigned char *)E.classes[c].data();
-                const unsigned char *src = r.fields + (size_t)per * c;
+                uint32_t ix;
+                memcpy(&ix, r.index + 4 * (size_t)c, 4);
+                const unsigned char *src = r.rows + (size_t)per * ix;
                 for (const auto &rg : E.room_rng) {
                     memcpy(dst + rg.first, src, rg.second);
                     src += rg.second;
@@ -2292,7 +2315,7 @@ static int run(int argc, char **argv)
         } mx{&K, &msgr_made, {}, &E, nullptr, &E.cmap};
         const int rc = nv_song_msgr_resolve(song, [](void *ctx, int q, int n, const int *ks, const double *vs) {
             Mx &x = *(Mx *)ctx;
-            if (q < 0 || q >= (int)x.K->size() || !(*x.K)[q] || (*x.K)[q]->moog.n_layer < 1)
+            if (q < 0 || q >= (int)x.K->size() || !(*x.K)[q] || (*x.K)[q]->moog->n_layer < 1)
                 return q;                       // (not a Moog: its knobs do nothing)
             std::vector<std::pair<int, double>> key;
             for (int j = 0; j < n; j++)
@@ -2310,12 +2333,13 @@ static int run(int argc, char **argv)
             const NoteClass *k0 = (*x.K)[q];
             double pn[NV_MK_N];
             for (int i = 0; i < NV_MK_N; i++)
-                pn[i] = k0->moog.L[0].pn[i];
+                pn[i] = k0->moog->L[0].pn[i];
             for (int j = 0; j < n; j++)
                 if (ks[j] >= 0 && ks[j] < NV_MK_N)
                     pn[ks[j]] = vs[j];
             std::unique_ptr<NoteClass> d(new NoteClass(*k0));
-            if (nv_moog_build(pn, &k0->moog.L[0], &d->moog.L[0]) != 0)
+            // (the copy's panel its own: the class's is shared)
+            if (nv_moog_build(pn, &k0->moog->L[0], &NV_OWN(*d, NoteClass, moog)->L[0]) != 0)
                 return -1;
             x.K->push_back(d.get());
             x.cmap->push_back((*x.cmap)[q]);
@@ -2449,14 +2473,15 @@ static int run(int argc, char **argv)
             const double *C = E.k.data() + K_EFX + 132 + NV_EFX_NAT * (size_t)E.k[K_EFX + 131] + 30 + 33 * w;
             fx_cabbuf[w].assign(sizeof(NoteClass), 0);
             NoteClass *nc = (NoteClass *)fx_cabbuf[w].data();
+            nv::own::blank(nc);                 // (a class of the cabinet alone: its tables the zeros)
             nc->cab_set = (int)C[0];
             nc->n_cab_fm = (int)C[1];
             nc->n_cab_afm = (int)C[2];
             nc->cab_floor = C[3];
             for (int r = 0; r < 4; r++)
                 for (int x = 0; x < 3; x++) {
-                    nc->cab_fm[r][x] = C[4 + 3 * r + x];
-                    nc->cab_afm[r][x] = C[16 + 3 * r + x];
+                    NV_OWN(*nc, NoteClass, cab_fm)[r][x] = C[4 + 3 * r + x];
+                    NV_OWN(*nc, NoteClass, cab_afm)[r][x] = C[16 + 3 * r + x];
                 }
             nc->cab_corner = C[28]; nc->cab_order = C[29]; nc->cab_cut = C[30]; nc->cab_bell = C[31];
             nc->cab_ref = C[32];

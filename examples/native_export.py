@@ -67,7 +67,7 @@ import numpy as np
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, HERE)
 
-MAGIC = b"NVX1"
+MAGIC = b"NVX2"     # (2: the compact layout -- native.py's COMPACT_*; the tables in BLOB)
 
 # VARIATIONS NOT LIVE YET: nvlive refuses them (a 0 VLIV record) -- none now.
 # (117:24, Jngl SD Roll, was: its velocity probe rolled a whole break snare,
@@ -399,30 +399,50 @@ def main(argv):
     room = os.fsencode(T.ROOM_NAME[0] or "")
     with open(args[0], "wb") as f:
         f.write(MAGIC)
-        f.write(struct.pack("<iii", len(consts), ctypes.sizeof(N.NoteClass), len(classes)))
+        # THE COMPACT LAYOUT: a class and an organ written as the engine holds
+        # them (native.wire_bytes) -- their tables out of line, each distinct
+        # one once, in BLOB after the organs
+        blobs = N.Blobs()
+        f.write(struct.pack("<iii", len(consts), ctypes.sizeof(N.wire_struct(N.NoteClass)), len(classes)))
         f.write(struct.pack("<%dd" % len(consts), *consts))
         f.write(struct.pack("<128d", *[float(freq[k]) if k in freq else 0.0 for k in range(128)]))
         f.write(struct.pack("<512d", *trims))
+        # (...and each kept sparse -- a run-length stream of its bytes, most of them zeros
+        #  still: native.sparse_bytes -- after the streams' length; the engine makes them in memory)
+        _enc = bytearray()
         for c in classes:
-            f.write(c)
+            _enc += N.sparse_bytes(bytes(N.wire_bytes(N.NoteClass, c, blobs.put)))
+        f.write(struct.pack("<q", len(_enc)))
+        f.write(_enc)
         f.write(struct.pack("<32768i", *cmap))
-        f.write(bytes(kf0) + bytes(kseat) + bytes(kchoke) + bytes(kskind) + bytes(kspar))
+        f.write(bytes(kf0) + bytes(kseat) + bytes(kchoke) + bytes(kskind))
+        # (the kits' strike parameters, the rows that hold anything: a count, then each's
+        #  number and its doubles -- 858 of 16384 keys, 1 MB for 18: nvreloc.h read_sparse_rows)
+        _ks = np.frombuffer(bytes(kspar), np.uint64).reshape(16384, -1)
+        _kl = np.flatnonzero(_ks.any(1))
+        f.write(struct.pack("<i", len(_kl)) + b"".join(struct.pack("<i", int(_i)) + _ks[_i].tobytes() for _i in _kl))
         fin = dict(B.FINAL_DTYPES)
         f.write(struct.pack("<50i", *[1 if c in B._COL_F4 else 2 if c in B._COL_I4 else 0 for c in B.EMIT_COLS]))
         f.write(struct.pack("<50i", *[{'f8': 0, 'f4': 1, 'i8': 2, 'i4': 3}.get(fin.get(c), -1)
                                       for c in B.EMIT_COLS]))
         for s in [room] + libs:
             f.write(struct.pack("<i", len(s)) + s)
-        # ORGA: the organs' tables, padded to their alignment (the pad's count
-        # said) -- nvrender maps them from the file, as it maps the classes
+        # ORGA: the organs' tables, as the classes (their count, their size, a pad's
+        # count -- none -- then their sparse streams)
         f.write(b"ORGA")
-        f.write(struct.pack("<ii", len(organs), ctypes.sizeof(N.OrganSpec)))
-        pad = -(f.tell() + 4) % ctypes.alignment(N.OrganSpec)
-        f.write(struct.pack("<i", pad) + bytes(pad))
+        f.write(struct.pack("<ii", len(organs), ctypes.sizeof(N.wire_struct(N.OrganSpec))))
+        f.write(struct.pack("<i", 0))       # (no pad: the organs are kept sparse, as the classes)
+        _enc = bytearray()
         for o in organs:
-            f.write(o)
+            _enc += N.sparse_bytes(bytes(N.wire_bytes(N.OrganSpec, o, blobs.put)))
+        f.write(struct.pack("<q", len(_enc)))
+        f.write(_enc)
         f.write(struct.pack("<%di" % len(classes), *cls_organ))
         f.write(struct.pack("<128i", *prog_organ))
+        # BLOB: the classes' and the organs' tables (native/nvreloc.h)
+        f.write(blobs.section(f.tell()))
+        print("  the compact layout: %d tables in %d places, %.1f MB" % (len(blobs.at), blobs.puts,
+                                                                       len(blobs.buf) / 1e6))
         # LESL: the rotating speaker's constants (native/leslie.cpp's L_*) and the lobe's kernel
         les = N.leslie_constants()
         # SCAN: the scanner's constants and its circuit's tables (native/scanner.cpp's)
@@ -825,11 +845,15 @@ def write_rooms(f, classes, idx):
             for _f in ("room", "ahz", "alpha", "scat", "radiation_distance")]
     ordered = sorted(idx.items(), key=lambda kv: kv[1])
     n = [0]
+    # (the ranges as the engine's class has them -- the compact layout's: a
+    #  room's fields are kept in the struct, COMPACT_KEEP -- their bytes read
+    #  from Python's whole class below)
+    wrng = [(N.wire_offset(N.NoteClass, o, z), z) for o, z in rng]
 
     def put(b):
         f.write(b)
         n[0] += len(b)
-    put(struct.pack("<i", len(rng)) + b"".join(struct.pack("<ii", o, z) for o, z in rng))
+    put(struct.pack("<i", len(rng)) + b"".join(struct.pack("<ii", o, z) for o, z in wrng))
     put(struct.pack("<i", len(classes)))
     dsp = _RTL.device_spec(48000)
     put(struct.pack("<i", len(dsp)) + struct.pack("<%dd" % len(dsp), *dsp))
@@ -843,9 +867,13 @@ def write_rooms(f, classes, idx):
         _T.set_room(_rn)
         tsp = _RTL.tail_spec(_T.StoppedPipeProperties(261.6, 0, 1, 1))
         put(struct.pack("<ii", 1, len(tsp)) + struct.pack("<%dd" % len(tsp), *tsp))
+        # (every class's ranges in the room: each distinct row once -- 18 a room where the
+        #  classes are 7157 -- after their count and each class's row, 4 bytes a class)
+        _rows, _ix = {}, []
         for _cls, _i in ordered:
             _kb = bytes(N.note_class(_cls))
-            put(b"".join(_kb[o:o + z] for o, z in rng))
+            _ix.append(_rows.setdefault(b"".join(_kb[o:o + z] for o, z in rng), len(_rows)))
+        put(struct.pack("<i", len(_rows)) + struct.pack("<%dI" % len(_ix), *_ix) + b"".join(_rows))
     if _was:
         _T.set_room(_was)
     return n[0]

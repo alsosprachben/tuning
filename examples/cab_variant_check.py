@@ -11,6 +11,7 @@ import ctypes, os, sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import native as N, patch_map as P
 L = N.lib()
+L.nv_cab_variant.restype = ctypes.c_void_p; L.nv_cab_variant.argtypes = [ctypes.c_void_p, ctypes.c_int]
 t = N.cab_terms(); L.nv_cab_terms(len(t)//36, (ctypes.c_double*len(t))(*t))
 sz = ctypes.sizeof(N.NoteClass)
 bad = ok = 0
@@ -22,9 +23,12 @@ for p in range(128):
         if kb is None: continue
         for c in P.cab_choices(base):
             kd = N.note_class(P.cabinet_class(base, c))
-            got = L.nv_cab_variant(ctypes.addressof(kb), c)
-            gb = ctypes.string_at(got, sz); wb = ctypes.string_at(ctypes.addressof(kd), sz)
-            off = N.NoteClass.organ.offset; gb = gb[:off] + wb[off:off+8] + gb[off+8:]
+            # (the engine's class is of the compact layout: handed kb's twin, its copy read back whole;
+            #  its organ's and struck layer's addresses are the engine's own structs')
+            got = L.nv_cab_variant(ctypes.addressof(N.wire_of(kb)), c)
+            gb = N.fat_at(N.NoteClass, got); wb = ctypes.string_at(ctypes.addressof(kd), sz)
+            for off in (N.NoteClass.organ.offset, N.NoteClass.sl.offset):
+                gb = gb[:off] + wb[off:off+8] + gb[off+8:]
             if gb == wb: ok += 1
             else:
                 bad += 1

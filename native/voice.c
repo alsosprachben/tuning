@@ -18,6 +18,11 @@
 #include <string.h>
 #include "nv.h"
 #include "pycompat.h"
+
+/* (a table the snapshot holds as its own, written through its pointer: a
+   note's, taken by snap_own; a class's being built or changed -- Python's
+   own struct, a variant's NV_OWN -- its maker's) */
+#define OWNED(p) ((double *)(p))
 #include "../roomcore.c"        /* air_db, directivity_gain: the room's, shared */
 
 
@@ -1154,7 +1159,7 @@ void nv_pluck_comb(VoiceSnap *v)
         for (int th = 1; th < (int)P; th++)
             if (h % th)
                 terms[n++] = pow((P - th) / P, d);
-        v->comb[h] = n ? py_fsum(terms, n) : 0.0;
+        OWNED(v->comb)[h] = n ? py_fsum(terms, n) : 0.0;
     }
 }
 
@@ -1733,9 +1738,9 @@ static void fc_modes(VoiceSnap *s, double frequency, double attack_volume)
             double b = FCV(i1, j, m, q) + (FCV(i1, j + 1, m, q) - FCV(i1, j, m, q)) * wv;
             out[q] = a + (b - a) * wk;
         }
-        s->fc_amp[m] = out[0];
-        s->fc_share[m] = out[1];
-        s->fc_fast[m] = out[2];
+        OWNED(s->fc_amp)[m] = out[0];
+        OWNED(s->fc_share)[m] = out[1];
+        OWNED(s->fc_fast)[m] = out[2];
     }
 #undef FCV
     s->n_fc = fc_nm;
@@ -1779,11 +1784,11 @@ static void sw_modes(VoiceSnap *s, double frequency)
     for (int m = 0; m < sw_nm; m++) {
         if (SWV(i, m, 1) <= 0.0 || SWV(i1, m, 1) <= 0.0) {
             int c = SWV(i, m, 1) > 0.0 ? i : i1;
-            s->sw_share[m] = SWV(c, m, 0);
-            s->sw_slow[m] = SWV(c, m, 2);
+            OWNED(s->sw_share)[m] = SWV(c, m, 0);
+            OWNED(s->sw_slow)[m] = SWV(c, m, 2);
         } else {
-            s->sw_share[m] = SWV(i, m, 0) + (SWV(i1, m, 0) - SWV(i, m, 0)) * wk;
-            s->sw_slow[m] = SWV(i, m, 2) + (SWV(i1, m, 2) - SWV(i, m, 2)) * wk;
+            OWNED(s->sw_share)[m] = SWV(i, m, 0) + (SWV(i1, m, 0) - SWV(i, m, 0)) * wk;
+            OWNED(s->sw_slow)[m] = SWV(i, m, 2) + (SWV(i1, m, 2) - SWV(i, m, 2)) * wk;
         }
     }
 #undef SWV
@@ -1951,12 +1956,12 @@ static void sung_body(const VoiceInit *c, double frequency, int n, const double 
 static void sung_formants(const VoiceInit *c, double frequency, VoiceSnap *s)
 {
     s->n_fm = c->n_vb;
-    sung_body(c, frequency, c->n_vb, c->vb_fm, s->fm);
+    sung_body(c, frequency, c->n_vb, c->vb_fm, (double (*)[3])s->fm);     /* (the snapshot's own: OWNED) */
     // (another vowel sung in the class's place: the class's own on the same
     // body, the breath's reference -- _VocalBody._breath_ref)
     s->n_fr = c->n_vr;
     if (c->n_vr)
-        sung_body(c, frequency, c->n_vr, c->vr_fm, s->fr);
+        sung_body(c, frequency, c->n_vr, c->vr_fm, (double (*)[3])s->fr);
 }
 
 /* (the same for a template note at frequency: the VOICE card's VOWEL, live.cpp) */
@@ -2396,16 +2401,16 @@ static void hm_note(VoiceSnap *s)
     int va = HM_LEVELS[j], vb = HM_LEVELS[j + 1];
     const double *ga = hm_level_gains(fn, j, n, key);
     if (v == va) {
-        for (int h = 0; h < n; h++) s->hm_g[h] = ga[h];
+        for (int h = 0; h < n; h++) OWNED(s->hm_g)[h] = ga[h];
     } else {
         const double *gb = hm_level_gains(fn, j + 1, n, key);
         if (v == vb) {
-            for (int h = 0; h < n; h++) s->hm_g[h] = gb[h];
+            for (int h = 0; h < n; h++) OWNED(s->hm_g)[h] = gb[h];
         } else {
             double t = (double)(v - va) / (double)(vb - va);
             for (int h = 0; h < n; h++) {
                 double a = ga[h] < 1e-30 ? 1e-30 : ga[h], b = gb[h] < 1e-30 ? 1e-30 : gb[h];
-                s->hm_g[h] = exp((1.0 - t) * log(a) + t * log(b));
+                OWNED(s->hm_g)[h] = exp((1.0 - t) * log(a) + t * log(b));
             }
         }
     }
@@ -2415,15 +2420,15 @@ static void hm_note(VoiceSnap *s)
         const double *pa, *pb;
         hm_level_gains_ph(fn, j, n, key, &pa);
         if (v == va) {
-            for (int h = 0; h < np; h++) s->mode_phases[h] = pa[h];
+            for (int h = 0; h < np; h++) OWNED(s->mode_phases)[h] = pa[h];
         } else {
             hm_level_gains_ph(fn, j + 1, n, key, &pb);
             if (v == vb) {
-                for (int h = 0; h < np; h++) s->mode_phases[h] = pb[h];
+                for (int h = 0; h < np; h++) OWNED(s->mode_phases)[h] = pb[h];
             } else {
                 double t = (double)(v - va) / (double)(vb - va);
                 for (int h = 0; h < np; h++)
-                    s->mode_phases[h] = pa[h] + t * remainder(pb[h] - pa[h], 2.0 * PI);
+                    OWNED(s->mode_phases)[h] = pa[h] + t * remainder(pb[h] - pa[h], 2.0 * PI);
             }
         }
         s->n_mp = np;
@@ -2483,7 +2488,7 @@ static void hm_note(VoiceSnap *s)
         kk *= pow(10.0, s->hm_bass_level_db * (1.0 < uu ? 1.0 : uu) / 20.0);
     }
     for (int h = 0; h < n; h++)
-        s->hm_g[h] = s->hm_g[h] * kk;
+        OWNED(s->hm_g)[h] = s->hm_g[h] * kk;
 }
 
 /* a piano's inharmonicity_coefficient_for_frequency at x, by its law */
@@ -2513,9 +2518,28 @@ static double law_B(const VoiceInit *c, double x)
     return B;
 }
 
+/* THE NOTE's OWN TABLES (nv.h's VoiceOwn): each a copy of the class's, the
+   snapshot reading it there from here on */
+static void snap_own(VoiceSnap *s, VoiceOwn *own)
+{
+#define TAKE(f) (memcpy(own->f, s->f, sizeof own->f), s->f = own->f)
+    TAKE(hm_g); TAKE(mode_phases); TAKE(fc_amp); TAKE(fc_share); TAKE(fc_fast); TAKE(sw_share); TAKE(sw_slow);
+    TAKE(unison_detune); TAKE(reed_s); TAKE(vk_hz); TAKE(vk_amp); TAKE(ep_r); TAKE(ep_n); TAKE(ep_w);
+    TAKE(mm_gain); TAKE(hvt); TAKE(fm); TAKE(fr);
+#undef TAKE
+}
+
+int nv_snap_keep_size(void) { return (int)(sizeof(VoiceSnap) + sizeof(VoiceOwn)); }
+void nv_snap_keep(void *dst, const VoiceSnap *s)
+{
+    VoiceSnap *d = (VoiceSnap *)dst;
+    *d = *s;
+    snap_own(d, (VoiceOwn *)(d + 1));
+}
+
 void nv_voice_init(const VoiceInit *c, const VoiceSnap *tmpl, double frequency, double channel_pan,
                    double attack_volume, double channel_volume, double effort, PyRandom *rs,
-                   VoiceSnap *s, VoiceNote *o)
+                   VoiceSnap *s, VoiceNote *o, VoiceOwn *own)
 {
     PyRandom scratch;
     if (!rs) {
@@ -2527,6 +2551,7 @@ void nv_voice_init(const VoiceInit *c, const VoiceSnap *tmpl, double frequency, 
         effort = effort + c->rnd_draws[1];
     }
     *s = *tmpl;
+    snap_own(s, own);
     if (c->vbody)                       /* a sung voice: the note's own body (before the bore's norm) */
         sung_formants(c, frequency, s);
     double eff = effort != 0.0 ? effort : c->effort;
@@ -2542,7 +2567,7 @@ void nv_voice_init(const VoiceInit *c, const VoiceSnap *tmpl, double frequency, 
         s->bloom_gain = c->bloom_gain * pow(pymax(attack_volume, 1e-3), c->bloom_gain_slope);
     if (c->strike_wobble_hz > 0.0 && c->strike_wobble_gain > 0.0) {
         s->n_unison = 1;
-        s->unison_detune[0] = c->strike_wobble_hz;
+        OWNED(s->unison_detune)[0] = c->strike_wobble_hz;
         s->unison_gain = c->strike_wobble_gain * pow(pymax(attack_volume, 1e-3), c->strike_wobble_slope);
     }
     s->frequency_x = 415.0;
@@ -2582,9 +2607,9 @@ void nv_voice_init(const VoiceInit *c, const VoiceSnap *tmpl, double frequency, 
         if (s->max_harmonic > 1024)
             s->max_harmonic = 1024;             /* (never, at 12 kHz over A0) */
         s->n_reed = nv_reed_series_cached(gate, s->reed_edge, spread, s->reed_points, s->max_harmonic, s->reed_direct,
-                                          s->reed_s);
+                                          OWNED(s->reed_s));
         for (int q = s->n_reed; q < 1025; q++)
-            s->reed_s[q] = 0.0;                 /* (none past this key's) */
+            OWNED(s->reed_s)[q] = 0.0;                 /* (none past this key's) */
     }
     if (s->sw_on)                               /* SawariContact.__init__: the note's modes from its table */
         sw_modes(s, frequency);
@@ -2671,12 +2696,12 @@ void nv_voice_init(const VoiceInit *c, const VoiceSnap *tmpl, double frequency, 
             double mech = pow(10.0, -s->cl_tdb * pymax(0.0, key - 46.0) / 20.0);
             s->vk_n = 0;
             for (int i = 0; i < s->cl_nt; i++) {
-                s->vk_hz[s->vk_n] = s->cl_thump[i];
-                s->vk_amp[s->vk_n++] = mech;
+                OWNED(s->vk_hz)[s->vk_n] = s->cl_thump[i];
+                OWNED(s->vk_amp)[s->vk_n++] = mech;
             }
             for (int i = 0; i < s->cl_nk; i++) {
-                s->vk_hz[s->vk_n] = s->cl_kh[i] * f0;
-                s->vk_amp[s->vk_n++] = s->cl_ka[i];
+                OWNED(s->vk_hz)[s->vk_n] = s->cl_kh[i] * f0;
+                OWNED(s->vk_amp)[s->vk_n++] = s->cl_ka[i];
             }
         }
         s->strike_point = s->pk_sp;
@@ -2689,28 +2714,28 @@ void nv_voice_init(const VoiceInit *c, const VoiceSnap *tmpl, double frequency, 
         s->n_lay = n < 400 ? n : 400;
         double tb = s->tb_coeff * pow(frequency, s->tb_power);
         for (int q = 0; q < s->n_lay; q++) {
-            s->ep_r[q] = lay[4 * q];
-            s->ep_n[q] = lay[4 * q + 1];
-            s->ep_w[q] = lay[4 * q + 2];
-            s->mode_phases[q] = lay[4 * q + 3] + (lay[4 * q + 2] < 0.0 ? PI : 0.0);    /* mode_phase */
+            OWNED(s->ep_r)[q] = lay[4 * q];
+            OWNED(s->ep_n)[q] = lay[4 * q + 1];
+            OWNED(s->ep_w)[q] = lay[4 * q + 2];
+            OWNED(s->mode_phases)[q] = lay[4 * q + 3] + (lay[4 * q + 2] < 0.0 ? PI : 0.0);    /* mode_phase */
         }
         for (int q = 0; q < s->n_tb; q++) {
-            s->ep_r[s->n_lay + q] = tb * s->tb_ratio[q] / frequency;
-            s->mode_phases[s->n_lay + q] = 0.0;
+            OWNED(s->ep_r)[s->n_lay + q] = tb * s->tb_ratio[q] / frequency;
+            OWNED(s->mode_phases)[s->n_lay + q] = 0.0;
         }
         for (int q = s->n_lay + s->n_tb; q < 408; q++)
-            s->ep_r[q] = 0.0;
+            OWNED(s->ep_r)[q] = 0.0;
         for (int q = s->n_lay; q < 400; q++)
-            s->ep_n[q] = s->ep_w[q] = 0.0;
+            OWNED(s->ep_n)[q] = OWNED(s->ep_w)[q] = 0.0;
         for (int q = s->n_lay + s->n_tb; q < 400; q++)
-            s->mode_phases[q] = 0.0;
+            OWNED(s->mode_phases)[q] = 0.0;
         s->n_mp = s->n_lay + s->n_tb;
         s->max_harmonic = s->n_lay + s->n_tb;
     }
     if (s->kind == 2 && (s->n_pts || s->low_set))  /* an organ pipe: its register's table (mode_gains_here) */
-        s->n_mm = nv_mode_gains_at(s, s->frequency_x * pow(2.0, s->octave_position), s->mm_gain);
+        s->n_mm = nv_mode_gains_at(s, s->frequency_x * pow(2.0, s->octave_position), OWNED(s->mm_gain));
     if (s->kind == 4 && s->hvt_bore)            /* a blown reed's table, at its register (mode_gains_here) */
-        s->n_hvt = nv_mode_gains_at(s, s->frequency_x * pow(2.0, s->octave_position), s->hvt);
+        s->n_hvt = nv_mode_gains_at(s, s->frequency_x * pow(2.0, s->octave_position), OWNED(s->hvt));
     o->pitch_jitter = c->pitch_jitter_cents != 0.0
         ? pow(2.0, pyr_uniform(rs, -c->pitch_jitter_cents, c->pitch_jitter_cents) / 1200.0) - 1.0 : 0.0;
     o->attack_jitter = c->timing_jitter_seconds != 0.0 ? pyr_uniform(rs, 0.0, c->timing_jitter_seconds) : 0.0;

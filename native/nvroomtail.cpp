@@ -138,8 +138,13 @@ static bool parse_rooms(const uint8_t *rb, size_t len, std::vector<Room> &rooms,
         k += (size_t)ln;
         r.reflect = i32() != 0;
         r.spec = f64s(i32());
-        if (r.reflect)
-            k += (size_t)per * (size_t)ncls;
+        if (r.reflect) {                // (its rows, each distinct one once, and each class's: skipped)
+            const int nrow = i32();
+            if (nrow < 0 || ncls < 0)
+                ok = false;
+            else
+                k += 4 * (size_t)ncls + (size_t)per * (size_t)nrow;
+        }
         rs.push_back(r);
     }
     if (!(ok && k == len))

@@ -83,8 +83,9 @@ int nv_strings_og(const VoiceInit *c0, const VoiceSnap *tmpl, const OrganSpec *o
         if (f0 == 0.0 || (c.has_course && !c.course[key]))
             continue;                   /* (a bank of courses: only where it has strings) */
         VoiceSnap v;
+        VoiceOwn vo;
         VoiceNote o;
-        nv_voice_init(&c, tmpl, f0, pan, 1.0, chan_vol, 0.0, NULL, &v, &o);
+        nv_voice_init(&c, tmpl, f0, pan, 1.0, chan_vol, 0.0, NULL, &v, &o, &vo);
         double B = c.inharmonicity_dynamic ? o.B : o.inharmonicity_coefficient;
         double pj = 1.0 + o.pitch_jitter;
         double li = o.left_incidence, ri = o.right_incidence;
@@ -93,6 +94,7 @@ int nv_strings_og(const VoiceInit *c0, const VoiceSnap *tmpl, const OrganSpec *o
         for (int ci = 0; ci < nch; ci++) {
         const int choired = og && og->n_choir;
         VoiceSnap cv_;
+        VoiceOwn cvo_;
         const VoiceSnap *cp = &v;
         double cr = 1.0, cB = B;
         if (choired) {
@@ -101,7 +103,7 @@ int nv_strings_og(const VoiceInit *c0, const VoiceSnap *tmpl, const OrganSpec *o
                 VoiceInit pc = pp->init;
                 pc.soft_pedal_down = 0;
                 VoiceNote po;
-                nv_voice_init(&pc, &pp->tmpl, f0, pan, 1.0, chan_vol, 0.0, NULL, &cv_, &po);
+                nv_voice_init(&pc, &pp->tmpl, f0, pan, 1.0, chan_vol, 0.0, NULL, &cv_, &po, &cvo_);
                 cp = &cv_;
             }
             cr = og->choir_bname[ci][0] ? og->choir_ratio[ci] * pow(2.0, og->choir_cents[ci][key] / 1200.0)

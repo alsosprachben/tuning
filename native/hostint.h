@@ -57,7 +57,9 @@ struct Export {
         std::string name;
         bool reflect = true;
         std::vector<double> spec;
-        const uint8_t *fields = nullptr;  // (in the map, or in rooms_buf: every class's ranges)
+        // (in the map, or in rooms_buf: its rows -- each distinct set of the ranges' bytes once,
+        //  18 a room where the classes are 7157 -- and each class's row, 4 bytes a class)
+        const uint8_t *rows = nullptr, *index = nullptr;
     };
     std::vector<std::pair<int, int>> room_rng;
     int room_ncls = 0;
@@ -65,7 +67,8 @@ struct Export {
     std::vector<RoomData> rooms;
     std::vector<uint8_t> rooms_buf;      // (LROOMS read here only when the export is not mapped)
     std::vector<double> k, freq, trim, pan;
-    std::vector<Mapped> classes;          // (each in the map, csz bytes)
+    std::vector<Mapped> classes;          // (each in class_mem, csz bytes)
+    std::vector<uint64_t> class_mem, organ_mem;     // (the classes and the organs, made from the file's sparse streams)
     std::vector<int> cmap, kind, fin;     // cmap: the programs' keys, then the drum sets'
     std::vector<double> kit_f0, kit_seat;
     std::vector<unsigned long long> kit_choke;
@@ -76,7 +79,7 @@ struct Export {
     std::vector<int> mk_ids, mk_map;
     std::vector<std::string> mk_names;
     std::string room, libs[3];
-    MappedArr<OrganSpec> organs;          // ORGA: the registered organs' tables (in the map)
+    MappedArr<OrganSpec> organs;          // ORGA: the registered organs' tables (in organ_mem)
     // VARS: bank select (the file renderer's): each slot's classes at each key, each
     // entry's layers (slot, semitones, velocities), trims and class, GS's and GM 2's tables
     struct VarEnt {

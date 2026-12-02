@@ -16,6 +16,7 @@ TUNING_NATIVE=0: never use it.
 import ctypes
 import toolchain as _TC
 import math
+import struct
 import glob
 import os
 import shutil
@@ -793,8 +794,58 @@ def _load():
             ('nv_phantom', I, [P, ctypes.POINTER(ToneIn), ctypes.c_void_p, I, I, ctypes.c_void_p, ctypes.c_void_p,
                                ctypes.c_void_p, ctypes.c_void_p, ctypes.c_void_p, I, ctypes.c_void_p, D])):
         f = getattr(d, name)
-        f.restype, f.argtypes = res, args
+        f.restype, f.argtypes = res, [_wire_arg(a) for a in args]
+    # (the note's constructor writes a snapshot: its structs the engine's own twins, by nv_voice_init below)
+    d.nv_voice_init.argtypes = ([ctypes.POINTER(wire_struct(VoiceInit)), ctypes.POINTER(wire_struct(VoiceSnap))]
+                                + [C] * 5 + [ctypes.POINTER(PyRandomState), ctypes.POINTER(wire_struct(VoiceSnap)),
+                                             ctypes.POINTER(VoiceNote), ctypes.POINTER(VoiceOwn)])
+    _wire_check(d)
     return d
+
+
+class _WireArg(object):
+    """An argument the engine reads as a struct of the compact layout (below:
+    wire_struct): ctypes.byref(k), or k, of Python's whole struct handed over
+    as its twin (wire_of). Anything else -- an address, where the caller must
+    say which struct it holds (ctypes.addressof(wire_of(k))) -- is refused."""
+
+    def __init__(self, T):
+        self.T = T
+
+    def from_param(self, obj):
+        if obj is None:
+            return None
+        x = getattr(obj, '_obj', obj)       # (ctypes.byref's object)
+        if isinstance(x, self.T):
+            return ctypes.byref(wire_of(x))
+        if isinstance(x, wire_struct(self.T)):
+            return ctypes.byref(x)
+        raise TypeError("the engine reads a %s here: ctypes.byref of one (or of its twin), not %r"
+                        % (self.T.__name__, type(x).__name__))
+
+
+def _wire_arg(a):
+    try:
+        T = a._type_ if issubclass(a, ctypes._Pointer) else None
+    except TypeError:
+        T = None
+    return _WireArg(T) if T is not None and wire_struct(T) is not T else a
+
+
+def _wire_check(d):
+    """The engine's out-of-line places (nvslots.h, compiled in) against this
+    module's rule: a build and a rule a field apart would read tables from
+    the wrong places, silently."""
+    d.nv_slots.restype = I
+    d.nv_slots.argtypes = [I, I, ctypes.c_void_p, ctypes.c_void_p]
+    for which, T in ((0, NoteClass), (1, OrganSpec)):
+        want = [(b, n) for _, a, b, n in wire_plan(T)[1]]
+        cap = len(want) + 16
+        off, nb = (ctypes.c_uint * cap)(), (ctypes.c_uint * cap)()
+        n = d.nv_slots(which, cap, off, nb)
+        if n != len(want) or [(off[i], nb[i]) for i in range(n)] != want:
+            raise OSError("the engine's %s is not laid out as native.py's rule has it "
+                          "(examples/compact_layout.py header, slots; examples/struct_layout_check.py)" % T.__name__)
 
 
 # A KIT DRUM'S METHODS, as native/voice.c ports them (VoiceSnap.kind 1): a
@@ -2289,12 +2340,12 @@ def k_table(classes, programs=range(128)):
             k = note_class(cls) if cls is not None else None
             if k is not None:
                 keep.append(k)
-                K[128 * prog + key] = ctypes.addressof(k)
+                K[128 * prog + key] = ctypes.addressof(wire_of(k))
     for q, cls in enumerate(kits()[0]):
         k = note_class(cls) if cls is not None else None
         if k is not None:
             keep.append(k)
-            K[16384 + q] = ctypes.addressof(k)
+            K[16384 + q] = ctypes.addressof(wire_of(k))
     return K, keep
 
 
@@ -3336,9 +3387,7 @@ def voice(cls, frequency, channel_pan, attack_volume, channel_volume, effort=0.0
         if sung[1] and d.nv_voice_part(int(sung[1]), ctypes.byref(pr), ctypes.byref(pc)):
             c.part_set, c.part_ratio, c.part_cluster = 1, pr.value, pc.value
     s, o = VoiceSnap(), VoiceNote()
-    d.nv_voice_init(ctypes.byref(c), ctypes.byref(tmpl), float(frequency), float(channel_pan),
-                    float(attack_volume), float(channel_volume), float(effort),
-                    ctypes.byref(state) if state is not None else None, ctypes.byref(s), ctypes.byref(o))
+    nv_voice_init(c, tmpl, frequency, channel_pan, attack_volume, channel_volume, effort, state, s, o)
     return s, o
 
 
@@ -3445,6 +3494,353 @@ class OrganSpec(ctypes.Structure):
                                     'fexpr_span', 'meta_hz')]
                 + [('prolong_rank', I), ('prolong_lo', I), ('prolong_hi', I), ('on_touch', C * 3), ('on_p', C * 3),
                    ('ham_touch', C * 3), ('ss10', C), ('gj_rank', I), ('gj_mask', ctypes.c_longlong), ('hit', I)])
+
+
+# ---- THE COMPACT LAYOUT (Ben, 2026-12-02: "make the format the memory format") ----
+# NoteClass and OrganSpec are sized for every family's tables at once, so a
+# class is 122 KB of which a kilobyte or two is its own (an export was 1.3 GB,
+# 93% zeros). The ENGINE's structs keep their large arrays out of line: in
+# nv.h a field NV_OUT(type, name, n, rest) is a pointer to what was `type
+# name[n]rest` -- read as before (k->lay_hz[i][j]), shared between the classes
+# that hold the same table, never written through. The rule, here: in the
+# structs of COMPACT_STRUCTS an array of COMPACT_MIN bytes or more whose
+# elements hold no pointers of their own goes out of line; a MoogSpec (made in
+# C at run time too: nv_moog_build) stays whole, and a class holds a pointer
+# to it; what a room sets (COMPACT_KEEP: live switches rooms by writing those
+# bytes into every class) stays in the class.
+# Python's structs above stay whole ("fat": what note_class fills and the
+# checks compare). wire_struct(T) is the engine's twin of T; wire_of(k) the
+# twin of an instance for a call into the engine (its pointers into k's own
+# memory, its other fields copied again each call); fat_at(T, address) what
+# the engine holds at an address, whole again; wire_bytes(T, fat, put) the
+# twin as an export keeps it (each table handed to put, which says where it
+# lies). examples/struct_layout_check.py holds nv.h to this, field for field.
+COMPACT_MIN = 64
+COMPACT_STRUCTS = ('NoteClass', 'VoiceSnap', 'VoiceInit', 'OrganPipe', 'OrganRank', 'OrganSpec')
+COMPACT_KEEP = frozenset((('VoiceSnap', 'room'), ('VoiceSnap', 'ahz'), ('VoiceSnap', 'alpha'),
+                          ('VoiceSnap', 'scat'), ('NoteClass', 'room_planes')))
+COMPACT_WHOLE = frozenset((('NoteClass', 'moog'),))
+_WIRE = {}
+_WIRE_PLAN = {}
+_WIRE_AT = {}                   # ((an address, its type): the twin of a struct reached by its address alone)
+
+
+def _elem(t):
+    while hasattr(t, '_length_'):
+        t = t._type_
+    return t
+
+
+def out_of_line(T, name, t):
+    """Whether field name (of type t) of struct T lies out of line in the engine's T."""
+    if (T.__name__, name) in COMPACT_WHOLE:
+        return True
+    return (T.__name__ in COMPACT_STRUCTS and hasattr(t, '_length_') and ctypes.sizeof(t) >= COMPACT_MIN
+            and (T.__name__, name) not in COMPACT_KEEP and wire_struct(_elem(t)) is _elem(t))
+
+
+def _wire_array(t):
+    e = t._type_
+    w = _wire_array(e) if hasattr(e, '_length_') else wire_struct(e)
+    return t if w is e else w * t._length_
+
+
+def wire_struct(T):
+    """The engine's twin of ctypes struct T: its out-of-line fields pointers (T itself where it has none)."""
+    if not (isinstance(T, type) and issubclass(T, ctypes.Structure)):
+        return T
+    if T in _WIRE:
+        return _WIRE[T]
+    fields, changed = [], False
+    for f in T._fields_:
+        name, t = f[0], f[1]
+        if out_of_line(T, name, t):
+            w = ctypes.c_void_p
+        elif hasattr(t, '_length_'):
+            w = _wire_array(t)
+        else:
+            w = wire_struct(t)
+        changed = changed or w is not t
+        fields.append((name, w))
+    W = type(T.__name__ + 'Wire', (ctypes.Structure,), {'_fields_': fields, '_fat_': T}) if changed else T
+    _WIRE[T] = W
+    return W
+
+
+def wire_plan(T):
+    """How T's bytes become its twin's: (runs, slots) -- runs [(fat offset,
+    wire offset, bytes)] copied as they are, slots [(path, fat offset, wire
+    offset, bytes)] the out-of-line tables, each an 8-byte place in the twin."""
+    if T in _WIRE_PLAN:
+        return _WIRE_PLAN[T]
+    runs, slots = [], []
+
+    def walk(Tf, Wf, fo, wo, path):
+        if Wf is Tf:
+            runs.append((fo, wo, ctypes.sizeof(Tf)))
+            return
+        for f, g in zip(Tf._fields_, Wf._fields_):
+            name, t, w = f[0], f[1], g[1]
+            a, b = fo + getattr(Tf, name).offset, wo + getattr(Wf, name).offset
+            if w is t:
+                runs.append((a, b, ctypes.sizeof(t)))
+            elif w is ctypes.c_void_p:
+                slots.append((path + name, a, b, ctypes.sizeof(t)))
+            elif hasattr(t, '_length_'):
+                walk_arr(t, w, a, b, path + name)
+            else:
+                walk(t, w, a, b, path + name + '.')
+
+    def walk_arr(t, w, a, b, path):
+        e, ew = t._type_, w._type_
+        for i in range(t._length_):
+            pa, pb = a + i * ctypes.sizeof(e), b + i * ctypes.sizeof(ew)
+            if hasattr(e, '_length_'):
+                walk_arr(e, ew, pa, pb, '%s[%d]' % (path, i))
+            else:
+                walk(e, ew, pa, pb, '%s[%d].' % (path, i))
+
+    walk(T, wire_struct(T), 0, 0, '')
+    merged = []
+    for a, b, n in runs:
+        if merged and merged[-1][0] + merged[-1][2] == a and merged[-1][1] + merged[-1][2] == b:
+            merged[-1][2] += n
+        else:
+            merged.append([a, b, n])
+    _WIRE_PLAN[T] = ([tuple(r) for r in merged], slots)
+    return _WIRE_PLAN[T]
+
+
+# (a struct's fields that point at another struct the engine reads: translated to its twin)
+_WIRE_LINKS = {'NoteClass': (('sl', 'NoteClass'), ('organ', 'OrganSpec'))}
+
+
+def _wire_have(k):
+    """k's twin if it has one: its own (kept on k, dropped with it), or -- a
+    struct another points at, reached by its address -- the address's."""
+    w = k.__dict__.get('_wire')
+    return w if w is not None else _WIRE_AT.get((ctypes.addressof(k), type(k)))
+
+
+def wire_sync(k):
+    """k's twin made current, if it has one (its fields outside the tables copied again)."""
+    for w in (k.__dict__.get('_wire'), _WIRE_AT.get((ctypes.addressof(k), type(k)))):
+        if w is not None:
+            _wire_fill(k, w)
+
+
+def _wire_fill(k, w):
+    T = type(k)
+    base, wb = ctypes.addressof(k), ctypes.addressof(w)
+    for a, b, n in wire_plan(T)[0]:
+        ctypes.memmove(wb + b, base + a, n)
+    for name, tn in _WIRE_LINKS.get(T.__name__, ()):
+        at = getattr(k, name)
+        if at:                              # (a struct reached by its address: its twin kept by the address --
+            #                                  those are the classes' and organs' own, made once and kept)
+            setattr(w, name, ctypes.addressof(wire_of(globals()[tn].from_address(at), True)))
+
+
+def wire_of(k, by_address=False):
+    """The engine's twin of the fat instance k, current: what a call into the
+    engine is handed (ctypes.byref(wire_of(k)), ctypes.addressof(wire_of(k))).
+    Its tables are k's own memory, and the twin is kept on k: k must outlive
+    the engine's use of it, as it had to when the engine read k itself.
+    by_address: k is a view of a struct known by its address alone (one
+    another struct points at) -- its twin kept by that address, for good."""
+    T = type(k)
+    W = wire_struct(T)
+    if W is T:
+        return k
+    key = (ctypes.addressof(k), T)
+    w = _WIRE_AT.get(key) if by_address else k.__dict__.get('_wire')
+    if w is None:
+        w = W()
+        if by_address:
+            _WIRE_AT[key] = w
+        else:
+            k._wire = w
+        base, wb = key[0], ctypes.addressof(w)
+        for _, a, b, n in wire_plan(T)[1]:
+            ctypes.c_uint64.from_address(wb + b).value = base + a
+    _wire_fill(k, w)
+    return w
+
+
+def wire_back(k):
+    """k made what the engine now holds in its twin -- after a call that
+    CHANGED the twin (a knob's transform on a class): the twin read whole
+    again into k (the tables it took for itself with it), k's links to other
+    structs kept as Python has them, and the twin's tables k's own again."""
+    T = type(k)
+    w = k.__dict__['_wire']
+    links = [(name, getattr(k, name)) for name, _ in _WIRE_LINKS.get(T.__name__, ())]
+    ctypes.memmove(ctypes.addressof(k), fat_at(T, ctypes.addressof(w)), ctypes.sizeof(T))
+    for name, at in links:              # (one the engine cleared is cleared; another, Python's own still)
+        setattr(k, name, at if getattr(w, name) else None)
+    base, wb = ctypes.addressof(k), ctypes.addressof(w)
+    for _, a, b, n in wire_plan(T)[1]:
+        ctypes.c_uint64.from_address(wb + b).value = base + a
+
+
+def wire_bytes(T, fat, put):
+    """The twin of fat (T's bytes) as an export keeps it: each table not all
+    zero handed to put(bytes), whose answer -- where it lies, from the tables'
+    base -- is its place's value; 0 a table of zeros (the base holds zeros)."""
+    runs, slots = wire_plan(T)
+    out = bytearray(ctypes.sizeof(wire_struct(T)))
+    mv = memoryview(fat)
+    for a, b, n in runs:
+        out[b:b + n] = mv[a:a + n]
+    for _, a, b, n in slots:
+        d = bytes(mv[a:a + n])
+        if d.count(0) != n:
+            struct.pack_into('<Q', out, b, put(d))
+    # (its links to other structs -- a class's organ, its struck layer -- are this process's
+    #  addresses: the engine sets them itself from the export's indices; none written)
+    W = wire_struct(T)
+    for name, _ in _WIRE_LINKS.get(T.__name__, ()):
+        o = getattr(W, name).offset
+        out[o:o + 8] = bytes(8)
+    return out
+
+
+def _varint(n):
+    out = bytearray()
+    while True:
+        b = n & 0x7F
+        n >>= 7
+        out.append(b | 0x80 if n else b)
+        if not n:
+            return bytes(out)
+
+
+def sparse_bytes(b, gap=8):
+    """b as a run-length stream (native/nvreloc.h read_sparse): a varint of
+    zeros, a varint of bytes, the bytes, ... to b's length -- a class or an
+    organ as the engine holds it is zeros nine parts in ten. A run of zeros
+    shorter than gap stays among the bytes."""
+    import numpy as np
+    nz = np.flatnonzero(np.frombuffer(b, np.uint8))
+    out, pos = bytearray(), 0
+    if len(nz):
+        cut = np.flatnonzero(np.diff(nz) > gap)
+        starts = np.concatenate([nz[:1], nz[cut + 1]]).tolist()
+        ends = (np.concatenate([nz[cut], nz[-1:]]) + 1).tolist()
+        for s, e in zip(starts, ends):
+            out += _varint(s - pos) + _varint(e - s)
+            out += b[s:e]
+            pos = e
+    if pos < len(b):
+        out += _varint(len(b) - pos) + _varint(0)
+    return bytes(out)
+
+
+def unsparse_bytes(src, n, size):
+    """sparse_bytes backwards: n structs of size bytes each from their streams, one after another."""
+    out, k = bytearray(n * size), 0
+    for i in range(n):
+        pos = 0
+        while pos < size:
+            v = [0, 0]
+            for j in (0, 1):
+                sh = 0
+                while True:
+                    c = src[k]
+                    k += 1
+                    v[j] |= (c & 0x7F) << sh
+                    sh += 7
+                    if not c & 0x80:
+                        break
+            pos += v[0]
+            out[i * size + pos:i * size + pos + v[1]] = src[k:k + v[1]]
+            k += v[1]
+            pos += v[1]
+        assert pos == size, (i, pos, size)
+    assert k == len(src), (k, len(src))
+    return bytes(out)
+
+
+def wire_offset(T, fat_offset, n=1):
+    """Where n bytes at fat_offset of T lie in its twin (a field kept in the struct)."""
+    for a, b, m in wire_plan(T)[0]:
+        if a <= fat_offset and fat_offset + n <= a + m:
+            return b + (fat_offset - a)
+    raise ValueError("%s: nothing kept in the struct at %d (%d bytes)" % (T.__name__, fat_offset, n))
+
+
+class Blobs(object):
+    """AN EXPORT's OUT-OF-LINE TABLES (its BLOB section: native/nvreloc.h):
+    each distinct table once, 8-aligned, after a run of zeros as long as the
+    longest (what every empty table reads) -- put(bytes) a table's place."""
+
+    def __init__(self):
+        import hashlib
+        big = max(n for T in (NoteClass, OrganSpec) for _, _, _, n in wire_plan(T)[1])
+        self.buf = bytearray(-(-big // 16384) * 16384)
+        self.at = {}
+        self._h = hashlib.blake2b
+        self.puts = 0
+
+    def put(self, b):
+        self.puts += 1
+        key = self._h(b, digest_size=16).digest() + struct.pack('<I', len(b))
+        off = self.at.get(key)
+        if off is None:
+            off = self.at[key] = len(self.buf)
+            self.buf += b
+            self.buf += bytes(-len(b) % 8)
+        return off
+
+    def section(self, at):
+        """The section's bytes, written at file offset at (its tables 8-aligned there)."""
+        nc, no = len(wire_plan(NoteClass)[1]), len(wire_plan(OrganSpec)[1])
+        pad = -(at + 16) % 8
+        return b"BLOB" + struct.pack('<iii', nc, no, pad) + bytes(pad) + struct.pack('<q', len(self.buf)) + bytes(self.buf)
+
+
+def fat_bytes(T, wire, deref):
+    """wire_bytes backwards: T's bytes from its twin's, deref(value, bytes) a table's bytes."""
+    runs, slots = wire_plan(T)
+    out = bytearray(ctypes.sizeof(T))
+    mv = memoryview(wire)
+    for a, b, n in runs:
+        out[a:a + n] = mv[b:b + n]
+    for _, a, b, n in slots:
+        out[a:a + n] = deref(struct.unpack_from('<Q', mv, b)[0], n)
+    return bytes(out)
+
+
+class VoiceOwn(ctypes.Structure):
+    """native/nv.h's VoiceOwn: a note's own tables (what nv_voice_init works
+    out for the note, written beside its snapshot), VoiceSnap's fields of the
+    same names."""
+    _fields_ = [(n, dict((f[0], f[1]) for f in VoiceSnap._fields_)[n]) for n in (
+        'hm_g', 'mode_phases', 'fc_amp', 'fc_share', 'fc_fast', 'sw_share', 'sw_slow', 'unison_detune', 'reed_s',
+        'vk_hz', 'vk_amp', 'ep_r', 'ep_n', 'ep_w', 'mm_gain', 'hvt', 'fm', 'fr')]
+
+
+def nv_voice_init(c, tmpl, frequency, channel_pan, attack_volume, channel_volume, effort, state, s, o):
+    """native/voice.c's nv_voice_init on Python's structs: the class's
+    constants c and snapshot tmpl handed over as their twins; the note's
+    snapshot -- its own tables with it -- read back whole into s, its
+    VoiceNote into o."""
+    sw, own = wire_struct(VoiceSnap)(), VoiceOwn()
+    lib().nv_voice_init(ctypes.byref(wire_of(c)), ctypes.byref(wire_of(tmpl)), float(frequency), float(channel_pan),
+                        float(attack_volume), float(channel_volume), float(effort),
+                        ctypes.byref(state) if state is not None else None, ctypes.byref(sw), ctypes.byref(o),
+                        ctypes.byref(own))
+    ctypes.memmove(ctypes.addressof(s), fat_at(VoiceSnap, ctypes.addressof(sw)), ctypes.sizeof(VoiceSnap))
+
+
+def fat_at(T, address):
+    """What the engine holds at address (a T as the engine keeps it), whole:
+    T's bytes, its tables read through its pointers (a null one zeros)."""
+    W = wire_struct(T)
+    if W is T:
+        return ctypes.string_at(address, ctypes.sizeof(T))
+    return fat_bytes(T, ctypes.string_at(address, ctypes.sizeof(W)),
+                     lambda p, n: ctypes.string_at(p, n) if p else bytes(n))
 
 
 _ORGAN = {}
@@ -4573,6 +4969,7 @@ def note_class(cls):
         got[1] = v[3]
     got[0].room_planes[:] = room_walls(v[2])
     got[0].room_order = int(v[2].reflection_order)
+    wire_sync(got[0])                   # (its twin, where the engine holds one: its room's fields current too)
     return got[0]
 
 
@@ -4963,7 +5360,7 @@ def strings(cls, table, pan, chan_vol, sr):
     out = (StringMode * cap)()
     tmp = (StringMode * cap)()
     og = organ(cls) if getattr(cls, 'string_choirs', None) else None     # (a harpsichord's choirs)
-    n = lib().nv_strings_og(ctypes.byref(c), ctypes.byref(got[1]), ctypes.addressof(og) if og is not None else None,
+    n = lib().nv_strings_og(ctypes.byref(c), ctypes.byref(got[1]), ctypes.addressof(wire_of(og)) if og is not None else None,
                             tab, float(pan), float(chan_vol), float(sr), out, tmp, cap)
     if n < 0:
         return None
@@ -5689,14 +6086,14 @@ def template(program, note, vel, tuner='hybrid440'):
     if k is None or k.organ:
         return None                         # (a registered organ: live stamps it rank by rank)
     K = (ctypes.c_void_p * (2 * 16384 + 256))()
-    K[128 * program + note] = ctypes.addressof(k)
+    K[128 * program + note] = ctypes.addressof(wire_of(k))
     _pk = note_class(BR.property_class_for_note(program, 60)) if note != 60 else k
     if _pk is not None:                         # (its program's class: the drones are the program's)
-        K[128 * program + 60] = ctypes.addressof(_pk)
+        K[128 * program + 60] = ctypes.addressof(wire_of(_pk))
     for i, dcls in enumerate(DRONES[:256]):     # (its drones' classes: K's drone region)
         dk = note_class(dcls)
         if dk is not None:
-            K[NV_K_DRONE + i] = ctypes.addressof(dk)
+            K[NV_K_DRONE + i] = ctypes.addressof(wire_of(dk))
     t = NoteIn()
     t.sr, t.retrigger_fade, t.nyq_om = BR.SR, BR.RETRIGGER_FADE, 0.98 * math.pi
     t.sv[:] = [0.0, 1.0]
@@ -5837,7 +6234,7 @@ class TemplateCache(object):
                 k = note_class(cls) if cls is not None else None
                 if k is not None:
                     self.keep.append(k)
-                    K[128 * program + key] = ctypes.addressof(k)
+                    K[128 * program + key] = ctypes.addressof(wire_of(k))
         t = NoteIn()
         t.sr, t.retrigger_fade, t.nyq_om = BR.SR, BR.RETRIGGER_FADE, 0.98 * math.pi
         t.sv[:] = [0.0, 1.0]
@@ -6042,7 +6439,7 @@ class LivePart(object):
             kc = note_class(cls) if (M and cls is not None) else None
             if kc is not None and kc.reg_keyed:
                 self._keyed = kc                # (a dulcimer's bridges by key: kept alive with the part)
-                self.d.nv_part_swap_bank_keys(self.p, ctypes.byref(kc))
+                self.d.nv_part_swap_bank_keys(self.p, ctypes.byref(wire_of(kc)))
         self.d.nv_part_swap(self.p, int(pi), cache.p, int(cache.program), int(bool(cache.drums)), int(nbuckets),
                           -1 if speed is None else int(speed), int(bool(damper_pedal)), int(soft_drop),
                           int(soft_top), int(bool(detune_wheel)), ch, rn)
@@ -6066,7 +6463,7 @@ class LivePart(object):
         kc = note_class(cls)
         if kc is not None and kc.reg_keyed:
             self._keyed = kc                    # (a dulcimer's bridges by key: kept alive with the part)
-            self.d.nv_part_reg_keys(self.p, ctypes.byref(kc))
+            self.d.nv_part_reg_keys(self.p, ctypes.byref(wire_of(kc)))
 
     def reg_dropped(self):
         return self.d.nv_part_reg_dropped(self.p)
@@ -6292,7 +6689,7 @@ def live_bank(cls, table, sr, scale=1.0):
     modes = (StringMode * cap)()
     tmp = (StringMode * cap)()
     og = organ(cls) if getattr(cls, 'string_choirs', None) else None     # (a harpsichord's choirs)
-    M = lib().nv_strings_og(ctypes.byref(c), ctypes.byref(snap), ctypes.addressof(og) if og is not None else None,
+    M = lib().nv_strings_og(ctypes.byref(c), ctypes.byref(snap), ctypes.addressof(wire_of(og)) if og is not None else None,
                             tab, 0.0, 1.0, float(sr), modes, tmp, cap)
     if M < 0:
         raise ValueError("too many modes")
@@ -6412,7 +6809,7 @@ def song_vars(song_p, gs):
             pc = PM.property_class_for_program(PM.VariationProgram(p, v))
             o = organ(pc) if len(lys) == 1 and getattr(pc, 'registerable', False) else None
             if o is not None:
-                so[lys[0][0]] = ctypes.addressof(o)
+                so[lys[0][0]] = ctypes.addressof(wire_of(o))
         _SONG_VARS['organs'] = (len(slots), so)
     lib().nv_song_slot_organs(song_p, *_SONG_VARS['organs'])
 

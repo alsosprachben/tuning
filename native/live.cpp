@@ -28,6 +28,7 @@
 #include <type_traits>
 #include <vector>
 
+#include "nvown.h"
 #include "pycompat.h"
 #include "live.h"
 
@@ -698,8 +699,8 @@ static long long template_rows(const NoteClass *const *K, const NoteIn *tmpl, co
     for (int i = 0, n = nv_song_n_notes(song); i < n && !g_tmpl_moog; i++) {
         const int q = nv_song_kidx(song, i);
         const NoteClass *k = q >= 0 ? K[q] : nullptr;
-        if (k && k->init.kind == 6 && k->moog.n_layer >= 1)
-            g_tmpl_moog = &k->moog.L[0];
+        if (k && k->init.kind == 6 && k->moog->n_layer >= 1)
+            g_tmpl_moog = &k->moog->L[0];
     }
     // A PITCH CONTOUR's first value into f0 (blockrender's _prep_class_contour
     // in live's _raw_template: _PN_AT's b0), its row none -- the part plays
@@ -2985,8 +2986,8 @@ const NoteClass *nv_cab_variant(const NoteClass *k, int c)
     d->cab_floor = T[4];
     for (int i = 0; i < 4; i++)
         for (int j = 0; j < 3; j++) {
-            d->cab_fm[i][j] = T[5 + 3 * i + j];
-            d->cab_afm[i][j] = T[17 + 3 * i + j];
+            NV_OWN(*d, NoteClass, cab_fm)[i][j] = T[5 + 3 * i + j];
+            NV_OWN(*d, NoteClass, cab_afm)[i][j] = T[17 + 3 * i + j];
         }
     d->cab_corner = T[29];
     d->cab_order = T[30];
@@ -3060,11 +3061,11 @@ const NoteClass *nv_variant(const NoteClass *k, int code)
 static void nv_body_scale(VoiceSnap *s, double r)
 {
     for (int i = 0; i < s->n_fm; i++)
-        s->fm[i][0] *= r, s->fm[i][1] *= r;
+        NV_OWN(*s, VoiceSnap, fm)[i][0] *= r, NV_OWN(*s, VoiceSnap, fm)[i][1] *= r;
     for (int i = 0; i < s->n_afm; i++)
-        s->afm[i][0] *= r, s->afm[i][1] *= r;
+        NV_OWN(*s, VoiceSnap, afm)[i][0] *= r, NV_OWN(*s, VoiceSnap, afm)[i][1] *= r;
     for (int i = 0; i < s->n_bt; i++)
-        s->bt[i][0] *= r;
+        NV_OWN(*s, VoiceSnap, bt)[i][0] *= r;
     s->bell_cutoff_hz *= r;
 }
 
@@ -3082,11 +3083,11 @@ static void nv_section_apply(NoteClass *d, const double *t, nv_vkmask mask)
         s.sect_n = n;
         s.sect_seats = s.sect_w != 0.0 && n > 1;
         for (int i = 0; i < 16; i++)
-            s.sect_dx[i] = 0.0;
+            NV_OWN(s, VoiceSnap, sect_dx)[i] = 0.0;
         for (int i = 0; s.sect_seats && i < n; i++) {
             PyRandom r;
             pyr_seed(&r, 0x5EA7 + (long long)i * 7919 + s.section_salt * 65537);
-            s.sect_dx[i] = s.sect_w * ((2.0 * i / (double)(n - 1)) - 1.0 + pyr_uniform(&r, -0.5, 0.5) / n);
+            NV_OWN(s, VoiceSnap, sect_dx)[i] = s.sect_w * ((2.0 * i / (double)(n - 1)) - 1.0 + pyr_uniform(&r, -0.5, 0.5) / n);
         }
     }
     if (mask >> NV_VK_SPREAD & 1)
@@ -3819,16 +3820,16 @@ void nv_voicing_apply(NoteClass *d, const double *t, nv_vkmask mask)
             d->sl_db = d->sl_db + t[NV_VK_TIMP];
         if ((mask >> NV_VK_CYMBAL_ON & 1) && t[NV_VK_CYMBAL_ON] == 0.0) {
             d->n_layer = 0;
-            memset(d->lay_n, 0, sizeof d->lay_n);
-            memset(d->lay_hz, 0, sizeof d->lay_hz);
-            memset(d->lay_db, 0, sizeof d->lay_db);
-            memset(d->lay_rise, 0, sizeof d->lay_rise);
-            memset(d->lay_dbs, 0, sizeof d->lay_dbs);
-            memset(d->lay_len, 0, sizeof d->lay_len);
+            NV_EMPTY(*d, lay_n);
+            NV_EMPTY(*d, lay_hz);
+            NV_EMPTY(*d, lay_db);
+            NV_EMPTY(*d, lay_rise);
+            NV_EMPTY(*d, lay_dbs);
+            NV_EMPTY(*d, lay_len);
         } else if (mask >> NV_VK_CYMBAL & 1)
             for (int l = 0; l < d->n_layer; l++)
                 for (int i = 0; i < d->lay_n[l]; i++)
-                    d->lay_db[l][i] = d->lay_db[l][i] + t[NV_VK_CYMBAL];
+                    NV_OWN(*d, NoteClass, lay_db)[l][i] = d->lay_db[l][i] + t[NV_VK_CYMBAL];
         return;
     }
     if (d->dk_fam > 0) {
@@ -3841,8 +3842,8 @@ void nv_voicing_apply(NoteClass *d, const double *t, nv_vkmask mask)
             const double r = tune ? t[NV_VK_TUNE] : 1.0;
             const double m = muffle && f != 3 ? t[NV_VK_MUFFLE] : 1.0;
             for (int q = 0; q < v.n_modes; q++) {
-                v.modes[q][0] = v.modes[q][0] * r;
-                v.modes[q][2] = v.modes[q][2] * ((f != 2 || q > 0) ? m : 1.0);
+                NV_OWN(v, VoiceSnap, modes)[q][0] = v.modes[q][0] * r;
+                NV_OWN(v, VoiceSnap, modes)[q][2] = v.modes[q][2] * ((f != 2 || q > 0) ? m : 1.0);
             }
             if (tune && d->init.tension_bend != 0.0)
                 d->init.tension_bend = d->init.tension_bend / r;
@@ -3853,7 +3854,7 @@ void nv_voicing_apply(NoteClass *d, const double *t, nv_vkmask mask)
         }
         if (f <= 3 && (mask >> NV_VK_STICK & 1) && v.n_click > 1)
             for (int b = 0; b < v.n_click; b++)
-                v.click_db[b] = v.click_db[b] + t[NV_VK_STICK] * b / (v.n_click - 1);
+                NV_OWN(v, VoiceSnap, click_db)[b] = v.click_db[b] + t[NV_VK_STICK] * b / (v.n_click - 1);
         if (f == 3 && (mask >> NV_VK_WIRES & 1)) {
             const double g = pow(10.0, t[NV_VK_WIRES] / 20.0);
             v.click_cal_db = v.click_cal_db + t[NV_VK_WIRES];
@@ -3863,7 +3864,7 @@ void nv_voicing_apply(NoteClass *d, const double *t, nv_vkmask mask)
         if (f >= 4 && (mask >> NV_VK_TIP & 1) && v.n_mm > 0) {
             const double r0 = v.mm_ratio[0];
             for (int q = 0; q < v.n_mm; q++)
-                v.mm_gain[q] = v.mm_gain[q] * pow(10.0, t[NV_VK_TIP] * log2(v.mm_ratio[q] / r0) / 20.0);
+                NV_OWN(v, VoiceSnap, mm_gain)[q] = v.mm_gain[q] * pow(10.0, t[NV_VK_TIP] * log2(v.mm_ratio[q] / r0) / 20.0);
         }
         if (f == 4 && (mask >> NV_VK_RING & 1)) {
             const double k = 1.0 / t[NV_VK_RING];
@@ -3893,7 +3894,7 @@ void nv_voicing_apply(NoteClass *d, const double *t, nv_vkmask mask)
             v.ring_scale = v.ring_scale / t[NV_VK_RING];
         if (mask >> NV_VK_STICK & 1 && v.n_click > 1)
             for (int b = 0; b < v.n_click; b++)
-                v.click_db[b] = v.click_db[b] + t[NV_VK_STICK] * b / (v.n_click - 1);
+                NV_OWN(v, VoiceSnap, click_db)[b] = v.click_db[b] + t[NV_VK_STICK] * b / (v.n_click - 1);
         return;
     }
     if (d->tmpl.mc_s != 0.0) {
@@ -3909,16 +3910,16 @@ void nv_voicing_apply(NoteClass *d, const double *t, nv_vkmask mask)
             v.decay_db = v.decay_db * k;
             v.harmonic_decay_db = v.harmonic_decay_db * k;
             for (int q = 0; q < v.n_md; q++)
-                v.mode_decays[q] = v.mode_decays[q] * k;
+                NV_OWN(v, VoiceSnap, mode_decays)[q] = v.mode_decays[q] * k;
         }
         if (mask >> NV_VK_RESONATOR & 1) {
             const double g = pow(10.0, t[NV_VK_RESONATOR] / 20.0);
             if (v.n_bar > 0) {
                 for (int q = 0; q < v.n_bar; q++)
                     if (v.bar_n[q] == 1)
-                        v.bar_g[q] = v.bar_g[q] * g;
+                        NV_OWN(v, VoiceSnap, bar_g)[q] = v.bar_g[q] * g;
             } else if (v.n_mm > 0)
-                v.mm_gain[0] = v.mm_gain[0] * g;
+                NV_OWN(v, VoiceSnap, mm_gain)[0] = v.mm_gain[0] * g;
         }
         if (mask >> NV_VK_MOTOR & 1)
             d->trem_hz = d->trem_hz * t[NV_VK_MOTOR];
@@ -3948,10 +3949,10 @@ void nv_voicing_apply(NoteClass *d, const double *t, nv_vkmask mask)
             d->init.sustain_jitter *= k;
             d->sustain_jitter *= k;
             for (int i = 0; i < d->n_bn; i++)
-                d->bn_db[i] += t[NV_VK_AIR];
+                NV_OWN(*d, NoteClass, bn_db)[i] += t[NV_VK_AIR];
             for (int i = 0; d->bn_low_set && i < d->n_bn; i++)
                 if (d->bn_low[i] == d->bn_low[i])     // (NaN where the low register has none)
-                    d->bn_low[i] += t[NV_VK_AIR];
+                    NV_OWN(*d, NoteClass, bn_low)[i] += t[NV_VK_AIR];
         }
         return;
     }
@@ -3963,7 +3964,7 @@ void nv_voicing_apply(NoteClass *d, const double *t, nv_vkmask mask)
             v.decay_db = v.decay_db * k;
             v.harmonic_decay_db = v.harmonic_decay_db * k;
             for (int q = 0; q < v.n_md; q++)
-                v.mode_decays[q] = v.mode_decays[q] * k;
+                NV_OWN(v, VoiceSnap, mode_decays)[q] = v.mode_decays[q] * k;
         }
         if (mask >> NV_VK_PIN & 1)
             d->strike_cal_db = d->strike_cal_db + t[NV_VK_PIN];
@@ -4045,35 +4046,38 @@ void nv_voicing_apply(NoteClass *d, const double *t, nv_vkmask mask)
             if (q != c.vw_own) {
                 vowel = true;
                 c.n_vr = c.n_vb;
-                memcpy(c.vr_fm, c.vb_fm, sizeof c.vr_fm);
-                memset(c.vb_fm, 0, sizeof c.vb_fm);
+                memcpy(NV_OWN(c, VoiceInit, vr_fm), c.vb_fm, NV_BYTES_VoiceInit_vr_fm);
+                memset(NV_OWN(c, VoiceInit, vb_fm), 0, NV_BYTES_VoiceInit_vb_fm);
                 c.n_vb = c.vw_n[q];
                 for (int i = 0; i < c.n_vb; i++)
                     for (int j = 0; j < 3; j++)
-                        c.vb_fm[i][j] = c.vw_fm[q][i][j];
+                        NV_OWN(c, VoiceInit, vb_fm)[i][j] = c.vw_fm[q][i][j];
             }
         }
         if (mask >> NV_VK_FORMANT & 1) {
             const double g = pow(10.0, t[NV_VK_FORMANT] / 20.0);
             for (int i = 2; i < d->init.n_vb; i++)
-                d->init.vb_fm[i][2] = d->init.vb_fm[i][2] * g;
+                NV_OWN(d->init, VoiceInit, vb_fm)[i][2] = d->init.vb_fm[i][2] * g;
             for (int i = 2; i < d->init.n_vr; i++)
-                d->init.vr_fm[i][2] = d->init.vr_fm[i][2] * g;
+                NV_OWN(d->init, VoiceInit, vr_fm)[i][2] = d->init.vr_fm[i][2] * g;
             for (int i = 2; i < s.n_fm; i++)
-                s.fm[i][2] = s.fm[i][2] * g;
+                NV_OWN(s, VoiceSnap, fm)[i][2] = s.fm[i][2] * g;
         }
-        if (vowel)          // (the template note's own, from the vowel now sung)
+        if (vowel) {        // (the template note's own, from the vowel now sung: written in its own tables)
+            NV_OWN(s, VoiceSnap, fm);
+            NV_OWN(s, VoiceSnap, fr);
             nv_sung_formants(&d->init, s.frequency_x * pow(2.0, s.octave_position), &s);
+        }
         nv_section_apply(d, t, mask);
         if (mask >> NV_VK_AIR & 1) {
             const double k = pow(10.0, t[NV_VK_AIR] / 20.0);
             d->init.sustain_jitter *= k;
             d->sustain_jitter *= k;
             for (int i = 0; i < d->n_bn; i++)
-                d->bn_db[i] += t[NV_VK_AIR];
+                NV_OWN(*d, NoteClass, bn_db)[i] += t[NV_VK_AIR];
             for (int i = 0; d->bn_low_set && i < d->n_bn; i++)
                 if (d->bn_low[i] == d->bn_low[i])
-                    d->bn_low[i] += t[NV_VK_AIR];
+                    NV_OWN(*d, NoteClass, bn_low)[i] += t[NV_VK_AIR];
         }
         return;
     }
@@ -4098,16 +4102,16 @@ void nv_voicing_apply(NoteClass *d, const double *t, nv_vkmask mask)
         }
         if (mask >> NV_VK_HANDS & 1) {
             const double r = t[NV_VK_HANDS];
-            s.fm[0][0] = s.fm[0][0] * r, s.fm[0][1] = s.fm[0][1] * r;
+            NV_OWN(s, VoiceSnap, fm)[0][0] = s.fm[0][0] * r, NV_OWN(s, VoiceSnap, fm)[0][1] = s.fm[0][1] * r;
             if (s.n_afm > 0)
-                s.afm[0][0] = s.afm[0][0] * r, s.afm[0][1] = s.afm[0][1] * r;
+                NV_OWN(s, VoiceSnap, afm)[0][0] = s.afm[0][0] * r, NV_OWN(s, VoiceSnap, afm)[0][1] = s.afm[0][1] * r;
         }
         if (mask >> NV_VK_AIR & 1) {
             for (int i = 0; i < d->n_bn; i++)
-                d->bn_db[i] += t[NV_VK_AIR];
+                NV_OWN(*d, NoteClass, bn_db)[i] += t[NV_VK_AIR];
             for (int i = 0; d->bn_low_set && i < d->n_bn; i++)
                 if (d->bn_low[i] == d->bn_low[i])
-                    d->bn_low[i] += t[NV_VK_AIR];
+                    NV_OWN(*d, NoteClass, bn_low)[i] += t[NV_VK_AIR];
         }
         return;
     }
@@ -4173,10 +4177,10 @@ void nv_voicing_apply(NoteClass *d, const double *t, nv_vkmask mask)
             d->init.sustain_jitter *= k;
             d->sustain_jitter *= k;
             for (int i = 0; i < d->n_bn; i++)
-                d->bn_db[i] += t[NV_VK_AIR];
+                NV_OWN(*d, NoteClass, bn_db)[i] += t[NV_VK_AIR];
             for (int i = 0; d->bn_low_set && i < d->n_bn; i++)
                 if (d->bn_low[i] == d->bn_low[i])     // (NaN where the low register has none)
-                    d->bn_low[i] += t[NV_VK_AIR];
+                    NV_OWN(*d, NoteClass, bn_low)[i] += t[NV_VK_AIR];
         }
         if (mask >> NV_VK_HOLES & 1 && s.lat_n) {   // (a flute's tone holes: piano_knobs._holes_attrs)
             s.lat_scale = s.lat_scale * t[NV_VK_HOLES];
@@ -4250,6 +4254,7 @@ void nv_voicing_apply(NoteClass *d, const double *t, nv_vkmask mask)
         if (mask >> NV_VK_PLUCK & 1) {
             const double p = rint(s.pl_harm / t[NV_VK_PLUCK]);
             s.pl_harm = p > 3.0 ? p : 3.0;
+            NV_OWN(s, VoiceSnap, comb);         // (made again: in its own table)
             nv_pluck_comb(&s);
         }
         if (mask >> NV_VK_STRINGS & 1)
@@ -4289,14 +4294,41 @@ void nv_voicing_apply(NoteClass *d, const double *t, nv_vkmask mask)
             s.ep_defl *= t[NV_VK_SWING];
         if (mask >> NV_VK_TONEBAR & 1)
             for (int i = 0; i < s.n_tb; i++)
-                s.tb_g[i] *= t[NV_VK_TONEBAR];
+                NV_OWN(s, VoiceSnap, tb_g)[i] *= t[NV_VK_TONEBAR];
         return;
     }
-    if (mask)
+    if (mask) {
+        NV_OWN(s, VoiceSnap, hm_g);         // (made again: in its own tables)
+        NV_OWN(s, VoiceSnap, mode_phases);
         nv_hammer_note(&s);                 // (its prototype's hammer shares: the export's, of the moved class)
+    }
 }
 
 size_t nv_noteclass_size(void) { return sizeof(NoteClass); }
+
+// THE COMPACT LAYOUT (nvown.h): an arena of a caller's own for the tables its
+// copies take (a check's, dropped with it), this thread's until used(nullptr)
+void *nv_own_new(void) { return new nv::own::Arena; }
+void nv_own_use(void *a) { nv::own::t_arena = (nv::own::Arena *)a; }
+void nv_own_free(void *a)
+{
+    if (nv::own::t_arena == a)
+        nv::own::t_arena = nullptr;
+    delete (nv::own::Arena *)a;
+}
+const void *nv_own_zeros(void) { return nv::own::zeros(); }
+// ...and its places as this build has them, for native.py to hold its rule
+// to (which: 0 a class's, 1 an organ's): how many; the first cap's offsets and bytes
+int nv_slots(int which, int cap, unsigned *off, unsigned *bytes)
+{
+    const NvSlot *s = which ? NV_SLOTS_OrganSpec : NV_SLOTS_NoteClass;
+    const int n = which ? NV_NSLOTS_OrganSpec : NV_NSLOTS_NoteClass;
+    for (int i = 0; i < n && i < cap; i++) {
+        off[i] = s[i].off;
+        bytes[i] = s[i].bytes;
+    }
+    return n;
+}
 
 // THE SETTINGS NAMED: each distinct (transform, mask) its id, for as long as
 // the process runs (a variation key holds 11 bits of it)
@@ -4427,7 +4459,7 @@ void nv_voicing_apply_organ(OrganSpec *o, const double *t, nv_vkmask mask)
     if (o->n_cn > 0 && o->leak && !o->wind) {
         if (mask >> NV_VK_ACTION & 1)
             for (int j = 0; j < o->n_cn; j++)
-                o->cn_db[j] = o->cn_db[j] + t[NV_VK_ACTION];
+                NV_OWN(*o, OrganSpec, cn_db)[j] = o->cn_db[j] + t[NV_VK_ACTION];
         if (mask >> NV_VK_SYMPATHETIC & 1)
             o->leak_db = o->leak_db + t[NV_VK_SYMPATHETIC];
         for (int i = 0; i < o->n_pipe; i++) {
