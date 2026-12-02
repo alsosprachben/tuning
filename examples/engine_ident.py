@@ -28,6 +28,7 @@ if any differs or was not made.
 A reference is the engine before the change: the same command in its tree
 (--tree), from its own export."""
 import ctypes
+import glob
 import hashlib
 import json
 import os
@@ -81,7 +82,7 @@ def files(nvx, out, tree, mids, tmp):
             key = os.path.basename(m)
             if key in done:
                 continue
-            wav = os.path.join(tmp, 'ident.wav')
+            wav = os.path.join(tmp, 'ident.%d.wav' % os.getpid())     # (this run's own: two runs beside each other)
             for p in (wav, wav[:-4] + '.room.json'):
                 if os.path.exists(p):
                     os.remove(p)
@@ -93,6 +94,8 @@ def files(nvx, out, tree, mids, tmp):
             else:
                 last = (r.stderr.strip().splitlines() or [''])[-1][:120]
                 word = 'exit %d %s' % (r.returncode, last)
+            for p in glob.glob(wav[:-4] + '.*'):         # (the render, its sidecars)
+                os.remove(p)
             done[key] = word
             log.write('%s\t%s\n' % (key, word))
             log.flush()
