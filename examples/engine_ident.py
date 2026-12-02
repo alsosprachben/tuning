@@ -24,7 +24,8 @@ grand_hall, hall), the phrase in each once it is the engine's room.
 sympathetic strings), not without; --tuner=NAME: the rig at that tuner (the
 free strings built again at it: the export's LREG structs). A run's items
 are named for both, so one OUT.txt can hold several. --gpu: the GPU's
-renderer (the apps' default), not the CPU's -- where it repeats.
+renderer (the apps' default) for every block (--gpu-min=1), not the CPU's --
+where it repeats.
 A QUIET MACHINE: a rebuild is given four seconds of blocks, and a loaded
 machine overruns them -- the blocks' count, so the hash, then differs. Run
 the two sides back to back and build nothing meanwhile. Some programs (the
@@ -141,7 +142,7 @@ def live_one(nvx, tree, prog, knobs, stops=False, rooms=False, register=False, t
     d.nv_host_room.argtypes = [vp]
     drums = prog >= 128
     gpu = os.environ.get('IDENT_GPU') == '1'            # (--gpu: the GPU's renderer, not the CPU's)
-    av = [b"nvlive", nvx.encode()] + ([] if gpu else [b"--cpu"]) + [b"--no-pipeline"] + (
+    av = [b"nvlive", nvx.encode()] + ([b"--gpu-min=1"] if gpu else [b"--cpu"]) + [b"--no-pipeline"] + (
         [] if register else [b"--no-register"]) + [
         b"--reg-sync", b"--no-governor", b"--dry"] + ([b"--tuner=" + tuner.encode()] if tuner else [])
     tag = ('g' if gpu else '') + ('r' if register else '') + ('t' + tuner if tuner else '')
