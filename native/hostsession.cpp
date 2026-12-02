@@ -724,6 +724,19 @@ void nv_host::apply_setup(const sess::J &setup, bool at_start)
                                     sp.vk[(size_t)vi] = x->d();
                                     sp.vmask |= NV_VK_BIT(vi);
                                 }
+                // ITS NATURAL VOICE (a synth's: native/natural.h) -- each natural
+                // knob's x, and the panel knobs set by hand; the panel's own
+                // values come with "synth"
+                if (const sess::J *nv = sp.drums ? nullptr : pd.get("natural"))
+                    if (nv->is(sess::J::OBJ))
+                        for (const auto &kv : nv->o)
+                            if (kv.second.is(sess::J::NUM) && kv.second.d() != 0.0)
+                                sp.nat[kv.first] = kv.second.d();
+                if (const sess::J *nh = sp.drums ? nullptr : pd.get("natural_hand"))
+                    if (nh->is(sess::J::ARR))
+                        for (const sess::J &x : nh->a)
+                            if (x.is(sess::J::STR) && panel::mk_index(x.s.c_str()) >= 0)
+                                sp.hand.insert(panel::mk_index(x.s.c_str()));
                 // ...AND ITS OWN TUNING (live's Part.own_tuner: absent, its voice's), in the same id
                 if (const sess::J *ot = sp.drums ? nullptr : pd.get("own_tuner"))
                     if (ot->is(sess::J::STR))
@@ -763,6 +776,15 @@ void nv_host::apply_setup(const sess::J &setup, bool at_start)
                                     "-- open the session in live.py once to convert them\n", k + 1, units);
                     sp.syn[0].clear();
                     sp.syn[1].clear();
+                }
+            }
+            if (k == 0) {                       // (its natural voice: for the program it is to play)
+                std::lock_guard<std::mutex> lk(parts_mu);
+                if (!pats.empty()) {
+                    pats[0].nat = sp.nat;
+                    pats[0].hand = sp.hand;
+                    pats[0].nat_prog = sp.drums ? -1 : sp.program;
+                    pats[0].nat_var = sp.var & 4095;
                 }
             }
             if (k == 0) {                       // (its knobs, behind its program: posted after its swap)
@@ -1113,6 +1135,20 @@ sess::J nv_host::session_state(const std::vector<std::array<int, 7>> &routes)
             pd.o["voicing"] = vo;
         } else
             pd.o.erase("voicing");
+        if (!pa.nat.empty() && !pa.drums) {     // (a synth's natural voice: each knob's x, the panel's set by hand)
+            sess::J no = sess::obj();
+            for (const auto &kv : pa.nat)
+                no.o[kv.first] = sess::real(kv.second);
+            pd.o["natural"] = no;
+            sess::J hh = sess::arr();
+            for (int q : pa.hand)
+                if (q >= 0 && q < NV_MK_N)
+                    hh.a.push_back(sess::str(panel::MK_NAMES[q]));
+            pd.o["natural_hand"] = hh;
+        } else {
+            pd.o.erase("natural");
+            pd.o.erase("natural_hand");
+        }
         if (!pa.own.empty() && !pa.drums)       // (its own tuning: only when chosen)
             pd.o["own_tuner"] = sess::str(pa.own);
         else
@@ -1954,6 +1990,27 @@ void nv_host_synth_set(nv_host *h, int row, int layer, int knob, double v)
 {
     size_t i;
     if (knob >= 0 && knob < NV_MK_N && row_index(h, row, i)) h->synth_set(i, layer, knob, v);
+}
+int nv_host_natural_get(nv_host *h, int row, const char *name, double *x)
+{
+    size_t i;
+    if (x)
+        *x = 0.0;
+    if (!row_index(h, row, i))
+        return -1;
+    std::map<std::string, double> xs;
+    const int mi = h->natural_state(i, xs);
+    if (x && name) {
+        auto it = xs.find(name);
+        if (it != xs.end())
+            *x = it->second;
+    }
+    return mi;
+}
+int nv_host_natural_set(nv_host *h, int row, const char *name, double x, int forget)
+{
+    size_t i;
+    return row_index(h, row, i) && h->natural_set(i, name ? name : "", x, forget != 0) ? 1 : 0;
 }
 void nv_host_synth_forget(nv_host *h, int row, int layer, int knob)
 {

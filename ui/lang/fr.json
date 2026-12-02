@@ -903,5 +903,13 @@
  "CYMBAL": "CYMBALE",
  "LAYER {0}": "COUCHE {0}",
  "SECTIONS": "PUPITRES",
- "LAYERS": "COUCHES"
+ "LAYERS": "COUCHES",
+ "NATURAL VOICE": "VOIX NATURELLE",
+ "PANEL": "PANNEAU",
+ "ALL AS THE PATCH": "TOUT COMME LE SON",
+ "Modelled on the {0}'s VOICE card.": "D'après la carte VOIX : {0}.",
+ "violin": "violon",
+ "clarinet": "clarinette",
+ "trumpet": "trompette",
+ "electric bass": "basse électrique"
 }

@@ -126,8 +126,9 @@ HELP = {
                 'still being built.'],
                ['Number', 'The program number, a variation after the dot; KIT and a number for a drum kit.'],
                ['★', 'Keeps the patch in Favourites (saved beside the session).']]},
-    'synth': {'title': 'Synth',
-     'intro': "The selected part's synth, laid out after the Moog Messenger's front panel, then the delay. Each section "
+    'synth': {'title': 'Synth panel',
+     'intro': "On a synth part, the VOICE card's PANEL: the part's synth, laid out after the Moog Messenger's front "
+              "panel, then the delay. Each section "
               "has its own ?. Long-press a knob for its exact value and the Messenger's name for it.",
      'terms': [['LAYER A / LAYER B', 'A patch made of two synths: which one the knobs show.'],
                ['N CHANGED · BACK TO THE PATCH',
@@ -411,7 +412,16 @@ HELP = {
                ['AIR', "The breath heard with the tone, in dB against the voice's own. Each flute here was fitted with its breath: the concert flute's sustained wash to Iowa's flute (the spectrum between its harmonics, 65 dB under the first), the recorder's, pan flute's, shakuhachi's, whistle's, ocarina's and bottle's breath tables to their own recordings. AIR raises or lowers that breath as it was fitted, every band alike: up, an airy, breathy player; down toward a pure tone."],
                ['FROM MIDI', "Any knob can follow a controller: on the CONTROL card, a new route's VOICE row puts a knob, slider or pedal on one of the selected part's knobs, its travel across the knob's range. For a sequencer, every knob also answers the VOICE NRPN: NRPN MSB 48 (hex 30), LSB the knob's number, then the data entry's coarse and fine bytes (14 bits) across the knob's range. Either way the voice is built again once the controller has rested for 0.15 s -- a sweep is one rebuild, not many, and the notes after it have it. The numbers: FELT 0, FELT LEFT 1, STRIKE POINT 2, UNISON 3, LID 4, SOUNDBOARD 5, PICKUP 6, TINE OFFSET 7, PICKUP GAP 8, HAMMER SWING 9, TONE BAR 10, REED OFFSET 11, PICK 12, STRING AGE 13, TONE 14, PLUCK 15, DAMPER 16, BODY 17, BOW 18, PLAYERS 19, SPREAD 20, VIBRATO 21, BUZZ 22, CUP DEPTH 23, BELL 24, BORE 25, CUP WIDTH 26, THROAT 27, CUP SHAPE 28, LAY 29, BAFFLE 30, JET OFFSET 31, AIR 32."],
                ['SETUPS', "Under a brass instrument's knobs, chips for the sizes makers build -- each family's mouthpieces (from the makers' published dimensions), bores and bells -- and setups that set them together as known players had them, each described only as based on public knowledge of the setup that player has played -- never as their signature model. A chip lights where the knobs stand at it; turn a knob and you are between sizes."],
-               ['ALL AS THE VOICE', "Puts every knob back to the voice's own value."]]},
+               ['ALL AS THE VOICE', "Puts every knob back to the voice's own value."],
+               ['NATURAL VOICE · PANEL',
+                "On a synth part the card has two pages. NATURAL VOICE gives the synth the knobs of the instrument it "
+                "imitates, by that instrument's names: a saw is a bowed string (BOW, PLAYERS, SPREAD), a square a "
+                "clarinet (REED, TONE HOLES, and BORE, which narrows the square to a pulse as a cone adds the even "
+                "harmonics), synth brass the brass (BUZZ, BELL, CUP DEPTH), a synth bass the bass (PICK, STRING AGE, "
+                "TONE). Each moves several of the synth's own knobs at once, from the patch's settings; the middle is "
+                "the patch as it is, and it is heard at once, without a rebuild. A knob you have set yourself on the "
+                "PANEL stays as you set it. PANEL is the synth's own knobs. A synth with no natural instrument (a "
+                "sweep, an effect) opens on its PANEL."]]},
     'piano:pedals': {'title': 'Pedals',
      'intro': 'Tap a pedal to press it; tap again to let it up.',
      'terms': [['SOFT', 'Una corda: the hammers strike fewer strings, softer and darker.'],

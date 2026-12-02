@@ -7,6 +7,8 @@
 // value is its own colour. LAYER A / B where the patch has two.
 #pragma once
 
+#include <functional>
+
 #include "app.h"
 #include "widgets.h"
 
@@ -373,7 +375,9 @@ inline void syn_phone_page(App &a, int page)
     }
 }
 
-inline void draw_synth(App &a)
+// (head: the VOICE card's -- a synth part's NATURAL VOICE | PANEL switch in
+// the title's place, its right end returned; none, the card's own title)
+inline void draw_synth(App &a, const std::function<float(float, float, float, float)> &head = nullptr)
 {
     SynthUi &Y = g_syn;
     if (!Y.loaded)
@@ -386,7 +390,8 @@ inline void draw_synth(App &a)
     const bool PH = a.ph;               // (the phone's: its own card from y 106, five pages)
     const float HX = PH ? 14 : T ? 22 : 34, HY = PH ? 120 : T ? 224 : 356, BY = PH ? 112 : T ? 216 : 346, BH = PH ? 40 : T ? 44 : 38,
                 HX1 = PH ? 818 : T ? 1105 : 1886;
-    const float TX = heading(a, HX, HY, nui::T("SYNTH"), "synth");   // (nui::T: the bool T here is the iPad's)
+    const float TX = head ? head(HX, HY, BY, BH)
+                          : heading(a, HX, HY, nui::T("SYNTH"), "synth");   // (nui::T: the bool T here is the iPad's)
     if (layers <= 0) {
         text(a, a.font, 21, HX, PH ? 166 : T ? 270 : 400, SILK_DIM,
              layers < 0 ? std::string(nui::T("Reading the part\xe2\x80\xa6"))
@@ -395,8 +400,8 @@ inline void draw_synth(App &a)
              nui::T("The synth programs (Synth Lead, Synth Pad, the synth basses, brass and strings) bring their knobs here."));
         return;
     }
-    if (!PH)                            // (the phone's display names the part; its row is the pages')
-        text(a, a.font, 14, TX, HY + 1, OWN, fit(a, a.font, 14, TF("part {0} \xc2\xb7 {1}", {pad2(a.row + 1), p ? str(p, "name") : std::string()}), T ? 200 : 900));
+    if (!PH && !(head && T))            // (the phone's display names the part; its row is the pages')
+        text(a, a.font, 14, TX + (head ? 16 : 0), HY + 1, OWN, fit(a, a.font, 14, TF("part {0} \xc2\xb7 {1}", {pad2(a.row + 1), p ? str(p, "name") : std::string()}), head ? 520 : T ? 200 : 900));
     // (the iPad's two pages: the sound's sources and shaping; its movement and time)
     static int page = 0, ppage = 0;
     if (PH) {                           // (the phone's five: a section or two each, a line of controls)

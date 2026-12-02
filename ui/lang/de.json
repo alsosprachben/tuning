@@ -903,5 +903,13 @@
  "CYMBAL": "BECKEN",
  "LAYER {0}": "SCHICHT {0}",
  "SECTIONS": "REGISTER",
- "LAYERS": "SCHICHTEN"
+ "LAYERS": "SCHICHTEN",
+ "NATURAL VOICE": "NATÜRLICHE STIMME",
+ "PANEL": "PANEL",
+ "ALL AS THE PATCH": "ALLES WIE DER KLANG",
+ "Modelled on the {0}'s VOICE card.": "Nach der STIMME-Karte: {0}.",
+ "violin": "Violine",
+ "clarinet": "Klarinette",
+ "trumpet": "Trompete",
+ "electric bass": "E-Bass"
 }

@@ -1236,6 +1236,12 @@ struct nv_host {
         // ITS OWN TUNING (live's Part.own_tuner: "" its voice's natural one,
         // "rig" the rig's, a tuner's name), in the setting's id with the knobs
         std::string own;
+        // ITS NATURAL VOICE (a synth's: native/natural.h) -- each natural
+        // knob's x, the panel knobs set by hand (a natural move leaves them),
+        // and the patch they are for (another program: cleared)
+        std::map<std::string, double> nat;
+        std::set<int> hand;
+        int nat_prog = -1, nat_var = 0;
         bool is(int prog, bool dr, int v) const
         {
             return want >= 0 ? want == prog && want_dr == dr && want_var == v
@@ -1656,6 +1662,8 @@ struct nv_host {
         nv_vkmask vmask = 0;
         std::string own;                    // (its own tuning: "" its voice's)
         std::vector<std::string> drawn;     // (an organ's stops by name: a session's or preset's; none the voice's)
+        std::map<std::string, double> nat;  // (a synth's natural voice: each natural knob's x)
+        std::set<int> hand;                 // (...and the panel knobs set by hand)
     };
     std::vector<PartSpec> add_req;
     std::vector<std::pair<PartSpec, void *>> add_done;
@@ -1723,6 +1731,14 @@ struct nv_host {
     std::mutex synth_mu;
     void synth_set(size_t row, int layer, int knob, double v);
     void synth_forget(size_t row, int layer, int knob);
+    // ...several at once, one post (a natural knob's moves: heard together)
+    void synth_set_many(size_t row, const std::vector<std::pair<int, double>> &set, const std::vector<int> &forget);
+    // A SYNTH's NATURAL VOICE (native/natural.h): the model its program plays
+    // as (-1 none) and each natural knob's x; one turned (or put back: a
+    // name, "" every one) -- the panel knobs it moves set from the patch's own
+    int natural_state(size_t row, std::map<std::string, double> &xs);
+    bool natural_set(size_t row, const std::string &name, double x, bool forget = false);
+    static void nat_sync(PartAt &pa);
     int synth_send(size_t row);
     // THE MESSENGER (live's): one set from the panel (--messenger-out; "" none),
     // its knobs read on every part (--messenger), the chart's firmware

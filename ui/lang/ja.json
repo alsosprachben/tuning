@@ -903,5 +903,13 @@
  "CYMBAL": "シンバル",
  "LAYER {0}": "レイヤー {0}",
  "SECTIONS": "セクション",
- "LAYERS": "レイヤー"
+ "LAYERS": "レイヤー",
+ "NATURAL VOICE": "ナチュラル音色",
+ "PANEL": "パネル",
+ "ALL AS THE PATCH": "すべて音色のまま",
+ "Modelled on the {0}'s VOICE card.": "{0}の音色カードに基づく。",
+ "violin": "バイオリン",
+ "clarinet": "クラリネット",
+ "trumpet": "トランペット",
+ "electric bass": "エレキベース"
 }

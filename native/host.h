@@ -300,6 +300,11 @@ int nv_host_synth_knobs(char *out, int cap);
    but not heard natively, 0 the patch's; returns its layers (0 not a Moog, -1
    not read yet) */
 int nv_host_synth_get(nv_host *h, int row, int layer, double *pn, char *own);
+/* A SYNTH's NATURAL VOICE (native/natural.h): the model its program plays as
+   (natural::MODELS' index, -1 none) and the named knob's x into *x (0 unset);
+   one turned (forget: put back -- name "" every one), 1 done */
+int nv_host_natural_get(nv_host *h, int row, const char *name, double *x);
+int nv_host_natural_set(nv_host *h, int row, const char *name, double x, int forget);
 void nv_host_synth_set(nv_host *h, int row, int layer, int knob, double v);
 void nv_host_synth_forget(nv_host *h, int row, int layer, int knob);     /* back to the patch's */
 int nv_host_synth_send(nv_host *h, int row);            /* the panel to a Messenger: 0 none plugged in */

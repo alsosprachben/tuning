@@ -25,12 +25,15 @@ import sys
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, HERE)
 
-CARDS = ["parts", "scenes", "library", "synth", "stops", "piano", "voice", "drums", "kits", "seq", "keys", "amp", "effects", "matrix",
+CARDS = ["parts", "scenes", "library", "stops", "piano", "voice", "drums", "kits", "seq", "keys", "amp", "effects", "matrix",
          "tuning", "control", "files", "setup"]
 # (each state: the patch put on part 1, and the cards whose look it changes -- every card for the first)
 STATES = [
     ("lead", dict(program=84, variation=0), CARDS),
-    ("moogbass", dict(program=38, variation=0), ["library", "synth", "amp"]),
+    ("moogbass", dict(program=38, variation=0), ["library", "voice", "amp"]),
+    ("synthstrings", dict(program=50, variation=0), ["voice"]),
+    ("squarelead", dict(program=80, variation=0), ["voice"]),
+    ("synthbrass", dict(program=62, variation=0), ["voice"]),
     ("drawbar", dict(program=16, variation=0), ["stops", "amp", "piano"]),
     ("church", dict(program=19, variation=0), ["stops"]),
     ("harmonium", dict(program=20, variation=0), ["stops"]),
@@ -67,7 +70,7 @@ STATES = [
     ("altosax", dict(program=65, variation=0), ["voice"]),
     ("flute", dict(program=73, variation=0), ["voice"]),
     ("clarinet", dict(program=71, variation=0), ["voice"]),
-    ("kit", dict(program=0, drums=True), ["drums", "kits", "seq", "piano", "synth", "parts", "voice"]),
+    ("kit", dict(program=0, drums=True), ["drums", "kits", "seq", "piano", "parts", "voice"]),
     ("userkit", dict(program=64, drums=True), ["drums", "kits"]),
     ("mt32", dict(family="MT-32"), ["library", "parts"]),
 ]
@@ -78,7 +81,9 @@ EXTRA = {
     ("laptop", "tuning", "fortepiano"): [("part", [(560, 456)]),       # (THIS PART: the fortepiano's own)
                                          ("key", [(1290, 366)]), ("keyg", [(1594, 524)])],   # (CLAVITONE, then G on it)
     ("ipad", "tuning", "fortepiano"): [("part", [(465, 328)]), ("key", [(591, 238)]), ("keyg", [(697, 377)])],
-    ("ipad", "synth", "lead"): [("page2", [(617, 235)])],
+    ("ipad", "voice", "lead"): [("page2", [(617, 235)])],      # (a synth with no natural voice: its PANEL)
+    ("laptop", "voice", "moogbass"): [("panel", [(368, 364)])],   # (NATURAL VOICE, then PANEL)
+    ("ipad", "voice", "moogbass"): [("panel", [(227, 238)])],
     ("ipad", "setup", "lead"): [("touch", [(787, 238)])],
     ("ipad", "kits", "kit"): [("key", [(400, 284)])],
     ("ipad", "seq", "kit"): [("play", [(90, 285)]), ("stopped", [(90, 285)])],

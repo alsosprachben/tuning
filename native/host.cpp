@@ -1,5 +1,6 @@
 // host.cpp -- the native live host in libnative (host.h): today the
 // export's reader, moved from nvlive.cpp whole; nvlive's main() follows.
+#include "natural.h"
 #include "nvenv.h"
 #include "exportfile.h"
 #include <algorithm>
@@ -4066,15 +4067,111 @@ static int part_pi(nv_host &h, size_t row)
 void nv_host::synth_set(size_t row, int layer, int knob, double v)
 {
     const int pi = part_pi(*this, row);
-    if (pi >= 0)
-        post([this, pi, layer, knob, v](long long) { nv_part_synth_set(part, pi, layer, knob, v); });
+    if (pi < 0)
+        return;
+    if (layer == 0) {                           // (set by hand: a natural move leaves it)
+        std::lock_guard<std::mutex> lk(parts_mu);
+        if (row < pats.size()) {
+            nat_sync(pats[row]);
+            pats[row].hand.insert(knob);
+        }
+    }
+    post([this, pi, layer, knob, v](long long) { nv_part_synth_set(part, pi, layer, knob, v); });
 }
 
 void nv_host::synth_forget(size_t row, int layer, int knob)
 {
     const int pi = part_pi(*this, row);
-    if (pi >= 0)
-        post([this, pi, layer, knob](long long) { nv_part_synth_forget(part, pi, layer, knob); });
+    if (pi < 0)
+        return;
+    if (layer == 0) {
+        std::lock_guard<std::mutex> lk(parts_mu);
+        if (row < pats.size())
+            pats[row].hand.erase(knob);
+    }
+    post([this, pi, layer, knob](long long) { nv_part_synth_forget(part, pi, layer, knob); });
+}
+
+void nv_host::synth_set_many(size_t row, const std::vector<std::pair<int, double>> &set, const std::vector<int> &forget)
+{
+    const int pi = part_pi(*this, row);
+    if (pi < 0 || (set.empty() && forget.empty()))
+        return;
+    post([this, pi, set, forget](long long) {
+        for (const auto &kv : set)
+            nv_part_synth_set(part, pi, 0, kv.first, kv.second);
+        for (int k : forget)
+            nv_part_synth_forget(part, pi, 0, k);
+    });
+}
+
+// (the natural state is for the program it was set on: another, cleared)
+void nv_host::nat_sync(PartAt &pa)
+{
+    const int pp = pa.want >= 0 ? pa.want : pa.program, pv = (pa.want >= 0 ? pa.want_var : pa.var) & 4095;
+    if (pa.nat_prog != pp || pa.nat_var != pv) {     // (the program asked for: a swap on its way counts)
+        pa.nat.clear();
+        pa.hand.clear();
+        pa.nat_prog = pp;
+        pa.nat_var = pv;
+    }
+}
+
+int nv_host::natural_state(size_t row, std::map<std::string, double> &xs)
+{
+    std::lock_guard<std::mutex> lk(parts_mu);
+    if (row >= pats.size() || pats[row].gone || pats[row].drums)
+        return -1;
+    PartAt &pa = pats[row];
+    nat_sync(pa);
+    xs = pa.nat;
+    return pa.program >= 0 && pa.program < 128 ? natural::model_of(pa.program) : -1;
+}
+
+bool nv_host::natural_set(size_t row, const std::string &name, double x, bool forget)
+{
+    int prog, var, mi;
+    std::map<std::string, double> xs;
+    std::set<int> hand;
+    {
+        std::lock_guard<std::mutex> lk(parts_mu);
+        if (row >= pats.size() || pats[row].gone || pats[row].drums)
+            return false;
+        PartAt &pa = pats[row];
+        nat_sync(pa);
+        prog = pa.program;
+        var = pa.var & 4095;
+        mi = prog >= 0 && prog < 128 ? natural::model_of(prog) : -1;
+        if (mi < 0)
+            return false;
+        const natural::Model &M = natural::MODELS[mi];
+        if (forget && name.empty())
+            pa.nat.clear();
+        else if (natural::knob_index(M, name) < 0)
+            return false;
+        else if (forget || x == 0.0)
+            pa.nat.erase(name);
+        else
+            pa.nat[name] = x;
+        xs = pa.nat;
+        hand = pa.hand;
+    }
+    double pn0[NV_MK_N], pn[NV_MK_N];
+    bool touched[NV_MK_N];
+    if (!moog_pn_of(prog, var, pn0))
+        return false;
+    natural::apply(natural::MODELS[mi], xs, pn0, pn, touched);
+    std::vector<std::pair<int, double>> set;
+    std::vector<int> fg;
+    for (int k = 0; k < NV_MK_N; k++)
+        if (touched[k] && !hand.count(k)) {
+            if (pn[k] == pn0[k])
+                fg.push_back(k);
+            else
+                set.emplace_back(k, pn[k]);
+        }
+    synth_set_many(row, set, fg);
+    return true;
 }
 
 int nv_host::synth_send(size_t row)
@@ -4858,6 +4955,10 @@ void nv_host::part_added(const PartSpec &sp, void *c)
     pa.vmask = sp.vmask;
     pa.own = sp.drums ? std::string() : sp.own;
     pa.vid = (sp.var >> 20) & 2047;           // (a kit's knobs too)
+    pa.nat = sp.nat;                            // (a synth's natural voice: its panel knobs come with syn)
+    pa.hand = sp.hand;
+    pa.nat_prog = pa.program;
+    pa.nat_var = pa.var & 4095;
     std::lock_guard<std::mutex> lk(parts_mu);
     pats.push_back(pa);                         // (reserved: the builder may be reading the rest)
 }
@@ -4884,6 +4985,8 @@ static nv_host::PartSpec spec_of(const nv_host::PartAt &pa)
     sp.vk = pa.vk;
     sp.vmask = pa.vmask;
     sp.own = pa.own;
+    sp.nat = pa.nat;
+    sp.hand = pa.hand;
     return sp;
 }
 

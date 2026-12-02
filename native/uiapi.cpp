@@ -29,6 +29,7 @@
 #include <thread>
 #include <atomic>
 #include <vector>
+#include "natural.h"
 #include "hostlive.h"
 #include "host.h"
 #include "nv.h"
@@ -1747,6 +1748,40 @@ extern "C" char *nv_ui_call(nv_host *h, nv_ui_watch *w, const char *req)
             }
         } else {
             nv_host_synth_forget(h, row, layer, knob);
+        }
+    } else if (call == "natural") {         // a synth's natural voice: its model, each natural knob
+        J o = sess::obj();
+        double pn[NV_MK_N] = {};
+        char own[NV_MK_N] = {};
+        const int layers = nv_host_synth_get(h, row, 0, pn, own);
+        const int mi = nv_host_natural_get(h, row, nullptr, nullptr);
+        o.o["row"] = sess::integer(row);
+        o.o["synth"] = sess::integer(layers);
+        if (mi >= 0 && mi < natural::NMODELS) {
+            const natural::Model &M = natural::MODELS[mi];
+            o.o["model"] = sess::str(M.name);
+            o.o["instrument"] = sess::str(M.instrument);
+            J ks = sess::arr();
+            for (int i = 0; i < M.n; i++) {
+                double x = 0.0;
+                nv_host_natural_get(h, row, M.k[i].name, &x);
+                J k = sess::obj();
+                k.o["name"] = sess::str(M.k[i].name);
+                k.o["x"] = num(x);
+                k.o["lo"] = num(M.k[i].lo);
+                k.o["hi"] = num(M.k[i].hi);
+                k.o["own"] = sess::integer(x != 0.0);
+                ks.a.push_back(k);
+            }
+            o.o["knobs"] = ks;
+        } else
+            o.o["model"] = J();
+        r.o["natural"] = o;
+    } else if (call == "natural_set" || call == "natural_forget") {
+        const std::string nm = arg_s(q, "name");
+        if (!nv_host_natural_set(h, row, nm.c_str(), arg_d(q, "x", 0.0), call == "natural_forget")) {
+            ok = false;
+            r.o["error"] = sess::str("no natural knob " + nm);
         }
     } else if (call == "language_set") {     // the interface's language: a code (ja, de ...), or "auto"
         std::lock_guard<std::mutex> lk(h->lang_mu);

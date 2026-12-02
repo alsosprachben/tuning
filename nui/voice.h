@@ -28,6 +28,14 @@ struct VoiceUi {
     std::map<int, std::pair<double, double>> mine;     // (knob -> value, until)
     double acted = -1e9;                // (when a knob was last set or put back: a rebuild then is the knobs')
     int group = -1;                     // (a mixer's: 0 a hit's sections, 1 a variation's layers; -1 the layers where any)
+    // A SYNTH PART (native/natural.h): its natural voice ("natural": synth,
+    // model, instrument, knobs), for which row and part; the view -- 0
+    // NATURAL VOICE, 1 PANEL (the synth's knobs), -1 the natural voice where
+    // the patch has one
+    J nat;
+    int nat_row = -1;
+    std::string nat_part;
+    int view = -1;
 };
 static VoiceUi g_voice;
 
@@ -643,9 +651,133 @@ inline bool draw_voice_mix(App &a, const J *ks, float X0, float X1, float top)
     return any_own;
 }
 
+// (the instruments a synth's natural voice is modelled on: native/natural.h's, for the catalogue)
+[[maybe_unused]] static const char *NAT_INSTRUMENTS[] = {N_("violin"), N_("clarinet"), N_("trumpet"), N_("electric bass")};
+
+inline void nat_refresh(App &a)
+{
+    VoiceUi &V = g_voice;
+    J r = call(a, "{\"call\":\"natural\",\"row\":" + std::to_string(a.row) + "}");
+    if (const J *n = r.get("natural"))
+        V.nat = *n;
+    const J *p = part(a, a.row);
+    const std::string pn = p ? str(p, "name") : std::string();
+    if (V.nat_row >= 0 && (V.nat_row != a.row || V.nat_part != pn))
+        V.view = -1;                    // (another part or patch: its own way in)
+    V.nat_row = a.row;
+    V.nat_part = pn;
+}
+
+// A SYNTH PART's VOICE (Ben, 2026-12-01): NATURAL VOICE -- the knobs of the
+// instrument the patch imitates, by that instrument's VOICE card's names,
+// each moving several of the synth's knobs from the patch's own -- or PANEL,
+// the synth's knobs themselves (the SYNTH card's body). True where drawn.
+inline bool draw_synth_voice(App &a)
+{
+    VoiceUi &V = g_voice;
+    const J *p = part(a, a.row);
+    if (V.nat_row != a.row || V.nat_part != (p ? str(p, "name") : std::string()))
+        nat_refresh(a);
+    if (num(&V.nat, "synth", 0) <= 0)
+        return false;
+    const J *ks = V.nat.get("knobs");
+    const bool has = ks && ks->is(J::ARR) && !ks->a.empty();
+    const int view = !has ? 1 : V.view < 0 ? 0 : V.view;
+    const bool IP = a.tab, PH = a.ph;
+    // (the switch, in the title's place)
+    auto head = [&](float HX, float HY, float BY, float BH) -> float {
+        const float bw = PH || IP ? 134 : 220;
+        const float y = PH || IP ? BY : HY - 12;
+        const float h = PH || IP ? BH : 40;
+        if (button(a, "vnat0", HX, y, bw, h, T("NATURAL VOICE"), view == 0, has, 14))
+            V.view = 0;
+        if (button(a, "vnat1", HX + bw + 4, y, bw, h, T("PANEL"), view == 1, true, 14))
+            V.view = 1;
+        return HX + 2 * bw + 4;
+    };
+    if (view == 1) {
+        draw_synth(a, head);
+        return true;
+    }
+    const float X0 = PH ? 14 : IP ? 20 : 34, X1 = PH ? 818 : IP ? 1113 : 1886, HY = PH ? 120 : IP ? 224 : 356;
+    const float BY = PH ? 112 : IP ? 216 : 346, BH = PH ? 40 : IP ? 44 : 38;
+    const float TX = head(PH ? 14 : IP ? 22 : 34, HY, BY, BH);   // (where the panel's draws it: no jump between the two)
+    if (!PH)
+        text(a, a.font, 14, TX + 16, HY + 1, OWN,
+             fit(a, a.font, 14, TF("part {0} \xc2\xb7 {1}", {pad2(a.row + 1), V.nat_part}), IP ? 300 : 700));
+    const std::string ins = str(&V.nat, "instrument");
+    text(a, a.font, PH ? 14 : 21, X0, PH ? 168 : IP ? 276 : 424, SILK_DIM,
+         TF("Modelled on the {0}'s VOICE card.", {T(ins.c_str())}));
+    const int n = (int)ks->a.size();
+    const float cw = (X1 - X0) / n;
+    const float KS = PH ? 64 : IP ? 84 : 110;
+    const float ky = PH ? 214 + KS / 2 : IP ? 330 + KS / 2 : 490 + KS / 2;
+    const double now = ImGui::GetTime();
+    static std::map<std::string, float> drag;
+    static std::map<std::string, std::pair<double, double>> mine;   // (let go: shown at its value till the engine has it)
+    bool any_own = false, acted = false;
+    for (int i = 0; i < n; i++) {
+        const J &k = ks->a[(size_t)i];
+        const std::string nm = str(&k, "name");
+        const double lo = num(&k, "lo", -1), hi = num(&k, "hi", 1);
+        double x = num(&k, "x", 0);
+        bool own = num(&k, "own", 0) != 0;
+        if (auto mt = mine.find(nm); mt != mine.end()) {
+            if (now < mt->second.second && std::fabs(mt->second.first - x) > 1e-9)
+                x = mt->second.first, own = x != 0.0;
+            else
+                mine.erase(mt);
+        }
+        any_own = any_own || own;
+        float v01 = (float)std::max(0.0, std::min(1.0, (x - lo) / (hi - lo)));
+        auto dg = drag.find(nm);
+        if (dg != drag.end())
+            v01 = dg->second;
+        const double shown = dg != drag.end() ? lo + (hi - lo) * v01 : x;
+        char w[24];
+        snprintf(w, sizeof w, "%+.0f%%", 100.0 * shown);
+        const std::string id = "vnat_" + nm;
+        const float cx = X0 + cw * (i + 0.5f);
+        const int f = knob(a, id.c_str(), cx, ky, KS, v01, T(voice_label(nm)), w, false,
+                           {(float)((0.0 - lo) / (hi - lo))}, cw - 10, own);
+        if (f & K_ACTIVE)
+            drag[nm] = v01;
+        if ((f & K_ENDED) || ((f & K_CHANGED) && !(f & K_ACTIVE))) {
+            double nx = lo + (hi - lo) * v01;
+            if (std::fabs(nx) < 0.02)       // (the detent: the patch's own)
+                nx = 0.0;
+            drag.erase(nm);
+            mine[nm] = {nx, now + 4.0};
+            call(a, "{\"call\":\"natural_set\",\"row\":" + std::to_string(a.row) + ",\"name\":\"" + nm +
+                        "\",\"x\":" + jnum(nx) + "}");
+            acted = true;
+        } else if (!(f & K_ACTIVE))
+            drag.erase(nm);
+        if (f & K_RESET) {
+            drag.erase(nm);
+            mine.erase(nm);
+            call(a, "{\"call\":\"natural_forget\",\"row\":" + std::to_string(a.row) + ",\"name\":\"" + nm + "\"}");
+            acted = true;
+        }
+    }
+    if (any_own) {
+        const float bw = PH ? 200 : 260, bh = PH ? 40 : 46, by = PH ? card_y1(a) - bh : IP ? card_y1(a) - bh - 10 : 980;
+        if (button(a, "vnat_back", X1 - bw, by, bw, bh, T("ALL AS THE PATCH"), false, true, PH ? 14 : 21)) {
+            mine.clear();
+            call(a, "{\"call\":\"natural_forget\",\"row\":" + std::to_string(a.row) + ",\"name\":\"\"}");
+            acted = true;
+        }
+    }
+    if (acted)
+        nat_refresh(a);
+    return true;
+}
+
 inline void draw_voice(App &a)
 {
     VoiceUi &V = g_voice;
+    if (draw_synth_voice(a))
+        return;
     if ((int)num(&V.st, "row", -1) != a.row) {
         J r = call(a, "{\"call\":\"voicing\",\"open\":1,\"row\":" + std::to_string(a.row) + "}");
         if (const J *p = r.get("voicing"))

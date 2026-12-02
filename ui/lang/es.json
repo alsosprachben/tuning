@@ -903,5 +903,13 @@
  "CYMBAL": "PLATILLO",
  "LAYER {0}": "CAPA {0}",
  "SECTIONS": "SECCIONES",
- "LAYERS": "CAPAS"
+ "LAYERS": "CAPAS",
+ "NATURAL VOICE": "VOZ NATURAL",
+ "PANEL": "PANEL",
+ "ALL AS THE PATCH": "TODO COMO EL SONIDO",
+ "Modelled on the {0}'s VOICE card.": "Según la tarjeta VOZ: {0}.",
+ "violin": "violín",
+ "clarinet": "clarinete",
+ "trumpet": "trompeta",
+ "electric bass": "bajo eléctrico"
 }
