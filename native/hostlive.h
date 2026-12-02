@@ -1712,8 +1712,8 @@ struct nv_host {
     int synth_state(size_t row, int layer, double *pn, char *own);   // (-1: not read, and never was)
     struct SynthRead {
         int n = 0;
-        double pn[42];
-        char own[42];
+        double pn[NV_MK_N];
+        char own[NV_MK_N];
     };
     std::map<size_t, SynthRead> synth_cache;        // (row x 2 + layer: the last read -- what a quit saves)
     std::mutex synth_mu;

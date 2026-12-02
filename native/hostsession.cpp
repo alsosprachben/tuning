@@ -1138,8 +1138,8 @@ sess::J nv_host::session_state(const std::vector<std::array<int, 7>> &routes)
         // a shape an int), a knob a float -- a value already there kept as written
         bool anyk = false;
         for (int lay = 0; lay < 2; lay++) {
-            double pn[42];
-            char own[42];
+            double pn[NV_MK_N];
+            char own[NV_MK_N];
             const char *key = lay ? "synth_b" : "synth";
             const int n = pa.drums ? 0 : synth_state(at[k], lay, pn, own);
             if (n < 0)                          // (never read, and the audio does not answer: as they were)
@@ -1150,7 +1150,7 @@ sess::J nv_host::session_state(const std::vector<std::array<int, 7>> &routes)
             }
             sess::J sy = sess::obj();
             const sess::J *had = pd.get(key);
-            for (int q = 0; q < 42; q++) {
+            for (int q = 0; q < NV_MK_N; q++) {
                 if (!own[q])
                     continue;
                 const char *nm = panel::MK_NAMES[q];
