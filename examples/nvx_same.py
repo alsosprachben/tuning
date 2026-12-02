@@ -157,6 +157,36 @@ class Head(object):
         wrng = [(o if self.compact else N.wire_offset(N.NoteClass, o, z), z) for o, z in rng]
         return wrng, head, out
 
+    def lreg(self):
+        """live's free strings (LREG, a live export's): (where it starts, where it ends -- at LGPU --, its 128
+        programs' records with the two structs nv_strings takes made whole); None where the export has none"""
+        m, N = self.m, self.N
+        at = m.find(b'LREG', self.rest_at)
+        if at < 0:
+            return None
+        k, out = at + 4, []
+        ssz = ctypes.sizeof(N.StringMode)
+        for _ in range(128):
+            (M,) = struct.unpack_from('<i', m, k)
+            k += 4
+            if M <= 0:
+                out.append(None)
+                continue
+            head = bytes(m[k:k + M * ssz + 72 + 12 + 512])
+            k += len(head)
+            blobs = []
+            for _ in range(3 if self.compact else 2):
+                (n,) = struct.unpack_from('<i', m, k)
+                blobs.append(bytes(m[k + 4:k + 4 + n]))
+                k += 4 + n
+            if self.compact:
+                tb = blobs[2]
+                deref = lambda v, n: tb[v:v + n] if v else bytes(n)       # noqa: E731
+                blobs = [N.fat_bytes(N.VoiceInit, blobs[0], deref), N.fat_bytes(N.VoiceSnap, blobs[1], deref)]
+            out.append((M, head, blobs[0], blobs[1]))
+        assert m[k:k + 4] == b'LGPU', (k, bytes(m[k:k + 4]))
+        return at, k, out
+
     def cls(self, i):
         """class i, whole -- its links (its organ's and struck layer's addresses in the process that
         made the export: the engine sets its own from the indices) left out"""
@@ -208,7 +238,15 @@ def main(argv):
     if ra is None or rb is None:
         say('the sections after', a.m[a.rest_at:] == b.m[b.rest_at:] and ra is None and rb is None)
     else:
-        say('the sections after, to the rooms', a.m[a.rest_at:a.rooms_at] == b.m[b.rest_at:b.rooms_at])
+        la, lb = a.lreg(), b.lreg()
+        if la is None or lb is None:
+            say('the sections after, to the rooms', a.m[a.rest_at:a.rooms_at] == b.m[b.rest_at:b.rooms_at]
+                and la is None and lb is None)
+        else:       # (live's free strings between: their two structs each side's own form, compared whole)
+            say('the sections after, to the free strings', a.m[a.rest_at:la[0]] == b.m[b.rest_at:lb[0]])
+            nl = [i for i in range(128) if la[2][i] != lb[2][i]]
+            say("%d programs' free strings" % sum(x is not None for x in la[2]), not nl, '' if not nl else ': %s differ' % nl[:8])
+            say('from there to the rooms', a.m[la[1]:a.rooms_at] == b.m[lb[1]:b.rooms_at])
         say("the rooms' ranges and tails", ra[0] == rb[0] and ra[1] == rb[1]
             and [x[:3] for x in ra[2]] == [x[:3] for x in rb[2]])
         nr = [x[0].decode() for x, y in zip(ra[2], rb[2]) if x[3] != y[3]]

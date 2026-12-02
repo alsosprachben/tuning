@@ -11,8 +11,9 @@ NV_OUT(type, name, n, rest) -- a pointer to what was `type name[n]rest` -- or
 NV_OUT1(type, name), a struct kept whole (`type name`); a field the rule
 leaves is declared as it was. Run again it changes nothing; a rule that
 takes a field back in turns its NV_OUT back into the array.
-slots: nvslots.h -- for the two structs an export holds tables of (NoteClass,
-OrganSpec), every out-of-line place in one: its offset (offsetof, the
+slots: nvslots.h -- for the structs an export holds (NoteClass and OrganSpec in
+tables; a VoiceInit and a VoiceSnap a program for live's free strings), every
+out-of-line place in one: its offset (offsetof, the
 compiler's own) and its table's bytes; each out-of-line field's capacity
 (NV_CAP_Struct_field, its first dimension's count; NV_BYTES_..., its bytes).
 Then examples/struct_layout_check.py: the two sides field for field."""
@@ -26,7 +27,7 @@ sys.path.insert(0, HERE)
 NVH = os.path.join(HERE, 'native', 'nv.h')
 SLOTS = os.path.join(HERE, 'native', 'nvslots.h')
 NAMES = ('VoiceSnap', 'VoiceInit', 'MoogLayer', 'MoogSpec', 'NoteClass', 'OrganPipe', 'OrganRank', 'OrganSpec')
-TOP = ('NoteClass', 'OrganSpec')
+TOP = ('NoteClass', 'OrganSpec', 'VoiceInit', 'VoiceSnap')
 
 
 def mask_comments(s):

@@ -42,15 +42,17 @@ inline bool read_blob(FILE *f, const unsigned char *map, long long maplen, Blob 
     return true;
 }
 
-// a struct's out-of-line places made addresses (false: a place past the tables' end)
-inline bool relocate(void *rec, const NvSlot *slots, int n, const Blob &B)
+// a struct's out-of-line places made addresses (false: a place past the tables' end).
+// zeros: tables that do not begin with the run of zeros (a struct kept by itself, with
+// the few tables it has: live's free strings') -- a place of 0 is this, an empty table
+inline bool relocate(void *rec, const NvSlot *slots, int n, const Blob &B, const void *zeros = nullptr)
 {
     for (int i = 0; i < n; i++) {
         uint64_t v;
         memcpy(&v, (char *)rec + slots[i].off, 8);
-        if (v + slots[i].bytes > (uint64_t)B.n)
+        if (v + slots[i].bytes > (uint64_t)B.n && !(zeros && v == 0))
             return false;
-        const unsigned char *p = B.p + v;
+        const void *p = zeros && v == 0 ? zeros : (const void *)(B.p + v);
         memcpy((char *)rec + slots[i].off, &p, 8);
     }
     return true;

@@ -43,8 +43,9 @@ Then an LREG section, each program's free strings as live's register
 builds them (native.live_bank: the string bank at the part's tuning, its
 LiveChannel's constants), its dampers and release, damper.py's felt, which
 keys' classes answer (live._reg_voice), and what the bank is built from
-(native.live_bank_class), for nvlive at another tuner -- an M of 0 where
-none.
+(native.live_bank_class: a VoiceInit and a VoiceSnap as the engine holds
+them, then the tables the two point into), for nvlive at another tuner --
+an M of 0 where none.
 Then LGPU (live's GPU renderer's builds), LROOM (live's convolver library
 and the room's late tail, live.room_irs: the diffuse tail's and the modes'
 impulse responses, stereo; none in a room without one) and LROUTE (the
@@ -697,8 +698,17 @@ def main(argv):
                 f.write(struct.pack("<128i", *ok))
                 # ...and what the bank is built from, so nvlive can build it at
                 # a tuner of its own (native.live_bank_class: nv_strings' inputs)
+                # -- each as the engine holds it (the compact layout), then the tables
+                # the two point into: a table's place counted from their start, whose
+                # first 8 bytes are zeros (0: an empty table)
                 bc, bs = N.live_bank_class(pc)
-                for x in (bytes(bc), bytes(bs)):
+                _tb = bytearray(8)
+
+                def _put(b):
+                    _tb.extend(b + bytes(-len(b) % 8))
+                    return len(_tb) - len(b) - (-len(b) % 8)
+                for x in (bytes(N.wire_bytes(N.VoiceInit, bytes(bc), _put)), bytes(N.wire_bytes(N.VoiceSnap, bytes(bs), _put)),
+                          bytes(_tb)):
                     f.write(struct.pack("<i", len(x)) + x)
             # LGPU: live's GPU renderer -- the setup's two builds (gpurender's,
             # and the damper's), the directory gpukernel.cl and voicedesc.h are in,

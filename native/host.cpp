@@ -1,5 +1,6 @@
 // host.cpp -- the native live host in libnative (host.h): today the
 // export's reader, moved from nvlive.cpp whole; nvlive's main() follows.
+#include "nvown.h"
 #include "nvreloc.h"
 #include "natural.h"
 #include "nvenv.h"
@@ -405,6 +406,18 @@ bool read_export(const char *path, Export &E)
                                 v->resize(n);
                                 ok = fread(v->data(), 1, n, f) == (size_t)n;
                             }
+                        }
+                        {   // ...their tables, and each struct's out-of-line places made addresses
+                            int n = 0;
+                            ok = ok && fread(&n, 4, 1, f) == 1 && n >= 8 && n % 8 == 0;
+                            if (ok) {
+                                r.ctab.resize((size_t)n / 8);
+                                ok = fread(r.ctab.data(), 1, (size_t)n, f) == (size_t)n;
+                            }
+                            const nvx::Blob tb{(const unsigned char *)r.ctab.data(), (long long)n};
+                            ok = ok && r.cinit.size() == sizeof(VoiceInit) && r.csnap.size() == sizeof(VoiceSnap)
+                                 && nvx::relocate(r.cinit.data(), NV_SLOTS_VoiceInit, NV_NSLOTS_VoiceInit, tb, nv::own::zeros())
+                                 && nvx::relocate(r.csnap.data(), NV_SLOTS_VoiceSnap, NV_NSLOTS_VoiceSnap, tb, nv::own::zeros());
                         }
                     }
                 }

@@ -1693,4 +1693,48 @@ static const NvSlot NV_SLOTS_OrganSpec[2499] = {
     {offsetof(OrganSpec, rank_hpipe), 256},
 };
 
+#define NV_NSLOTS_VoiceInit 13
+static const NvSlot NV_SLOTS_VoiceInit[13] = {
+    {offsetof(VoiceInit, bt_key), 384}, {offsetof(VoiceInit, bt_B), 384},
+    {offsetof(VoiceInit, level_hz), 256}, {offsetof(VoiceInit, level_db), 256},
+    {offsetof(VoiceInit, vtrim_v), 128}, {offsetof(VoiceInit, vtrim_db), 128},
+    {offsetof(VoiceInit, btab_key), 64}, {offsetof(VoiceInit, btab_B), 64},
+    {offsetof(VoiceInit, course), 128}, {offsetof(VoiceInit, open_st), 64},
+    {offsetof(VoiceInit, vb_fm), 384}, {offsetof(VoiceInit, vw_fm), 960},
+    {offsetof(VoiceInit, vr_fm), 384},
+};
+
+#define NV_NSLOTS_VoiceSnap 57
+static const NvSlot NV_SLOTS_VoiceSnap[57] = {
+    {offsetof(VoiceSnap, hm_pts_hz), 256}, {offsetof(VoiceSnap, hm_pts_db), 256},
+    {offsetof(VoiceSnap, hm_g), 3200}, {offsetof(VoiceSnap, unison_detune), 64},
+    {offsetof(VoiceSnap, modes), 3072}, {offsetof(VoiceSnap, click_db), 256},
+    {offsetof(VoiceSnap, trim), 512}, {offsetof(VoiceSnap, mm_ratio), 3200},
+    {offsetof(VoiceSnap, mm_gain), 3200}, {offsetof(VoiceSnap, bar_n), 64},
+    {offsetof(VoiceSnap, bar_g), 128}, {offsetof(VoiceSnap, mode_decays), 3200},
+    {offsetof(VoiceSnap, mode_after), 6400}, {offsetof(VoiceSnap, mode_phases), 3200},
+    {offsetof(VoiceSnap, mb), 2048}, {offsetof(VoiceSnap, fm), 384},
+    {offsetof(VoiceSnap, afm), 192}, {offsetof(VoiceSnap, bt), 512},
+    {offsetof(VoiceSnap, fr), 384}, {offsetof(VoiceSnap, comb), 2056},
+    {offsetof(VoiceSnap, sect_dx), 128}, {offsetof(VoiceSnap, pts_hz), 64},
+    {offsetof(VoiceSnap, pts_g), 4096}, {offsetof(VoiceSnap, low_g), 512},
+    {offsetof(VoiceSnap, pipe_g), 512}, {offsetof(VoiceSnap, reed_s), 8200},
+    {offsetof(VoiceSnap, tb_ratio), 64}, {offsetof(VoiceSnap, tb_g), 64},
+    {offsetof(VoiceSnap, ep_r), 3264}, {offsetof(VoiceSnap, ep_n), 3200},
+    {offsetof(VoiceSnap, ep_w), 3200}, {offsetof(VoiceSnap, os_hz), 64},
+    {offsetof(VoiceSnap, sp_gauge), 64}, {offsetof(VoiceSnap, sp_core), 64},
+    {offsetof(VoiceSnap, fc_amp), 512}, {offsetof(VoiceSnap, fc_share), 512},
+    {offsetof(VoiceSnap, fc_fast), 512}, {offsetof(VoiceSnap, sw_share), 768},
+    {offsetof(VoiceSnap, sw_slow), 768}, {offsetof(VoiceSnap, mute), 384},
+    {offsetof(VoiceSnap, tube), 1024}, {offsetof(VoiceSnap, lat_key), 96},
+    {offsetof(VoiceSnap, lat_hz), 96}, {offsetof(VoiceSnap, cl_thump), 64},
+    {offsetof(VoiceSnap, cl_kh), 64}, {offsetof(VoiceSnap, cl_ka), 64},
+    {offsetof(VoiceSnap, vk_hz), 128}, {offsetof(VoiceSnap, vk_amp), 128},
+    {offsetof(VoiceSnap, hit_cents), 64}, {offsetof(VoiceSnap, tap_t), 1536},
+    {offsetof(VoiceSnap, gong), 64}, {offsetof(VoiceSnap, hvt), 4096},
+    {offsetof(VoiceSnap, fbs), 128}, {offsetof(VoiceSnap, fb_k), 128},
+    {offsetof(VoiceSnap, hm_vp_hz), 256}, {offsetof(VoiceSnap, hm_vp_p), 256},
+    {offsetof(VoiceSnap, pol_tab), 512},
+};
+
 #endif

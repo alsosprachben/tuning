@@ -132,7 +132,10 @@ struct Export {
         double d[9];            // kappa knock fall floor beta rel full_db_s residual ln10_20
         int i[3];               // damper_top, dampers, block
         int note[128];
-        std::vector<unsigned char> cinit, csnap;    // nv_strings' VoiceInit and VoiceSnap: the bank at another tuner
+        // nv_strings' VoiceInit and VoiceSnap -- the bank at another tuner -- as the engine holds
+        // them (the compact layout), and the tables they point into (ctab: its first 8 bytes zeros)
+        std::vector<unsigned char> cinit, csnap;
+        std::vector<uint64_t> ctab;
     } reg[128];
     // LGPU: live's GPU renderer -- its setup's builds, gpukernel.cl's directory, GPU_MIN (and at 64 frames or fewer)
     std::string gpu_lib, gpu_damp_lib, gpu_dir;
