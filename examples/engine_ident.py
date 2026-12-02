@@ -6,7 +6,7 @@ each side's output hashed, the hashes compared.
     python3 examples/engine_ident.py files EXPORT.nvx OUT.txt [--tree=TREE] [--against=REF.txt] [--stream] [MIDI ...]
     python3 examples/engine_ident.py live  EXPORT.nvx OUT.txt [--tree=TREE] [--against=REF.txt]
                                            [--programs=0,1,..|all] [--knobs] [--stops] [--rooms]
-                                           [--register] [--tuner=NAME]
+                                           [--register] [--tuner=NAME] [--gpu]
 
 files: TREE's nvrender (this tree's by default) renders each MIDI file
 (tests/live/midi's, by default) from the file export; the WAV's and the room
@@ -23,7 +23,8 @@ grand_hall, hall), the phrase in each once it is the engine's room.
 --register: with the free strings (the register, in step: a piano's
 sympathetic strings), not without; --tuner=NAME: the rig at that tuner (the
 free strings built again at it: the export's LREG structs). A run's items
-are named for both, so one OUT.txt can hold several.
+are named for both, so one OUT.txt can hold several. --gpu: the GPU's
+renderer (the apps' default), not the CPU's -- where it repeats.
 A QUIET MACHINE: a rebuild is given four seconds of blocks, and a loaded
 machine overruns them -- the blocks' count, so the hash, then differs. Run
 the two sides back to back and build nothing meanwhile. Some programs (the
@@ -139,9 +140,11 @@ def live_one(nvx, tree, prog, knobs, stops=False, rooms=False, register=False, t
     d.nv_host_room.restype = cp
     d.nv_host_room.argtypes = [vp]
     drums = prog >= 128
-    av = [b"nvlive", nvx.encode(), b"--cpu", b"--no-pipeline"] + ([] if register else [b"--no-register"]) + [
+    gpu = os.environ.get('IDENT_GPU') == '1'            # (--gpu: the GPU's renderer, not the CPU's)
+    av = [b"nvlive", nvx.encode()] + ([] if gpu else [b"--cpu"]) + [b"--no-pipeline"] + (
+        [] if register else [b"--no-register"]) + [
         b"--reg-sync", b"--no-governor", b"--dry"] + ([b"--tuner=" + tuner.encode()] if tuner else [])
-    tag = ('r' if register else '') + ('t' + tuner if tuner else '')
+    tag = ('g' if gpu else '') + ('r' if register else '') + ('t' + tuner if tuner else '')
     tag = '.' + tag if tag else ''         # (an item's name: p000, p000.r, p000.rtgm2 ...)
     av += [b"--program=%d" % (prog - 128), b"--drums"] if drums else [b"--program=%d" % prog, b"--no-drums"]
     h = d.nv_host_open_args(len(av), (cp * len(av))(*av), ctypes.create_string_buffer(256), 256)
@@ -251,7 +254,8 @@ def live(nvx, out, tree, progs, knobs, stops=False, rooms=False, register=False,
     done = load(out)
     with open(out, 'a') as log:
         for p in progs:
-            tag = ('r' if register else '') + ('t' + tuner if tuner else '')
+            tag = ('g' if os.environ.get('IDENT_GPU') == '1' else '') + ('r' if register else '') + (
+                't' + tuner if tuner else '')
             if 'p%03d%s' % (p, '.' + tag if tag else '') in done:
                 continue
             r = subprocess.run(CAP + [sys.executable,
@@ -281,6 +285,8 @@ def main(argv):
         return 0
     nvx, out = os.path.abspath(args[1]), os.path.abspath(args[2])
     tree = os.path.abspath(opt.get('tree', HERE))
+    if opt.get('gpu'):
+        os.environ['IDENT_GPU'] = '1'
     if mode == 'files':
         mids = [os.path.abspath(m) for m in args[3:]]
         if not mids:
