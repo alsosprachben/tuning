@@ -84,7 +84,8 @@ EXTRA = {
     ("ipad", "voice", "lead"): [("page2", [(617, 235)])],      # (a synth with no natural voice: its PANEL)
     ("laptop", "voice", "moogbass"): [("panel", [(368, 364)])],   # (NATURAL VOICE, then PANEL)
     ("ipad", "voice", "moogbass"): [("panel", [(227, 238)])],
-    ("ipad", "setup", "lead"): [("touch", [(787, 238)])],
+    ("ipad", "setup", "lead"): [("touch", [(787, 238)]), ("device", [(983, 238)])],     # (its TOUCH page, then THIS DEVICE)
+    ("laptop", "setup", "lead"): [("device", [(1606, 419)])],          # (the right column's DEVICE key)
     ("ipad", "kits", "kit"): [("key", [(400, 284)])],
     ("ipad", "seq", "kit"): [("play", [(90, 285)]), ("stopped", [(90, 285)])],
     ("laptop", "seq", "kit"): [("play", [(119, 430)]), ("stopped", [(119, 430)])],

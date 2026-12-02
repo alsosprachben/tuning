@@ -11,8 +11,9 @@ nvx = os.path.expanduser('~/nvx/live.nvx')
 ps = T.picks(nvx)
 sess = os.path.join(out, 'session.json'); open(sess, 'w').write(('{"language": "%s"}' % os.environ['PHONE_LANG'] if os.environ.get('PHONE_LANG') else '{}') + '\n')
 cw = (804 - 32) / 5
-CARDS = ['parts', 'scenes', 'library', 'synth', 'stops', 'piano', 'voice', 'drums', 'kits', 'seq', 'keys', 'amp', 'effects', 'matrix', 'tuning', 'control', 'files', 'setup']
-def card(c): i = CARDS.index(c); return 'tap %.0f %.0f' % (14 + (i % 5) * (cw + 8) + cw / 2, 114 + (i // 5) * 64 + 28)
+# (the menu's cards in order: the SYNTH card is the VOICE card's panel now, with no key of its own -- its shots open VOICE)
+CARDS = ['parts', 'scenes', 'library', 'stops', 'piano', 'voice', 'drums', 'kits', 'seq', 'keys', 'amp', 'effects', 'matrix', 'tuning', 'control', 'files', 'setup']
+def card(c): i = CARDS.index('voice' if c == 'synth' else c); return 'tap %.0f %.0f' % (14 + (i % 5) * (cw + 8) + cw / 2, 114 + (i // 5) * 64 + 28)
 P2, P3 = [(580, 134), (740, 134)], [(495, 134), (625, 134), (755, 134)]
 STATES = [  # (shot, patch, card, taps after opening)
     ('keys_piano', dict(program=0, variation=0), 'keys', []),
@@ -61,6 +62,7 @@ STATES = [  # (shot, patch, card, taps after opening)
     ('setup_room', dict(program=0, variation=0), 'setup', ['page 3']),
     ('setup_timing', dict(program=0, variation=0), 'setup', ['page 4']),
     ('setup_touch', dict(program=0, variation=0), 'setup', ['page 5']),
+    ('setup_device', dict(program=0, variation=0), 'setup', ['page 6']),
     ('effects_type', dict(program=0, variation=0), 'effects', ['call {"call":"efx_send","kind":"t","a":4,"b":0}', 'page 0']),
     ('effects_knobs', dict(program=0, variation=0), 'effects', ['call {"call":"efx_send","kind":"t","a":4,"b":0}', 'page 1']),
     ('effects_knobs2', dict(program=0, variation=0), 'effects', ['call {"call":"efx_send","kind":"t","a":4,"b":0}', 'page 1', (780, 183)]),

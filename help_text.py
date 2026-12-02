@@ -765,7 +765,6 @@ HELP = {
                 'A note whose sound is not built yet waits while it is built, usually a few milliseconds. Past this time '
                 "it plays the nearest built key's sound, tuned to its own pitch, and the display shows STAND-IN in red. "
                 'OFF: it always waits for its own.'],
-               ['THE GPU', 'On: the graphics chip helps render the sound, for more voices.'],
                ["THE ROOM'S TAIL", "On: the room's reverb tail."],
                ['The room', 'The room the instruments play in, when a file or the Effects card has not set a GS reverb.'],
                ['Program changes read as',
@@ -781,6 +780,35 @@ HELP = {
                ['Owed now', 'Time borrowed and not yet given back.'],
                ['Time returned', 'Time given back, and in how many cuts.'],
                ['Held by the partials ringing on', 'Time covered by holding the sound that was playing.']]},
+    'su:device': {'title': 'This device',
+      'intro': "How this device's audio output, memory and graphics chip are used. Devices differ, Android phones most of "
+               'all. AUTO is what the app chooses by itself; the others let you find something better by ear and by the '
+               'figures under them. The choices are kept on this device, not in the session or in presets.',
+      'terms': [['AUDIO BUFFER',
+                 'How much sound is kept ready ahead of the device. Smaller: the keys answer sooner. Larger: fewer '
+                 'dropouts. If Underruns counts up, choose the next larger. Where it cannot change while playing, it says '
+                 'it will from the next start.'],
+                ['DEVICE BUFFER, IN BURSTS',
+                 "Android only. The device's own buffer, between the app and the speaker, counted in the bursts it plays "
+                 "at a time. Fewer: less delay. If the device's own underruns count up, choose more."],
+                ['MEMORY FOR SOUNDS',
+                 'The most memory the sounds may take. AUTO: half of what the system had free at the start. Larger: big '
+                 'sounds are built whole. Smaller: safer where the system closes the app. A sound too big is built from '
+                 'its middle octaves out, the rest as played. Sounds no part plays are let go first.'],
+                ['THE GPU',
+                 'When the graphics chip helps render the sound. OFF: never. WHEN BUSY: once about a hundred voices '
+                 'sound. ALWAYS: from the first note, often best on phones and tablets.'],
+                ['THIN THE SOUND UNDER LOAD',
+                 'When blocks of sound take too long, the quietest upper partials are let go so the rest plays on. NEVER: '
+                 'nothing is thinned, and an overload is heard as clicks or borrowed time. 70%, 85%, 100%: thinning '
+                 'starts once blocks take about that share of their time.'],
+                ['Underruns', 'Times the device ran out of sound: a click or a gap. Counted from your last change here.'],
+                ['Blocks late', 'The share of blocks that took longer than their time.'],
+                ['Partials thinned', 'How many partials were let go under load.'],
+                ['Least left as the device asked',
+                 'The least sound still ready when the device asked for more. Near zero is close to a dropout.'],
+                ["The device's own underruns",
+                 "Android's own count of dropouts after the app has handed the sound over."]]},
     'files': {'title': 'Files',
      'intro': 'A MIDI file on this machine, played live through the engine or rendered offline to a WAV.',
      'terms': [['Folders', 'Find the file.'],
@@ -928,10 +956,10 @@ HELP = {
      'intro': 'The engine has a fixed time for each block of sound; when a block is late, the sound drops out.',
      'steps': ['Watch CPU on the display. Near 100%, the engine is out of time.',
                'UNDERRUNS counts the dropouts.',
-               'Turn THE GPU on (Setup card) to let the graphics chip help.',
+               'On the Setup card, under THIS DEVICE: let THE GPU help, or choose a larger AUDIO BUFFER.',
                'Fewer parts, or fewer notes held under the sustain pedal, take less time.',
                'Started with --rubato, a late block borrows time instead of dropping out (Setup card, Borrowed time).'],
-     'see': ['display', 'su:sound', 'su:rubato']},
+     'see': ['display', 'su:device', 'su:rubato']},
     'how:quit': {'title': 'Quit',
      'intro': 'The session is saved as you go, and once more as the engine stops.',
      'steps': ['On a computer: close the window, or press Ctrl+Q (Cmd+Q on a Mac). Full screen, Ctrl+Q is the way '
@@ -991,7 +1019,7 @@ HELP_TOC = [['Start here', ['basics']],
  ['Tuning', ['tuning', 'tn:key', 'tn:shape', 'tn:east']],
  ['Control', ['control', 'ct:strip', 'ct:routes', 'ct:new', 'sc:metro', 'sc:gs']],
  ['Files', ['files', 'fl:browse', 'fl:file', 'fl:mode', 'fl:vel', 'fl:play', 'fl:render']],
- ['Setup', ['setup', 'su:midi', 'su:module', 'su:msgr', 'su:touch', 'su:sound', 'su:rubato']],
+ ['Setup', ['setup', 'su:midi', 'su:module', 'su:msgr', 'su:touch', 'su:sound', 'su:rubato', 'su:device']],
  ['About', ['credits']]]
 
 # THE FILES CARD's AUDIO PLAYER (2026-11-26)

@@ -2712,34 +2712,26 @@
   "t": "音がまだ構築されていないノートは、構築を待ちます（通常は数ミリ秒）。この時間を過ぎると、構築済みの最も近い鍵盤の音を自分のピッチに合わせて鳴らし、ディスプレイに STAND-IN と赤く表示されます。OFF：常に自分の音を待ちます。"
  },
  "su:sound/terms/8/0": {
-  "en": "THE GPU",
-  "t": "GPU"
- },
- "su:sound/terms/8/1": {
-  "en": "On: the graphics chip helps render the sound, for more voices.",
-  "t": "オン：グラフィックスチップが音の生成を手伝い、より多くのボイスを鳴らせます。"
- },
- "su:sound/terms/9/0": {
   "en": "THE ROOM'S TAIL",
   "t": "ルームの残響"
  },
- "su:sound/terms/9/1": {
+ "su:sound/terms/8/1": {
   "en": "On: the room's reverb tail.",
   "t": "オン：ルームのリバーブの余韻を加えます。"
  },
- "su:sound/terms/10/0": {
+ "su:sound/terms/9/0": {
   "en": "The room",
   "t": "ルーム"
  },
- "su:sound/terms/10/1": {
+ "su:sound/terms/9/1": {
   "en": "The room the instruments play in, when a file or the Effects card has not set a GS reverb.",
   "t": "ファイルやエフェクトカードで GS リバーブが設定されていないときに、楽器が鳴る部屋です。"
  },
- "su:sound/terms/11/0": {
+ "su:sound/terms/10/0": {
   "en": "Program changes read as",
   "t": "プログラムチェンジの解釈"
  },
- "su:sound/terms/11/1": {
+ "su:sound/terms/10/1": {
   "en": "Which Sound Canvas a file's program and bank numbers are read for: ours, or the SC-55, SC-88, SC-88Pro or SC-8850's own map.",
   "t": "ファイルのプログラム番号とバンク番号を、どの Sound Canvas のものとして読むか：独自のもの、または SC-55、SC-88、SC-88Pro、SC-8850 のマップ。"
  },
@@ -2798,6 +2790,94 @@
  "su:rubato/terms/5/1": {
   "en": "Time covered by holding the sound that was playing.",
   "t": "鳴っていた音を引き延ばしてまかなった時間です。"
+ },
+ "su:device/title": {
+  "en": "This device",
+  "t": "このデバイス"
+ },
+ "su:device/intro": {
+  "en": "How this device's audio output, memory and graphics chip are used. Devices differ, Android phones most of all. AUTO is what the app chooses by itself; the others let you find something better by ear and by the figures under them. The choices are kept on this device, not in the session or in presets.",
+  "t": "このデバイスのオーディオ出力、メモリ、グラフィックチップの使い方です。デバイスによって違いがあり、特にAndroidのスマートフォンは大きく異なります。AUTOはアプリが自動で選ぶ設定で、ほかの選択肢を使えば、耳と下の数値を頼りにより良い設定を探せます。選んだ内容はこのデバイスに保存され、セッションやプリセットには入りません。"
+ },
+ "su:device/terms/0/0": {
+  "en": "AUDIO BUFFER",
+  "t": "オーディオバッファ"
+ },
+ "su:device/terms/0/1": {
+  "en": "How much sound is kept ready ahead of the device. Smaller: the keys answer sooner. Larger: fewer dropouts. If Underruns counts up, choose the next larger. Where it cannot change while playing, it says it will from the next start.",
+  "t": "デバイスより先に用意しておく音の量です。小さくすると鍵盤の反応が速くなり、大きくすると音切れが減ります。音切れの数が増えるなら、ひとつ大きい値を選んでください。演奏中に変えられない場合は、次回起動から有効になると表示されます。"
+ },
+ "su:device/terms/1/0": {
+  "en": "DEVICE BUFFER, IN BURSTS",
+  "t": "デバイスのバッファ(バースト数)"
+ },
+ "su:device/terms/1/1": {
+  "en": "Android only. The device's own buffer, between the app and the speaker, counted in the bursts it plays at a time. Fewer: less delay. If the device's own underruns count up, choose more.",
+  "t": "Androidのみ。アプリとスピーカーの間にあるデバイス自身のバッファで、一度に再生するバーストの数で数えます。少ないほど遅れが減ります。デバイス側の音切れが増えるなら、多くしてください。"
+ },
+ "su:device/terms/2/0": {
+  "en": "MEMORY FOR SOUNDS",
+  "t": "サウンド用メモリ"
+ },
+ "su:device/terms/2/1": {
+  "en": "The most memory the sounds may take. AUTO: half of what the system had free at the start. Larger: big sounds are built whole. Smaller: safer where the system closes the app. A sound too big is built from its middle octaves out, the rest as played. Sounds no part plays are let go first.",
+  "t": "サウンドが使えるメモリの上限です。AUTO: 起動時にシステムが空けていた量の半分。大きくすると大きなサウンドも全体が作られます。小さくすると、システムがアプリを終了させる環境で安全です。大きすぎるサウンドは中央のオクターブから作られ、残りは弾いたときに作られます。どのパートも使っていないサウンドから先に解放されます。"
+ },
+ "su:device/terms/3/0": {
+  "en": "THE GPU",
+  "t": "GPU"
+ },
+ "su:device/terms/3/1": {
+  "en": "When the graphics chip helps render the sound. OFF: never. WHEN BUSY: once about a hundred voices sound. ALWAYS: from the first note, often best on phones and tablets.",
+  "t": "グラフィックチップがいつ音の計算を手伝うかです。オフ: 使いません。高負荷時: およそ100ボイスが鳴ってから。常に: 最初の音から。スマートフォンやタブレットではこれが最良のことが多いです。"
+ },
+ "su:device/terms/4/0": {
+  "en": "THIN THE SOUND UNDER LOAD",
+  "t": "負荷時に音を間引く"
+ },
+ "su:device/terms/4/1": {
+  "en": "When blocks of sound take too long, the quietest upper partials are let go so the rest plays on. NEVER: nothing is thinned, and an overload is heard as clicks or borrowed time. 70%, 85%, 100%: thinning starts once blocks take about that share of their time.",
+  "t": "音のブロックの計算に時間がかかりすぎるとき、いちばん小さい高次倍音を省いて残りを鳴らし続けます。しない: 何も間引かず、過負荷はクリックや借りた時間として聞こえます。70%、85%、100%: ブロックがその割合ほどの時間を使うと間引きが始まります。"
+ },
+ "su:device/terms/5/0": {
+  "en": "Underruns",
+  "t": "音切れ"
+ },
+ "su:device/terms/5/1": {
+  "en": "Times the device ran out of sound: a click or a gap. Counted from your last change here.",
+  "t": "デバイスの音が足りなくなった回数です(クリックや途切れ)。ここでの最後の変更から数えます。"
+ },
+ "su:device/terms/6/0": {
+  "en": "Blocks late",
+  "t": "遅れたブロック"
+ },
+ "su:device/terms/6/1": {
+  "en": "The share of blocks that took longer than their time.",
+  "t": "持ち時間より長くかかったブロックの割合です。"
+ },
+ "su:device/terms/7/0": {
+  "en": "Partials thinned",
+  "t": "間引いた倍音"
+ },
+ "su:device/terms/7/1": {
+  "en": "How many partials were let go under load.",
+  "t": "負荷時に省いた倍音の数です。"
+ },
+ "su:device/terms/8/0": {
+  "en": "Least left as the device asked",
+  "t": "要求時の最小残量"
+ },
+ "su:device/terms/8/1": {
+  "en": "The least sound still ready when the device asked for more. Near zero is close to a dropout.",
+  "t": "デバイスが次の音を求めたときに残っていた音の最小量です。ゼロに近いと音切れ寸前です。"
+ },
+ "su:device/terms/9/0": {
+  "en": "The device's own underruns",
+  "t": "デバイス側の音切れ"
+ },
+ "su:device/terms/9/1": {
+  "en": "Android's own count of dropouts after the app has handed the sound over.",
+  "t": "アプリが音を渡した後の音切れを、Android自身が数えたものです。"
  },
  "files/title": {
   "en": "Files",

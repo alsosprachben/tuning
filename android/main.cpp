@@ -140,20 +140,22 @@ extern "C" void nv_app_publish(const char *path)
     env->DeleteLocalRef(cls);
 }
 
-// MemAvailable, bytes (0 unread)
-static long long mem_available()
+// a line of /proc/meminfo, bytes (0 unread): "MemAvailable", "MemTotal"
+static long long mem_line(const char *what)
 {
     FILE *f = fopen("/proc/meminfo", "r");
     if (!f)
         return 0;
-    char line[256];
+    char line[256], fmt[64];
+    snprintf(fmt, sizeof fmt, "%s: %%lld kB", what);
     long long kb = 0;
     while (fgets(line, sizeof line, f))
-        if (sscanf(line, "MemAvailable: %lld kB", &kb) == 1)
+        if (sscanf(line, fmt, &kb) == 1)
             break;
     fclose(f);
     return kb * 1024;
 }
+static long long mem_available() { return mem_line("MemAvailable"); }
 
 // AN EXPORT IN THE APK: assets/NAME, stored (uncompressed) -- the APK's
 // descriptor and the asset's place in it, as exportfile.h reads them
@@ -341,8 +343,17 @@ int main(int argc, char *argv[])
     std::vector<std::string> a = {"nvlive", nvx, "--app", "--session=" + d + "/session.json"};
     if (!fx.empty())
         a.push_back("--file-export=" + fx);
+    // (...what the Setup card's THIS DEVICE calls AUTO -- --auto-..., under a choice of the
+    //  player's kept in device.json. Android tells an app no limit of its own: this is half of
+    //  what the whole phone had free, a guess, which is why the card lets it be chosen. The
+    //  most a player may choose: half the phone's memory)
     if (budget_mb > 0)
-        a.push_back("--patch-budget-mb=" + std::to_string(budget_mb));
+        a.push_back("--auto-patch-budget-mb=" + std::to_string(budget_mb));
+    {
+        const long long total = mem_line("MemTotal");
+        if (total > 0)
+            a.push_back("--device-mem-max-mb=" + std::to_string((long)(total / 2 / 1048576)));
+    }
     std::vector<char *> av;
     for (auto &s : a)
         av.push_back(&s[0]);

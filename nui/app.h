@@ -65,6 +65,7 @@ struct App {
     float vcard_push = 0;
     bool vcard_grab = false;
     bool vbody = false;                 // (a phone page's body scrolling -- phone_body: buttons and lists only)
+    float vbody_lo = 0;                 // (the lowest line of text a scrolling body drew this frame: its reach counts it)
     int drag_in_body = 0;               // (a knob, fader or field drawn in one: never meant to be -- the tours count them)
     int script_page = -1;               // (a test's "page N": the next phone_pages' page, as if tapped)
     float body_dy = 0;                  // (a phone body's scroll: what it draws is that much higher on the screen -- the audit's)
@@ -282,6 +283,8 @@ inline void audit_text(App &a, ImFont *f, float size, float x, float y, const st
 inline void text(App &a, ImFont *f, float size, float x, float y, ImU32 col, const std::string &s)
 {
     audit_text(a, f, size, x, y, s);
+    if (a.vbody && !s.empty())          // (a scrolling body's reach: a line under its last button too -- see phone_body_end)
+        a.vbody_lo = std::max(a.vbody_lo, y + a.lh(size));
     dl()->AddText(f, px(a, size), P(a, x, y), col, shape(s).c_str());
 }
 // (a centred text kept inside the panel being drawn, where a card says which: App::lab_x0..lab_x1)
@@ -322,12 +325,26 @@ inline std::vector<std::string> wrap(App &a, ImFont *f, float size, const std::s
         while (text_w(a, f, size, word) > w && word.size() > 1) {
             size_t cut = word.find_first_of("-/");
             if (cut == std::string::npos || text_w(a, f, size, word.substr(0, cut + 1)) > w) {
-                cut = 1;
-                while (cut + 1 < word.size() && text_w(a, f, size, word.substr(0, cut + 1) + "-") <= w)
-                    cut++;
+                // (WHOLE CHARACTERS: a UTF-8 sequence is never split -- Japanese has no spaces, so
+                //  every note of it is one "word" broken here, and its lines ended and began in
+                //  the middle of a character. And no hyphen where the break is not between two
+                //  letters of a script that has them)
+                auto next = [&](size_t i) {
+                    i++;
+                    while (i < word.size() && ((unsigned char)word[i] & 0xC0) == 0x80)
+                        i++;
+                    return i;
+                };
+                auto hy = [&](size_t i) {
+                    return i > 0 && i < word.size() && (unsigned char)word[i - 1] < 0x80 && (unsigned char)word[i] < 0x80 ? "-" : "";
+                };
+                cut = next(0);
+                while (cut < word.size() && next(cut) < word.size()
+                       && text_w(a, f, size, word.substr(0, next(cut)) + hy(next(cut))) <= w)
+                    cut = next(cut);
                 if (!line.empty())
                     lines.push_back(line);
-                lines.push_back(word.substr(0, cut) + "-");
+                lines.push_back(word.substr(0, cut) + hy(cut));
                 line.clear();
                 word = word.substr(cut);
                 continue;
@@ -479,6 +496,7 @@ inline PhoneBody phone_body_begin(App &a, const std::string &key, float x0, floa
     b.org0 = a.org;
     a.org.y = std::floor(a.org.y - sc * a.k);
     a.vbody = true;
+    a.vbody_lo = 0;
     a.body_dy = sc;
     a.vcard_push = 0;
     a.vcard_grab = false;
@@ -513,7 +531,9 @@ inline void phone_body_end(App &a, PhoneBody &b)
         const ImDrawList *d = dl();
         for (int i = b.vtx0; i < d->VtxBuffer.Size; i++)
             lo = std::max(lo, d->VtxBuffer[i].pos.y);
-        const float foot = lo > 0 ? (lo - a.org.y) / a.k : b.y0;
+        // (...and its text: a line wholly under the body's edge makes no vertices, so lines of
+        //  text under a page's last button -- THIS DEVICE's figures -- were never reached)
+        const float foot = std::max(lo > 0 ? (lo - a.org.y) / a.k : b.y0, a.vbody_lo);
         float &f = phone_body_foot()[b.key];
         if (std::fabs(f - foot) > 1)
             a.animate = true;           // (its reach changed: drawn again with it)

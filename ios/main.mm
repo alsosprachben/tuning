@@ -324,12 +324,17 @@ int main(int argc, char *argv[])
     std::vector<std::string> a = {"nvlive", nvx, "--app", "--session=" + d + "/session.json"};
     if (!fx.empty())
         a.push_back("--file-export=" + fx);         // (the Files card's Best Quality: the app's file export)
+    // (what this device MEASURES is what the Setup card's THIS DEVICE calls AUTO: --auto-...,
+    //  under a choice of the player's kept in device.json. The most memory a player may
+    //  choose: all that iOS leaves)
     if (budget_mb > 0)
-        a.push_back("--patch-budget-mb=" + std::to_string(budget_mb));
+        a.push_back("--auto-patch-budget-mb=" + std::to_string(budget_mb));
+    if (left > 0)
+        a.push_back("--device-mem-max-mb=" + std::to_string((long)(left / 1048576)));
     // (the GPU from the first partial: an iPad's CPU is far weaker beside its
     //  GPU than a laptop's, where 100 busy slots was the threshold -- Mars
     //  had the governor shedding partials)
-    a.push_back("--gpu-min=1");
+    a.push_back("--auto-gpu-min=1");
     std::vector<char *> av;
     for (auto &s : a)
         av.push_back(&s[0]);

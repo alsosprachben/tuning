@@ -2712,34 +2712,26 @@
   "t": "Eine Note, deren Klang noch nicht gebaut ist, wartet, bis er gebaut ist, meist ein paar Millisekunden. Nach dieser Zeit spielt sie den Klang der nächsten gebauten Taste, auf ihre eigene Tonhöhe gestimmt, und das Display zeigt ERSATZ in Rot. OFF: Sie wartet immer auf ihren eigenen."
  },
  "su:sound/terms/8/0": {
-  "en": "THE GPU",
-  "t": "DIE GPU"
- },
- "su:sound/terms/8/1": {
-  "en": "On: the graphics chip helps render the sound, for more voices.",
-  "t": "An: Der Grafikchip hilft beim Berechnen des Klangs, für mehr Stimmen."
- },
- "su:sound/terms/9/0": {
   "en": "THE ROOM'S TAIL",
   "t": "NACHHALL DES RAUMS"
  },
- "su:sound/terms/9/1": {
+ "su:sound/terms/8/1": {
   "en": "On: the room's reverb tail.",
   "t": "An: die Hallfahne des Raums."
  },
- "su:sound/terms/10/0": {
+ "su:sound/terms/9/0": {
   "en": "The room",
   "t": "Der Raum"
  },
- "su:sound/terms/10/1": {
+ "su:sound/terms/9/1": {
   "en": "The room the instruments play in, when a file or the Effects card has not set a GS reverb.",
   "t": "Der Raum, in dem die Instrumente spielen, wenn weder eine Datei noch die Effekte-Karte einen GS-Hall gesetzt hat."
  },
- "su:sound/terms/11/0": {
+ "su:sound/terms/10/0": {
   "en": "Program changes read as",
   "t": "Programmwechsel gelesen als"
  },
- "su:sound/terms/11/1": {
+ "su:sound/terms/10/1": {
   "en": "Which Sound Canvas a file's program and bank numbers are read for: ours, or the SC-55, SC-88, SC-88Pro or SC-8850's own map.",
   "t": "Für welches Sound Canvas die Programm- und Banknummern einer Datei gelesen werden: unseres oder die eigene Belegung von SC-55, SC-88, SC-88Pro oder SC-8850."
  },
@@ -2798,6 +2790,94 @@
  "su:rubato/terms/5/1": {
   "en": "Time covered by holding the sound that was playing.",
   "t": "Zeit, die durch Halten des klingenden Klangs überbrückt wurde."
+ },
+ "su:device/title": {
+  "en": "This device",
+  "t": "Dieses Gerät"
+ },
+ "su:device/intro": {
+  "en": "How this device's audio output, memory and graphics chip are used. Devices differ, Android phones most of all. AUTO is what the app chooses by itself; the others let you find something better by ear and by the figures under them. The choices are kept on this device, not in the session or in presets.",
+  "t": "Wie Audioausgang, Speicher und Grafikchip dieses Geräts genutzt werden. Geräte unterscheiden sich, Android-Telefone am meisten. AUTO ist, was die App von sich aus wählt; mit den anderen finden Sie nach Gehör und anhand der Zahlen darunter etwas Besseres. Die Wahl wird auf diesem Gerät gespeichert, nicht in der Session oder in Presets."
+ },
+ "su:device/terms/0/0": {
+  "en": "AUDIO BUFFER",
+  "t": "AUDIOPUFFER"
+ },
+ "su:device/terms/0/1": {
+  "en": "How much sound is kept ready ahead of the device. Smaller: the keys answer sooner. Larger: fewer dropouts. If Underruns counts up, choose the next larger. Where it cannot change while playing, it says it will from the next start.",
+  "t": "Wie viel Klang vor dem Gerät bereitgehalten wird. Kleiner: Die Tasten reagieren schneller. Größer: weniger Aussetzer. Wenn Aussetzer hochzählt, wählen Sie den nächstgrößeren Wert. Wo er sich beim Spielen nicht ändern lässt, steht dabei, dass er ab dem nächsten Start gilt."
+ },
+ "su:device/terms/1/0": {
+  "en": "DEVICE BUFFER, IN BURSTS",
+  "t": "GERÄTEPUFFER, IN BURSTS"
+ },
+ "su:device/terms/1/1": {
+  "en": "Android only. The device's own buffer, between the app and the speaker, counted in the bursts it plays at a time. Fewer: less delay. If the device's own underruns count up, choose more.",
+  "t": "Nur Android. Der eigene Puffer des Geräts zwischen App und Lautsprecher, gezählt in den Bursts, die es auf einmal abspielt. Weniger: geringere Verzögerung. Wenn die Aussetzer des Geräts selbst hochzählen, wählen Sie mehr."
+ },
+ "su:device/terms/2/0": {
+  "en": "MEMORY FOR SOUNDS",
+  "t": "SPEICHER FÜR KLÄNGE"
+ },
+ "su:device/terms/2/1": {
+  "en": "The most memory the sounds may take. AUTO: half of what the system had free at the start. Larger: big sounds are built whole. Smaller: safer where the system closes the app. A sound too big is built from its middle octaves out, the rest as played. Sounds no part plays are let go first.",
+  "t": "Der meiste Speicher, den die Klänge belegen dürfen. AUTO: die Hälfte dessen, was das System beim Start frei hatte. Größer: Große Klänge werden ganz aufgebaut. Kleiner: sicherer, wo das System die App schließt. Ein zu großer Klang wird von den mittleren Oktaven aus aufgebaut, der Rest beim Spielen. Klänge, die kein Part spielt, werden zuerst freigegeben."
+ },
+ "su:device/terms/3/0": {
+  "en": "THE GPU",
+  "t": "DIE GPU"
+ },
+ "su:device/terms/3/1": {
+  "en": "When the graphics chip helps render the sound. OFF: never. WHEN BUSY: once about a hundred voices sound. ALWAYS: from the first note, often best on phones and tablets.",
+  "t": "Wann der Grafikchip beim Berechnen des Klangs hilft. AUS: nie. BEI LAST: sobald etwa hundert Stimmen klingen. IMMER: ab der ersten Note, auf Telefonen und Tablets oft am besten."
+ },
+ "su:device/terms/4/0": {
+  "en": "THIN THE SOUND UNDER LOAD",
+  "t": "KLANG UNTER LAST AUSDÜNNEN"
+ },
+ "su:device/terms/4/1": {
+  "en": "When blocks of sound take too long, the quietest upper partials are let go so the rest plays on. NEVER: nothing is thinned, and an overload is heard as clicks or borrowed time. 70%, 85%, 100%: thinning starts once blocks take about that share of their time.",
+  "t": "Wenn Klangblöcke zu lange brauchen, werden die leisesten oberen Teiltöne weggelassen, damit der Rest weiterspielt. NIE: Nichts wird ausgedünnt, und eine Überlast ist als Knacken oder geliehene Zeit zu hören. 70%, 85%, 100%: Das Ausdünnen beginnt, sobald Blöcke etwa diesen Anteil ihrer Zeit brauchen."
+ },
+ "su:device/terms/5/0": {
+  "en": "Underruns",
+  "t": "Aussetzer"
+ },
+ "su:device/terms/5/1": {
+  "en": "Times the device ran out of sound: a click or a gap. Counted from your last change here.",
+  "t": "Wie oft dem Gerät der Klang ausging: ein Knacken oder eine Lücke. Gezählt ab Ihrer letzten Änderung hier."
+ },
+ "su:device/terms/6/0": {
+  "en": "Blocks late",
+  "t": "Verspätete Blöcke"
+ },
+ "su:device/terms/6/1": {
+  "en": "The share of blocks that took longer than their time.",
+  "t": "Der Anteil der Blöcke, die länger als ihre Zeit brauchten."
+ },
+ "su:device/terms/7/0": {
+  "en": "Partials thinned",
+  "t": "Ausgedünnte Teiltöne"
+ },
+ "su:device/terms/7/1": {
+  "en": "How many partials were let go under load.",
+  "t": "Wie viele Teiltöne unter Last weggelassen wurden."
+ },
+ "su:device/terms/8/0": {
+  "en": "Least left as the device asked",
+  "t": "Kleinster Rest bei Abruf"
+ },
+ "su:device/terms/8/1": {
+  "en": "The least sound still ready when the device asked for more. Near zero is close to a dropout.",
+  "t": "Der kleinste Rest an bereitem Klang, als das Gerät mehr verlangte. Nahe null ist kurz vor einem Aussetzer."
+ },
+ "su:device/terms/9/0": {
+  "en": "The device's own underruns",
+  "t": "Aussetzer des Geräts selbst"
+ },
+ "su:device/terms/9/1": {
+  "en": "Android's own count of dropouts after the app has handed the sound over.",
+  "t": "Androids eigene Zählung von Aussetzern, nachdem die App den Klang übergeben hat."
  },
  "files/title": {
   "en": "Files",

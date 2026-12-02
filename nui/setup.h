@@ -22,8 +22,9 @@ namespace nui {
 
 struct SetupUi {
     bool open = false;
-    J s, mod;                           // (setup_of: rate, block, globals, inputs, messenger, room, rubato; module_of)
+    J s, mod;                           // (setup_of: rate, block, globals, inputs, messenger, room, rubato, device; module_of)
     std::vector<std::string> rooms;
+    J dev_base;                         // (THIS DEVICE's figures as they stood at the last change made here: counted from it)
 };
 static SetupUi g_su;
 
@@ -62,20 +63,21 @@ inline void draw_setup(App &a)
     //  and the Messenger; the module; the sound's knobs; the room, the standard and the language;
     //  borrowed time; the touch. The pages of buttons alone scroll under their keys where they must)
     const bool IP = a.tab, PH = a.ph;
-    static int page = 0, ppage = 0;
+    static int page = 0, ppage = 0, cpage = 0;     // (the iPad's page, the phone's, and the laptop's right column's: timing or this device)
     const float X0 = PH ? 14 : IP ? 20 : 34, X1 = IP ? (PH ? 818 : 1113) : 1886, Y0 = PH ? 160 : IP ? 266 : 394, Y1 = card_y1(a),
                 HY = PH ? 120 : IP ? 224 : 356;
     const float LH = a.lh(14) + (IP ? 3 : 4);
     const float TX = heading(a, X0, HY, T("SETUP"), "setup");
     if (PH) {
-        const int h = phone_pages(a, "suppage", TX, {T("INPUT"), T("MODULE"), T("SOUND"), T("ROOM"), T("TIMING"), T("TOUCH")}, ppage);
+        const int h = phone_pages(a, "suppage", TX,
+                                  {T("INPUT"), T("MODULE"), T("SOUND"), T("ROOM"), T("TIMING"), T("TOUCH"), T("DEVICE")}, ppage);
         if (h >= 0)
             ppage = h;
     } else if (IP)
-        for (int pg = 0; pg < 3; pg++) {
+        for (int pg = 0; pg < 4; pg++) {
             const std::string id = "supage" + std::to_string(pg);
-            if (button(a, id.c_str(), page_kx(a, 3, pg, 300), 216, page_kw(a, 3), 44, pg == 2 ? T("TOUCH") : pg ? T("SOUND") : T("INPUT"),
-                       page == pg, true, 21))
+            if (button(a, id.c_str(), page_kx(a, 4, pg, 300), 216, page_kw(a, 4), 44,
+                       pg == 3 ? T("DEVICE") : pg == 2 ? T("TOUCH") : pg ? T("SOUND") : T("INPUT"), page == pg, true, 21))
                 page = pg;
         }
     if (!U.s.is(J::OBJ))
@@ -87,7 +89,7 @@ inline void draw_setup(App &a)
         char sh[160];
         snprintf(sh, sizeof sh, T("%.0f Hz \xc2\xb7 %.0f frames"), rate, block);
         if (!a.ph)                      // (beside the heading: the pages take the middle)
-            text(a, a.font, 14, TX, HY + 1, SILK_DIM, fit(a, a.font, 14, sh, page_kx(a, 3, 0, 300) - TX - 8));
+            text(a, a.font, 14, TX, HY + 1, SILK_DIM, fit(a, a.font, 14, sh, page_kx(a, 4, 0, 300) - TX - 8));
     } else
         text(a, a.font, 14, TX, HY + 1, SILK_DIM, inf);
     const J *g = U.s.get("globals");
@@ -111,24 +113,209 @@ inline void draw_setup(App &a)
                show_touch = PH ? ppage == 5 : !IP || page == 2;
     const bool p_dev = !PH || ppage == 0, p_mod = !PH || ppage == 1, p_knobs = !PH || ppage == 2, p_room = !PH || ppage == 3,
                p_rub = !PH || ppage == 4;
+    // (THIS DEVICE: the phone's seventh page, the iPad's fourth -- the whole card's width; the
+    //  laptop's is in its right column, under two keys)
+    const bool show_this = PH ? ppage == 6 : IP && page == 3;
     if (PH)
         look::tray(a, X0, Y0, X1 - X0, Y1 - Y0, 9);
     else
         for (const auto &b : {std::pair<float, float>{AX, AW}, {BX, BW}, {CX, CW}}) {
-            if ((b.first == AX && b.second == AW && !show_in && !show_touch) || (!(b.first == AX && b.second == AW) && !show_snd))
+            if ((b.first == AX && b.second == AW && !show_in && !show_touch && !show_this)
+                || (!(b.first == AX && b.second == AW) && !show_snd))
                 continue;
             look::tray(a, b.first, Y0, b.second, Y1 - Y0, 9);
         }
     // (the phone's pages of buttons alone: their body scrolls, under the keys)
-    PhoneBodyScope body(a, PH && (ppage == 0 || ppage == 1 || ppage == 3 || ppage == 4), "su" + std::to_string(ppage), X0 + 2,
-                        Y0 + 2, X1 - 2, Y1 - 2);
+    PhoneBodyScope body(a, PH && (ppage == 0 || ppage == 1 || ppage == 3 || ppage == 4 || ppage == 6), "su" + std::to_string(ppage),
+                        X0 + 2, Y0 + 2, X1 - 2, Y1 - 2);
     auto head = [&](float x, float &y, const char *h, const char *sub, const char *key) {
         const float hx = heading(a, x + 12, y, h, key);
         if (sub)
             text(a, a.font, 14, hx, y + 1, LCD, fit(a, a.font, 14, sub, x + (x == AX ? AW : x == BX ? BW : CW) - 12 - hx));
         y += 26;
     };
+    // ---- THIS DEVICE (Ben, 2026-12-02: "androids vary a lot. People will need to tune it"):
+    // how this device's audio output, memory and GPU are used -- each AUTO (what the app does
+    // unasked: an iPad's measured, an Android phone's guessed) or the player's own, kept on the
+    // device (the engine's device.json, never the session) and applied at once where it can be.
+    // BUTTONS ONLY: the phone's page scrolls. Under them the figures to tune by, counted from
+    // the last change made here.
+    auto draw_device = [&](float x, float w, float &y) {
+        head(x, y, T("THIS DEVICE"), T("set by hand"), "su:device");   // i18n-skip (the help key)
+        const J *dv = U.s.get("device");
+        if (!dv || !dv->is(J::OBJ))
+            return;
+        const J *set = dv->get("set"), *au = dv->get("auto"), *now = dv->get("now"), *rd = dv->get("read"), *aud = dv->get("audio");
+        std::string do_key, do_val;             // (one change a frame, made once the section is drawn: its reply replaces U.s)
+        auto is_auto = [&](const char *k) {
+            const J *v = set ? set->get(k) : nullptr;
+            return !v || (v->is(J::STR) && v->s == "auto");
+        };
+        auto base = [&](const char *k) { return num(&U.dev_base, k); };   // (nothing changed here yet: 0, since the start)
+        auto n0 = [](double v) {
+            char b[32];
+            snprintf(b, sizeof b, "%.0f", v);
+            return std::string(b);
+        };
+        auto n2 = [](double v) {                // (at most two decimals, none it does not need: 0.25, 1.5, 2)
+            char b[32];
+            snprintf(b, sizeof b, "%.2f", v);
+            std::string t = b;
+            while (!t.empty() && t.back() == '0')
+                t.pop_back();
+            if (!t.empty() && t.back() == '.')
+                t.pop_back();
+            return t;
+        };
+        auto n1 = [&](double v) { return n2(std::round(v * 10.0) / 10.0); };
+        auto row = [&](const std::string &label, const std::string &fig0, bool bad_, const std::string &id,
+                       const std::vector<std::string> &words, const std::vector<bool> &lit) {
+            text(a, a.bold, 14, x + 12, y, SILK, label);
+            if (!fig0.empty()) {
+                const std::string fig = fit(a, a.font, 14, fig0, w - 24);
+                const float fw = text_w(a, a.font, 14, fig);
+                if (text_w(a, a.bold, 14, label) + fw + 24 > w - 24)
+                    y += LH;                    // (the figure under its label where the two do not fit one line)
+                text(a, a.font, 14, x + w - 12 - fw, y, bad_ ? BAD : LCD, fig);
+            }
+            y += IP ? 18 : 24;
+            int h = -1;
+            if (!words.empty())
+                h = flow_buttons(a, id, x + 12, y, w - 24, words, lit);
+            y += 6;
+            return h;
+        };
+        {                                       // AUDIO BUFFER: how much sound is kept ready ahead of the device
+            static const double MS[6] = {5, 10, 20, 40, 80, 160};
+            const double setv = is_auto("buffer_ms") ? -1.0 : num(set, "buffer_ms"), nowv = num(now, "buffer_ms"),
+                         autov = num(au, "buffer_ms");
+            std::vector<std::string> words = {TF("AUTO: {0}", {TF("{0} ms", {n1(autov)})})};
+            std::vector<bool> lit = {setv < 0.0};
+            for (double m : MS) {
+                words.push_back(TF("{0} ms", {n1(m)}));
+                lit.push_back(setv == m);
+            }
+            const double target = setv < 0.0 ? autov : setv;
+            const std::string fig = !flag(dv, "buffer_live") && std::fabs(target - nowv) > 0.05
+                                        ? TF("{0} ms now, {1} ms from the next start", {n1(nowv), n1(target)})
+                                        : TF("{0} ms", {n1(nowv)});
+            const int h = row(T("AUDIO BUFFER"), fig, false, "sudbuf", words, lit);
+            if (h >= 0)
+                do_key = "buffer_ms", do_val = h == 0 ? "\"auto\"" : jnum(MS[h - 1]);
+        }
+        if (aud && num(aud, "burst") > 0) {     // DEVICE BUFFER (Android's own, between the app and the speaker), in bursts
+            const double burst = num(aud, "burst"), fr = num(aud, "device_frames");
+            const double setv = is_auto("device_bursts") ? 0.0 : num(set, "device_bursts");
+            std::vector<std::string> words = {T("AUTO")};
+            std::vector<bool> lit = {setv == 0.0};
+            for (int n = 1; n <= 4; n++) {
+                words.push_back(std::to_string(n));
+                lit.push_back(setv == n);
+            }
+            const int h = row(T("DEVICE BUFFER, IN BURSTS"), TF("{0} frames, {1} bursts", {n0(fr), n1(fr / burst)}), false, "sudbur",
+                              words, lit);
+            if (h >= 0)
+                do_key = "device_bursts", do_val = h == 0 ? "\"auto\"" : std::to_string(h);
+        }
+        {                                       // MEMORY FOR SOUNDS: the most the sounds may take
+            static const double MB[6] = {256, 512, 1024, 1536, 2048, 3072};
+            const double setv = is_auto("memory_mb") ? -1.0 : num(set, "memory_mb"), nowv = num(now, "memory_mb"),
+                         autov = num(au, "memory_mb"), mx = num(dv, "mem_max_mb"), held = num(rd, "held_mb");
+            auto size = [&](double mb) {
+                return mb <= 0.0 ? std::string(T("no limit")) : TF("{0} GB", {mb >= 1024.0 ? n1(mb / 1024.0) : n2(mb / 1024.0)});
+            };
+            std::vector<std::string> words = {TF("AUTO: {0}", {size(autov)})};
+            std::vector<bool> lit = {setv < 0.0};
+            std::vector<double> vals;
+            for (double m : MB)
+                if (mx <= 0.0 || m <= mx) {     // (none above what the device has)
+                    words.push_back(size(m));
+                    lit.push_back(setv == m);
+                    vals.push_back(m);
+                }
+            const int h = row(T("MEMORY FOR SOUNDS"),
+                              nowv > 0.0 ? TF("{0} of {1} MB held", {n0(held), n0(nowv)}) : TF("{0} MB held, no limit", {n0(held)}),
+                              nowv > 0.0 && held > nowv, "sudmem", words, lit);
+            if (h >= 0)
+                do_key = "memory_mb", do_val = h == 0 ? "\"auto\"" : jnum(vals[(size_t)h - 1]);
+        }
+        {                                       // THE GPU: never, once many voices sound, from the first
+            auto gw = [&](const std::string &g) {
+                return std::string(g == "always" ? T("ALWAYS") : g == "busy" ? T("WHEN BUSY") : g == "off" ? T("OFF") : T("NONE"));
+            };
+            const std::string sv = set ? str(set, "gpu") : std::string(), nowg = now ? str(now, "gpu") : std::string();
+            if (!flag(dv, "gpu_have")) {
+                row(T("THE GPU"), T("none on this device"), false, "sudgpu", {}, {});
+            } else {
+                const int h = row(T("THE GPU"), gw(nowg) + " \xc2\xb7 " + str(dv, "gpu_api"), false, "sudgpu",   // i18n-skip
+                                  {TF("AUTO: {0}", {gw(au ? str(au, "gpu") : std::string())}), T("OFF"), T("WHEN BUSY"), T("ALWAYS")},
+                                  {sv.empty() || sv == "auto", sv == "off", sv == "busy", sv == "always"});
+                static const char *GV[4] = {"\"auto\"", "\"off\"", "\"busy\"", "\"always\""};
+                if (h >= 0)
+                    do_key = "gpu", do_val = GV[h];
+            }
+        }
+        {                                       // THIN THE SOUND UNDER LOAD: when the governor starts letting partials go
+            static const double PC[3] = {70, 85, 100};
+            const J *tv = set ? set->get("thin") : nullptr;
+            const bool never = tv && tv->is(J::STR) && tv->s == "never";
+            const double setv = is_auto("thin") ? -1.0 : never ? 0.0 : num(set, "thin");
+            const double nowv = num(now, "thin");
+            const int h = row(T("THIN THE SOUND UNDER LOAD"), nowv > 0.0 ? n0(nowv) + "%" : std::string(T("NEVER")), false, "sudthin",
+                              {TF("AUTO: {0}", {"100%"}), T("NEVER"), "70%", "85%", "100%"},   // i18n-skip
+                              {setv < 0.0, setv == 0.0, setv == 70.0, setv == 85.0, setv == 100.0});
+            if (h >= 0)
+                do_key = "thin", do_val = h == 0 ? "\"auto\"" : h == 1 ? "\"never\"" : jnum(PC[h - 2]);
+        }
+        // the figures to tune by
+        y += 2;
+        auto line = [&](const std::string &l, const std::string &v, bool bad_) {
+            text(a, a.font, 14, x + 12, y, SILK_DIM, l);
+            text(a, a.font, 14, x + w - 12 - text_w(a, a.font, 14, v), y, bad_ ? BAD : LCD, v);
+            y += IP ? LH + 6 : 24;
+        };
+        {
+            const double dry = num(rd, "underruns") - base("underruns"), low = num(rd, "low_ms");
+            const double blocks = num(rd, "blocks") - base("blocks"), late = num(rd, "over") - base("over"),
+                         shed = num(rd, "shed") - base("shed");
+            char pc[32];
+            snprintf(pc, sizeof pc, "%.1f%%", blocks > 0.0 ? 100.0 * late / blocks : 0.0);
+            line(T("Underruns"), n0(dry), dry > 0.0);
+            line(T("Blocks late"), pc, false);
+            line(T("Partials thinned"), n0(shed), false);
+            if (low >= 0.0)
+                line(T("Least left as the device asked"), TF("{0} ms", {n1(low)}), low < 1.0);
+            if (num(rd, "xruns") >= 0.0) {
+                const double xr = num(rd, "xruns") - std::max(0.0, base("xruns"));
+                line(T("The device's own underruns"), n0(xr), xr > 0.0);
+            }
+            if (aud)
+                line(T("Audio device"),
+                     TF("{0} Hz, burst {1}, {2}",
+                        {n0(num(aud, "rate")), n0(num(aud, "burst")), flag(aud, "low_latency") ? T("low latency") : T("not low latency")}),
+                     false);
+        }
+        y += 4;
+        const bool aside = flag(dv, "set_aside");
+        for (const auto &l : wrap(a, a.font, 14,
+                                  aside ? T("The last starts did not finish, so every setting here is AUTO again.")
+                                        : T("Kept on this device, not in the session. The figures count from your last change here."),
+                                  w - 24)) {
+            text(a, a.font, 14, x + 12, y, aside ? BAD : SILK_DIM, l);
+            y += LH;
+        }
+        if (!do_key.empty()) {
+            su_take(call(a, "{\"call\":\"device_set\",\"key\":\"" + do_key + "\",\"value\":" + do_val + "}"));
+            const J *d2 = U.s.get("device");
+            if (const J *r2 = d2 ? d2->get("read") : nullptr)
+                U.dev_base = *r2;
+        }
+    };
     float y = Y0 + 10;
+    if (show_this) {
+        draw_device(AX, AW, y);
+        return;
+    }
     if (show_in) {
     if (p_dev) {
     head(AX, y, T("MIDI IN"), T("several at once, merged; kept in the session"), "su:midi");   // i18n-skip (the help key)
@@ -303,11 +490,10 @@ inline void draw_setup(App &a)
     if (p_knobs) {
     y += IP ? 116 : 240;
     {
-        const bool gpu = gv(6) > 0.5, tail = gv(7) > 0.5;
-        const int h = flow_buttons(a, "susw", BX + 12, y, BW - 24, {T("THE GPU"), T("THE ROOM'S TAIL")}, {gpu, tail});
+        // (THE GPU was here, on or off: now in THIS DEVICE, with when it is used, and kept)
+        const bool tail = gv(7) > 0.5;
+        const int h = flow_buttons(a, "susw", BX + 12, y, BW - 24, {T("THE ROOM'S TAIL")}, {tail});
         if (h == 0)
-            gset(6, gpu ? 0 : 1);
-        else if (h == 1)
             gset(7, tail ? 0 : 1);
     }
     }
@@ -369,8 +555,18 @@ inline void draw_setup(App &a)
     if (!p_rub)
         return;
 
-    // BORROWED TIME (rubato)
+    // BORROWED TIME (rubato) -- or, in the laptop's right column, THIS DEVICE: two keys at its head
     y = Y0 + 10;
+    if (!IP) {
+        const int h = flow_buttons(a, "sucpage", CX + 12, y, CW - 24, {T("TIMING"), T("DEVICE")}, {cpage == 0, cpage == 1});
+        if (h >= 0)
+            cpage = h;
+        y += 8;
+        if (cpage == 1) {
+            draw_device(CX, CW, y);
+            return;
+        }
+    }
     head(CX, y, T("BORROWED TIME"), T("rubato"), "su:rubato");   // i18n-skip (the help key)
     const J *r = U.s.get("rubato");
     auto rv = [&](size_t i) { return r && r->is(J::ARR) && i < r->a.size() ? r->a[i].d() : 0.0; };
