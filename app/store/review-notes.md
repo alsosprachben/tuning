@@ -13,8 +13,8 @@
     background so that a connected keyboard keeps sounding (UIBackgroundModes
     audio).
 
-    The first launch unpacks the bundled sound data (a few seconds, once);
-    the first notes of each instrument are built as they are played.
+    The sound data is in the app (about 65 MB) and read in place; the first
+    notes of each instrument are built as they are played.
 
 (If demo songs are bundled -- see the checklist -- add: "The FILES card
 lists demo MIDI files; tap one and PLAY.")

@@ -276,26 +276,33 @@ int main(int argc, char *argv[])
     // (the Files card's MUSIC: Documents, which the Files app shows -- the
     //  picked files' MIDI folder and the renders inside it)
     nv_ui_files_dirs(d.c_str(), NSTemporaryDirectory().UTF8String);
-    // THE SOUND DATA: the app's own sound.nvz (examples/nvx_pack.py: both
-    // exports, 29 MB) unpacked once into Application Support -- its zeros
-    // holes, kept out of backups, unpacked again only when the app's pack
-    // changes (native/nvz.h) -- else a development install's live.nvx in
-    // Documents (Finder, or devicectl)
+    // THE SOUND DATA: the app's own exports, read where they lie in the
+    // bundle (the compact layout, 2026-12-02: an export is some 50 MB, its
+    // tables mapped, nothing unpacked). An app that carries a sound.nvz
+    // instead (examples/nvx_pack.py: a download's form) has it unpacked once
+    // into Application Support (native/nvz.h). Else a development install's
+    // live.nvx in Documents (Finder, or devicectl).
     const std::string res = NSBundle.mainBundle.resourcePath.UTF8String;
-    std::string nvx, fx;
-    if (access((res + "/sound.nvz").c_str(), R_OK) == 0) {
+    std::string nvx = res + "/live.nvx", fx = res + "/file.nvx";
+    {
         NSString *as = NSSearchPathForDirectoriesInDomains(NSApplicationSupportDirectory, NSUserDomainMask, YES).firstObject;
         const std::string root = std::string(as.UTF8String) + "/sound";
-        nvz::mkdirs(root);
-        [[NSURL fileURLWithPath:[NSString stringWithUTF8String:root.c_str()]] setResourceValue:@YES
-                                                                                 forKey:NSURLIsExcludedFromBackupKey
-                                                                                  error:nil];
-        const nvz::Result R = nvz::unpack(res + "/sound.nvz", root);
-        fprintf(stderr, "clavitone: %s\n", nvz::say(R).c_str());
-        if (R.ok && R.paths.count("live.nvx"))
-            nvx = R.paths.at("live.nvx");
-        if (R.ok && R.paths.count("file.nvx"))
-            fx = R.paths.at("file.nvx");
+        if (access(nvx.c_str(), R_OK) == 0) {
+            nvz::tidy(root, "");                    // (an earlier build's unpacked data: over a gigabyte, not needed now)
+        } else if (access((res + "/sound.nvz").c_str(), R_OK) == 0) {
+            nvx.clear();
+            fx.clear();
+            nvz::mkdirs(root);
+            [[NSURL fileURLWithPath:[NSString stringWithUTF8String:root.c_str()]] setResourceValue:@YES
+                                                                                     forKey:NSURLIsExcludedFromBackupKey
+                                                                                      error:nil];
+            const nvz::Result R = nvz::unpack(res + "/sound.nvz", root);
+            fprintf(stderr, "clavitone: %s\n", nvz::say(R).c_str());
+            if (R.ok && R.paths.count("live.nvx"))
+                nvx = R.paths.at("live.nvx");
+            if (R.ok && R.paths.count("file.nvx"))
+                fx = R.paths.at("file.nvx");
+        }
     }
     if (nvx.empty() || access(nvx.c_str(), R_OK) != 0)
         nvx = d + "/live.nvx";
@@ -303,7 +310,7 @@ int main(int argc, char *argv[])
         fx.clear();                                 // (nvlive's own search: a file-*.nvx beside the export)
     if (access(nvx.c_str(), R_OK) != 0) {
         SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Clavitone",
-                                 "No sound data: this build carries no sound.nvz, and Clavitone's Documents has no "
+                                 "No sound data: this build carries none, and Clavitone's Documents has no "
                                  "live.nvx (Finder, or devicectl).", nullptr);
         return 1;
     }
@@ -316,7 +323,7 @@ int main(int argc, char *argv[])
     fprintf(stderr, "clavitone: %.0f MB left by iOS: the patches' budget %ld MB\n", left / 1048576.0, budget_mb);
     std::vector<std::string> a = {"nvlive", nvx, "--app", "--session=" + d + "/session.json"};
     if (!fx.empty())
-        a.push_back("--file-export=" + fx);         // (the Files card's Best Quality: the pack's file export)
+        a.push_back("--file-export=" + fx);         // (the Files card's Best Quality: the app's file export)
     if (budget_mb > 0)
         a.push_back("--patch-budget-mb=" + std::to_string(budget_mb));
     // (the GPU from the first partial: an iPad's CPU is far weaker beside its

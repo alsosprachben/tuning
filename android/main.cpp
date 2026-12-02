@@ -301,25 +301,29 @@ int main(int argc, char *argv[])
     nv_ui_files_dirs(music.c_str(), tmp ? tmp : d.c_str());
     setenv("HOME", d.c_str(), 1);                   // (renders into its Music/renders, where the Files card looks)
     // THE EXPORTS: a newer one pushed beside the data (adb push) first; else
-    // the APK's sound.nvz (examples/nvx_pack.py: both exports, 29 MB) unpacked
-    // once into the app's files (native/nvz.h: its zeros holes; again only when
-    // the APK's pack changes); else live.nvx and file.nvx stored in an older APK
+    // the APK's own live.nvx and file.nvx, stored and read where they lie (the
+    // compact layout, 2026-12-02: some 50 MB each, their tables mapped in the
+    // APK, nothing unpacked); else an APK that carries a sound.nvz instead
+    // (examples/nvx_pack.py: a download's form), unpacked once into the app's
+    // files (native/nvz.h)
     std::string nvx = d + "/live.nvx", fx = d + "/file.nvx";
-    if (access(nvx.c_str(), R_OK) != 0 || access(fx.c_str(), R_OK) != 0) {
-        const std::string pk = apk_asset("sound.nvz");
-        if (!pk.empty()) {
-            const nvz::Result R = nvz::unpack(pk, d + "/sound");
-            fprintf(stderr, "clavitone: %s\n", nvz::say(R).c_str());
-            if (R.ok && access(nvx.c_str(), R_OK) != 0 && R.paths.count("live.nvx"))
-                nvx = R.paths.at("live.nvx");
-            if (R.ok && access(fx.c_str(), R_OK) != 0 && R.paths.count("file.nvx"))
-                fx = R.paths.at("file.nvx");
-        }
-    }
     if (access(nvx.c_str(), R_OK) != 0)
         nvx = apk_asset("live.nvx");
     if (access(fx.c_str(), R_OK) != 0)
         fx = apk_asset("file.nvx");
+    if (!nvx.empty() && !fx.empty()) {
+        nvz::tidy(d + "/sound", "");                // (an earlier build's unpacked data: not needed now)
+    } else {
+        const std::string pk = apk_asset("sound.nvz");
+        if (!pk.empty()) {
+            const nvz::Result R = nvz::unpack(pk, d + "/sound");
+            fprintf(stderr, "clavitone: %s\n", nvz::say(R).c_str());
+            if (R.ok && nvx.empty() && R.paths.count("live.nvx"))
+                nvx = R.paths.at("live.nvx");
+            if (R.ok && fx.empty() && R.paths.count("file.nvx"))
+                fx = R.paths.at("file.nvx");
+        }
+    }
     fprintf(stderr, "clavitone: live export %s, file export %s\n", nvx.empty() ? "none" : nvx.c_str(),
             fx.empty() ? "none" : fx.c_str());
     setenv("NV_ROUTES_FILE", (d + "/live.nvx.routes").c_str(), 1);

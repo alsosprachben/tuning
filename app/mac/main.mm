@@ -1,10 +1,11 @@
 // THE MAC APP's ENTRY (Clavitone.app's own executable, app/bundle.py): the
 // native interface -- nvlive --app-windowed, linked in (nvlive.cpp built with
 // its main renamed, native.py build_mac_app) -- with the Mac's places:
-//   the sound data    the bundle's Resources/sound.nvz (both exports packed:
-//                     examples/nvx_pack.py), unpacked once into Application
-//                     Support/Clavitone/sound (native/nvz.h); else ~/nvx (a
-//                     build run from the repo)
+//   the sound data    the bundle's Resources (live.nvx; file.nvx for best
+//                     quality), read where they lie; else a sound.nvz there
+//                     (both packed: examples/nvx_pack.py), unpacked once into
+//                     Application Support/Clavitone/sound (native/nvz.h);
+//                     else ~/nvx (a build run from the repo)
 //   the session       ~/Library/Application Support/Clavitone/session.json
 //                     (the player's presets beside it, as nvlive keeps them)
 //   the log           ~/Library/Logs/Clavitone/nvlive.log, the last run's
@@ -88,9 +89,14 @@ int main(int argc, char *argv[])
         NSFileManager *fm = NSFileManager.defaultManager;
         NSString *sup = [[fm URLsForDirectory:NSApplicationSupportDirectory inDomains:NSUserDomainMask].firstObject.path
             stringByAppendingPathComponent:@"Clavitone"];
-        // (the data: the bundle's sound.nvz unpacked, else the repo build's ~/nvx)
+        // (the data: the bundle's own exports, else its sound.nvz unpacked, else the repo build's ~/nvx)
         std::string nvx = home + "/nvx/live.nvx", fx = home + "/nvx/file.nvx", said;
-        if (exists(res + "/sound.nvz")) {
+        if (exists(res + "/live.nvx")) {
+            nvx = res + "/live.nvx";
+            if (exists(res + "/file.nvx"))
+                fx = res + "/file.nvx";
+            nvz::tidy(std::string(sup.UTF8String) + "/sound", "");     // (an earlier build's unpacked data)
+        } else if (exists(res + "/sound.nvz")) {
             const nvz::Result R = nvz::unpack(res + "/sound.nvz", std::string(sup.UTF8String) + "/sound");
             said = nvz::say(R);
             if (R.ok && R.paths.count("live.nvx"))
@@ -114,7 +120,7 @@ int main(int argc, char *argv[])
         if (!exists(nvx)) {
             NSAlert *al = [[NSAlert alloc] init];
             al.messageText = @"Clavitone has no sound data";
-            al.informativeText = @"Its sound.nvz is not in the app (or would not unpack), and ~/nvx has no live.nvx.";
+            al.informativeText = @"Its live.nvx is neither in the app nor in ~/nvx.";
             [al runModal];
             return 1;
         }

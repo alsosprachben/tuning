@@ -60,25 +60,27 @@ targets:
           - $(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/gpukernel.metal
           - $(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/voicedesc.h
         basedOnDependencyAnalysis: false
-      # THE SOUND DATA: every build carries sound.nvz (examples/nvx_pack.py: the
-      # live and the file export packed, 29 MB for 2.6 GB) from ~/nvx (NV_DATA
-      # overrides); main.mm unpacks it once on the device (native/nvz.h). It
-      # must be the pack of THIS tree's exports -- re-export and pack on the Mac
-      # (the update recipe) before a build that changed the export.
+      # THE SOUND DATA: every build carries the two exports from ~/nvx (NV_DATA
+      # overrides) as they are -- the compact layout, some 50 MB each -- and
+      # main.mm reads them where they lie in the bundle: nothing unpacked.
+      # They must be the exports of THIS tree's build: re-export on the Mac
+      # (the update recipe) before a build that changed the engine's structs.
       - name: The sound data
         script: |
-          src="${NV_DATA:-$HOME/nvx}/sound.nvz"
           dst="$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH"
           if [ -z "$TARGET_BUILD_DIR" ] || [ ! -d "$dst" ]; then
             echo "error: no bundle to put the sound data in"; exit 1
           fi
-          if [ -r "$src" ]; then
-            cp -f "$src" "$dst/sound.nvz"
-          elif [ "$CONFIGURATION" = "Release" ]; then
-            echo "error: $src missing: a Release build carries the sound data"; exit 1
-          else
-            echo "warning: $src missing: this build carries no sound data (Documents/live.nvx then)"
-          fi
+          for f in live.nvx file.nvx; do
+            src="${NV_DATA:-$HOME/nvx}/$f"
+            if [ -r "$src" ]; then
+              cp -f "$src" "$dst/$f"
+            elif [ "$CONFIGURATION" = "Release" ]; then
+              echo "error: $src missing: a Release build carries the sound data"; exit 1
+            else
+              echo "warning: $src missing: this build carries no $f (Documents' then)"
+            fi
+          done
         basedOnDependencyAnalysis: false
     info:
       path: Info.plist
