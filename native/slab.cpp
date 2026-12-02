@@ -15847,6 +15847,10 @@ void nv_part_gpu(void *h, void *vb, void *vbd, void *vds, void *vs, void *vz, vo
     g.SB.make(1 << 14, sz[2]);
 }
 
+// ...its threshold moved while playing (the Setup card's THE GPU: WHEN BUSY, ALWAYS) -- between
+// two blocks, as every switch
+void nv_part_gpu_min(void *h, long gpu_min) { ((nv::slab::Part *)h)->gp.gpu_min = gpu_min > 1 ? gpu_min : 1; }
+
 // THE PIPELINE (live's TUNING_GPU_PIPELINE): on, every block a block late --
 // the CPU's setup of the next while the GPU renders this one (an OpenCL GPU's)
 void nv_part_pipeline(void *h, int on) { ((nv::slab::Part *)h)->pipeline = on != 0; }

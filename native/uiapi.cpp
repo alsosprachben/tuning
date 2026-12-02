@@ -1284,6 +1284,7 @@ J setup_of(nv_host *h)
     o.o["rubato_want"] = sess::boolean(h->rub_wish.load());
     o.o["rate"] = sess::integer(nv_host_rate(h));
     o.o["block"] = sess::integer(nv_host_block(h));
+    o.o["device"] = h->device_state();          // (THIS DEVICE: its settings, what AUTO is here, the figures to tune by)
     return o;
 }
 
@@ -1800,6 +1801,17 @@ extern "C" char *nv_ui_call(nv_host *h, nv_ui_watch *w, const char *req)
         }
     } else if (call == "rubato_set") {         // on: rubato (borrowed time) wanted -- the live loop switches between callbacks
         h->rub_wish = arg_i(q, "on", 1) != 0;
+    } else if (call == "device_set") {         // key, value: one of THIS DEVICE's settings ("auto" or its own) -- applied, kept in device.json
+        const J *kj = q.get("key"), *v = q.get("value");
+        std::string err;
+        if (!kj || !kj->is(J::STR) || !v) {
+            ok = false;
+            r.o["error"] = sess::str("device_set: a key and a value");
+        } else if (!h->device_set(kj->s, *v, err)) {
+            ok = false;
+            r.o["error"] = sess::str(err);
+        }
+        r.o["setup"] = setup_of(h);
     } else if (call == "global_set") {
         const int i = (int)arg_i(q, "i", -1);
         if (i < 0 || i >= nv_host_global_count()) {

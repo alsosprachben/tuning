@@ -1335,9 +1335,18 @@ int nv_host::open(int argc, char **argv)
             // 1000 (5.7 ms at p99) -- ondine.mid's 60 s, real-time, register
             // off the thread: 489 blocks over 2.67 ms at 1000, none at 100.
             // Each side's own threshold is checked by nvlive_check --gpu-min.
-            long gmin = atol(opt(argc, argv, "gpu-min", "100").c_str());
+            // (--auto-gpu-min: what AUTO is on this platform -- an iPad's 1 -- under a --gpu-min
+            //  of the command line's or the Setup card's THIS DEVICE: device.json)
+            auto_gpu_min = std::max(1L, atol(opt(argc, argv, "auto-gpu-min", "100").c_str()));
+            long gmin = std::max(1L, atol(opt(argc, argv, "gpu-min", std::to_string(auto_gpu_min).c_str()).c_str()));
             gpu_nthr = atoi(opt(argc, argv, "gpu-threads", "4").c_str());
             nv_part_gpu(part, vb, vbd, vds, vs, vz, cl, gmin, gpu_nthr);
+            gpu_min_now = gmin;
+            gpu_have = true;
+            gpu_api_name = cl ? nv_cl_api(cl) : "the C reference";
+            for (int q = 1; q < argc; q++)      // (--gpu-off: there, and not used -- the card's OFF, kept from the last run)
+                if (!strcmp(argv[q], "--gpu-off"))
+                    nv_part_set(part, 5, 0.0);
             if (!E.spec.empty()) {          // (the Spectra-Tone's table in the setup's builds: its rows on the GPU)
                 nv_cone_table(gl, E.spec);
                 nv_cone_table(gd, E.spec);
@@ -1879,10 +1888,16 @@ int nv_host::open(int argc, char **argv)
     };
     if (const char *mb = getenv("NV_PATCH_CACHE_MB"))
         cache_cap = (long long)atof(mb) * (1LL << 20);
-    // THE PATCHES' BUDGET (A5): --patch-budget-mb=N, NV_PATCH_BUDGET_MB (0: none)
+    // THE PATCHES' BUDGET (A5): --patch-budget-mb=N, NV_PATCH_BUDGET_MB (0: none) -- and
+    // what AUTO is on this platform (--auto-patch-budget-mb: half of what iOS leaves the app,
+    // of what Android has free), under one of the command line's or the Setup card's
     {
-        std::string pb = opt(argc, argv, "patch-budget-mb", getenv("NV_PATCH_BUDGET_MB") ? getenv("NV_PATCH_BUDGET_MB") : "0");
-        patch_budget = (long long)(atof(pb.c_str()) * 1048576.0);
+        const std::string ab = opt(argc, argv, "auto-patch-budget-mb", getenv("NV_PATCH_BUDGET_MB") ? getenv("NV_PATCH_BUDGET_MB") : "0");
+        auto_budget = (long long)(atof(ab.c_str()) * 1048576.0);
+        const std::string pb = opt(argc, argv, "patch-budget-mb", "");
+        patch_budget = pb.empty() ? auto_budget : (long long)(atof(pb.c_str()) * 1048576.0);
+        budget_now = patch_budget;
+        mem_max_mb = atof(opt(argc, argv, "device-mem-max-mb", "0").c_str());
         if (patch_budget > 0)
             fprintf(stderr, "nvlive: the patches' budget, %.0f MB\n", patch_budget / 1048576.0);
     }
@@ -2539,6 +2554,7 @@ int nv_host::open(int argc, char **argv)
     govern_at = std::max(0.2, std::min(1.0, atof(opt(argc, argv, "govern-at", "1").c_str())));
     for (int i = 1; i < argc; i++)
         govern = govern && strcmp(argv[i], "--no-governor");
+    thin_now = govern ? govern_at * 100.0 : 0.0;        // (as the Setup card's THIS DEVICE says it)
     master_now = master;
     rt_on = false;
     return -1;
@@ -3111,11 +3127,30 @@ void nv_host::start()
                 bcv.wait_for(lk, std::chrono::milliseconds(100),
                              [&] { return !breq.empty() || !room_req.empty() || !tuner_req.empty() || east_req_set || nat_req >= 0
                                           || pitch_req >= 0 || !add_req.empty() || !dreq.empty() || fill_req || prebuild_req || stopping()
-                                          || !miss_req.empty() || !fills.empty(); });
+                                          || !miss_req.empty() || !fills.empty() || budget_req >= 0; });
                 rq.swap(breq);
                 builder_busy = !rq.empty() || !room_req.empty() || !tuner_req.empty() || east_req_set || nat_req >= 0 || pitch_req >= 0
                                || !add_req.empty()
                                || prebuild_req || fill_req;
+            }
+            {
+                // THE MEMORY FOR SOUNDS, CHANGED (the Setup card's THIS DEVICE): the budget every
+                // build from here reads -- and, lowered, the sounds no part plays let go at once
+                // (the LRU's own rule: what is in use stays, and the next build is held to it)
+                long long br = -1;
+                {
+                    std::lock_guard<std::mutex> lk(bmu);
+                    std::swap(br, budget_req);
+                }
+                if (br >= 0) {
+                    patch_budget = br;
+                    budget_now = br;
+                    if (br > 0)
+                        fprintf(stderr, "nvlive: the patches' budget, %.0f MB\n", br / 1048576.0);
+                    else
+                        fprintf(stderr, "nvlive: the patches' budget: none\n");
+                    cache_trim({});
+                }
             }
             {                                           // A HELD NOTE's TEMPLATE (A5's on demand), first
                 std::vector<MissReq> mq;
@@ -3139,6 +3174,8 @@ void nv_host::start()
                 cache_freed += fr;
 #ifdef __GLIBC__
                 malloc_trim(0);                         // (their pages back to the system: else only reused)
+#elif defined(__ANDROID__) && defined(M_PURGE)
+                mallopt(M_PURGE, 0);                    // (bionic's: the same)
 #endif
                 long long held = 0;
                 int nc = 0;
@@ -3791,6 +3828,190 @@ void nv_host::globals_init()
     gval[9] = 0.25;                             // live.mod_rate: the wheel's vibrato +25% faster at full
     // (10-12, the metronome: off, no bell, 0 dB -- kept as they are: its own)
     gval[13] = default_map;
+}
+
+// ---- THIS DEVICE's SETTINGS (the Setup card's section; Ben, 2026-12-02: "we need to put in
+// the setup card tunables having to do with resource management that you were able to measure
+// in iOS, but we don't have access to do that on android ... androids vary a lot. People will
+// need to tune it"). Four things a device decides and a player may now decide for it -- how
+// much sound is queued ahead of the device, the device's own buffer (Android's), the memory the
+// sounds may take, when the GPU is used and when the governor thins the sound -- each "auto"
+// (what this platform does unasked: unchanged) or the player's own. KEPT ON THE DEVICE, in
+// device.json beside the session and never in it: a session or a preset loaded changes no buffer.
+// APPLIED AT ONCE where its owner can take it between two blocks or two builds; the queue's
+// depth where the output can (Android's; elsewhere from the next start: buffer_live).
+
+// one set: key "buffer_ms" | "device_bursts" | "memory_mb" | "gpu" | "thin", value "auto" or its own
+bool nv_host::device_set(const std::string &key, const sess::J &v, std::string &err)
+{
+    const bool au = v.is(sess::J::STR) && v.s == "auto";
+    const bool isnum = v.is(sess::J::NUM);
+    std::lock_guard<std::mutex> lk(dev_mu);
+    if (key == "buffer_ms") {
+        if (!au && !isnum) {
+            err = "buffer_ms: \"auto\" or milliseconds";
+            return false;
+        }
+        dev_set.buffer_ms = au ? -1.0 : std::max(2.0, std::min(500.0, v.d()));
+        lat_want.store(au ? auto_lat_us : (unsigned)std::lround(dev_set.buffer_ms * 1000.0));
+    } else if (key == "device_bursts") {
+        if (!au && !isnum) {
+            err = "device_bursts: \"auto\" or a count of bursts";
+            return false;
+        }
+        dev_set.bursts = au ? 0 : (int)std::max(1L, std::min(64L, v.i()));
+        bursts_want.store(dev_set.bursts);
+    } else if (key == "memory_mb") {
+        if (!au && !isnum) {
+            err = "memory_mb: \"auto\" or megabytes";
+            return false;
+        }
+        double mb = au ? -1.0 : std::max(16.0, v.d());
+        if (!au && mem_max_mb > 0.0)
+            mb = std::min(mb, mem_max_mb);
+        dev_set.memory_mb = mb;
+        {
+            std::lock_guard<std::mutex> lb(bmu);
+            budget_req = au ? auto_budget : (long long)(mb * 1048576.0);
+        }
+        bcv.notify_one();
+    } else if (key == "gpu") {
+        const int g = au ? -1 : !v.is(sess::J::STR) ? -2 : v.s == "off" ? 0 : v.s == "busy" ? 1 : v.s == "always" ? 2 : -2;
+        if (g == -2) {
+            err = "gpu: \"auto\", \"off\", \"busy\" or \"always\"";
+            return false;
+        }
+        dev_set.gpu = g;
+        if (gpu_have.load()) {
+            const bool on = g != 0;
+            const long gm = g == 2 ? 1 : g == 1 ? 100 : auto_gpu_min;
+            gval[NV_G_GPU] = on ? 1.0 : 0.0;    // (the panel's switch, global 6: the same thing, in step)
+            gpu_min_now = gm;
+            post([this, on, gm](long long) {
+                nv_part_set(part, 5, on ? 1.0 : 0.0);
+                nv_part_gpu_min(part, gm);
+            });
+        }
+    } else if (key == "thin") {
+        const bool never = v.is(sess::J::STR) && v.s == "never";
+        if (!au && !never && !isnum) {
+            err = "thin: \"auto\", \"never\" or the percent of a block's time";
+            return false;
+        }
+        dev_set.thin = au ? -1.0 : never ? 0.0 : std::max(20.0, std::min(100.0, v.d()));
+        const bool on = dev_set.thin != 0.0;
+        const double at = dev_set.thin > 0.0 ? dev_set.thin / 100.0 : 1.0;
+        thin_now = on ? at * 100.0 : 0.0;
+        post([this, on, at](long long) {
+            govern = on;
+            govern_at = at;
+        });
+    } else {
+        err = "no device setting " + key;
+        return false;
+    }
+    device_save();
+    return true;
+}
+
+// device.json written (dev_mu held, or before the threads start): what is set, and the guard's count.
+// With nothing set and none there, none is made: a device left alone keeps no file
+void nv_host::device_save()
+{
+    if (dev_path.empty())
+        return;
+    const DevSet &d = dev_set;
+    const bool any = d.buffer_ms >= 0.0 || d.bursts > 0 || d.memory_mb >= 0.0 || d.gpu >= 0 || d.thin >= 0.0 || dev_starts > 0;
+    if (!any && access(dev_path.c_str(), F_OK) != 0)
+        return;
+    sess::J o = sess::obj();
+    o.o["buffer_ms"] = d.buffer_ms < 0.0 ? sess::str("auto") : sess::real(d.buffer_ms);
+    o.o["device_bursts"] = d.bursts <= 0 ? sess::str("auto") : sess::integer(d.bursts);
+    o.o["memory_mb"] = d.memory_mb < 0.0 ? sess::str("auto") : sess::real(d.memory_mb);
+    o.o["gpu"] = sess::str(d.gpu < 0 ? "auto" : d.gpu == 0 ? "off" : d.gpu == 1 ? "busy" : "always");
+    o.o["thin"] = d.thin < 0.0 ? sess::str("auto") : d.thin == 0.0 ? sess::str("never") : sess::real(d.thin);
+    o.o["starts_unfinished"] = sess::integer(dev_starts);
+    if (!sess::save(dev_path, o))
+        fprintf(stderr, "nvlive: %s could not be written\n", dev_path.c_str());
+}
+
+// a start that finished loading: the guard's count back to nothing (see nvlive.cpp's device_resolve)
+void nv_host::device_started()
+{
+    std::lock_guard<std::mutex> lk(dev_mu);
+    if (dev_starts > 0) {
+        dev_starts = 0;
+        device_save();
+    }
+}
+
+// for the card: what is set, what AUTO is here, what is in force, and the figures to tune by
+sess::J nv_host::device_state()
+{
+    DevSet d;
+    bool aside;
+    {
+        std::lock_guard<std::mutex> lk(dev_mu);
+        d = dev_set;
+        aside = dev_set_aside;
+    }
+    const bool gh = gpu_have.load();
+    auto gword = [&](bool on, long gm) { return sess::str(!gh ? "none" : !on ? "off" : gm <= 1 ? "always" : "busy"); };
+    sess::J o = sess::obj(), set = sess::obj(), au = sess::obj(), now = sess::obj(), audio = sess::obj(), read = sess::obj();
+    set.o["buffer_ms"] = d.buffer_ms < 0.0 ? sess::str("auto") : sess::real(d.buffer_ms);
+    set.o["device_bursts"] = d.bursts <= 0 ? sess::str("auto") : sess::integer(d.bursts);
+    set.o["memory_mb"] = d.memory_mb < 0.0 ? sess::str("auto") : sess::real(d.memory_mb);
+    set.o["gpu"] = sess::str(d.gpu < 0 ? "auto" : d.gpu == 0 ? "off" : d.gpu == 1 ? "busy" : "always");
+    set.o["thin"] = d.thin < 0.0 ? sess::str("auto") : d.thin == 0.0 ? sess::str("never") : sess::real(d.thin);
+    au.o["buffer_ms"] = sess::real(auto_lat_us / 1000.0);
+    au.o["memory_mb"] = sess::real(std::round(auto_budget / 1048576.0));        // (0: no limit)
+    au.o["gpu"] = gword(true, auto_gpu_min);
+    au.o["thin"] = sess::real(100.0);
+    now.o["buffer_ms"] = sess::real(std::round(lat_eff.load() / 100.0) / 10.0);
+    now.o["memory_mb"] = sess::real(std::round(budget_now.load() / 1048576.0));
+    now.o["gpu"] = gword(gval[NV_G_GPU] > 0.5, gpu_min_now.load());
+    now.o["thin"] = sess::real(thin_now.load());
+    o.o["set"] = set;
+    o.o["auto"] = au;
+    o.o["now"] = now;
+    o.o["buffer_live"] = sess::boolean(buffer_live.load());
+    o.o["gpu_have"] = sess::boolean(gh);
+    o.o["gpu_api"] = sess::str(gpu_api_name);
+    o.o["mem_max_mb"] = sess::real(mem_max_mb);
+    o.o["set_aside"] = sess::boolean(aside);
+    OutStats st;
+    bool has;
+    {
+        std::lock_guard<std::mutex> lk(out_mu);
+        st = out_stats;
+        has = out_has;
+    }
+    if (has) {
+        audio.o["rate"] = sess::integer((long)st.rate);
+        audio.o["burst"] = sess::integer(st.burst);
+        audio.o["device_frames"] = sess::integer(st.device_frames);
+        audio.o["capacity"] = sess::integer(st.capacity);
+        audio.o["callback_max"] = sess::integer(st.callback_max);
+        audio.o["low_latency"] = sess::boolean(st.low_latency);
+        o.o["audio"] = audio;
+    }
+    long long held = 0;
+    {
+        std::lock_guard<std::mutex> lk(cmu);
+        for (const auto &kv : caches) {
+            auto b = cache_bytes.find(kv.second);
+            held += b != cache_bytes.end() ? b->second : 0;
+        }
+    }
+    read.o["low_ms"] = sess::real(has && st.low >= 0 && st.rate ? std::round(10000.0 * st.low / st.rate) / 10.0 : -1.0);
+    read.o["underruns"] = sess::integer(underruns);
+    read.o["xruns"] = sess::integer(has ? st.xruns : -1);
+    read.o["blocks"] = sess::integer(blocks);
+    read.o["over"] = sess::integer(over);
+    read.o["shed"] = sess::integer(part ? nv_part_partials_shed(part) : 0);
+    read.o["held_mb"] = sess::real(std::round(held / 1048576.0));
+    o.o["read"] = read;
+    return o;
 }
 
 void nv_host::set_global(int i, double v)

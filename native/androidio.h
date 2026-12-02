@@ -2,7 +2,9 @@
 // blocking writer the host's Alsa struct calls (set_params, writei, close),
 // over AAudio, Android's low-latency stream (NDK, API 26+). The engine writes
 // blocks into a ring; AAudio's data callback, on its own high-priority
-// thread, takes them -- an underrun plays silence and is counted.
+// thread, takes them -- an underrun plays silence, is counted and is said to
+// the host (the display's UNDERRUNS). The ring's depth and the device's own
+// buffer are the Setup card's (THIS DEVICE), moved while playing.
 //
 // AND ITS MIDI (as macio.h's CoreMIDI): Android's MidiManager opens each
 // device on the Java side -- a USB one as it is plugged in, a Bluetooth one
@@ -33,45 +35,40 @@
 #include <thread>
 #include <vector>
 
+#include "outring.h"
+
 namespace androidio {
 
 struct Audio {
     AAudioStream *stream = nullptr;
-    std::vector<float> ring;                            // interleaved stereo
-    size_t cap = 0;                                     // (frames)
-    std::atomic<size_t> rd{0}, wr{0};                   // frames written and read, ever
-    std::atomic<long> underruns{0};
-    std::atomic<bool> xrun{false};
-    std::mutex mu;
-    std::condition_variable cv;
+    // THE QUEUE (outring.h): as long as the longest AUDIO BUFFER a player may ask (half a
+    // second), its target the buffer in force -- moved while playing (set_fill), where the
+    // ring used to be cut to its size at the open
+    nv::OutRing q;
     unsigned rate = 48000;
+    unsigned asked_us = 0;                              // (the buffer asked: kept through a change of the device's own)
+    size_t frames_min = 0;                              // (the host's block)
+    // what the device said (the card's readout): its burst, its own buffer (as it opened, and
+    // now), that buffer's most, and whether the low-latency path was granted
+    int burst = 0, bufsz = 0, bufsz0 = 0, capacity = 0;
+    bool low_latency = false;
 
     static aaudio_data_callback_result_t render(AAudioStream *, void *ref, void *data, int32_t n)
     {
-        Audio *a = (Audio *)ref;
-        float *out = (float *)data;
-        const size_t have = a->wr.load(std::memory_order_acquire) - a->rd.load(std::memory_order_relaxed);
-        const size_t take = std::min<size_t>(have, (size_t)n);
-        size_t r = a->rd.load(std::memory_order_relaxed);
-        for (size_t i = 0; i < take; i++, r++) {
-            const size_t at = (r % a->cap) * 2;
-            out[2 * i] = a->ring[at];
-            out[2 * i + 1] = a->ring[at + 1];
-        }
-        if (take < (size_t)n) {
-            memset(out + 2 * take, 0, ((size_t)n - take) * 2 * sizeof(float));
-            if (a->wr.load() > 0) {
-                a->underruns++;
-                a->xrun = true;
-            }
-        }
-        a->rd.store(r, std::memory_order_release);
-        a->cv.notify_one();
+        ((Audio *)ref)->q.take((float *)data, n);
         return AAUDIO_CALLBACK_RESULT_CONTINUE;
     }
 
+    // THE QUEUE's LEAST: what a callback may ask at once and a burst over -- not low-latency
+    // (the emulator's, or a phone refusing it), AAudio falls back to a legacy track whose
+    // callback asks ~1000 frames: a 10 ms ring gave it a sliver and silence (19136 underruns)
+    size_t floor_frames() const
+    {
+        return std::max({2 * frames_min, 2 * (size_t)burst, (size_t)bufsz + (size_t)burst});
+    }
+
     // snd_pcm_set_params: float, interleaved, stereo, the rate asked (the
-    // device's own if it will not); the ring the latency asked (microseconds),
+    // device's own if it will not); the queue the latency asked (microseconds),
     // at least two blocks of `frames`
     int set_params(unsigned want_rate, unsigned latency_us, unsigned frames)
     {
@@ -90,45 +87,51 @@ struct Audio {
         if (e != AAUDIO_OK)
             return -ENODEV;
         rate = (unsigned)AAudioStream_getSampleRate(stream);
-        // THE RING AT LEAST WHAT A CALLBACK ASKS: not low-latency (the emulator's, or a
-        // phone refusing it), AAudio falls back to a legacy track whose callback asks
-        // ~1000 frames -- a 10 ms ring gave it a sliver and silence (19136 underruns)
-        const size_t burst = (size_t)std::max(0, AAudioStream_getFramesPerBurst(stream));
-        const size_t bufsz = (size_t)std::max(0, AAudioStream_getBufferSizeInFrames(stream));
-        cap = std::max({(size_t)rate * latency_us / 1000000, 2 * (size_t)frames, 2 * burst, bufsz + burst});
-        fprintf(stderr, "nvlive: AAudio %u Hz, %s, burst %zu, buffer %zu frames: the ring %zu frames (%.1f ms)\n", rate,
-                AAudioStream_getPerformanceMode(stream) == AAUDIO_PERFORMANCE_MODE_LOW_LATENCY ? "low latency" : "not low latency",
-                burst, bufsz, cap, 1000.0 * cap / rate);
-        ring.assign(cap * 2, 0.0f);
-        rd = wr = 0;
+        burst = std::max(0, AAudioStream_getFramesPerBurst(stream));
+        bufsz = bufsz0 = std::max(0, AAudioStream_getBufferSizeInFrames(stream));
+        capacity = std::max(0, AAudioStream_getBufferCapacityInFrames(stream));
+        low_latency = AAudioStream_getPerformanceMode(stream) == AAUDIO_PERFORMANCE_MODE_LOW_LATENCY;
+        frames_min = frames;
+        asked_us = latency_us;
+        const size_t tgt = std::max((size_t)rate * latency_us / 1000000, floor_frames());
+        q.open(std::max(tgt, (size_t)rate / 2), tgt, rate);
+        fprintf(stderr, "nvlive: AAudio %u Hz, %s, burst %d, buffer %d frames: the ring %zu frames (%.1f ms)\n", rate,
+                low_latency ? "low latency" : "not low latency", burst, bufsz, tgt, 1000.0 * tgt / rate);
         if (AAudioStream_requestStart(stream) != AAUDIO_OK)
             return -EIO;
         return 0;
     }
 
-    // snd_pcm_writei: n frames into the ring, waiting while it is full
-    long writei(const float *buf, unsigned long n)
+    // THE AUDIO BUFFER moved while playing (the writer's thread): the queue's target for this
+    // many microseconds, its least kept; what it is now, microseconds
+    unsigned set_fill(unsigned latency_us)
     {
-        unsigned long done = 0;
-        while (done < n) {
-            size_t room = cap - (wr.load(std::memory_order_relaxed) - rd.load(std::memory_order_acquire));
-            if (!room) {
-                std::unique_lock<std::mutex> lk(mu);
-                cv.wait_for(lk, std::chrono::milliseconds(2));
-                continue;
-            }
-            size_t w = wr.load(std::memory_order_relaxed);
-            const size_t k = std::min<size_t>(room, n - done);
-            for (size_t i = 0; i < k; i++, w++) {
-                const size_t at = (w % cap) * 2;
-                ring[at] = buf[2 * (done + i)];
-                ring[at + 1] = buf[2 * (done + i) + 1];
-            }
-            wr.store(w, std::memory_order_release);
-            done += k;
-        }
-        return (long)n;
+        asked_us = latency_us;
+        const size_t f = q.set_fill(std::max((size_t)rate * latency_us / 1000000, floor_frames()));
+        return (unsigned)(1000000.0 * f / rate);
     }
+
+    // THE DEVICE's OWN BUFFER, in bursts (AAudio's, between its callback and the mixer: the
+    // card's DEVICE BUFFER); 0: as it opened. The queue's least follows it. What it is now, frames
+    int set_bursts(int n)
+    {
+        if (!stream || burst <= 0)
+            return bufsz;
+        const aaudio_result_t r = AAudioStream_setBufferSizeInFrames(stream, n > 0 ? n * burst : bufsz0);
+        if (r > 0)
+            bufsz = r;
+        set_fill(asked_us);
+        fprintf(stderr, "nvlive: AAudio's own buffer %d frames (%.1f burst(s), of %d at most): the ring %zu frames\n", bufsz,
+                (double)bufsz / burst, capacity, q.fill.load());
+        return bufsz;
+    }
+
+    // the device's own count of its underruns (its callback late, not ours); under 0: not told
+    long xruns() const { return stream ? (long)AAudioStream_getXRunCount(stream) : -1; }
+
+    // snd_pcm_writei: n frames into the queue, waiting while its target is queued; -EPIPE
+    // once after a callback found it short (the host's underrun count, as macio's)
+    long writei(const float *buf, unsigned long n) { return q.put(buf, n); }
 
     void close()
     {

@@ -270,6 +270,7 @@ void *nv_rt_new();
 void nv_rt_add(void *h, int src, int arg, int dst, int keep, int channel, int latch, int press);
 int nv_rt_feed(void *h, int type, int ch, int a, int b, int *out, int cap);
 void nv_part_gpu(void *h, void *vb, void *vbd, void *vds, void *vs, void *vz, void *cl, long gpu_min, int nthr);
+void nv_part_gpu_min(void *h, long gpu_min);
 // the Moog extensions' kernels: synth_voice_moogx, the GPU build's voice_block, voice_damp_set, voice_moogx_set
 void nv_part_moogx(void *h, void *smx, void *vbm, void *vmd, void *vmm);
 void nv_part_spectra(void *h, const double *sp, int n, void *scone);
@@ -442,6 +443,17 @@ struct MsgrOut {
     }
 };
 
+// WHAT AN OUTPUT SAYS OF ITSELF (the Setup card's THIS DEVICE: Alsa::stats), where it can
+struct OutStats {
+    unsigned rate = 0;
+    int burst = 0, device_frames = 0, capacity = 0, callback_max = 0;
+    bool low_latency = false;
+    long long fill = 0;         // the queue's target now, frames
+    long long low = -1;         // the least left as the device asked, this second and the last (frames; -1 none yet)
+    long dry = 0;               // callbacks the queue could not fill
+    long xruns = -1;            // the device's own underruns (under 0: not told)
+};
+
 // ALSA's PCM, loaded at run time: the five calls a blocking writer needs
 #if defined(__APPLE__) || defined(__ANDROID__)
 // (macOS: the same calls over CoreAudio's default output -- macio::Audio;
@@ -494,6 +506,57 @@ struct Alsa {
         return 0;
     }
     const char *strerror(int e) { return ::strerror(-e); }
+    // THE CARD's DEVICE SETTINGS, WHILE PLAYING (the player thread's): the queue's depth, the
+    // device's own buffer, and what the device says of itself -- Android's (androidio.h: a
+    // queue whose target moves). CoreAudio's ring is cut to its size at the open: false, from
+    // the next start
+    bool set_fill(unsigned latency_us, unsigned *eff_us)
+    {
+#ifdef __ANDROID__
+        if (null_dev || !au.stream)
+            return false;
+        *eff_us = au.set_fill(latency_us);
+        return true;
+#else
+        (void)latency_us;
+        (void)eff_us;
+        return false;
+#endif
+    }
+    bool set_bursts(int n, int *frames_now)
+    {
+#ifdef __ANDROID__
+        if (null_dev || !au.stream)
+            return false;
+        *frames_now = au.set_bursts(n);
+        return true;
+#else
+        (void)n;
+        (void)frames_now;
+        return false;
+#endif
+    }
+    bool stats(OutStats &s)
+    {
+#ifdef __ANDROID__
+        if (null_dev || !au.stream)
+            return false;
+        s.rate = au.rate;
+        s.burst = au.burst;
+        s.device_frames = au.bufsz;
+        s.capacity = au.capacity;
+        s.callback_max = au.q.max_n.load(std::memory_order_relaxed);
+        s.low_latency = au.low_latency;
+        s.fill = (long long)au.q.fill.load(std::memory_order_relaxed);
+        s.low = au.q.low();
+        s.dry = au.q.dry.load(std::memory_order_relaxed);
+        s.xruns = au.xruns();
+        return true;
+#else
+        (void)s;
+        return false;
+#endif
+    }
 };
 #else
 struct Alsa {
@@ -518,6 +581,10 @@ struct Alsa {
         strerror = (const char *(*)(int))dlsym(h, "snd_strerror");
         return open && set_params && writei && recover && close && strerror;
     }
+    // (the card's device settings while playing: ALSA's buffer is set at the open -- from the next start)
+    bool set_fill(unsigned, unsigned *) { return false; }
+    bool set_bursts(int, int *) { return false; }
+    bool stats(OutStats &) { return false; }
 };
 #endif
 
@@ -631,8 +698,14 @@ inline void on_xcpu(int) { demote(); }
 inline std::string rtkit(long pid, long t, int prio)
 {
 #ifdef __ANDROID__
-    (void)pid; (void)t; (void)prio;
-    return "no rtkit on Android";               // (no busctl, no D-Bus: AAudio's own thread is high priority)
+    // (no busctl, no D-Bus, and no real-time class for an app: AAudio's own thread is high
+    //  priority, but the music is made on THIS one and the render thread, which ran at an
+    //  ordinary app's priority beside everything else on the phone. The most an app may ask
+    //  is a nicer place in the ordinary class -- asked, and said whether given)
+    (void)pid; (void)prio;
+    if (setpriority(PRIO_PROCESS, (id_t)t, -19) == 0)
+        return "no real-time for an app on Android: this thread at nice -19";
+    return std::string("no real-time for an app on Android; nice -19 refused: ") + strerror(errno);
 #endif
     std::string a[] = {"busctl", "--system", "call", "org.freedesktop.RealtimeKit1",
                        "/org/freedesktop/RealtimeKit1", "org.freedesktop.RealtimeKit1",
@@ -1402,6 +1475,43 @@ struct nv_host {
     // note why). Patches no part plays are kept while they fit, the least
     // recently used let go first to make room.
     long long patch_budget = 0;
+    // ---- THIS DEVICE (the Setup card's section; device.json beside the session: host.cpp's
+    // device_set, nvlive.cpp's device_resolve). WHAT THE PLAYER SET -- each "auto" unless
+    // chosen -- and WHAT AUTO IS HERE: the platform's measure where it has one (iOS's memory
+    // left, passed as --auto-patch-budget-mb; its --auto-gpu-min), else this build's own.
+    struct DevSet {
+        double buffer_ms = -1.0;        // (under 0: auto)
+        int bursts = 0;                 // (0: auto -- the device's own buffer as it opened)
+        double memory_mb = -1.0;        // (under 0: auto)
+        int gpu = -1;                   // (-1 auto, 0 off, 1 when busy, 2 always)
+        double thin = -1.0;             // (under 0: auto; 0 never; else the percent of a block's time)
+    };
+    DevSet dev_set;                     // (dev_mu)
+    std::mutex dev_mu;
+    std::string dev_path;               // device.json ("": none kept -- --test, --fresh, no session)
+    bool dev_set_aside = false;         // (the last starts did not finish: its settings put back to AUTO)
+    unsigned auto_lat_us = 10000;
+    long long auto_budget = 0;          // (bytes; 0: no limit)
+    long auto_gpu_min = 100;
+    double mem_max_mb = 0.0;            // (the most a player may choose: --device-mem-max-mb; 0 unknown)
+    // ...and what is asked of the thread that owns each, and in force
+    std::atomic<unsigned> lat_want{0}, lat_eff{0};      // (the player thread's: the queue, microseconds; want 0 none asked)
+    std::atomic<int> bursts_want{-1}, device_frames_now{0};     // (want -1: none asked)
+    std::atomic<bool> buffer_live{false};               // (the output takes a new depth while playing)
+    long long budget_req = -1;                          // (bmu: the builder's -- under 0 none asked)
+    std::atomic<long long> budget_now{0}, held_now{0};
+    std::atomic<long> gpu_min_now{100};
+    std::atomic<bool> gpu_have{false};
+    std::string gpu_api_name;                           // (set once, at the open)
+    OutStats out_stats;                                 // (out_mu: the player thread's copy, a quarter second old at most)
+    bool out_has = false;
+    std::mutex out_mu;
+    bool device_set(const std::string &key, const sess::J &value, std::string &err);
+    sess::J device_state();
+    void device_save();
+    void device_started();              // (a start that finished: the guard's count cleared)
+    int dev_starts = 0;                 // (the guard: starts not yet seen to finish, this one among them; 0 not counting)
+    std::atomic<double> thin_now{100.0};        // (the governor as the card says it: 0 never, else percent of a block's time)
     long long trim_to = -1;                     // (cache_trim's cap for one call; -1 its own)
     std::map<int, long long> built_bytes;       // (each patch's size when last built: the room to make for it)
     std::string refused;                        // (the builder's: why its last build was refused)

@@ -694,13 +694,35 @@ int nv_host::run(int argc, char **argv)
 #ifdef __APPLE__
     A.frames = (unsigned)BLK;                   // (CoreAudio's ring: at least two blocks)
 #endif
-    lat = (unsigned)(1000 * atof(opt(argc, argv, "latency-ms", "10").c_str()));
+    // (--latency-ms: the command line's, or the Setup card's AUDIO BUFFER kept in device.json;
+    //  unasked, this build's 10 ms -- what the card calls AUTO)
+    auto_lat_us = (unsigned)(1000 * atof(opt(argc, argv, "auto-latency-ms", "10").c_str()));
+    lat = (unsigned)(1000 * atof(opt(argc, argv, "latency-ms", std::to_string(auto_lat_us / 1000.0).c_str()).c_str()));
     r = A.open(&A.pcm, pcmdev.c_str(), 0 /* playback */, 0);
     if (r >= 0)
         r = A.set_params(A.pcm, 14 /* FLOAT_LE */, 3 /* RW_INTERLEAVED */, 2, (unsigned)SR, 1, lat);
     if (r < 0) {
         fprintf(stderr, "nvlive: ALSA %s: %s\n", pcmdev.c_str(), A.strerror(r));
         return 1;
+    }
+    {
+        // THE OUTPUT's OWN WORD (Android's): the device's buffer set in bursts where asked
+        // (--device-bursts, the card's DEVICE BUFFER), and the queue as it really is -- its
+        // least may be more than was asked (a callback's worth and a burst), and the rubato
+        // wait below goes by it
+        const int nb = atoi(opt(argc, argv, "device-bursts", "0").c_str());
+        int fr = 0;
+        if (nb > 0 && A.set_bursts(nb, &fr))
+            device_frames_now = fr;
+        unsigned eff = lat;
+        buffer_live = A.set_fill(lat, &eff);
+        lat_eff = buffer_live ? eff : lat;
+        OutStats st;
+        std::lock_guard<std::mutex> lk(out_mu);
+        out_has = A.stats(st);
+        out_stats = st;
+        if (out_has && !device_frames_now.load())
+            device_frames_now = st.device_frames;
     }
     signal(SIGINT, on_signal);
     signal(SIGTERM, on_signal);
@@ -895,11 +917,47 @@ int nv_host::run(int argc, char **argv)
         // take): a block a little over 4 ms on an iPad held at 0.75 of 5.33,
         // once a second under a full organ, where the queue had 10 ms -- the
         // holds Ben heard, rubato off clean
-        const double rub_wait = std::max(0.75, 0.8 * (double)lat * 1e-6 * SR / P);
+        // (...the queue as it IS, where the output says: Android's is never under a callback's
+        //  worth and a burst, 110 ms on a phone without the low-latency path, and the wait
+        //  went by the 10 ms asked -- holding long before that queue was in any danger)
+        double rub_wait = std::max(0.75, 0.8 * (double)lat_eff.load() * 1e-6 * SR / P);
         fprintf(stderr, "nvlive: rubato waits %.2f ms (the device's %.1f ms queued)\n", 1000.0 * rub_wait * P / SR,
-                lat / 1000.0);
+                lat_eff.load() / 1000.0);
         bool rubbing = false;
+        unsigned lat_asked = lat;
+        long stat_tick = 0;
         while (!g_stop) {
+            // THE CARD's AUDIO BUFFER AND DEVICE BUFFER, CHANGED (THIS DEVICE; this thread owns
+            // the output): the queue's depth moved where the output can while it plays, the
+            // rubato wait and the recovery's cushion with it
+            {
+                const unsigned lw = lat_want.exchange(0, std::memory_order_acq_rel);
+                const int bw = bursts_want.exchange(-1, std::memory_order_acq_rel);
+                if (lw || bw >= 0) {
+                    int fr = 0;
+                    if (bw >= 0 && A.set_bursts(bw, &fr))
+                        device_frames_now = fr;
+                    if (lw)
+                        lat_asked = lw;
+                    unsigned eff = lat_asked;
+                    if (A.set_fill(lat_asked, &eff)) {
+                        lat = eff;
+                        lat_eff = eff;
+                        rub_wait = std::max(0.75, 0.8 * (double)eff * 1e-6 * SR / P);
+                        if (rubbing)
+                            nv_host_set_rubato(this, 1, rub_wait);  // (on already: only its wait is taken)
+                        fprintf(stderr, "nvlive: the audio buffer %.1f ms (asked %.1f); rubato waits %.2f ms\n", eff / 1000.0,
+                                lat_asked / 1000.0, 1000.0 * rub_wait * P / SR);
+                    }
+                }
+                if ((stat_tick++ & 63) == 0) {          // (the card's readout: a few times a second)
+                    OutStats st;
+                    const bool has = A.stats(st);
+                    std::lock_guard<std::mutex> lk(out_mu);
+                    out_has = has;
+                    out_stats = st;
+                }
+            }
             const bool want = rub_wish.load(std::memory_order_relaxed);
             if (want != rubbing) {
                 if (want) {
@@ -1034,12 +1092,16 @@ int nv_host::run(int argc, char **argv)
             app_saver = std::thread([&]() {
                 long last_over = 0, last_shed = 0;
                 [[maybe_unused]] long long last_held = 0;
+                [[maybe_unused]] long last_dry = 0, last_xruns = 0;
                 for (int n = 0; !g_stop; n++) {
                     std::this_thread::sleep_for(std::chrono::milliseconds(100));
                     if (n % 20 == 19)
                         session_save(routes_now());
-#if defined(__APPLE__) && TARGET_OS_IPHONE
-                    // (iOS ends an app without its last words: the block counts every 10 s, as they move)
+                    // (a start that finished: fifteen seconds in and nothing building -- THIS DEVICE's guard)
+                    if (n >= 150 && dev_starts > 0 && !building())
+                        device_started();
+#if (defined(__APPLE__) && TARGET_OS_IPHONE) || defined(__ANDROID__)
+                    // (iOS and Android end an app without its last words: the block counts every 10 s, as they move)
                     if (n % 100 == 99) {
                         const long sh = nv_part_partials_shed(part);
                         if (over != last_over || sh != last_shed)
@@ -1053,6 +1115,20 @@ int nv_host::run(int argc, char **argv)
                             fprintf(stderr, "nvlive: rubato: %lld hold(s), %.2f s borrowed, %.2f s returned in %lld cut(s), %.2f s owed now\n",
                                     rs[0], (double)rs[1] / SR, (double)rs[6] / SR, rs[5], (double)rs[2] / SR);
                         last_held = rs[0];
+                        OutStats st;                    // (the output's own: Android's)
+                        bool has;
+                        {
+                            std::lock_guard<std::mutex> lk(out_mu);
+                            st = out_stats;
+                            has = out_has;
+                        }
+                        if (has && (st.dry != last_dry || st.xruns != last_xruns))
+                            fprintf(stderr, "nvlive: the output: ran dry %ld time(s), the device's own underruns %ld; the queue %.1f ms, "
+                                    "least left %.1f ms; a callback at most %d frames\n", st.dry, st.xruns,
+                                    st.rate ? 1000.0 * st.fill / st.rate : 0.0, st.rate && st.low >= 0 ? 1000.0 * st.low / st.rate : -1.0,
+                                    st.callback_max);
+                        last_dry = st.dry;
+                        last_xruns = st.xruns;
                     }
 #endif
                 }
@@ -1619,6 +1695,74 @@ static int live_main(int argc, char **argv, bool own)
                     }
                     h->session_routes_set = true;
                 }
+            }
+        }
+    }
+    // THIS DEVICE's SETTINGS (device.json beside the session; the Setup card's section): each
+    // one set turned into the option it stands for -- AFTER the command line's, so an option
+    // given there wins (opt() takes the first), and under it the platform's own measure
+    // (--auto-...). Not under --test (a check, an as-heard render) nor --fresh.
+    // THE GUARD: a memory choice too big ends the app while the session's sounds build, at
+    // every start, with no card to undo it on. In an app each start is counted in the file and
+    // the count cleared once a start has finished (nvlive.cpp's saver: device_started); two
+    // unfinished and the settings go back to AUTO, the card saying so.
+    if (!test && !fresh && h->session_on && !sp.empty()) {
+        const size_t sl = sp.rfind('/');
+        h->dev_path = (sl == std::string::npos ? std::string(".") : sp.substr(0, sl)) + "/device.json";
+        sess::J d;
+        if (access(h->dev_path.c_str(), F_OK) == 0 && sess::load(h->dev_path, d) && d.is(sess::J::OBJ)) {
+            bool app = false;
+            for (int i = 1; i < argc; i++)
+                app = app || !strcmp(argv[i], "--app") || !strcmp(argv[i], "--app-windowed");
+            const sess::J *su = d.get("starts_unfinished");
+            const long unfinished = su ? su->i() : 0;
+            nv_host::DevSet &ds = h->dev_set;
+            if (app && unfinished >= 2) {
+                h->dev_set_aside = true;
+                fprintf(stderr, "nvlive: %s set aside: the last %ld starts did not finish -- every setting AUTO\n",
+                        h->dev_path.c_str(), unfinished);
+            } else {
+                auto numv = [&](const char *k, double lo, double hi, double none) {
+                    const sess::J *x = d.get(k);
+                    return x && x->is(sess::J::NUM) ? std::max(lo, std::min(hi, x->d())) : none;
+                };
+                ds.buffer_ms = numv("buffer_ms", 2.0, 500.0, -1.0);
+                ds.bursts = (int)numv("device_bursts", 1.0, 64.0, 0.0);
+                ds.memory_mb = numv("memory_mb", 16.0, 1e7, -1.0);
+                const sess::J *g = d.get("gpu"), *th = d.get("thin");
+                ds.gpu = g && g->is(sess::J::STR) ? (g->s == "off" ? 0 : g->s == "busy" ? 1 : g->s == "always" ? 2 : -1) : -1;
+                ds.thin = th && th->is(sess::J::STR) && th->s == "never" ? 0.0 : numv("thin", 20.0, 100.0, -1.0);
+                char b[64];
+                if (ds.buffer_ms >= 0.0) {
+                    snprintf(b, sizeof b, "--latency-ms=%g", ds.buffer_ms);
+                    extra.push_back(b);
+                }
+                if (ds.bursts > 0)
+                    extra.push_back("--device-bursts=" + std::to_string(ds.bursts));
+                if (ds.memory_mb >= 0.0) {
+                    snprintf(b, sizeof b, "--patch-budget-mb=%g", ds.memory_mb);
+                    extra.push_back(b);
+                }
+                if (ds.gpu == 0)
+                    extra.push_back("--gpu-off");
+                else if (ds.gpu > 0)
+                    extra.push_back(ds.gpu == 2 ? "--gpu-min=1" : "--gpu-min=100");
+                if (ds.thin == 0.0)
+                    extra.push_back("--no-governor");
+                else if (ds.thin > 0.0) {
+                    snprintf(b, sizeof b, "--govern-at=%g", ds.thin / 100.0);
+                    extra.push_back(b);
+                }
+                std::string said;
+                for (const auto &x : extra)
+                    if (x.rfind("--latency-ms", 0) == 0 || x.rfind("--device-bursts", 0) == 0 || x.rfind("--patch-budget-mb", 0) == 0
+                        || x.rfind("--gpu-", 0) == 0 || x.rfind("--no-governor", 0) == 0 || x.rfind("--govern-at", 0) == 0)
+                        said += " " + x;
+                fprintf(stderr, "nvlive: this device's settings from %s:%s\n", h->dev_path.c_str(), said.empty() ? " all AUTO" : said.c_str());
+            }
+            if (app) {
+                h->dev_starts = h->dev_set_aside ? 0 : (int)unfinished + 1;
+                h->device_save();               // (the settings AUTO again if set aside; this start counted if not)
             }
         }
     }
