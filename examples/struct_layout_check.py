@@ -11,6 +11,7 @@ with the engine's compiler, prints offsetof and sizeof; compared here.
 Exit 1 if anything differs (each struct's first differing field shown)."""
 import ctypes
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -53,6 +54,7 @@ def main(argv):
     for ln in subprocess.run([exe], capture_output=True, text=True, check=True).stdout.splitlines():
         cn, fn, off, sz = ln.split()
         got[(cn, fn)] = (int(off), int(sz))
+    shutil.rmtree(d, ignore_errors=True)
     bad = 0
     for cn, T in S:
         n = len(T._fields_)

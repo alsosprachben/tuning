@@ -3,13 +3,14 @@
 struct's layout, the export's format) checked against the engine before it:
 each side's output hashed, the hashes compared.
 
-    python3 examples/engine_ident.py files EXPORT.nvx OUT.txt [--tree=TREE] [--against=REF.txt] [MIDI ...]
+    python3 examples/engine_ident.py files EXPORT.nvx OUT.txt [--tree=TREE] [--against=REF.txt] [--stream] [MIDI ...]
     python3 examples/engine_ident.py live  EXPORT.nvx OUT.txt [--tree=TREE] [--against=REF.txt]
                                            [--programs=0,1,..|all] [--knobs] [--stops] [--rooms]
 
 files: TREE's nvrender (this tree's by default) renders each MIDI file
 (tests/live/midi's, by default) from the file export; the WAV's and the room
-sidecar's hashes, or the word it refused with.
+sidecar's hashes, or the word it refused with; --stream: nvrender's streaming
+render (the apps' best quality), not its whole table's.
 live: TREE's host library, in step (no device, --dry, --cpu, the register in
 step, no governor): for each program a host of its own, a phrase (three keys
 at three velocities, the pedal, the wheels), its samples' hash and peak; a
@@ -75,7 +76,7 @@ def sha(path):
     return h.hexdigest()
 
 
-def files(nvx, out, tree, mids, tmp):
+def files(nvx, out, tree, mids, tmp, more=()):
     done = load(out)
     exe = os.path.join(tree, 'nvrender')
     with open(out, 'a') as log:
@@ -87,7 +88,7 @@ def files(nvx, out, tree, mids, tmp):
             for p in (wav, wav[:-4] + '.room.json'):
                 if os.path.exists(p):
                     os.remove(p)
-            r = subprocess.run(CAP + [exe, nvx, m, wav],
+            r = subprocess.run(CAP + [exe, nvx, m, wav] + list(more),
                                capture_output=True, text=True, cwd=tmp)
             if r.returncode == 0 and os.path.exists(wav):
                 rj = wav[:-4] + '.room.json'
@@ -277,7 +278,7 @@ def main(argv):
             md = os.path.join(HERE, 'tests', 'live', 'midi')
             mids = sorted(os.path.join(md, f) for f in os.listdir(md) if f.endswith('.mid'))
         tmp = os.path.dirname(out)
-        got = files(nvx, out, tree, mids, tmp)
+        got = files(nvx, out, tree, mids, tmp, ['--stream'] if opt.get('stream') else [])
     else:
         ps = opt.get('programs', 'all')
         progs = list(range(128)) + [128, 128 + 8, 128 + 16, 128 + 24, 128 + 25, 128 + 32, 128 + 40, 128 + 48, 128 + 56] \
