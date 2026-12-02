@@ -73,9 +73,15 @@ int nv_host_pull_step(nv_host *h, float *L, float *R, int frames, int step);
    going on (rubfill.h), crossed into the late block when it comes */
 int nv_host_set_rubato(nv_host *h, int on, double wait_fraction);
 void nv_host_rubato_stats(const nv_host *h, long long *stats);
+/* ...the most returned in one cut (0.02 s: the render thread is never asked
+   further ahead than that, so what is played waits no longer behind it; 0:
+   all that is owed in one cut, as it was before 2026-12-02) */
+void nv_host_set_rubato_piece(nv_host *h, double seconds);
 /* RETURNING THE TIME (on by default): while frames are owed the render
-   thread renders that far ahead, and they are cut from the stream -- crossed
-   over XF frames -- once no event falls in them; off, they stay owed */
+   thread renders a piece of them ahead, and it is cut from the stream --
+   crossed over XF frames -- once no event falls in it (or more than a tenth
+   of a second is owed), piece after piece until nothing is; off, they stay
+   owed */
 void nv_host_set_rubato_return(nv_host *h, int on);
 /* MIDI stamped with its sample (counted from the first render: CoreMIDI's
    timestamp turned into the audio's sample time), from any thread: heard at

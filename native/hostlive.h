@@ -2043,12 +2043,17 @@ struct nv_host {
     // source when the late block comes, and the waveform a splice is matched to)
     enum { RUB_LOOK = 512, RUB_SEEK = 960 };
     static constexpr double RUB_MAX_OWED_S = 0.1;   // (the most borrowed before a return is made beside an event)
+    // A RETURN IS MADE IN PIECES: no more than this cut at once, so the render
+    // thread is never asked further ahead than a piece (nv_host_pull_rubato)
+    static constexpr double RUB_PIECE_S = 0.02;
+    double rub_piece_s = RUB_PIECE_S;               // (nv_host_set_rubato_piece: 0, all that is owed in one cut -- as it was)
     float rub_xl[RUB_LOOK], rub_xr[RUB_LOOK], rub_rl[RUB_LOOK], rub_rr[RUB_LOOK];
     // (--test's: each block's own work in place of timed_due + render_block --
     // nvlive's file events and switches; true if it took an event -- and the
     // stalls it injects)
     std::function<bool(long long n0, float *buf)> rub_block;
     long rub_stall_every = 0;
+    long long rub_stall_from = 0, rub_stall_to = -1;    // (...only between these frames of the music: to < 0, throughout)
     int rub_rt_prio = -1;                   // (the render thread real-time at this priority: nvlive's live --rubato)
     double rub_stall_ms = 0.0;
     void rub_loop();

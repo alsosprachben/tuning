@@ -108,6 +108,21 @@ static int nui_stopped(void) { return g_stop ? 1 : 0; }    // (Ctrl-C, the engin
 #include <sys/wait.h>
 #include <dirent.h>
 
+// --stall=EVERY:MS[:FROM:TO]'s last two: the music's seconds the stalls fall between, as frames
+// (none given: to < 0, throughout)
+static void stall_window(const std::string &st, double sr, long long *from, long long *to)
+{
+    *from = 0;
+    *to = -1;
+    const size_t c2 = st.find(':');
+    const size_t c3 = c2 == std::string::npos ? c2 : st.find(':', c2 + 1);
+    const size_t c4 = c3 == std::string::npos ? c3 : st.find(':', c3 + 1);
+    if (c4 == std::string::npos)
+        return;
+    *from = (long long)(atof(st.c_str() + c3 + 1) * sr);
+    *to = (long long)(atof(st.c_str() + c4 + 1) * sr);
+}
+
 // AN IN-PROCESS AS-HEARD RENDER's STOP (nv_live_render_stop, from the Files card's
 // thread): looked at between blocks, the run ended -2 -- the live host's g_stop
 // not touched; cleared as each such render begins
@@ -407,8 +422,10 @@ int nv_host::run(int argc, char **argv)
             // --rubato=FRAMES[:WAIT] (best --paced): an app's callback of FRAMES
             // pulling through nv_host_pull with rubato on -- the blocks on the
             // render thread, the callback waiting WAIT of its length (0.75)
-            // before it holds; --stall=EVERY:MS sleeps the render thread MS
-            // after every EVERY-th block (a late block, made to order)
+            // before it holds; --stall=EVERY:MS[:FROM:TO] sleeps the render
+            // thread MS after every EVERY-th block (a late block, made to
+            // order) -- between the music's seconds FROM and TO, if given: a
+            // machine behind for a while, then not
             const std::string rubo = opt(argc, argv, "rubato", "");
             if (rubo.empty()) {
                 for (long long b = 0; b < nb; b++) {
@@ -431,6 +448,12 @@ int nv_host::run(int argc, char **argv)
                     rub_stall_every = atol(st.c_str());
                     const size_t c2 = st.find(':');
                     rub_stall_ms = c2 == std::string::npos ? 10.0 : atof(st.c_str() + c2 + 1);
+                    stall_window(st, SR, &rub_stall_from, &rub_stall_to);
+                }
+                {                               // --rubato-piece=S: the most returned in one cut (0: all that is owed, as it was)
+                    const std::string pc = opt(argc, argv, "rubato-piece", "");
+                    if (!pc.empty())
+                        nv_host_set_rubato_piece(this, atof(pc.c_str()));
                 }
                 rub_block = [&](long long n0_, float *bufp) {
                     const int e0 = e;
@@ -450,16 +473,20 @@ int nv_host::run(int argc, char **argv)
                 const long long total = nb * BLK;
                 long long dev = 0;
                 long holds_seen = 0, returns_seen = 0;
+                long long ahead_max = 0;                // (the furthest made past what was handed out: what a key played then waits)
                 for (long long k = 0; dev < total; k++) {
                     if (paced)
                         std::this_thread::sleep_until(tstart + std::chrono::nanoseconds((long long)((double)dev * 1e9 / SR)));
+                    long long rs[8];
+                    nv_host_rubato_stats(this, rs);     // (as the callback comes: a key played now is made after all this)
+                    ahead_max = std::max(ahead_max, rs[3] - rs[4]);
                     nv_host_pull(this, cl.data(), cr.data(), cbf);
                     for (int q = 0; q < cbf; q++) {
                         out.push_back(cl[q]);
                         out.push_back(cr[q]);
                     }
-                    long long rs[8];
                     nv_host_rubato_stats(this, rs);
+                    ahead_max = std::max(ahead_max, rs[3] - rs[4]);
                     if (rs[0] > holds_seen) {
                         holds_seen = rs[0];
                         fprintf(stderr, "nvlive: rubato held at device frame %lld (owed %lld frames)\n", dev, rs[2]);
@@ -475,8 +502,9 @@ int nv_host::run(int argc, char **argv)
                 long long rs[8];
                 nv_host_rubato_stats(this, rs);
                 fprintf(stderr, "nvlive: rubato: callbacks of %d frames, waiting %.2f; %lld held, %lld frames borrowed, "
-                        "%lld returned in %lld, %lld owed at the end; %lld frames rung on (the GPU's partials); %lld rendered, %lld handed out\n",
-                        cbf, wait, rs[0], rs[1], rs[6], rs[5], rs[2], rs[7], rs[3], rs[4]);
+                        "%lld returned in %lld, %lld owed at the end; %lld frames rung on (the GPU's partials); %lld rendered, %lld handed out; "
+                        "at most %lld ahead\n",
+                        cbf, wait, rs[0], rs[1], rs[6], rs[5], rs[2], rs[7], rs[3], rs[4], ahead_max);
                 out.resize(2 * (size_t)total);
             }
             // every block's time, its render's, and on the GPU its setup's and
@@ -855,6 +883,7 @@ int nv_host::run(int argc, char **argv)
                 rub_stall_every = atol(st.c_str());
                 const size_t c2 = st.find(':');
                 rub_stall_ms = c2 == std::string::npos ? 10.0 : atof(st.c_str() + c2 + 1);
+                stall_window(st, SR, &rub_stall_from, &rub_stall_to);
             }
         }
         std::vector<float> l(P), r(P), out(2 * P);
@@ -1004,6 +1033,7 @@ int nv_host::run(int argc, char **argv)
             nv_ui_quit = []() { g_stop = true; };
             app_saver = std::thread([&]() {
                 long last_over = 0, last_shed = 0;
+                [[maybe_unused]] long long last_held = 0;
                 for (int n = 0; !g_stop; n++) {
                     std::this_thread::sleep_for(std::chrono::milliseconds(100));
                     if (n % 20 == 19)
@@ -1017,6 +1047,12 @@ int nv_host::run(int argc, char **argv)
                                     blocks, over, budget, worst, underruns, sh);
                         last_over = over;
                         last_shed = sh;
+                        long long rs[8];                // (the time borrowed and returned, as it moves)
+                        nv_host_rubato_stats(this, rs);
+                        if (rs[0] != last_held)
+                            fprintf(stderr, "nvlive: rubato: %lld hold(s), %.2f s borrowed, %.2f s returned in %lld cut(s), %.2f s owed now\n",
+                                    rs[0], (double)rs[1] / SR, (double)rs[6] / SR, rs[5], (double)rs[2] / SR);
+                        last_held = rs[0];
                     }
 #endif
                 }

@@ -5360,7 +5360,8 @@ void nv_host::rub_loop()
                 rub_evr[k % RUB_EVN].store(play_n0 + (part ? nv_part_out_lag(part) : 0), std::memory_order_relaxed);
                 rub_evn.store(k + 1, std::memory_order_release);
             }
-            if (rub_stall_every > 0 && (play_n0 / BLK) % rub_stall_every == rub_stall_every - 1)
+            if (rub_stall_every > 0 && (play_n0 / BLK) % rub_stall_every == rub_stall_every - 1
+                && (rub_stall_to < 0 || (play_n0 >= rub_stall_from && play_n0 < rub_stall_to)))
                 std::this_thread::sleep_for(std::chrono::nanoseconds((long long)(rub_stall_ms * 1e6)));
             float *dst = rub_ring.data() + 2 * (made % rub_cap);
             std::memcpy(dst, play_buf.data(), sizeof(float) * 2 * BLK);   // (rub_cap a multiple of BLK)
@@ -5447,9 +5448,23 @@ static int nv_host_pull_rubato(nv_host *h, float *L, float *R, int frames)
     const long long lg = h->rub_took.load(std::memory_order_relaxed);     // the logical timeline
     const long long ph = h->rub_phys.load(std::memory_order_relaxed);     // the physical
     const long long owed = ph - lg;                                       // borrowed
+    // THE TIME IS RETURNED IN PIECES, ALL OF IT (Ben, 2026-12-02: "we want to
+    // pay back the beat to physical time"). A return was ONE cut of all that
+    // is owed, made once the render thread was that far ahead in the ring --
+    // and what is played goes into the block being made, so while it got
+    // there every key waited behind as much as was owed. A machine behind for
+    // seconds (files too much for the iPad: "now its timeline lagging by a
+    // second or two") owed more than the ring holds, 1.4 s: the cut could
+    // never be made, the ring was kept full for it, and every key came out a
+    // ring late from then on. Now no more than a piece is cut at once: the
+    // render thread is asked a piece ahead, never more -- a key waits behind
+    // that at most -- and piece after piece the whole of it comes back, as
+    // fast as the machine gets ahead.
+    const long long pay = h->rub_piece_s > 0.0 ? std::min(owed, std::max<long long>(2 * XF, (long long)(h->rub_piece_s * h->SR)))
+                                               : owed;
     // (the render thread asked for this callback's music -- and, while time is
-    // owed, as much past it as a return's cut needs)
-    const long long want = lg + frames + (h->rub_return && owed > 0 ? owed + LOOK + frames : 0);
+    // owed, as much past it as a piece's cut needs)
+    const long long want = lg + frames + (h->rub_return && owed > 0 ? pay + LOOK + frames : 0);
     if (want > h->rub_want.load(std::memory_order_relaxed))
         h->rub_want.store(want, std::memory_order_release);
     h->rub_go.signal();
@@ -5468,23 +5483,24 @@ static int nv_host_pull_rubato(nv_host *h, float *L, float *R, int frames)
             R[to + i] = s[1];
         }
     };
-    // 1. THE TIME RETURNED: the logical catches up -- a cut of what is owed
-    // (made, and no event in it nor in an attack's first 20 ms before it),
-    // placed up to SEEK/2 short of it where the waveform after matches the
-    // one it leaves (WSOLA's; what is left returned at the next)
+    // 1. THE TIME RETURNED: the logical catches up -- a cut of what is owed,
+    // a piece of it at most (made, and no event in it nor in an attack's
+    // first 20 ms before it), placed up to SEEK/2 short of it where the
+    // waveform after matches the one it leaves (WSOLA's; what is left
+    // returned at the next)
     // (A CEILING: past RUB_MAX_OWED the time is returned at the next chance
     // even beside an event -- a note a little early, not latency that grows
     // while the machine stays behind)
     const bool over = owed > (long long)(nv_host::RUB_MAX_OWED_S * h->SR);
-    if (h->rub_return && owed > 0 && !h->rub_hold && made - lg >= owed + std::max(frames + XF, LOOK)
-        && (over || !h->rub_events_in(lg - h->SR / 50, lg + owed + XF))) {
+    if (h->rub_return && owed > 0 && !h->rub_hold && made - lg >= pay + std::max(frames + XF, LOOK)
+        && (over || !h->rub_events_in(lg - h->SR / 50, lg + pay + XF))) {
         for (int i = 0; i < LOOK; i++) {
             const float *q = at(lg + i);
             h->rub_rl[i] = q[0];
             h->rub_rr[i] = q[1];
         }
-        const long long s = splice_best(h->rub_rl, h->rub_rr, LOOK, at, lg + std::max<long long>(XF, owed - SEEK / 2), lg + owed);
-        const long long cut = s >= 0 ? s - lg : owed;
+        const long long s = splice_best(h->rub_rl, h->rub_rr, LOOK, at, lg + std::max<long long>(XF, pay - SEEK / 2), lg + pay);
+        const long long cut = s >= 0 ? s - lg : pay;
         for (int i = 0; i < frames; i++) {
             const float *b = at(lg + cut + i);
             if (i < XF) {
@@ -5617,6 +5633,8 @@ void nv_host_rubato_stats(const nv_host *h, long long *out)
     out[6] = h->rub_returned.load();
     out[7] = h->rub_ext_n.load();
 }
+
+void nv_host_set_rubato_piece(nv_host *h, double seconds) { h->rub_piece_s = seconds; }
 
 void nv_host_set_rubato_return(nv_host *h, int on) { h->rub_return = on != 0; }
 
