@@ -2828,16 +2828,16 @@
   "t": "LE GPU"
  },
  "su:device/terms/3/1": {
-  "en": "When the graphics chip helps render the sound. OFF: never. WHEN BUSY: once about a hundred voices sound. ALWAYS: from the first note, often best on phones and tablets.",
-  "t": "Quand la puce graphique aide à calculer le son. OFF : jamais. SI CHARGÉ : dès qu'une centaine de voix sonnent. TOUJOURS : dès la première note, souvent le mieux sur téléphones et tablettes."
+  "en": "From how many voices the graphics chip helps render the sound; the display counts the voices sounding. A few voices are quicker on the processor, many on the graphics chip, and where the two cross differs from device to device. OFF: never. 1: from the first note. To find it, hold many notes and try the numbers: keep the one where CPU on the display reads lowest.",
+  "t": "À partir de combien de voix la puce graphique aide à calculer le son ; l'afficheur compte les voix qui sonnent. Peu de voix vont plus vite sur le processeur, beaucoup sur la puce graphique, et le point où les deux se croisent varie d'un appareil à l'autre. OFF : jamais. 1 : dès la première note. Pour le trouver : tenez beaucoup de notes et essayez les nombres ; gardez celui où le CPU de l'afficheur est le plus bas."
  },
  "su:device/terms/4/0": {
   "en": "THIN THE SOUND UNDER LOAD",
   "t": "ALLÉGER LE SON SOUS CHARGE"
  },
  "su:device/terms/4/1": {
-  "en": "When blocks of sound take too long, the quietest upper partials are let go so the rest plays on. NEVER: nothing is thinned, and an overload is heard as clicks or borrowed time. 70%, 85%, 100%: thinning starts once blocks take about that share of their time.",
-  "t": "Quand les blocs de son prennent trop de temps, les partiels aigus les plus faibles sont abandonnés pour que le reste continue. JAMAIS : rien n'est allégé, et une surcharge s'entend comme des clics ou du temps emprunté. 70%, 85%, 100% : l'allègement commence quand les blocs prennent environ cette part de leur temps."
+  "en": "When blocks of sound take too long, the quietest upper partials are let go so the rest plays on. AUTO: thinning starts once blocks take all of their time. 70%, 85%: sooner, at about that share of it. NEVER: nothing is thinned, and an overload is heard as clicks or borrowed time.",
+  "t": "Quand les blocs de son prennent trop de temps, les partiels aigus les plus faibles sont abandonnés pour que le reste continue. AUTO : l'allègement commence quand les blocs prennent tout leur temps. 70%, 85% : plus tôt, à environ cette part de celui-ci. JAMAIS : rien n'est allégé, et une surcharge s'entend comme des clics ou du temps emprunté."
  },
  "su:device/terms/5/0": {
   "en": "Underruns",

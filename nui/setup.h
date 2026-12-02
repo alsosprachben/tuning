@@ -197,7 +197,7 @@ inline void draw_setup(App &a)
             }
             const double target = setv < 0.0 ? autov : setv;
             const std::string fig = !flag(dv, "buffer_live") && std::fabs(target - nowv) > 0.05
-                                        ? TF("{0} ms now, {1} ms from the next start", {n1(nowv), n1(target)})
+                                        ? TF("{0} ms now, {1} ms on restart", {n1(nowv), n1(target)})
                                         : TF("{0} ms", {n1(nowv)});
             const int h = row(T("AUDIO BUFFER"), fig, false, "sudbuf", words, lit);
             if (h >= 0)
@@ -239,31 +239,37 @@ inline void draw_setup(App &a)
             if (h >= 0)
                 do_key = "memory_mb", do_val = h == 0 ? "\"auto\"" : jnum(vals[(size_t)h - 1]);
         }
-        {                                       // THE GPU: never, once many voices sound, from the first
-            auto gw = [&](const std::string &g) {
-                return std::string(g == "always" ? T("ALWAYS") : g == "busy" ? T("WHEN BUSY") : g == "off" ? T("OFF") : T("NONE"));
-            };
-            const std::string sv = set ? str(set, "gpu") : std::string(), nowg = now ? str(now, "gpu") : std::string();
+        {                                       // THE GPU: never, or from how many voices sounding (the display's VOICES)
+            static const long GN[7] = {1, 25, 50, 100, 200, 400, 800};
             if (!flag(dv, "gpu_have")) {
                 row(T("THE GPU"), T("none on this device"), false, "sudgpu", {}, {});
             } else {
-                const int h = row(T("THE GPU"), gw(nowg) + " \xc2\xb7 " + str(dv, "gpu_api"), false, "sudgpu",   // i18n-skip
-                                  {TF("AUTO: {0}", {gw(au ? str(au, "gpu") : std::string())}), T("OFF"), T("WHEN BUSY"), T("ALWAYS")},
-                                  {sv.empty() || sv == "auto", sv == "off", sv == "busy", sv == "always"});
-                static const char *GV[4] = {"\"auto\"", "\"off\"", "\"busy\"", "\"always\""};
+                const J *sg = set ? set->get("gpu") : nullptr, *ng = now ? now->get("gpu") : nullptr;
+                const bool s_auto = is_auto("gpu"), s_off = sg && sg->is(J::STR) && sg->s == "off";
+                const long setn = s_auto || s_off ? 0 : (long)num(set, "gpu"), nown = ng && !ng->is(J::STR) ? (long)num(now, "gpu") : 0;
+                // ("100+ voices": one text for every number -- no plural to get wrong at 1 -- and short
+                //  enough to stay on its label's line in the laptop's column in every language)
+                const std::string fig = nown <= 0 ? std::string(T("OFF")) : TF("{0}+ voices", {std::to_string(nown)});
+                std::vector<std::string> words = {TF("AUTO: {0}", {n0(num(au, "gpu"))}), T("OFF")};
+                std::vector<bool> lit = {s_auto, s_off};
+                for (long n : GN) {
+                    words.push_back(std::to_string(n));
+                    lit.push_back(setn == n);
+                }
+                const int h = row(T("THE GPU"), fig + " \xc2\xb7 " + str(dv, "gpu_api"), false, "sudgpu", words, lit);   // i18n-skip
                 if (h >= 0)
-                    do_key = "gpu", do_val = GV[h];
+                    do_key = "gpu", do_val = h == 0 ? "\"auto\"" : h == 1 ? "\"off\"" : std::to_string(GN[h - 2]);
             }
         }
         {                                       // THIN THE SOUND UNDER LOAD: when the governor starts letting partials go
-            static const double PC[3] = {70, 85, 100};
+            static const double PC[2] = {70, 85};       // (no 100% of its own: that is what AUTO is, everywhere)
             const J *tv = set ? set->get("thin") : nullptr;
             const bool never = tv && tv->is(J::STR) && tv->s == "never";
             const double setv = is_auto("thin") ? -1.0 : never ? 0.0 : num(set, "thin");
             const double nowv = num(now, "thin");
             const int h = row(T("THIN THE SOUND UNDER LOAD"), nowv > 0.0 ? n0(nowv) + "%" : std::string(T("NEVER")), false, "sudthin",
-                              {TF("AUTO: {0}", {"100%"}), T("NEVER"), "70%", "85%", "100%"},   // i18n-skip
-                              {setv < 0.0, setv == 0.0, setv == 70.0, setv == 85.0, setv == 100.0});
+                              {TF("AUTO: {0}", {"100%"}), T("NEVER"), "70%", "85%"},   // i18n-skip
+                              {setv < 0.0, setv == 0.0, setv == 70.0, setv == 85.0});
             if (h >= 0)
                 do_key = "thin", do_val = h == 0 ? "\"auto\"" : h == 1 ? "\"never\"" : jnum(PC[h - 2]);
         }

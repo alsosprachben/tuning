@@ -1730,7 +1730,8 @@ static int live_main(int argc, char **argv, bool own)
                 ds.bursts = (int)numv("device_bursts", 1.0, 64.0, 0.0);
                 ds.memory_mb = numv("memory_mb", 16.0, 1e7, -1.0);
                 const sess::J *g = d.get("gpu"), *th = d.get("thin");
-                ds.gpu = g && g->is(sess::J::STR) ? (g->s == "off" ? 0 : g->s == "busy" ? 1 : g->s == "always" ? 2 : -1) : -1;
+                ds.gpu = !g ? -1 : g->is(sess::J::STR) ? (g->s == "off" ? 0 : -1)
+                                 : g->is(sess::J::NUM) && g->d() >= 1.0 ? (int)std::min(65536.0, g->d()) : -1;
                 ds.thin = th && th->is(sess::J::STR) && th->s == "never" ? 0.0 : numv("thin", 20.0, 100.0, -1.0);
                 char b[64];
                 if (ds.buffer_ms >= 0.0) {
@@ -1746,7 +1747,7 @@ static int live_main(int argc, char **argv, bool own)
                 if (ds.gpu == 0)
                     extra.push_back("--gpu-off");
                 else if (ds.gpu > 0)
-                    extra.push_back(ds.gpu == 2 ? "--gpu-min=1" : "--gpu-min=100");
+                    extra.push_back("--gpu-min=" + std::to_string(ds.gpu));
                 if (ds.thin == 0.0)
                     extra.push_back("--no-governor");
                 else if (ds.thin > 0.0) {

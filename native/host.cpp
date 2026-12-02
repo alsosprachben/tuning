@@ -3876,15 +3876,19 @@ bool nv_host::device_set(const std::string &key, const sess::J &v, std::string &
         }
         bcv.notify_one();
     } else if (key == "gpu") {
-        const int g = au ? -1 : !v.is(sess::J::STR) ? -2 : v.s == "off" ? 0 : v.s == "busy" ? 1 : v.s == "always" ? 2 : -2;
-        if (g == -2) {
-            err = "gpu: \"auto\", \"off\", \"busy\" or \"always\"";
+        // (THE NUMBER ITSELF, Ben 2026-12-02: where the processor's time for the voices sounding
+        //  passes the graphics chip's for a block differs from phone to phone -- the player finds
+        //  it against the display's CPU and VOICES, the same count as the engine's busy slots)
+        const bool off = v.is(sess::J::STR) && v.s == "off";
+        if (!au && !off && !(isnum && v.d() >= 1.0)) {
+            err = "gpu: \"auto\", \"off\" or the voices sounding from which it is used (1 and up)";
             return false;
         }
+        const int g = au ? -1 : off ? 0 : (int)std::min(65536.0, std::floor(v.d()));
         dev_set.gpu = g;
         if (gpu_have.load()) {
             const bool on = g != 0;
-            const long gm = g == 2 ? 1 : g == 1 ? 100 : auto_gpu_min;
+            const long gm = g > 0 ? g : auto_gpu_min;
             gval[NV_G_GPU] = on ? 1.0 : 0.0;    // (the panel's switch, global 6: the same thing, in step)
             gpu_min_now = gm;
             post([this, on, gm](long long) {
@@ -3928,7 +3932,7 @@ void nv_host::device_save()
     o.o["buffer_ms"] = d.buffer_ms < 0.0 ? sess::str("auto") : sess::real(d.buffer_ms);
     o.o["device_bursts"] = d.bursts <= 0 ? sess::str("auto") : sess::integer(d.bursts);
     o.o["memory_mb"] = d.memory_mb < 0.0 ? sess::str("auto") : sess::real(d.memory_mb);
-    o.o["gpu"] = sess::str(d.gpu < 0 ? "auto" : d.gpu == 0 ? "off" : d.gpu == 1 ? "busy" : "always");
+    o.o["gpu"] = d.gpu < 0 ? sess::str("auto") : d.gpu == 0 ? sess::str("off") : sess::integer(d.gpu);
     o.o["thin"] = d.thin < 0.0 ? sess::str("auto") : d.thin == 0.0 ? sess::str("never") : sess::real(d.thin);
     o.o["starts_unfinished"] = sess::integer(dev_starts);
     if (!sess::save(dev_path, o))
@@ -3956,12 +3960,13 @@ sess::J nv_host::device_state()
         aside = dev_set_aside;
     }
     const bool gh = gpu_have.load();
-    auto gword = [&](bool on, long gm) { return sess::str(!gh ? "none" : !on ? "off" : gm <= 1 ? "always" : "busy"); };
+    // (the GPU: "none" where there is none, "off", or the voices sounding from which it is used)
+    auto gword = [&](bool on, long gm) { return !gh ? sess::str("none") : !on ? sess::str("off") : sess::integer(gm); };
     sess::J o = sess::obj(), set = sess::obj(), au = sess::obj(), now = sess::obj(), audio = sess::obj(), read = sess::obj();
     set.o["buffer_ms"] = d.buffer_ms < 0.0 ? sess::str("auto") : sess::real(d.buffer_ms);
     set.o["device_bursts"] = d.bursts <= 0 ? sess::str("auto") : sess::integer(d.bursts);
     set.o["memory_mb"] = d.memory_mb < 0.0 ? sess::str("auto") : sess::real(d.memory_mb);
-    set.o["gpu"] = sess::str(d.gpu < 0 ? "auto" : d.gpu == 0 ? "off" : d.gpu == 1 ? "busy" : "always");
+    set.o["gpu"] = d.gpu < 0 ? sess::str("auto") : d.gpu == 0 ? sess::str("off") : sess::integer(d.gpu);
     set.o["thin"] = d.thin < 0.0 ? sess::str("auto") : d.thin == 0.0 ? sess::str("never") : sess::real(d.thin);
     au.o["buffer_ms"] = sess::real(auto_lat_us / 1000.0);
     au.o["memory_mb"] = sess::real(std::round(auto_budget / 1048576.0));        // (0: no limit)

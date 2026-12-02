@@ -1483,7 +1483,7 @@ struct nv_host {
         double buffer_ms = -1.0;        // (under 0: auto)
         int bursts = 0;                 // (0: auto -- the device's own buffer as it opened)
         double memory_mb = -1.0;        // (under 0: auto)
-        int gpu = -1;                   // (-1 auto, 0 off, 1 when busy, 2 always)
+        int gpu = -1;                   // (-1 auto, 0 off, else the voices sounding from which it is used: 1, from the first)
         double thin = -1.0;             // (under 0: auto; 0 never; else the percent of a block's time)
     };
     DevSet dev_set;                     // (dev_mu)

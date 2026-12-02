@@ -2828,16 +2828,16 @@
   "t": "DIE GPU"
  },
  "su:device/terms/3/1": {
-  "en": "When the graphics chip helps render the sound. OFF: never. WHEN BUSY: once about a hundred voices sound. ALWAYS: from the first note, often best on phones and tablets.",
-  "t": "Wann der Grafikchip beim Berechnen des Klangs hilft. AUS: nie. BEI LAST: sobald etwa hundert Stimmen klingen. IMMER: ab der ersten Note, auf Telefonen und Tablets oft am besten."
+  "en": "From how many voices the graphics chip helps render the sound; the display counts the voices sounding. A few voices are quicker on the processor, many on the graphics chip, and where the two cross differs from device to device. OFF: never. 1: from the first note. To find it, hold many notes and try the numbers: keep the one where CPU on the display reads lowest.",
+  "t": "Ab wie vielen Stimmen der Grafikchip beim Berechnen des Klangs hilft; das Display zählt die klingenden Stimmen. Wenige Stimmen sind auf dem Prozessor schneller, viele auf dem Grafikchip, und wo sich beide kreuzen, ist von Gerät zu Gerät verschieden. AUS: nie. 1: ab der ersten Note. Zum Finden: viele Noten halten und die Zahlen ausprobieren; behalten Sie die, bei der CPU auf dem Display am niedrigsten steht."
  },
  "su:device/terms/4/0": {
   "en": "THIN THE SOUND UNDER LOAD",
   "t": "KLANG UNTER LAST AUSDÜNNEN"
  },
  "su:device/terms/4/1": {
-  "en": "When blocks of sound take too long, the quietest upper partials are let go so the rest plays on. NEVER: nothing is thinned, and an overload is heard as clicks or borrowed time. 70%, 85%, 100%: thinning starts once blocks take about that share of their time.",
-  "t": "Wenn Klangblöcke zu lange brauchen, werden die leisesten oberen Teiltöne weggelassen, damit der Rest weiterspielt. NIE: Nichts wird ausgedünnt, und eine Überlast ist als Knacken oder geliehene Zeit zu hören. 70%, 85%, 100%: Das Ausdünnen beginnt, sobald Blöcke etwa diesen Anteil ihrer Zeit brauchen."
+  "en": "When blocks of sound take too long, the quietest upper partials are let go so the rest plays on. AUTO: thinning starts once blocks take all of their time. 70%, 85%: sooner, at about that share of it. NEVER: nothing is thinned, and an overload is heard as clicks or borrowed time.",
+  "t": "Wenn Klangblöcke zu lange brauchen, werden die leisesten oberen Teiltöne weggelassen, damit der Rest weiterspielt. AUTO: Das Ausdünnen beginnt, sobald Blöcke ihre ganze Zeit brauchen. 70%, 85%: früher, bei etwa diesem Anteil davon. NIE: Nichts wird ausgedünnt, und eine Überlast ist als Knacken oder geliehene Zeit zu hören."
  },
  "su:device/terms/5/0": {
   "en": "Underruns",

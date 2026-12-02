@@ -11,7 +11,7 @@ their replies read from the log.
 
   1 fresh     every setting AUTO, what AUTO is here said, and no device.json
               made; each setting set and read back as set and in force (the
-              governor, the GPU and its threshold, the memory -- two sounds
+              governor, the GPU from the first voice and off, the memory -- two sounds
               loaded, then the limit lowered: the ones no part plays let go --
               and the buffer, in force at once only where the output can);
               a wrong key or value refused; device.json as set
@@ -21,6 +21,8 @@ their replies read from the log.
               up at the start and cleared once the start has finished
   3 --fresh   the file ignored
   4 the guard two starts that did not finish: every setting AUTO again, said
+  5 the GPU   its number of voices (the voices sounding from which it is used) from
+              the file, set while running, and back to what AUTO is here
 
 Exit 1 if anything is off.
 """
@@ -98,13 +100,13 @@ def main(argv):
     print("1 fresh")
     pick = lambda prog: 'call {"call":"part_pick","row":0,"pick":%d}' % T.pick_for(ps, dict(program=prog, variation=0))
     steps = ["wait 3000", 'call {"call":"setup"}',
-             call("thin", 70), call("thin", "never"), call("gpu", "always"), call("gpu", "off"), call("buffer_ms", 40),
+             call("thin", 70), call("thin", "never"), call("gpu", 1), call("gpu", "off"), call("buffer_ms", 40),
              pick(4), "wait 2500", pick(11), "wait 2500", pick(0), "wait 2500", 'call {"call":"setup"}',
              call("memory_mb", 64), "wait 2500", 'call {"call":"setup"}',
-             call("nothing", 1), call("gpu", "sometimes"), call("thin", "auto"), call("thin", 85)]
+             call("nothing", 1), call("gpu", "sometimes"), call("thin", "auto"), call("thin", 85), call("gpu", 0)]
     rc, text, rp = run(nvx, d, "run1", steps)
     want(rc == 0 and len(rp) == len([s for s in steps if s.startswith("call")]), "the run (rc %d, %d replies)" % (rc, len(rp)))
-    if len(rp) >= 16:
+    if len(rp) >= 17:
         s0 = dev(rp[0])
         gpu_have = bool(s0.get("gpu_have"))
         want(s0.get("set") == dict(buffer_ms="auto", device_bursts="auto", memory_mb="auto", gpu="auto", thin="auto"),
@@ -117,7 +119,8 @@ def main(argv):
         want(dev(rp[1]).get("now", {}).get("thin") == 70 and dev(rp[1]).get("set", {}).get("thin") == 70, "the governor at 70%")
         want(dev(rp[2]).get("now", {}).get("thin") == 0 and dev(rp[2]).get("set", {}).get("thin") == "never", "the governor never")
         if gpu_have:
-            want(dev(rp[3]).get("now", {}).get("gpu") == "always", "the GPU always (from the first voice): %s" % dev(rp[3]).get("now", {}).get("gpu"))
+            want(dev(rp[3]).get("now", {}).get("gpu") == 1 and dev(rp[3]).get("set", {}).get("gpu") == 1,
+                 "the GPU from the first voice: %s" % dev(rp[3]).get("now", {}).get("gpu"))
             want(dev(rp[4]).get("now", {}).get("gpu") == "off", "the GPU off")
         else:
             want(dev(rp[4]).get("now", {}).get("gpu") == "none" and dev(rp[4]).get("set", {}).get("gpu") == "off",
@@ -130,7 +133,8 @@ def main(argv):
         want(dev(rp[11]).get("now", {}).get("memory_mb") == 64, "the memory limit 64 MB in force")
         want("the patches' budget, 64 MB" in text and re.search(r"let go \d+ old patch", text) is not None and 0 <= held1 < held0,
              "lowered: the sounds no part plays let go (held %s MB, then %s MB)" % (held0, held1))
-        want(refused(rp[12]) and refused(rp[13]) and not refused(rp[11]), "a wrong key and a wrong value refused")
+        want(refused(rp[12]) and refused(rp[13]) and refused(rp[16]) and not refused(rp[11]),
+             "a wrong key and wrong values (the GPU \"sometimes\", from 0 voices) refused")
         want(dev(rp[14]).get("now", {}).get("thin") == 100 and dev(rp[15]).get("now", {}).get("thin") == 85, "back to AUTO (100%), then 85%")
     try:
         kept = json.load(open(dj))
@@ -177,6 +181,24 @@ def main(argv):
          "the card told, every setting AUTO")
     last = json.load(open(dj))
     want(last.get("memory_mb") == "auto" and last.get("starts_unfinished") == 0, "device.json AUTO again: %s" % json.dumps(last))
+
+    # ---- 5. the GPU's number
+    print("5 the GPU's number")
+    with open(dj, "w") as f:
+        json.dump(dict(last, gpu=50), f)
+    rc, text, rp = run(nvx, d, "run5", ["wait 3000", 'call {"call":"setup"}', call("gpu", 200), call("gpu", "auto")])
+    m = re.search(r"this device's settings from [^\n]*", text)
+    want(m is not None and "--gpu-min=50" in m.group(0), "the file's number at the start: %s" % (m.group(0)[-40:] if m else "none"))
+    if len(rp) >= 3 and dev(rp[0]).get("gpu_have"):
+        want("from 50 busy slots" in text and dev(rp[0]).get("now", {}).get("gpu") == 50 and dev(rp[0]).get("set", {}).get("gpu") == 50,
+             "the GPU from 50 voices, in force and on the card")
+        want(dev(rp[1]).get("now", {}).get("gpu") == 200 and dev(rp[1]).get("set", {}).get("gpu") == 200, "set to 200 while running")
+        au = dev(rp[2]).get("auto", {}).get("gpu")
+        want(dev(rp[2]).get("set", {}).get("gpu") == "auto" and isinstance(au, int) and dev(rp[2]).get("now", {}).get("gpu") == au,
+             "back to AUTO: what AUTO is here (%s)" % au)
+    else:
+        want(len(rp) >= 3 and dev(rp[0]).get("set", {}).get("gpu") == 50, "no GPU here: the number kept")
+    want(json.load(open(dj)).get("gpu") == "auto", "device.json AUTO again")
     print("this device's settings: %d wrong" % len(bad))
     return 1 if bad else 0
 

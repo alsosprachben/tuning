@@ -2828,16 +2828,16 @@
   "t": "LA GPU"
  },
  "su:device/terms/3/1": {
-  "en": "When the graphics chip helps render the sound. OFF: never. WHEN BUSY: once about a hundred voices sound. ALWAYS: from the first note, often best on phones and tablets.",
-  "t": "Cuándo ayuda el chip gráfico a calcular el sonido. OFF: nunca. CON CARGA: cuando suenan unas cien voces. SIEMPRE: desde la primera nota, a menudo lo mejor en teléfonos y tabletas."
+  "en": "From how many voices the graphics chip helps render the sound; the display counts the voices sounding. A few voices are quicker on the processor, many on the graphics chip, and where the two cross differs from device to device. OFF: never. 1: from the first note. To find it, hold many notes and try the numbers: keep the one where CPU on the display reads lowest.",
+  "t": "A partir de cuántas voces ayuda el chip gráfico a calcular el sonido; la pantalla cuenta las voces que suenan. Pocas voces van más rápido en el procesador, muchas en el chip gráfico, y el punto donde se cruzan cambia de un aparato a otro. OFF: nunca. 1: desde la primera nota. Para encontrarlo: mantenga muchas notas y pruebe los números; quédese con el que deje más baja la CPU de la pantalla."
  },
  "su:device/terms/4/0": {
   "en": "THIN THE SOUND UNDER LOAD",
   "t": "ALIGERAR EL SONIDO BAJO CARGA"
  },
  "su:device/terms/4/1": {
-  "en": "When blocks of sound take too long, the quietest upper partials are let go so the rest plays on. NEVER: nothing is thinned, and an overload is heard as clicks or borrowed time. 70%, 85%, 100%: thinning starts once blocks take about that share of their time.",
-  "t": "Cuando los bloques de sonido tardan demasiado, se sueltan los parciales agudos más débiles para que el resto siga sonando. NUNCA: no se aligera nada, y una sobrecarga se oye como chasquidos o tiempo prestado. 70%, 85%, 100%: se empieza a aligerar cuando los bloques tardan más o menos esa parte de su tiempo."
+  "en": "When blocks of sound take too long, the quietest upper partials are let go so the rest plays on. AUTO: thinning starts once blocks take all of their time. 70%, 85%: sooner, at about that share of it. NEVER: nothing is thinned, and an overload is heard as clicks or borrowed time.",
+  "t": "Cuando los bloques de sonido tardan demasiado, se sueltan los parciales agudos más débiles para que el resto siga sonando. AUTO: se empieza a aligerar cuando los bloques ocupan todo su tiempo. 70%, 85%: antes, más o menos a esa parte de él. NUNCA: no se aligera nada, y una sobrecarga se oye como chasquidos o tiempo prestado."
  },
  "su:device/terms/5/0": {
   "en": "Underruns",

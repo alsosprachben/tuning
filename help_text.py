@@ -796,12 +796,14 @@ HELP = {
                  'sounds are built whole. Smaller: safer where the system closes the app. A sound too big is built from '
                  'its middle octaves out, the rest as played. Sounds no part plays are let go first.'],
                 ['THE GPU',
-                 'When the graphics chip helps render the sound. OFF: never. WHEN BUSY: once about a hundred voices '
-                 'sound. ALWAYS: from the first note, often best on phones and tablets.'],
+                 'From how many voices the graphics chip helps render the sound; the display counts the voices sounding. A '
+                 'few voices are quicker on the processor, many on the graphics chip, and where the two cross differs from '
+                 'device to device. OFF: never. 1: from the first note. To find it, hold many notes and try the numbers: '
+                 'keep the one where CPU on the display reads lowest.'],
                 ['THIN THE SOUND UNDER LOAD',
-                 'When blocks of sound take too long, the quietest upper partials are let go so the rest plays on. NEVER: '
-                 'nothing is thinned, and an overload is heard as clicks or borrowed time. 70%, 85%, 100%: thinning '
-                 'starts once blocks take about that share of their time.'],
+                 'When blocks of sound take too long, the quietest upper partials are let go so the rest plays on. AUTO: '
+                 'thinning starts once blocks take all of their time. 70%, 85%: sooner, at about that share of it. NEVER: '
+                 'nothing is thinned, and an overload is heard as clicks or borrowed time.'],
                 ['Underruns', 'Times the device ran out of sound: a click or a gap. Counted from your last change here.'],
                 ['Blocks late', 'The share of blocks that took longer than their time.'],
                 ['Partials thinned', 'How many partials were let go under load.'],

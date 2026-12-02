@@ -2828,16 +2828,16 @@
   "t": "GPU"
  },
  "su:device/terms/3/1": {
-  "en": "When the graphics chip helps render the sound. OFF: never. WHEN BUSY: once about a hundred voices sound. ALWAYS: from the first note, often best on phones and tablets.",
-  "t": "グラフィックチップがいつ音の計算を手伝うかです。オフ: 使いません。高負荷時: およそ100ボイスが鳴ってから。常に: 最初の音から。スマートフォンやタブレットではこれが最良のことが多いです。"
+  "en": "From how many voices the graphics chip helps render the sound; the display counts the voices sounding. A few voices are quicker on the processor, many on the graphics chip, and where the two cross differs from device to device. OFF: never. 1: from the first note. To find it, hold many notes and try the numbers: keep the one where CPU on the display reads lowest.",
+  "t": "グラフィックチップが何ボイスから音の計算を手伝うかです。ディスプレイには鳴っているボイス数が表示されます。少ないボイスはプロセッサのほうが速く、多いボイスはグラフィックチップのほうが速く、その境目はデバイスごとに違います。オフ: 使いません。1: 最初の音から。探し方: たくさんの音を押さえたまま数値を試し、ディスプレイのCPUがいちばん低くなる値を選んでください。"
  },
  "su:device/terms/4/0": {
   "en": "THIN THE SOUND UNDER LOAD",
   "t": "負荷時に音を間引く"
  },
  "su:device/terms/4/1": {
-  "en": "When blocks of sound take too long, the quietest upper partials are let go so the rest plays on. NEVER: nothing is thinned, and an overload is heard as clicks or borrowed time. 70%, 85%, 100%: thinning starts once blocks take about that share of their time.",
-  "t": "音のブロックの計算に時間がかかりすぎるとき、いちばん小さい高次倍音を省いて残りを鳴らし続けます。しない: 何も間引かず、過負荷はクリックや借りた時間として聞こえます。70%、85%、100%: ブロックがその割合ほどの時間を使うと間引きが始まります。"
+  "en": "When blocks of sound take too long, the quietest upper partials are let go so the rest plays on. AUTO: thinning starts once blocks take all of their time. 70%, 85%: sooner, at about that share of it. NEVER: nothing is thinned, and an overload is heard as clicks or borrowed time.",
+  "t": "音のブロックの計算に時間がかかりすぎるとき、いちばん小さい高次倍音を省いて残りを鳴らし続けます。AUTO: ブロックが持ち時間をすべて使うと間引きが始まります。70%、85%: それより早く、その割合ほどで始まります。しない: 何も間引かず、過負荷はクリックや借りた時間として聞こえます。"
  },
  "su:device/terms/5/0": {
   "en": "Underruns",
