@@ -12,7 +12,8 @@
 // TESTS (NUI_SCRIPT=FILE): a line each, "wait MS", "tap X Y" (a finger down
 // and up there, in the 1920x1080 design's units), "shot PATH" (the frame as
 // a PPM), "key ctrl+q" (a key pressed through SDL's queue), "page N" (a phone
-// card's page, by number), "quit" -- with
+// card's page, by number), "call JSON" (an API call), "meters JSON" (the
+// display's load figures from here on, over the engine's), "quit" -- with
 // SDL_VIDEODRIVER=offscreen, headless.
 #include <SDL3/SDL.h>
 #ifdef __APPLE__
@@ -415,6 +416,18 @@ static void draw(App &a)
     ImGui::PopStyleVar(2);
 }
 
+// (the tests': a script's "meters JSON" -- these figures over the engine's from then on, so a
+//  shot can show the display's load at its widest, a warning lit: examples/nui_load_check.py)
+static J g_test_meters;
+static void test_meters_over(App &a)
+{
+    if (!g_test_meters.is(J::OBJ))
+        return;
+    if (!a.meters.is(J::OBJ))
+        a.meters = sess::obj();
+    for (const auto &kv : g_test_meters.o)
+        a.meters.o[kv.first] = kv.second;
+}
 // ...and the engine's pushes: true if the screen should change
 static bool poll(App &a)
 {
@@ -430,6 +443,7 @@ static bool poll(App &a)
         if (t != a.last_meters) {
             a.last_meters = t;
             a.meters = *x;
+            test_meters_over(a);
             changed = true;
         }
     }
@@ -595,8 +609,8 @@ static std::vector<Step> load_script(const char *path)
             s >> st.arg;
         else if (st.op == "page")             // (page N: the phone card's page N, wherever its key is in this language)
             s >> st.ms;
-        else if (st.op == "call")             // (call JSON: an API call, as a card makes it -- the rest of the line)
-            std::getline(s >> std::ws, st.arg);
+        else if (st.op == "call" || st.op == "meters")    // (call JSON: an API call, as a card makes it -- the rest of the line;
+            std::getline(s >> std::ws, st.arg);           //  meters JSON: the display's load figures from here on, over the engine's)
         if (!st.op.empty() && st.op[0] != '#')
             out.push_back(st);
     }
@@ -819,6 +833,10 @@ extern "C" int nui_run(nv_host *h, const char *fonts_dir, int windowed, int (*st
             } else if (st.op == "call") {
                 const J r = call(a, st.arg);
                 fprintf(stderr, "nui: call %s -> %s\n", st.arg.c_str(), sess::dump(r).substr(0, 4000).c_str());
+            } else if (st.op == "meters") {
+                g_test_meters = J();
+                sess::parse(st.arg, g_test_meters);
+                test_meters_over(a);
             } else if (st.op == "quit")
                 a.quit = true;
             dirty = true;

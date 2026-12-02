@@ -162,6 +162,75 @@ inline std::string health_line(App &a, const J *m, bool &warn)
     return "";
 }
 
+// ---- THE ENGINE's LOAD (the web's #cpu, #voices): the block's time taken of
+// its length, the voices sounding. NUMBERS THAT HOLD THEIR PLACE (Ben,
+// 2026-11-12, -16 and 2026-12-02: "the words around the CPU and voice totals
+// move, because the numbers don't have padding"): each number has a place as
+// wide as its widest and is drawn right-aligned in it, its label apart from it
+// -- a digit more, a longer word in another language, "CPU" for "GPU+CPU"
+// moves nothing beside it. And the numbers END WHERE THE DISPLAY's TEXT ENDS,
+// as far from its right edge as its text starts from its left, in each layout.
+inline int load_cpu(const J *m)
+{
+    const double bud = num(m, "budget_ms"), mean = num(m, "ms_mean");
+    return bud > 0 ? std::min(999, (int)std::lround(100.0 * mean / bud)) : 0;
+}
+// THE LAPTOP's AND THE iPad's: a block of three lines, pitch apart -- the load,
+// the voices, the health line (cut to the block) -- its right edge at xr.
+// Its width: the longest label, a space, the widest number -- and min_w at
+// least, what the health line is given (fifteen letters)
+inline float load_block_w(App &a, float min_w)
+{
+    ImFont *f = a.lcd ? a.lcd : a.font;
+    const float wl = std::max(text_w(a, f, 14, "GPU+CPU"), text_w(a, f, 14, T("VOICES")));     // i18n-skip
+    const float wn = std::max(text_w(a, f, 14, "999%"), text_w(a, f, 14, "99999"));
+    return std::max(min_w, wl + text_w(a, f, 14, " ") + wn);
+}
+inline void load_block(App &a, const J *m, float xr, float y, float pitch, float w)
+{
+    ImFont *f = a.lcd ? a.lcd : a.font;
+    const std::string n0 = std::to_string(load_cpu(m)) + "%",
+                      n1 = std::to_string((int)std::min(99999.0, num(m, "voices")));
+    look::lcd_text(a, 14, xr - w, y, LCD, flag(m, "gpu") ? "GPU+CPU" : "CPU");      // i18n-skip
+    look::lcd_text(a, 14, xr - text_w(a, f, 14, n0), y, LCD, n0);
+    look::lcd_text(a, 14, xr - w, y + pitch, LCD, T("VOICES"));
+    look::lcd_text(a, 14, xr - text_w(a, f, 14, n1), y + pitch, LCD, n1);
+    bool warn = false;
+    const std::string health = health_line(a, m, warn);
+    look::lcd_text(a, 14, xr - w, y + 2 * pitch, warn ? BAD : LCD, fit(a, f, 14, health, w));
+}
+// THE PHONE's: one line ending at xr -- "GPU 100% · 9999 V", each number in
+// places for its widest (the display's letters are all one width) -- and a
+// warning, red, BEFORE it, never in its place (Ben, 2026-12-02: "when the
+// amber shows underruns on the iPhone, the cpu display is overwritten" -- and
+// an underrun's count stays, so the load was gone for good). Returns the left
+// edge of what it drew: the part's line takes what is left.
+inline float load_line(App &a, const J *m, float xr, float y, float warn_w)
+{
+    ImFont *f = a.lcd ? a.lcd : a.font;
+    std::string fmt = T("%s %d%% \xc2\xb7 %d V");
+    size_t at = fmt.find("%d");         // (the translated line's two numbers: three places, four)
+    if (at != std::string::npos) {
+        fmt.replace(at, 2, "%3d");
+        at = fmt.find("%d", at + 3);
+        if (at != std::string::npos)
+            fmt.replace(at, 2, "%4d");
+    }
+    char b[96];
+    snprintf(b, sizeof b, fmt.c_str(), flag(m, "gpu") ? "GPU" : "CPU", load_cpu(m),     // i18n-skip
+             (int)std::min(9999.0, num(m, "voices")));
+    float x = xr - text_w(a, f, 14, b);
+    look::lcd_text(a, 14, x, y, LCD, b);
+    bool warn = false;
+    const std::string health = health_line(a, m, warn);
+    if (warn) {
+        const std::string h = fit(a, f, 14, health, warn_w);
+        x -= text_w(a, f, 14, h) + 2 * text_w(a, f, 14, " ");
+        look::lcd_text(a, 14, x, y, BAD, h);
+    }
+    return x;
+}
+
 std::string patch_desc(App &a, const J *part);   // (library.h: the part's patch's few words)
 
 inline void draw_display(App &a)
@@ -186,27 +255,19 @@ inline void draw_display(App &a)
     // (after PART -- a language's longer word moves it on, never back from where the name starts)
     look::lcd_text(a, 14, std::max(X + 92, X + 14 + text_w(a, a.lcd ? a.lcd : a.font, 14, T("PART")) + 18), Y + 14, LCD, fam);
     look::lcd_text(a, 35, X + 14, Y + 34, LCD, p ? pad2(a.row + 1) : "--");
+    // (the engine's load, at the display's right: the name and its words stop short of it)
+    const J *m = a.meters.is(J::OBJ) ? &a.meters : nullptr;
+    const float lw = load_block_w(a, 180), lx = X + W - 14 - lw;
     // (the name, and after it the patch's few words -- "Hammond: 16 5-1/3 8 1, Leslie fast")
-    const std::string nm = p ? fit(a, a.font, 35, str(p, "name"), W - 300) : "";
+    const std::string nm = p ? fit(a, a.font, 35, str(p, "name"), lx - 34 - (X + 92)) : "";
     look::lcd_text(a, 35, X + 92, Y + 34, LCD, nm);
     if (p) {
-        const float dx = X + 92 + text_w(a, a.lcd ? a.lcd : a.font, 35, nm) + 28, dw = X + W - 190 - dx;
+        const float dx = X + 92 + text_w(a, a.lcd ? a.lcd : a.font, 35, nm) + 28, dw = lx - 16 - dx;
         const std::string pd = patch_desc(a, p);
         if (!pd.empty() && dw > 80)
             display_desc(a, pd, dx, Y + 34, a.lh(35), dw, 21);
     }
-    // the engine's load (the web's #cpu, #voices, #health)
-    const J *m = a.meters.is(J::OBJ) ? &a.meters : nullptr;
-    char b[64];
-    const double bud = num(m, "budget_ms"), mean = num(m, "ms_mean");
-    const int cpu = bud > 0 ? (int)std::lround(100.0 * mean / bud) : 0;
-    snprintf(b, sizeof b, "%-8s%4d%%", flag(m, "gpu") ? "GPU+CPU" : "CPU", std::min(cpu, 999));  // i18n-skip
-    look::lcd_text(a, 14, X + W - 170, Y + 14, LCD, b);
-    snprintf(b, sizeof b, "%-8s%5d", T("VOICES"), (int)std::min(99999.0, num(m, "voices")));
-    look::lcd_text(a, 14, X + W - 170, Y + 30, LCD, b);
-    bool warn = false;
-    const std::string health = health_line(a, m, warn);
-    look::lcd_text(a, 14, X + W - 170, Y + 46, warn ? BAD : LCD, fit(a, a.lcd, 14, health, 160));
+    load_block(a, m, X + W - 14, Y + 14, 16, lw);
     // the seven fields
     const float fw = (W - 28 - 6 * 8) / 7.0f;
     for (int i = 0; i < 7 && p; i++) {
@@ -286,25 +347,18 @@ inline void draw_display_tab(App &a)
     look::lcd_text(a, 14, X + 8, Y + 6, LCD, std::string(T("PART")) + "  " + fam);
     look::lcd_text(a, 28, X + 8, Y + 18, LCD, p ? pad2(a.row + 1) : "--");
     const float nx = X + 8 + text_w(a, a.font, 28, "00") + 10;
-    const std::string nm = p ? fit(a, a.font, 28, str(p, "name"), W - (nx - X) - 130) : "";
+    // (the engine's load, at the display's right: the name and its words stop short of it)
+    const J *m = a.meters.is(J::OBJ) ? &a.meters : nullptr;
+    const float lw = load_block_w(a, 90), lx = X + W - 8 - lw;
+    const std::string nm = p ? fit(a, a.font, 28, str(p, "name"), lx - 32 - nx) : "";
     look::lcd_text(a, 28, nx, Y + 18, LCD, nm);
     if (p) {                            // (...and after it the patch's few words)
-        const float dx = nx + text_w(a, a.lcd ? a.lcd : a.font, 28, nm) + 16, dw = X + W - 104 - dx;
+        const float dx = nx + text_w(a, a.lcd ? a.lcd : a.font, 28, nm) + 16, dw = lx - 8 - dx;
         const std::string pd = patch_desc(a, p);
         if (!pd.empty() && dw > 60)
             display_desc(a, pd, dx, Y + 18, a.lh(28), dw, 14);
     }
-    const J *m = a.meters.is(J::OBJ) ? &a.meters : nullptr;
-    char b[64];
-    const double bud = num(m, "budget_ms"), mean = num(m, "ms_mean");
-    const int cpu = bud > 0 ? (int)std::lround(100.0 * mean / bud) : 0;
-    snprintf(b, sizeof b, "%-8s%4d%%", flag(m, "gpu") ? "GPU+CPU" : "CPU", std::min(cpu, 999));  // i18n-skip
-    look::lcd_text(a, 14, X + W - 96, Y + 6, LCD, b);
-    snprintf(b, sizeof b, "%-8s%5d", T("VOICES"), (int)std::min(99999.0, num(m, "voices")));
-    look::lcd_text(a, 14, X + W - 96, Y + 16, LCD, b);
-    bool warn = false;
-    const std::string health = health_line(a, m, warn);
-    look::lcd_text(a, 14, X + W - 96, Y + 26, warn ? BAD : LCD, fit(a, a.lcd, 14, health, 90));
+    load_block(a, m, X + W - 8, Y + 6, 10, lw);
     // the seven fields: 44 points tall, their values 3x
     const float fw = (W - 16 - 6 * 5) / 7.0f;
     for (int i = 0; i < 7 && p; i++) {
@@ -352,21 +406,13 @@ inline void draw_display_phone(App &a)
                      var == 127 ? "MT-32" : var == 126 ? "CM-64 PCM" : T(FAMILIES[(prog >> 3) & 15]));  // i18n-skip
         fam = std::string(b) + " \xc2\xb7 " + (ch < 0 ? std::string(T("ALL CH")) : TF("CH {0}", {std::to_string(ch + 1)}));
     }
-    look::lcd_text(a, 14, X + 8, Y + 5, LCD, fit(a, a.lcd ? a.lcd : a.font, 14, std::string(T("PART")) + "  " + fam, W - 130));
+    // (the engine's load at the line's right end, a warning before it; the part's line takes what is left)
     const J *m = a.meters.is(J::OBJ) ? &a.meters : nullptr;
-    {
-        char b[64];
-        const double bud = num(m, "budget_ms"), mean = num(m, "ms_mean");
-        const int cpu = bud > 0 ? (int)std::lround(100.0 * mean / bud) : 0;
-        snprintf(b, sizeof b, T("%s %d%% \xc2\xb7 %d V"), flag(m, "gpu") ? "GPU" : "CPU", std::min(cpu, 999),  // i18n-skip
-                 (int)std::min(9999.0, num(m, "voices")));
-        bool warn = false;
-        const std::string health = health_line(a, m, warn);
-        const std::string r = warn ? health : std::string(b);
-        look::lcd_text(a, 14, X + W - 8 - text_w(a, a.lcd ? a.lcd : a.font, 14, r), Y + 5, warn ? BAD : LCD, r);
-    }
+    const float lx = load_line(a, m, X + W - 8, Y + 5, 150);
+    look::lcd_text(a, 14, X + 8, Y + 5, LCD,
+                   fit(a, a.lcd ? a.lcd : a.font, 14, std::string(T("PART")) + "  " + fam, lx - 12 - (X + 8)));
     look::lcd_text(a, 28, X + 8, Y + 19, LCD, p ? pad2(a.row + 1) : "--");
-    const float nx = X + 8 + text_w(a, a.font, 28, "00") + 8;
+    const float nx = X + 8 + text_w(a, a.font, 28, "00") + 12;      // (a letter's width after the number: 8 read as one word)
     const std::string nm = p ? fit(a, a.font, 28, str(p, "name"), W - (nx - X) - 12) : "";
     look::lcd_text(a, 28, nx, Y + 19, LCD, nm);
     if (p) {
