@@ -3444,7 +3444,7 @@ class OrganSpec(ctypes.Structure):
                 + [(f, C) for f in ('box_s', 'box_alpha', 'box_alpha_hz', 'box_gap', 'box_lid', 'fexpr_pa',
                                     'fexpr_span', 'meta_hz')]
                 + [('prolong_rank', I), ('prolong_lo', I), ('prolong_hi', I), ('on_touch', C * 3), ('on_p', C * 3),
-                   ('ham_touch', C * 3), ('ss10', C), ('gj_rank', I), ('gj_mask', ctypes.c_longlong)])
+                   ('ham_touch', C * 3), ('ss10', C), ('gj_rank', I), ('gj_mask', ctypes.c_longlong), ('hit', I)])
 
 
 _ORGAN = {}
@@ -3698,6 +3698,7 @@ def organ(cls):
     o.n_wccs = len(wccs)
     o.wccs[:len(wccs)] = list(wccs)
     o.default_stops = int(getattr(p, 'default_stops', 1))
+    o.hit = int(hit_voice(cls))                             # (its sections: the VOICE card's SEC knobs)
     o.n_order = len(order)
     o.order[:len(order)] = [keys.index(k) for k in order]
     o.swells = int(wccs[0] == 11)

@@ -345,6 +345,9 @@ void nv_host_set_pickup(nv_host *h, int row, int choice);
 int nv_host_voicing(nv_host *h, int row, double *v, double *v0, double *cap, uint64_t have[2], uint64_t own[2], int *building);
 /* ...and the name of the patch those knobs are of (the one being built, while a program change is) */
 void nv_host_voicing_name(nv_host *h, int row, char *out, int cap);
+/* the VOICE card's rows' names: an orchestra hit's sections (its ranks' stop
+   names, \x1f between), then \x1e, then a layered variation's layers' */
+void nv_host_voicing_labels(nv_host *h, int row, char *out, int cap);
 void nv_host_set_voicing(nv_host *h, int row, int knob, double v);
 /* several knobs at once, one rebuild (a chip's: a mouthpiece, a setup); and
    the part's brass family (VoiceSnap.brass_fam of its key-60 class, 0 none) */

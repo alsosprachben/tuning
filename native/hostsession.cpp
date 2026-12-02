@@ -2055,7 +2055,9 @@ int nv_host_voicing(nv_host *h, int row, double *v, double *v0, double *cap, uin
         return 0;
     // (a kit: its keys' families' knobs, relative -- nv_host::kit_knobs)
     const NoteClass *k = dr ? nullptr : h->cls60(p & 127, var & 4095), *kc = dr ? nullptr : h->cls60(p & 127, 0);
-    const nv_vkmask have = dr ? h->kit_knobs(p, v0) : k ? nv_voicing_knobs(k, v0) : 0;
+    nv_vkmask have = dr ? h->kit_knobs(p, v0) : k ? nv_voicing_knobs(k, v0) : 0;
+    if (!dr)
+        have |= h->layer_knobs(p, var, v0);
     double c0[NV_VK_N];
     const nv_vkmask hc = kc ? nv_voicing_knobs(kc, c0) : 0;
     for (int j = 0; j < NV_VK_N; j++) {
@@ -2089,6 +2091,40 @@ void nv_host_voicing_name(nv_host *h, int row, char *out, int cap)
         dr = w ? pa.want_dr : pa.drums;
     }
     snprintf(out, (size_t)cap, "%s", h->patch_name(p, dr ? 0 : var & 4095, dr).c_str());
+}
+void nv_host_voicing_labels(nv_host *h, int row, char *out, int cap)
+{
+    size_t i;
+    if (cap <= 0)
+        return;
+    out[0] = 0;
+    if (!row_index(h, row, i))
+        return;
+    int p, var;
+    bool dr;
+    {
+        std::lock_guard<std::mutex> lk(h->parts_mu);
+        if (i >= h->pats.size())
+            return;
+        const nv_host::PartAt &pa = h->pats[i];
+        const bool w = pa.want >= 0;
+        p = w ? pa.want : pa.program;
+        var = w ? pa.want_var : pa.var;
+        dr = w ? pa.want_dr : pa.drums;
+    }
+    if (dr)
+        return;
+    std::string s;
+    const NoteClass *k = h->cls60 ? h->cls60(p & 127, var & 4095) : nullptr;
+    if (k && k->organ && k->organ->hit)
+        for (int r = 0; r < k->organ->n_rank && r < NV_VK_NSEC; r++)
+            s += (r ? "\x1f" : "") + std::string(k->organ->rank[r].key, (size_t)k->organ->rank[r].keylen);
+    s += '\x1e';
+    const int en = h->var_entry_of && var ? h->var_entry_of(p & 127, var) : 0;
+    if (en > 0 && en < (int)h->E.vents.size())
+        for (size_t l = 0; l < h->E.vents[(size_t)en].lnames.size(); l++)
+            s += (l ? "\x1f" : "") + h->E.vents[(size_t)en].lnames[l];
+    snprintf(out, (size_t)cap, "%s", s.c_str());
 }
 void nv_host_set_voicing(nv_host *h, int row, int knob, double v)
 {

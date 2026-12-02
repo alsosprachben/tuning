@@ -1459,7 +1459,8 @@ struct nv_host {
     }
     // (a part's variation as its patch's key takes it: a kit's its knobs' id alone)
     static int kitvar(bool dr, int v) { return dr ? (v & ~0xFFFFF) : v; }
-    nv_vkmask kit_knobs(int prog, double *v0) const;    // (a kit's knobs: its keys' families', relative)
+    nv_vkmask kit_knobs(int prog, double *v0) const;
+    nv_vkmask layer_knobs(int prog, int var, double *v0) const;     // (a layered variation's LAYERS: each one's level and on/off)    // (a kit's knobs: its keys' families', relative)
     int room_key_of(const std::string &name) const;
     // a file's notes scanned (fileplay, --test --file-octaves): only their
     // octaves built while it plays, in each room it plays in; nullptr: it
@@ -1688,7 +1689,10 @@ struct nv_host {
                                                             "lay", "baffle", "jet", "air",
                                                             "tune", "muffle", "stick", "wires", "tip", "ring", "closed",
                                                             "mallet", "resonator", "motor", "musette", "case", "hands", "octave", "phonation", "formant", "point", "sympathetic", "jawari", "action", "pin", "tooth", "thumb",
-                                                            "reservoir", "tremolo", "metaphone", "vowel", "cane", "holes", "wind", "groove"};
+                                                            "reservoir", "tremolo", "metaphone", "vowel", "cane", "holes", "wind", "groove",
+                                                            "section1", "section2", "section3", "section4", "section5", "section6", "section7",
+                                                            "timpani", "cymbal", "timpani_on", "cymbal_on",
+                                                            "layer1", "layer2", "layer3", "layer4", "layer1_on", "layer2_on", "layer3_on", "layer4_on"};
     // (variation key v of program p through knob values vk, vmask: the setting's
     //  id against its key-60 class -- 0 none, -1 no more ids)
     int voicing_vid(int p, int v, const std::array<double, NV_VK_N> &vk, nv_vkmask vmask, const std::string &own = "",

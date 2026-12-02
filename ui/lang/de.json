@@ -891,5 +891,17 @@
  "The other wheels heard faintly through each drawn drawbar. Down, a clean generator; up, an old console's leaky hum.": "Die anderen Tonräder, leise durch jeden gezogenen Zugriegel zu hören. Unten ein sauberer Generator; oben das undichte Brummen einer alten Konsole.",
  "The tone generator's filters over the wheels. Down, fresh filters and pure sine wheels; up, aged capacitors letting the wheels' own harmonics through.": "Die Filter des Tongenerators über den Tonrädern. Unten frische Filter und reine Sinusräder; oben gealterte Kondensatoren, die die eigenen Obertöne der Räder durchlassen.",
  "How long the percussion tap rings: the console's fast setting, or longer toward its slow one.": "Wie lange der Perkussionsanschlag klingt: die schnelle Einstellung der Konsole oder länger, zur langsamen hin.",
- "The reed's hiss under the tone, against the voice's own.": "Das Rauschen des Rohrblatts unter dem Ton, gegenüber dem eigenen der Stimme."
+ "The reed's hiss under the tone, against the voice's own.": "Das Rauschen des Rohrblatts unter dem Ton, gegenüber dem eigenen der Stimme.",
+ "on": "an",
+ "BASSES": "BÄSSE",
+ "TROMBONES": "POSAUNEN",
+ "HORNS": "HÖRNER",
+ "TRUMPETS": "TROMPETEN",
+ "WINDS": "HOLZBLÄSER",
+ "PICCOLO": "PICCOLO",
+ "TIMPANI": "PAUKEN",
+ "CYMBAL": "BECKEN",
+ "LAYER {0}": "SCHICHT {0}",
+ "SECTIONS": "REGISTER",
+ "LAYERS": "SCHICHTEN"
 }

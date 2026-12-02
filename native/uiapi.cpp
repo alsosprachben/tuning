@@ -366,6 +366,26 @@ J voicing_of(nv_host *h, int row)
     o.o["brass_family"] = sess::integer(has ? nv_host_voicing_family(h, row) : 0);     // (its standard sizes' chips)
     J ks = sess::arr();
     static const char *const *NAMES = nv_host::VK_NAMES;
+    // (the rows' own names: an orchestra hit's sections, a layered variation's layers)
+    std::vector<std::string> secn, layn;
+    if (has && (have >> NV_VK_SEC1 & 1 || have >> NV_VK_LAYER1 & 1)) {
+        char lb[2048];
+        nv_host_voicing_labels(h, row, lb, (int)sizeof lb);
+        std::vector<std::string> *at = &secn;
+        std::string cur;
+        for (const char *c = lb;; c++) {
+            if (*c == '\x1f' || *c == '\x1e' || !*c) {
+                if (!cur.empty() || *c == '\x1f')
+                    at->push_back(cur);
+                cur.clear();
+                if (*c == '\x1e')
+                    at = &layn;
+                if (!*c)
+                    break;
+            } else
+                cur += *c;
+        }
+    }
     for (int i = 0; have > 0 && i < NV_VK_N; i++) {
         if (!(have >> i & 1))
             continue;
@@ -567,11 +587,30 @@ J voicing_of(nv_host *h, int row)
         case NV_VK_TONE:    // (the tone pot: its share in circuit, as a log-taper pot's dial reads, 0 to 10)
             snprintf(t, sizeof t, "%.1f", 10.0 * (1.0 + log(std::max(1e-9, v[i])) / log(250.0)));
             break;
+        case NV_VK_SEC1: case NV_VK_SEC2: case NV_VK_SEC3: case NV_VK_SEC4: case NV_VK_SEC5: case NV_VK_SEC6:
+        case NV_VK_SEC7: case NV_VK_TIMP: case NV_VK_CYMBAL:
+        case NV_VK_LAYER1: case NV_VK_LAYER2: case NV_VK_LAYER3: case NV_VK_LAYER4:
+            snprintf(t, sizeof t, "%+.1f dB", v[i]);        // (a section's or a layer's level against its own)
+            break;
+        case NV_VK_TIMP_ON: case NV_VK_CYMBAL_ON:
+        case NV_VK_LAYER1_ON: case NV_VK_LAYER2_ON: case NV_VK_LAYER3_ON: case NV_VK_LAYER4_ON:
+            snprintf(t, sizeof t, "%s", v[i] >= 0.5 ? "on" : "off");
+            break;
         default:            // (the soundboard's top, the piezo's corner, Hz: an octave either way)
             snprintf(t, sizeof t, "%.1f kHz", v[i] / 1000.0);
             break;
         }
         J k = sess::obj();
+        // (a switch -- the card's pill, 0 off and 1 on; and a row's own name)
+        const bool sw = i == NV_VK_TIMP_ON || i == NV_VK_CYMBAL_ON || (i >= NV_VK_LAYER1_ON && i <= NV_VK_LAYER4_ON);
+        k.o["switch"] = sess::boolean(sw);
+        if (i >= NV_VK_SEC1 && i <= NV_VK_SEC7 && (size_t)(i - NV_VK_SEC1) < secn.size())
+            k.o["label"] = sess::str(secn[(size_t)(i - NV_VK_SEC1)]);
+        else if (i >= NV_VK_LAYER1 && i <= NV_VK_LAYER4_ON) {
+            const size_t l = (size_t)((i - NV_VK_LAYER1) % NV_VK_NLAYER);
+            if (l < layn.size())
+                k.o["label"] = sess::str(layn[l]);
+        }
         k.o["k"] = sess::integer(i);
         k.o["name"] = sess::str(NAMES[i]);
         k.o["v"] = sess::real(v[i]);

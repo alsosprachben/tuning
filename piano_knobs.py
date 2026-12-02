@@ -225,7 +225,21 @@ TREM_RATE_A, TREM_RATE_B = 2.267, 0.2476
 # fall (decay_db, the time a ratio: the console's fast to past its slow;
 # on the card the circuit's cut-off, TONEWHEEL_PERC_S x 55 / decay_db s)
 TONEWHEEL_PERC_S = 0.55
-N_KNOBS = 64                    # (= NV_VK_N; the engine's mask holds up to 128: nv.h NV_VKMASK_BITS)
+# AN ORCHESTRA HIT's SECTIONS (native.hit_voice; Ben, 2026-12-01: "the orchestra
+# hit variations are toggles and velocity for each part"): SEC1-SEC7 each rank's
+# level (stop_ranks' gain, dB: bass, tenor, horn, string, tpt, wind, picc), on
+# the engine's organ copy; TIMP and CYMBAL its timpani's (struck_layer's dB) and
+# its cymbal's (strike_noise_layers' table) levels, TIMP_ON and CYMBAL_ON each
+# on or off (1 / 0) -- the ranks' on and off are their stops (the STOPS card's)
+SEC1, SEC2, SEC3, SEC4, SEC5, SEC6, SEC7 = range(64, 71)
+NSEC = 7
+TIMP, CYMBAL, TIMP_ON, CYMBAL_ON = 71, 72, 73, 74
+# A LAYERED VARIATION's LAYERS (patch_map.LAYERED, any program's): each layer's
+# level (dB) and on or off, in bank select's expansion (native channel.cpp
+# Song::bank) -- the host's, by the part's variation, not a class's
+LAYER1, LAYER2, LAYER3, LAYER4 = range(75, 79)
+LAYER1_ON, LAYER2_ON, LAYER3_ON, LAYER4_ON = range(79, 83)
+N_KNOBS = 83                    # (= NV_VK_N; the engine's mask holds up to 128: nv.h NV_VKMASK_BITS)
 # (their names in a session -- nv_host::VK_NAMES -- and on the VOICE card:
 # FELT the felt's stiffness, log10 of its K; FELT LEFT the soft felt over a
 # worn hammer's hard layer, mm at the worn keys -- thin, a soft felt bottoms
@@ -235,10 +249,14 @@ NAMES = ('felt', 'felt_left', 'strike', 'unison', 'lid', 'board', 'pickup',
          'bow', 'players', 'spread', 'vibrato', 'buzz', 'cup', 'bell', 'bore', 'cup_width', 'throat', 'shape',
          'lay', 'baffle', 'jet', 'air', 'tune', 'muffle', 'stick', 'wires', 'tip', 'ring', 'closed',
          'mallet', 'resonator', 'motor', 'musette', 'case', 'hands', 'octave', 'phonation', 'formant', 'point', 'sympathetic', 'jawari', 'action',
-         'pin', 'tooth', 'thumb', 'reservoir', 'tremolo', 'metaphone', 'vowel', 'cane', 'holes', 'wind', 'groove')
+         'pin', 'tooth', 'thumb', 'reservoir', 'tremolo', 'metaphone', 'vowel', 'cane', 'holes', 'wind', 'groove',
+         'section1', 'section2', 'section3', 'section4', 'section5', 'section6', 'section7',
+         'timpani', 'cymbal', 'timpani_on', 'cymbal_on',
+         'layer1', 'layer2', 'layer3', 'layer4', 'layer1_on', 'layer2_on', 'layer3_on', 'layer4_on')
 # (how a knob's value moves the class: an offset, or a ratio)
 OFFSET = frozenset((HAMMER, LID, TINE, REED, BOW, SPREAD, BUZZ, SHAPE, BAFFLE, JET, AIR, STICK, WIRES, TIP,
-                    RESONATOR, OCTAVE, PHONATION, FORMANT, SYMPATHETIC, ACTION, PIN, TOOTH, THUMB, VOWEL, CANE))
+                    RESONATOR, OCTAVE, PHONATION, FORMANT, SYMPATHETIC, ACTION, PIN, TOOTH, THUMB, VOWEL, CANE)
+                   + tuple(range(SEC1, CYMBAL + 1)) + (LAYER1, LAYER2, LAYER3, LAYER4))
 # (a drum family's knobs: native.drum_family -- shell, kick, snare, cymbal, hat)
 _DRUM_KNOBS = {1: (TUNE, MUFFLE, STICK), 2: (TUNE, MUFFLE, STICK), 3: (TUNE, MUFFLE, STICK, WIRES),
                4: (TIP, RING), 5: (TIP, CLOSED)}
@@ -686,6 +704,46 @@ def _harmonium_attrs(base, t, mask):
     return a
 
 
+def _hit(cls):
+    """An orchestra hit as the engine plays it (native.hit_voice): its ranks
+    its sections, through an organ"""
+    import native as N
+    return isinstance(cls, type) and N.hit_voice(cls) and N.organ(cls) is not None
+
+
+def _hit_knobs(cls):
+    out = {SEC1 + i: 0.0 for i in range(min(NSEC, len(cls.stop_ranks)))}
+    if getattr(cls, 'struck_layer', None):
+        out[TIMP], out[TIMP_ON] = 0.0, 1.0
+    if getattr(cls, 'strike_noise_layers', ()):
+        out[CYMBAL], out[CYMBAL_ON] = 0.0, 1.0
+    return out
+
+
+def _hit_attrs(base, t, mask):
+    """An orchestra hit's class attributes under its sections' knobs (live.cpp
+    nv_voicing_apply's hit branch and nv_voicing_apply_organ's, operation for
+    operation): each rank's gain by its dB; the timpani and the cymbal off
+    (none) or moved by dB"""
+    a = {}
+    have = _hit_knobs(base)
+    on = lambda i: mask >> i & 1 and i in have
+    if any(on(SEC1 + i) for i in range(NSEC)):
+        a['stop_ranks'] = [tuple(r[:2]) + (r[2] * 10.0 ** (t[SEC1 + j] / 20.0),) + tuple(r[3:]) if on(SEC1 + j) else r
+                           for j, r in enumerate(base.stop_ranks)]
+    if on(TIMP_ON) and t[TIMP_ON] == 0.0:
+        a['struck_layer'] = None
+    elif on(TIMP):
+        sl = base.struck_layer
+        a['struck_layer'] = (sl[0], sl[1] + t[TIMP], sl[2], sl[3])
+    if on(CYMBAL_ON) and t[CYMBAL_ON] == 0.0:
+        a['strike_noise_layers'] = ()
+    elif on(CYMBAL):
+        a['strike_noise_layers'] = tuple((tuple((f, db + t[CYMBAL]) for f, db in tab), rise, dbs, ln)
+                                         for tab, rise, dbs, ln in base.strike_noise_layers)
+    return a
+
+
 def _pipe_organ(cls):
     """A registered pipe organ as the engine plays it: its chests' shared wind
     (native.organ's wind, not a harmonium's)"""
@@ -904,6 +962,8 @@ def knobs_of(cls):
         return _mallet_knobs(cls)
     if _tine(cls):
         return _tine_knobs(cls)
+    if _hit(cls):
+        return _hit_knobs(cls)
     if _harmonium(cls):
         return _harmonium_knobs(cls)
     if _pipe_organ(cls):
@@ -1047,6 +1107,8 @@ def _attrs(base, t, mask):
         return _mallet_attrs(base, t, mask)
     if _tine(base):
         return _tine_attrs(base, t, mask)
+    if _hit(base):
+        return _hit_attrs(base, t, mask)
     if _harmonium(base):
         return _harmonium_attrs(base, t, mask)
     if _pipe_organ(base):
@@ -1256,7 +1318,7 @@ def piano_class(base, t, mask):
                         or _bowed(base) or _brass(base) or _sax(base) or _jet(base) or _air(base) or _drum(base)
                         or _mallet(base) or _reed(base) or _sung(base)
                         or _plucked(base) or _clav(base) or _tine(base) or _harmonium(base)
-                        or _woodwind(base) or _pipe_organ(base) or _tonewheel(base) or _stroke(base)):
+                        or _woodwind(base) or _pipe_organ(base) or _tonewheel(base) or _stroke(base) or _hit(base)):
         return base
     key = (base, tuple(t), mask)
     got = _MADE.get(key)

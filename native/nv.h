@@ -835,6 +835,9 @@ typedef struct OrganSpec {
        ranks it brings on (a bit a rank) */
     int gj_rank;
     long long gj_mask;
+    /* AN ORCHESTRA HIT (native.hit_voice): its ranks its sections, each's
+       level a VOICE knob (NV_VK_SEC1 ...) */
+    int hit;
 } OrganSpec;
 
 /* tonelib.harmonium_pressure / _pressure_gain / _tremolo_hz, operation for operation */
@@ -2174,6 +2177,8 @@ int nv_song_n_notes(void *s);
    its variation's notes (0: no table); a note's class index in K, and its
    tone on its part (_TONE_SEGS) */
 void nv_song_vars(void *s, int nent, const int *nls, const int *ls, const double *trim, const int *gs, const int *gm2);
+/* each layer's gain (NV_VK_NLAYER of them; 0 off): a part's LAYER knobs in a live template */
+void nv_song_layer_gains(void *s, const double *g);
 void nv_song_cab_resolve(void *s, int (*cb)(void *, int, int, int *), void *ctx);
 void nv_song_msgr(void *s, long long ch, double t, int knob, double v);
 int nv_song_msgr_resolve(void *s, int (*cb)(void *, int, int, const int *, const double *), void *ctx);
@@ -2256,7 +2261,23 @@ enum { NV_VK_HAMMER, NV_VK_WEAR, NV_VK_STRIKE, NV_VK_UNISON, NV_VK_LID, NV_VK_BO
        NV_VK_MALLET, NV_VK_RESONATOR, NV_VK_MOTOR, NV_VK_MUSETTE, NV_VK_CASE, NV_VK_HANDS, NV_VK_OCTAVE,
        NV_VK_PHONATION, NV_VK_FORMANT, NV_VK_POINT, NV_VK_SYMPATHETIC, NV_VK_JAWARI,
        NV_VK_ACTION, NV_VK_PIN, NV_VK_TOOTH, NV_VK_THUMB, NV_VK_RESERVOIR, NV_VK_TREMOLO, NV_VK_METAPHONE, NV_VK_VOWEL,
-       NV_VK_CANE, NV_VK_HOLES, NV_VK_WIND, NV_VK_GROOVE, NV_VK_N };
+       NV_VK_CANE, NV_VK_HOLES, NV_VK_WIND, NV_VK_GROOVE,
+       /* AN ORCHESTRA HIT's SECTIONS (OrganSpec.hit; piano_knobs' _hit): each
+          rank's level, dB (SEC1 its first stop_ranks entry ...), on the
+          organ's copy; its timpani's and its cymbal's level (dB) and each
+          one on or off (1 / 0) on the class -- the ranks' on and off are
+          its stops, the STOPS card's */
+       NV_VK_SEC1, NV_VK_SEC2, NV_VK_SEC3, NV_VK_SEC4, NV_VK_SEC5, NV_VK_SEC6, NV_VK_SEC7,
+       NV_VK_TIMP, NV_VK_CYMBAL, NV_VK_TIMP_ON, NV_VK_CYMBAL_ON,
+       /* A LAYERED VARIATION's LAYERS (patch_map.LAYERED; any program's): each
+          layer's level (dB) and on or off (1 / 0), in bank select's expansion
+          (channel.cpp Song::bank) -- offered by the host where the part's
+          variation has them (nv_host::layer_knobs) */
+       NV_VK_LAYER1, NV_VK_LAYER2, NV_VK_LAYER3, NV_VK_LAYER4,
+       NV_VK_LAYER1_ON, NV_VK_LAYER2_ON, NV_VK_LAYER3_ON, NV_VK_LAYER4_ON,
+       NV_VK_N };
+#define NV_VK_NSEC 7
+#define NV_VK_NLAYER 4
 static inline int nv_voicing_offset(int i)
 {
     return i == NV_VK_HAMMER || i == NV_VK_LID || i == NV_VK_TINE || i == NV_VK_REED || i == NV_VK_BOW
@@ -2265,7 +2286,8 @@ static inline int nv_voicing_offset(int i)
            || i == NV_VK_AIR || i == NV_VK_STICK || i == NV_VK_WIRES || i == NV_VK_TIP || i == NV_VK_RESONATOR
            || i == NV_VK_OCTAVE || i == NV_VK_PHONATION || i == NV_VK_FORMANT
            || i == NV_VK_SYMPATHETIC || i == NV_VK_ACTION || i == NV_VK_PIN || i == NV_VK_TOOTH || i == NV_VK_THUMB
-           || i == NV_VK_VOWEL || i == NV_VK_CANE;
+           || i == NV_VK_VOWEL || i == NV_VK_CANE
+           || (i >= NV_VK_SEC1 && i <= NV_VK_CYMBAL) || (i >= NV_VK_LAYER1 && i <= NV_VK_LAYER4);
 }
 nv_vkmask nv_voicing_knobs(const NoteClass *k, double *v0);
 void nv_sung_formants(const VoiceInit *c, double frequency, VoiceSnap *s);  /* (voice.c: _VocalBody._sung_formants) */
@@ -2276,6 +2298,8 @@ int nv_voicing_id(const double *t, nv_vkmask mask);
    the part's settings, knobs and tuning, one id */
 int nv_voicing_id_t(const double *t, nv_vkmask mask, int tid);
 int nv_voicing_tid(int vid);
+/* setting vid's LAYERS (NV_VK_LAYER1 ...): each layer's gain, NV_VK_NLAYER of them, 0 off */
+void nv_voicing_layer_gains(int vid, double *lg);
 int nv_tuner_id(const char *name);          /* a name's id for as long as the process runs (0: "") */
 const char *nv_tuner_name(int tid);
 const NoteClass *nv_voice_variant(const NoteClass *k, int vid);

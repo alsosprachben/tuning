@@ -50,6 +50,9 @@ RANGE = {PK.HAMMER: (-1.0, 0.0, 1.0), PK.WEAR: (0.3, 1.0, 2.5), PK.STRIKE: (0.1,
          PK.VOWEL: (-4.0, -2.0, -1.0, 1.0, 2.0, 4.0), PK.CANE: (-0.5, -0.2, 0.5), PK.HOLES: (0.75, 1.2, 1.6),
          PK.PHONATION: (-1.0, 0.3, 0.8), PK.FORMANT: (-15.0, -6.0, 6.0),
          PK.WIND: (0.125, 2.5, 8.0), PK.GROOVE: (0.5, 0.6, 3.0)}
+# (an orchestra hit's sections: each one's level, dB; the timpani and cymbal off)
+RANGE.update({i: (-12.0, -3.0, 6.0) for i in range(PK.SEC1, PK.CYMBAL + 1)})
+RANGE.update({PK.TIMP_ON: (0.0,), PK.CYMBAL_ON: (0.0,)})
 
 
 def settings(i, v0):
@@ -60,7 +63,7 @@ def settings(i, v0):
             continue
         if i == PK.HAMMER:
             out.append(v0 + x + 0.25)
-        elif i in (PK.BOW, PK.SPREAD, PK.BUZZ, PK.SHAPE, PK.BAFFLE, PK.JET, PK.AIR, PK.STICK, PK.WIRES, PK.TIP, PK.RESONATOR, PK.OCTAVE, PK.PHONATION, PK.FORMANT, PK.SYMPATHETIC, PK.ACTION, PK.PIN, PK.TOOTH, PK.THUMB, PK.VOWEL, PK.CANE):     # (SHAPE's first under 0 and last over 1: the clamp)     # (offsets; SPREAD's first under 0: the floor)
+        elif i in (PK.BOW, PK.SPREAD, PK.BUZZ, PK.SHAPE, PK.BAFFLE, PK.JET, PK.AIR, PK.STICK, PK.WIRES, PK.TIP, PK.RESONATOR, PK.OCTAVE, PK.PHONATION, PK.FORMANT, PK.SYMPATHETIC, PK.ACTION, PK.PIN, PK.TOOTH, PK.THUMB, PK.VOWEL, PK.CANE) + tuple(range(PK.SEC1, PK.CYMBAL + 1)):     # (SHAPE's first under 0 and last over 1: the clamp)     # (offsets; SPREAD's first under 0: the floor)
             out.append(v0 + x)
         elif i == PK.PLAYERS:               # (players, absolute: a soloist to a full section)
             out.append(x)
@@ -126,6 +129,8 @@ def main():
     GM += [52, 53]
     # (the plucked strings: dulcimer, acoustic bass, pizzicato, harp, sitar, banjo, shamisen, koto)
     GM += [15, 32, 45, 46, 104, 105, 106, 107]
+    # (the orchestra hit: its sections' levels on its organ, its timpani and cymbal on the class)
+    GM += [55]
     voices = [(p, PM.property_class_for_note(p, 60)) for p in GM]
     for p, k in ((48, 36), (48, 48), (49, 36), (44, 40), (56, 36), (56, 48), (57, 30), (60, 30),
                  (61, 30), (61, 40), (61, 50), (61, 58), (61, 80), (73, 40), (73, 56)):
@@ -144,7 +149,7 @@ def main():
     # (the variations with classes of their own: Honky-tonk 2 and the like)
     seen = {c for _, c in voices}
     for (p, v), _ in sorted(PM.VARIATIONS.items(), key=lambda kv: kv[0]) if hasattr(PM, 'VARIATIONS') else ():
-        if not (p <= 7 or 8 <= p <= 14 or 21 <= p <= 23 or p in (16, 17, 18, 19, 20, 109, 111, 113, 115, 116, 52, 53, 15, 32, 45, 46, 104, 105, 106, 107, 108) or 68 <= p <= 71 or p in (47, 112, 114) or 24 <= p <= 37 or 40 <= p <= 49 or 56 <= p <= 61 or 64 <= p <= 67 or 72 <= p <= 79) or v >= 4096:
+        if not (p <= 7 or 8 <= p <= 14 or 21 <= p <= 23 or p in (16, 17, 18, 19, 20, 109, 111, 113, 115, 116, 52, 53, 15, 32, 45, 46, 104, 105, 106, 107, 108) or 68 <= p <= 71 or p in (47, 112, 114, 55) or 24 <= p <= 37 or 40 <= p <= 49 or 56 <= p <= 61 or 64 <= p <= 67 or 72 <= p <= 79) or v >= 4096:
             continue
         try:
             c = PM.variation_class(p, v)
@@ -277,6 +282,39 @@ def main():
                     else:
                         line.append("%s %.4g: wind x%.3g, sag %.4g, groove %.3g, valve %.4g, vent %.4g" % (
                             PK.NAMES[i], val, oc.wsc, oc.sag_per_unit, oc.groove_margin, oc.v_q0, oc.v_vent))
+                if PK._hit(base):
+                    # (an orchestra hit: its ranks' levels on the organ's copy, as
+                    # nv_voice_organ moves them; its timpani and cymbal on the class)
+                    OS = type(N.organ(base))
+                    oc = OS.from_buffer_copy(OS.from_address(nb.organ))
+                    apply_organ(ctypes.byref(oc), D7(*t), mask & sum(1 << (PK.SEC1 + j) for j in range(PK.NSEC)))
+                    oa = OS.from_buffer_copy(OS.from_address(na.organ))
+                    oa.family = oc.family
+                    for j in range(oc.n_pipe):
+                        oa.pipe[j].tmpl.bore_norm = oc.pipe[j].tmpl.bore_norm
+                    asked += 1
+                    if bytes(oc) != bytes(oa):
+                        bad += 1
+                        bc_, ba_ = bytes(oc), bytes(oa)
+                        diff = [f for f, _ in OS._fields_
+                                if bc_[getattr(OS, f).offset:getattr(OS, f).offset + getattr(OS, f).size]
+                                != ba_[getattr(OS, f).offset:getattr(OS, f).offset + getattr(OS, f).size]]
+                        print(who, base.__name__, PK.NAMES[i], "%.4g" % val, "the hit's organ differs:", diff)
+
+                    def lay(k):
+                        return ([k.sl_on, k.sl_idx, k.sl_nm, k.sl_db, k.sl_rise, k.sl_dbs, k.sl_lo, k.sl_hi, bool(k.sl),
+                                 k.n_layer] + [x for l in range(32) for x in list(k.lay_hz[l]) + list(k.lay_db[l])]
+                                + list(k.lay_n) + list(k.lay_rise) + list(k.lay_dbs) + list(k.lay_len))
+                    asked += 1
+                    if lay(na) != lay(nbm):
+                        bad += 1
+                        print(who, base.__name__, PK.NAMES[i], "%.4g" % val, "the timpani or cymbal differ",
+                              lay(na)[:10], lay(nbm)[:10])
+                    else:
+                        line.append("%s %.4g: ranks %s, timpani %s dB, cymbal %s" % (
+                            PK.NAMES[i], val, ",".join("%.3g" % oc.rank[j].gain for j in range(oc.n_rank)),
+                            "%.3g" % nbm.sl_db if nbm.sl_on else "off",
+                            "%.3g dB" % nbm.lay_db[0][0] if nbm.n_layer else "off"))
                 if PK._tonewheel(base):
                     # (a tonewheel's contacts, leakage and percussion pipes: its organ's
                     # copy moved as nv_voice_organ moves it, against Python's export)

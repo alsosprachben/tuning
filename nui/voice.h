@@ -16,6 +16,8 @@
 #include "app.h"
 #include "widgets.h"
 #include "brasssizes.h"
+#include "stops.h"
+#include "synth.h"
 
 namespace nui {
 
@@ -25,6 +27,7 @@ struct VoiceUi {
     // (a knob let go: shown at its value until the engine has it)
     std::map<int, std::pair<double, double>> mine;     // (knob -> value, until)
     double acted = -1e9;                // (when a knob was last set or put back: a rebuild then is the knobs')
+    int group = -1;                     // (a mixer's: 0 a hit's sections, 1 a variation's layers; -1 the layers where any)
 };
 static VoiceUi g_voice;
 
@@ -447,6 +450,199 @@ inline void voice_brass_chips(App &a, const J *ks, int fam, float y, float X0, f
     }
 }
 
+// AN ORCHESTRA HIT's SECTIONS AND A LAYERED VARIATION's LAYERS (Ben,
+// 2026-12-01: "the orchestra hit variations are toggles and velocity for each
+// part"): a mixer -- each part its name, a switch and its level. A hit's
+// ranks' switches are its stops (stops_set: the STOPS card's, and CC11's
+// stop word's); its timpani's and cymbal's and the layers' are VOICE knobs
+inline const char *voice_section_word(const std::string &key)
+{
+    if (key == "bass") return N_("BASSES");
+    if (key == "tenor") return N_("TROMBONES");
+    if (key == "horn") return N_("HORNS");
+    if (key == "string") return N_("STRINGS");
+    if (key == "tpt") return N_("TRUMPETS");
+    if (key == "wind") return N_("WINDS");
+    if (key == "picc") return N_("PICCOLO");
+    return nullptr;
+}
+inline bool voice_mixed(const J *ks)
+{
+    for (const J &k : ks->a) {
+        const std::string n = str(&k, "name");
+        if (n.rfind("section", 0) == 0 || n.rfind("layer", 0) == 0 || n == "timpani" || n == "cymbal")
+            return true;
+    }
+    return false;
+}
+// (the mixer, from y top: true where any of its settings is the part's own)
+inline bool draw_voice_mix(App &a, const J *ks, float X0, float X1, float top)
+{
+    VoiceUi &V = g_voice;
+    const bool IP = a.tab, PH = a.ph;
+    struct Col {
+        std::string label;
+        const J *lvl = nullptr, *sw = nullptr;
+        int stop = -1;                  // (a rank's: its stop among the STOPS card's names)
+    };
+    std::map<std::string, const J *> by;
+    for (const J &k : ks->a)
+        by[str(&k, "name")] = &k;
+    auto has = [&](const std::string &n) -> const J * {
+        auto it = by.find(n);
+        return it == by.end() ? nullptr : it->second;
+    };
+    auto upper = [](std::string s) {
+        for (char &c : s)
+            c = (char)toupper((unsigned char)c);
+        return s;
+    };
+    // (the ranks' stops, for their switches: the STOPS card's state)
+    if (has("section1") && g_stops.for_row != a.row) {
+        J r = call(a, "{\"call\":\"stops\",\"row\":" + std::to_string(a.row) + "}");
+        if (const J *s = r.get("stops"))
+            stops_take(*s, a);
+    }
+    std::vector<std::string> snames;
+    if (const J *x = g_stops.st.get("names"); x && x->is(J::ARR) && g_stops.for_row == a.row)
+        for (const J &v : x->a)
+            snames.push_back(v.s);
+    std::vector<Col> secs, lays;
+    for (int i = 1; i <= 7; i++)
+        if (const J *k = has("section" + std::to_string(i))) {
+            Col c;
+            c.lvl = k;
+            const std::string key = str(k, "label");
+            const char *w = voice_section_word(key);
+            c.label = w ? T(w) : upper(key);
+            for (size_t j = 0; j < snames.size(); j++)
+                if (snames[j] == key)
+                    c.stop = (int)j;
+            secs.push_back(c);
+        }
+    if (const J *k = has("timpani"))
+        secs.push_back(Col{T("TIMPANI"), k, has("timpani_on"), -1});
+    if (const J *k = has("cymbal"))
+        secs.push_back(Col{T("CYMBAL"), k, has("cymbal_on"), -1});
+    for (int l = 1; l <= 4; l++)
+        if (const J *k = has("layer" + std::to_string(l))) {
+            const std::string lb = str(k, "label");
+            lays.push_back(Col{lb.empty() ? TF("LAYER {0}", {std::to_string(l)}) : lb, k,
+                               has("layer" + std::to_string(l) + "_on"), -1});
+        }
+    int g = V.group < 0 ? (lays.empty() ? 0 : 1) : V.group;
+    if (lays.empty())
+        g = 0;
+    if (secs.empty())
+        g = 1;
+    float y = top;
+    if (!secs.empty() && !lays.empty()) {   // (both: a tab each, pinned)
+        const float bw = PH ? 180 : 240, bh = PH ? 36 : 46;
+        if (button(a, "voice_g0", X0, y, bw, bh, T("SECTIONS"), g == 0, true, PH ? 14 : 21))
+            V.group = g = 0;
+        if (button(a, "voice_g1", X0 + bw + 12, y, bw, bh, T("LAYERS"), g == 1, true, PH ? 14 : 21))
+            V.group = g = 1;
+        y += bh + (PH ? 10 : 18);
+    }
+    const std::vector<Col> &cols = g ? lays : secs;
+    const int n = (int)cols.size();
+    if (!n)
+        return false;
+    const float cw = (X1 - X0) / n;
+    const float KS = PH ? 56 : IP ? 72 : 96;
+    const float ly = y, sy = ly + 2 * (a.lh(14) + 2) + (PH ? 18 : 26), ky = sy + (PH ? 40 : 56) + KS / 2;
+    const double now = ImGui::GetTime();
+    bool any_own = false;
+    static std::map<int, float> drag;   // (a level being turned: its position, the words follow it)
+    for (int i = 0; i < n; i++) {
+        const Col &c = cols[(size_t)i];
+        const float cx = X0 + cw * (i + 0.5f);
+        label_c(a, a.bold, 14, cx, ly, SILK, c.label, cw - 8);
+        // (its switch: a rank's stop, or a VOICE knob's 0 / 1)
+        if (c.stop >= 0) {
+            std::vector<int> drawn = stops_drawn();
+            drawn.resize(snames.size(), 0);
+            const bool on = drawn[(size_t)c.stop] != 0;
+            const std::string id = "voice_st" + std::to_string(i);
+            const int f = toggle(a, id.c_str(), cx, sy, on, on ? T("on") : T("off"), false, cw - 8);
+            if (f & K_TAP) {
+                drawn[(size_t)c.stop] = !on;
+                g_stops.mine = drawn;
+                g_stops.mine_until = now + 0.6;
+                std::string d = "[";
+                for (size_t j = 0; j < drawn.size(); j++)
+                    d += (j ? "," : "") + std::to_string(drawn[j]);
+                call(a, "{\"call\":\"stops_set\",\"row\":" + std::to_string(a.row) + ",\"drawn\":" + d + "]}");
+            }
+        } else if (c.sw) {
+            const int kn = (int)num(c.sw, "k", -1);
+            double v = num(c.sw, "v", 1);
+            bool own = num(c.sw, "own", 0) != 0;
+            if (auto mt = V.mine.find(kn); mt != V.mine.end()) {
+                if (now < mt->second.second && std::fabs(mt->second.first - v) > 1e-9)
+                    v = mt->second.first, own = true;
+                else
+                    V.mine.erase(mt);
+            }
+            any_own = any_own || own;
+            const bool on = v >= 0.5;
+            const std::string id = "voice_sw" + std::to_string(kn);
+            const int f = toggle(a, id.c_str(), cx, sy, on, on ? T("on") : T("off"), own, cw - 8);
+            if (f & K_RESET) {
+                V.mine.erase(kn);
+                V.acted = now;
+                call(a, "{\"call\":\"voicing_forget\",\"row\":" + std::to_string(a.row) + ",\"k\":" + std::to_string(kn) + "}");
+            } else if (f & K_TAP) {
+                V.mine[kn] = {on ? 0.0 : 1.0, now + 4.0};
+                V.acted = now;
+                call(a, "{\"call\":\"voicing_set\",\"row\":" + std::to_string(a.row) + ",\"k\":" + std::to_string(kn) +
+                            ",\"v\":" + std::string(on ? "0" : "1") + "}");
+            }
+        }
+        // (its level, dB against its own)
+        const J &k = *c.lvl;
+        const int kn = (int)num(&k, "k", -1);
+        double v = num(&k, "v", 0);
+        const double lo = num(&k, "lo", -24), hi = num(&k, "hi", 12);
+        bool own = num(&k, "own", 0) != 0;
+        if (auto mt = V.mine.find(kn); mt != V.mine.end()) {
+            if (now < mt->second.second && std::fabs(mt->second.first - v) > 1e-9)
+                v = mt->second.first, own = true;
+            else
+                V.mine.erase(mt);
+        }
+        any_own = any_own || own;
+        float v01 = (float)std::max(0.0, std::min(1.0, (v - lo) / (hi - lo)));
+        auto dg = drag.find(kn);
+        if (dg != drag.end())
+            v01 = dg->second;
+        const double shown = lo + (hi - lo) * v01;
+        char w[24];
+        snprintf(w, sizeof w, "%+.1f dB", dg != drag.end() ? shown : v);
+        const std::string id = "voice_lv" + std::to_string(kn);
+        const int f = knob(a, id.c_str(), cx, ky, KS, v01, T("LEVEL"), w, false, {(float)((0.0 - lo) / (hi - lo))},
+                           cw - 10, own);
+        if (f & K_ACTIVE)
+            drag[kn] = v01;
+        if ((f & K_ENDED) || ((f & K_CHANGED) && !(f & K_ACTIVE))) {
+            const double nv = lo + (hi - lo) * v01;
+            drag.erase(kn);
+            V.mine[kn] = {nv, now + 4.0};
+            V.acted = now;
+            call(a, "{\"call\":\"voicing_set\",\"row\":" + std::to_string(a.row) + ",\"k\":" + std::to_string(kn) +
+                        ",\"v\":" + jnum(nv) + "}");
+        } else if (!(f & K_ACTIVE))
+            drag.erase(kn);
+        if (f & K_RESET) {
+            drag.erase(kn);
+            V.mine.erase(kn);
+            V.acted = now;
+            call(a, "{\"call\":\"voicing_forget\",\"row\":" + std::to_string(a.row) + ",\"k\":" + std::to_string(kn) + "}");
+        }
+    }
+    return any_own;
+}
+
 inline void draw_voice(App &a)
 {
     VoiceUi &V = g_voice;
@@ -475,6 +671,20 @@ inline void draw_voice(App &a)
         const auto ls = wrap(a, a.font, 21, T("This voice has no physical knobs yet. Pianos, electric pianos, electric guitars and basses, and harpsichords have them first; other families follow."), X1 - X0 - 40);
         for (size_t i = 0; i < ls.size(); i++)
             text(a, a.font, 21, X0 + 20, y + i * (a.lh(21) + 4), SILK_DIM, ls[i]);
+        return;
+    }
+    auto back_button = [&](bool any_own) {  // (every knob back to the variation's, where any is the part's own)
+        if (!any_own)
+            return;
+        const float bw = PH ? 200 : 260, bh = PH ? 40 : 46, by = PH ? card_y1(a) - bh : IP ? card_y1(a) - bh - 10 : 980;
+        if (button(a, "voice_back", X1 - bw, by, bw, bh, T("ALL AS THE VOICE"), false, true, PH ? 14 : 21)) {
+            V.acted = ImGui::GetTime();
+            V.mine.clear();
+            call(a, "{\"call\":\"voicing_forget\",\"row\":" + std::to_string(a.row) + ",\"k\":-1}");
+        }
+    };
+    if (voice_mixed(ks)) {
+        back_button(draw_voice_mix(a, ks, X0, X1, PH ? 160 : IP ? 280 : 430));
         return;
     }
     const int n = (int)ks->a.size();
@@ -570,15 +780,7 @@ inline void draw_voice(App &a)
     }
     if (chips)
         voice_brass_chips(a, ks, fam, ky + KS / 2 + 14 + 2 * (a.lh(14) + 2) + (PH ? 4 : 10), X0, X1);
-    // (every knob back to the variation's, where any is the part's own)
-    if (any_own) {
-        const float bw = PH ? 200 : 260, bh = PH ? 40 : 46, by = PH ? card_y1(a) - bh : IP ? card_y1(a) - bh - 10 : 980;
-        if (button(a, "voice_back", X1 - bw, by, bw, bh, T("ALL AS THE VOICE"), false, true, PH ? 14 : 21)) {
-            V.acted = ImGui::GetTime();
-            V.mine.clear();
-            call(a, "{\"call\":\"voicing_forget\",\"row\":" + std::to_string(a.row) + ",\"k\":-1}");
-        }
-    }
+    back_button(any_own);
 }
 
 }  // namespace nui

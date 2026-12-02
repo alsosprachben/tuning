@@ -8847,6 +8847,30 @@ struct Part {
     }
     const std::vector<char> *lvl_want = nullptr;   // (set_stops': the registration being set)
 
+    // AN ORCHESTRA HIT's ROWS OF NO RANK (Template.loose): stamped with the
+    // key as a voice without ranks is, its level the part's and the swell's
+    void draw_loose(const nv::live::Template &R, int ch, int note, long long n0)
+    {
+        Key key(pid, ch, note, 0);
+        auto nt = note_touch.find(std::make_pair(ch, note));
+        double scale = pow(10.0, level_db / 20.0) * swell * chan_gain(ch) * (nt != note_touch.end() ? nt->second : 1.0);
+        const double *f8p[6];
+        const float *f4p[NF4];
+        const long long *i8p[2];
+        const int32_t *i4p[NI4];
+        for (int c = 0; c < 6; c++)
+            f8p[c] = R.f8[c].data();
+        for (int c = 0; c < NF4; c++)
+            f4p[c] = R.f4[c].data();
+        for (int c = 0; c < 2; c++)
+            i8p[c] = R.i8[c].data();
+        for (int c = 0; c < NI4; c++)
+            i4p[c] = R.i4[c].data();
+        if (!S.stamp(f8p, f4p, i8p, i4p, R.hrel.data(), R.P, key, n0, scale, 0, false, NAN, ch,
+                     R.sof.empty() ? nullptr : R.sof.data(), R.rof.empty() ? nullptr : R.rof.data(), 0.0, 0.0,
+                     R.cof.empty() ? nullptr : R.cof.data()))
+            dropped++;
+    }
     void draw_rank(const nv::live::Template &T, int ch, int note, int ri, long long n0)
     {
         if (ri >= (int)T.ranks.size() || !T.ranks[ri].P)
@@ -9017,6 +9041,8 @@ struct Part {
         for (int ri = 0; ri < (int)dr.size(); ri++)
             if (dr[ri])
                 draw_rank(T, ch, note, ri, n0);
+        if (!T.loose.empty() && T.loose[0].P)       // (an orchestra hit's timpani and cymbal: with every key)
+            draw_loose(T.loose[0], ch, note, n0);
         if (!T.jacks.empty())
             held_jacks[Key(pid, ch, note, 0)] = std::make_pair(&T, patches[cur].organ);   // its jacks' clicks, at the key-up
         // ...AND A HARPSICHORD'S KEY LIFTS EVERY CHOIR'S DAMPER: the strings

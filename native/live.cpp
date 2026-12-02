@@ -665,6 +665,12 @@ static long long template_rows(const NoteClass *const *K, const NoteIn *tmpl, co
     if (ven) {                              // (bank select's tables, before the note takes its variation)
         nv_song_vars(song, (int)g_var_nls.size(), g_var_nls.data(), g_var_ls.data(), g_var_trim.data(),
                      g_var_gs.data(), g_var_gm2.data());
+        // (its knobs' LAYERS: each layer's level, dB, and on or off -- the host's, nv_host::layer_knobs)
+        if (vid_ > 0) {
+            double lg[NV_VK_NLAYER];
+            nv_voicing_layer_gains(vid_, lg);
+            nv_song_layer_gains(song, lg);
+        }
 
         std::vector<const OrganSpec *> so_(g_slot_organ), sog_(g_slot_og);
         for (auto &o : so_)
@@ -2330,12 +2336,16 @@ struct Cache {
         // rows, their columns and their share of hrel
         if (nc && nc->organ && P) {
             T.ranks.assign(nc->organ->n_rank, Template());
-            for (int ri = 0; ri < nc->organ->n_rank; ri++) {
+            const bool loose = nc->organ->hit != 0;     // (a hit's rows of no rank: T.loose, the last)
+            if (loose)
+                T.loose.assign(1, Template());
+            for (int ri = 0; ri < nc->organ->n_rank + (loose ? 1 : 0); ri++) {
+                const bool lr = ri == nc->organ->n_rank;
                 std::vector<long> idx;
                 for (long long r = 0; r < P; r++)
-                    if (T.i4[0][r] == ri)
+                    if (lr ? T.i4[0][r] < 0 : T.i4[0][r] == ri)
                         idx.push_back((long)r);
-                Template &R = T.ranks[ri];
+                Template &R = lr ? T.loose[0] : T.ranks[ri];
                 R.P = (long)idx.size();
                 if (!R.P)
                     continue;
@@ -2563,7 +2573,7 @@ static void tmpl_poison(nv::live::Template &T)
     for (auto &v : T.i8) std::fill(v.begin(), v.end(), 1LL << 40);
     for (auto &v : T.i4) std::fill(v.begin(), v.end(), 0x3fffffff);
     std::fill(T.hrel.begin(), T.hrel.end(), NAN);
-    for (auto *vs : {&T.ranks, &T.jacks, &T.rel, &T.gpool, &T.roll_hit})
+    for (auto *vs : {&T.ranks, &T.loose, &T.jacks, &T.rel, &T.gpool, &T.roll_hit})
         for (auto &s : *vs)
             tmpl_poison(s);
 }
@@ -2598,7 +2608,7 @@ static size_t tmpl_bytes(const nv::live::Template &T)
     for (const auto &v : T.i4) b += v.capacity() * sizeof(int32_t);
     b += T.hrel.capacity() * sizeof(float) + T.fa_at.capacity();
     b += (T.rof.capacity() + T.sof.capacity() + T.cof.capacity() + T.gof.capacity()) * sizeof(long long);
-    for (const auto *vs : {&T.ranks, &T.jacks, &T.rel, &T.gpool, &T.roll_hit})
+    for (const auto *vs : {&T.ranks, &T.loose, &T.jacks, &T.rel, &T.gpool, &T.roll_hit})
         for (const auto &s : *vs)
             b += tmpl_bytes(s);
     return b;
@@ -2613,7 +2623,7 @@ void nv_tcache_shape(void *h, long *ntmpl, long long *rows)
     std::function<void(const nv::live::Template &)> add = [&](const nv::live::Template &T) {
         n++;
         r += T.P;
-        for (const auto *vs : {&T.ranks, &T.jacks, &T.rel, &T.gpool, &T.roll_hit})
+        for (const auto *vs : {&T.ranks, &T.loose, &T.jacks, &T.rel, &T.gpool, &T.roll_hit})
             for (const auto &s : *vs)
                 add(s);
     };
@@ -3330,6 +3340,15 @@ int nv_voicing_range(int i, nv_vkmask have, const double *cap, const double *v0,
     case NV_VK_TONE:    // (the tone pot: its share in circuit, as a log-taper pot's dial reads, 0 to 10)
         lo = 1.0 / 250.0, hi = 1.0, lg = true;
         break;
+    case NV_VK_SEC1: case NV_VK_SEC2: case NV_VK_SEC3: case NV_VK_SEC4: case NV_VK_SEC5: case NV_VK_SEC6:
+    case NV_VK_SEC7: case NV_VK_TIMP: case NV_VK_CYMBAL:
+    case NV_VK_LAYER1: case NV_VK_LAYER2: case NV_VK_LAYER3: case NV_VK_LAYER4:
+        lo = -24.0, hi = 12.0;          // (a section's or a layer's level, dB against its own)
+        break;
+    case NV_VK_TIMP_ON: case NV_VK_CYMBAL_ON:
+    case NV_VK_LAYER1_ON: case NV_VK_LAYER2_ON: case NV_VK_LAYER3_ON: case NV_VK_LAYER4_ON:
+        lo = 0.0, hi = 1.0;             // (a switch: off, on)
+        break;
     default:            // (the soundboard's top, the piezo's corner, Hz: an octave either way)
         lo = cap[i] * 0.5, hi = cap[i] * 2.0, lg = true;
         break;
@@ -3543,6 +3562,25 @@ nv_vkmask nv_voicing_knobs(const NoteClass *k, double *v0)
         if (s.n_click > 1) {
             m |= NV_VK_BIT(NV_VK_STICK);
             v0[NV_VK_STICK] = 0.0;
+        }
+        return m;
+    }
+    if (k->organ && k->organ->hit) {
+        // (an orchestra hit -- piano_knobs' _hit: each rank's level, dB, on its
+        // organ's copy; its timpani's and cymbal's level and on/off, on the class)
+        const OrganSpec *og = k->organ;
+        nv_vkmask m = 0;
+        for (int i = 0; i < og->n_rank && i < NV_VK_NSEC; i++) {
+            m |= NV_VK_BIT(NV_VK_SEC1 + i);
+            v0[NV_VK_SEC1 + i] = 0.0;
+        }
+        if (k->sl_on) {
+            m |= NV_VK_BIT(NV_VK_TIMP) | NV_VK_BIT(NV_VK_TIMP_ON);
+            v0[NV_VK_TIMP] = 0.0, v0[NV_VK_TIMP_ON] = 1.0;
+        }
+        if (k->n_layer > 0) {
+            m |= NV_VK_BIT(NV_VK_CYMBAL) | NV_VK_BIT(NV_VK_CYMBAL_ON);
+            v0[NV_VK_CYMBAL] = 0.0, v0[NV_VK_CYMBAL_ON] = 1.0;
         }
         return m;
     }
@@ -3768,6 +3806,31 @@ void nv_voicing_apply(NoteClass *d, const double *t, nv_vkmask mask)
 {
     double v0[NV_VK_N];
     mask &= nv_voicing_knobs(d, v0);
+    if (d->organ && d->organ->hit) {
+        // AN ORCHESTRA HIT under its sections' knobs (piano_knobs._hit_attrs,
+        // operation for operation): its timpani and its cymbal, off as the
+        // export leaves a class without them, else moved by dB; its ranks'
+        // levels the organ's (nv_voicing_apply_organ, on the copy)
+        if ((mask >> NV_VK_TIMP_ON & 1) && t[NV_VK_TIMP_ON] == 0.0) {
+            d->sl_on = 0, d->sl_idx = 0, d->sl_nm = 0;
+            d->sl_db = d->sl_rise = d->sl_dbs = d->sl_lo = d->sl_hi = 0.0;
+            d->sl = nullptr;
+        } else if (mask >> NV_VK_TIMP & 1)
+            d->sl_db = d->sl_db + t[NV_VK_TIMP];
+        if ((mask >> NV_VK_CYMBAL_ON & 1) && t[NV_VK_CYMBAL_ON] == 0.0) {
+            d->n_layer = 0;
+            memset(d->lay_n, 0, sizeof d->lay_n);
+            memset(d->lay_hz, 0, sizeof d->lay_hz);
+            memset(d->lay_db, 0, sizeof d->lay_db);
+            memset(d->lay_rise, 0, sizeof d->lay_rise);
+            memset(d->lay_dbs, 0, sizeof d->lay_dbs);
+            memset(d->lay_len, 0, sizeof d->lay_len);
+        } else if (mask >> NV_VK_CYMBAL & 1)
+            for (int l = 0; l < d->n_layer; l++)
+                for (int i = 0; i < d->lay_n[l]; i++)
+                    d->lay_db[l][i] = d->lay_db[l][i] + t[NV_VK_CYMBAL];
+        return;
+    }
     if (d->dk_fam > 0) {
         // A DRUM KEY under the kit's knobs (piano_knobs._drum_attrs, operation
         // for operation): its own family's only, then back -- no hammer here
@@ -4289,6 +4352,21 @@ void nv_voicing_apply_organ_w(OrganSpec *o, const double *t, const uint64_t *mas
 {
     nv_voicing_apply_organ(o, t, nv_vkmask_get(mask));
 }
+void nv_voicing_layer_gains(int vid, double *lg)
+{
+    for (int l = 0; l < NV_VK_NLAYER; l++)
+        lg[l] = 1.0;
+    std::lock_guard<std::mutex> lk(g_vc_mu);
+    if (vid <= 0 || (size_t)vid >= g_vc_set.size())
+        return;
+    const VcSet &vs = g_vc_set[(size_t)vid];
+    for (int l = 0; l < NV_VK_NLAYER; l++) {
+        if (vs.mask >> (NV_VK_LAYER1 + l) & 1)
+            lg[l] = pow(10.0, vs.t[(size_t)(NV_VK_LAYER1 + l)] / 20.0);
+        if ((vs.mask >> (NV_VK_LAYER1_ON + l) & 1) && vs.t[(size_t)(NV_VK_LAYER1_ON + l)] == 0.0)
+            lg[l] = 0.0;
+    }
+}
 int nv_voicing_tid(int vid)
 {
     std::lock_guard<std::mutex> lk(g_vc_mu);
@@ -4309,6 +4387,14 @@ static std::map<const OrganSpec *, const OrganSpec *> g_vo_base;   // (a copy ->
 
 void nv_voicing_apply_organ(OrganSpec *o, const double *t, nv_vkmask mask)
 {
+    // (an orchestra hit's sections -- piano_knobs._hit_attrs: each rank's
+    // gain by its knob's dB, as the export takes stop_ranks' gain)
+    if (o->hit) {
+        for (int i = 0; i < o->n_rank && i < NV_VK_NSEC; i++)
+            if (mask >> (NV_VK_SEC1 + i) & 1)
+                o->rank[i].gain = o->rank[i].gain * pow(10.0, t[NV_VK_SEC1 + i] / 20.0);
+        return;
+    }
     // (a harmonium's chest -- piano_knobs._harmonium_attrs: the reservoir, the
     // Tremolo's bellows, the Metaphone's felt)
     if (o->hwind) {
@@ -4373,8 +4459,11 @@ static const OrganSpec *voice_organ(const OrganSpec *o, int vid)
 {
     const bool pipe = o && o->wind && !o->hwind && o->wsc > 0.0;
     const bool wheel = o && o->n_cn > 0 && o->leak && !o->wind;
-    if (!o || (o->n_choir <= 0 && !o->hwind && !pipe && !wheel) || vid <= 0 || (size_t)vid >= g_vc_set.size())
+    if (!o || (o->n_choir <= 0 && !o->hwind && !pipe && !wheel && !o->hit) || vid <= 0 || (size_t)vid >= g_vc_set.size())
         return o;
+    nv_vkmask secs = 0;
+    for (int i = 0; o->hit && i < o->n_rank && i < NV_VK_NSEC; i++)
+        secs |= NV_VK_BIT(NV_VK_SEC1 + i);
     // (a harpsichord's ranks; a harmonium's chest)
     const nv_vkmask m = g_vc_set[(size_t)vid].mask
                         & ((o->n_choir > 0 ? NV_VK_BIT(NV_VK_PLUCK) | NV_VK_BIT(NV_VK_DAMPER) : 0)
@@ -4382,7 +4471,8 @@ static const OrganSpec *voice_organ(const OrganSpec *o, int vid)
                            | (pipe ? NV_VK_BIT(NV_VK_WIND) | NV_VK_BIT(NV_VK_GROOVE) | NV_VK_BIT(NV_VK_VIBRATO)
                                          | NV_VK_BIT(NV_VK_TREMOLO) : 0)
                            | (wheel ? NV_VK_BIT(NV_VK_ACTION) | NV_VK_BIT(NV_VK_SYMPATHETIC) | NV_VK_BIT(NV_VK_CANE)
-                                          | NV_VK_BIT(NV_VK_RING) : 0));
+                                          | NV_VK_BIT(NV_VK_RING) : 0)
+                           | secs);
     if (!m)
         return o;
     auto &e = g_vo_made[std::make_pair(o, vid)];

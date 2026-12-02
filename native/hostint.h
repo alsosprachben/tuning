@@ -83,6 +83,7 @@ struct Export {
         std::vector<std::array<int, 4>> ls;
         double trim[2] = {1.0, 1.0};
         int pcls = -1;
+        std::vector<std::string> lnames;    // (its layers' names: the VOICE card's LAYER rows)
     };
     std::vector<int> vmap, vgs, vgm2, dmap;    // ...and DRON: K's drone region
     std::vector<int> vslot_v;                   // each slot's variation key (live.Patch.variation)

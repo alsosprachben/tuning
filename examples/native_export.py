@@ -479,6 +479,14 @@ def main(argv):
         # choice, the engine's to swap into a voice) -- last, their count first
         _ct = N.cab_terms()
         vb += struct.pack("<i", len(_ct) // 36) + struct.pack("<%dd" % len(_ct), *_ct)
+        # ...and EACH ENTRY's LAYERS' NAMES (variation_desc.layer_names: the
+        # VOICE card's LAYER rows), after them: each entry's, \x1f between
+        import variation_desc as VD
+        for _p, _v, _ls in ventries[1:]:
+            _ly = PM.LAYERED.get((_p, _v))
+            _nm = "\x1f".join(VD.layer_names(_ly)) if _ly and len(_ly) > 1 else ""
+            _nb = _nm.encode()
+            vb += struct.pack("<i", len(_nb)) + _nb
         f.write(b"VARS" + struct.pack("<i", len(vb)) + vb)
         # DRON: the drone classes (native.DRONES, registered as the bagpipes'
         # classes were made), K's drone region

@@ -891,5 +891,17 @@
  "The other wheels heard faintly through each drawn drawbar. Down, a clean generator; up, an old console's leaky hum.": "引いた各ドローバーを通してかすかに聞こえる他のトーンホイール。下げるときれいなジェネレーター、上げると古いコンソールの漏れるハム。",
  "The tone generator's filters over the wheels. Down, fresh filters and pure sine wheels; up, aged capacitors letting the wheels' own harmonics through.": "トーンホイールにかかるトーンジェネレーターのフィルター。下げると新しいフィルターと純粋な正弦波のホイール、上げると劣化したコンデンサーがホイール自身の倍音を通します。",
  "How long the percussion tap rings: the console's fast setting, or longer toward its slow one.": "パーカッションがどれだけ長く鳴るか。コンソールのファスト設定から、スロー側へ長くします。",
- "The reed's hiss under the tone, against the voice's own.": "音の下に聞こえるリードの息の音（声本来のものに対して）。"
+ "The reed's hiss under the tone, against the voice's own.": "音の下に聞こえるリードの息の音（声本来のものに対して）。",
+ "on": "オン",
+ "BASSES": "低音弦",
+ "TROMBONES": "トロンボーン",
+ "HORNS": "ホルン",
+ "TRUMPETS": "トランペット",
+ "WINDS": "木管",
+ "PICCOLO": "ピッコロ",
+ "TIMPANI": "ティンパニ",
+ "CYMBAL": "シンバル",
+ "LAYER {0}": "レイヤー {0}",
+ "SECTIONS": "セクション",
+ "LAYERS": "レイヤー"
 }

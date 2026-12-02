@@ -61,6 +61,8 @@ STATES = [
     ("bagpipe", dict(program=109, variation=0), ["voice"]),
     ("woodblock", dict(program=115, variation=0), ["voice"]),
     ("taiko", dict(program=116, variation=0), ["voice"]),
+    ("orchhit", dict(program=55, variation=0), ["voice"]),
+    ("impacthit", dict(program=55, variation=8), ["voice"]),
     ("oboe", dict(program=68, variation=0), ["voice"]),
     ("altosax", dict(program=65, variation=0), ["voice"]),
     ("flute", dict(program=73, variation=0), ["voice"]),

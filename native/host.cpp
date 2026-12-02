@@ -265,6 +265,20 @@ bool read_export(const char *path, Export &E)
                     E.cabt.resize(ok ? 36 * (size_t)nc : 0);
                     ok = ok && fread(E.cabt.data(), 8, E.cabt.size(), f) == E.cabt.size();
                 }
+                // ...EACH ENTRY's LAYERS' NAMES, after them (variation_desc.layer_names)
+                for (int e = 1; ok && e <= ne && ftell(f) < vp + 8 + vl; e++) {
+                    int nb = 0;
+                    ok = fread(&nb, 4, 1, f) == 1 && nb >= 0 && nb < 4096;
+                    std::string s((size_t)(ok ? nb : 0), '\0');
+                    ok = ok && (nb == 0 || fread(&s[0], 1, (size_t)nb, f) == (size_t)nb);
+                    for (size_t a = 0; ok && !s.empty();) {
+                        const size_t b = s.find('\x1f', a);
+                        E.vents[e].lnames.push_back(s.substr(a, b == std::string::npos ? std::string::npos : b - a));
+                        if (b == std::string::npos)
+                            break;
+                        a = b + 1;
+                    }
+                }
             } else {
                 fseek(f, vp, SEEK_SET);
             }
@@ -4183,12 +4197,30 @@ nv_vkmask nv_host::kit_knobs(int prog, double *v0) const
     return m;
 }
 
+// A LAYERED VARIATION's LAYERS (patch_map.LAYERED: two or more): each one's
+// level (dB, 0 its own) and on or off (1 / 0) -- in bank select's expansion
+// (channel.cpp Song::bank), through the part's setting (template_rows)
+nv_vkmask nv_host::layer_knobs(int prog, int var, double *v0) const
+{
+    const int en = var_entry_of && var ? var_entry_of(prog & 127, var) : 0;
+    if (en <= 0 || en >= (int)E.vents.size() || E.vents[en].ls.size() < 2)
+        return 0;
+    nv_vkmask m = 0;
+    for (int l = 0; l < (int)E.vents[en].ls.size() && l < NV_VK_NLAYER; l++) {
+        m |= NV_VK_BIT(NV_VK_LAYER1 + l) | NV_VK_BIT(NV_VK_LAYER1_ON + l);
+        v0[NV_VK_LAYER1 + l] = 0.0, v0[NV_VK_LAYER1_ON + l] = 1.0;
+    }
+    return m;
+}
+
 int nv_host::voicing_vid(int p, int v, const std::array<double, NV_VK_N> &vk, nv_vkmask vmask, const std::string &own,
                          bool dr) const
 {
     double v0[NV_VK_N], t[NV_VK_N] = {0};
     const NoteClass *k = dr || !cls60 ? nullptr : cls60(p & 127, v & 4095);
-    const nv_vkmask have = dr ? kit_knobs(p, v0) : k ? nv_voicing_knobs(k, v0) : 0;
+    nv_vkmask have = dr ? kit_knobs(p, v0) : k ? nv_voicing_knobs(k, v0) : 0;
+    if (!dr)
+        have |= layer_knobs(p, v, v0);
     nv_vkmask m = 0;
     for (int i = 0; i < NV_VK_N; i++) {
         if (!((vmask & have) >> i & 1))
@@ -4269,7 +4301,9 @@ void nv_host::voice_settle()
                 // (a kit: its keys' families', relative -- kit_knobs)
                 const NoteClass *kc = dr ? nullptr : cls60(pr & 127, var & 4095), *k0 = dr ? nullptr : cls60(pr & 127, 0);
                 double v0[NV_VK_N] = {0}, c0[NV_VK_N] = {0}, cap[NV_VK_N] = {0};
-                const nv_vkmask have = dr ? kit_knobs(pr, v0) : kc ? nv_voicing_knobs(kc, v0) : 0;
+                nv_vkmask have = dr ? kit_knobs(pr, v0) : kc ? nv_voicing_knobs(kc, v0) : 0;
+                if (!dr)
+                    have |= layer_knobs(pr, var, v0);
                 if (!(have >> k & 1))
                     continue;
                 const nv_vkmask hc = k0 ? nv_voicing_knobs(k0, c0) : 0;

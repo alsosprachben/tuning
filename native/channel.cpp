@@ -243,6 +243,9 @@ struct Song {
     std::vector<std::vector<std::array<int, 4>>> vls;
     std::vector<double> vtrim;
     std::vector<int> vgs, vgm2;
+    // ...and each layer's gain, a part's VOICE knobs (NV_VK_LAYER1 ...: a
+    // live template's, nv_song_layer_gains): 0 the layer off
+    double lgain[NV_VK_NLAYER] = {1.0, 1.0, 1.0, 1.0};
     // each channel's keys as the file wrote them (_prep_choir_parts reads
     // the notes before a layered variation or a stroke expands them)
     std::map<long long, std::vector<int>> wkeys;
@@ -276,15 +279,17 @@ struct Song {
             return 1;
         }
         notes.pop_back();
-        for (const auto &l : vls[en]) {
+        for (size_t li = 0; li < vls[en].size(); li++) {
+            const auto &l = vls[en][li];
             int k = e.note + l[1];
-            if (k < 0 || k > 127 || e.vel < l[2] || e.vel > l[3])
+            const double g = li < NV_VK_NLAYER ? lgain[li] : 1.0;
+            if (k < 0 || k > 127 || e.vel < l[2] || e.vel > l[3] || g <= 0.0)
                 continue;
             Ev x = e;
             x.note = k;
             x.slot = l[0];
             x.cab = cab;                    // (its cabinet: nv_song_cab_resolve's, once K is known)
-            x.trim = vtrim[en];
+            x.trim = g == 1.0 ? vtrim[en] : vtrim[en] * g;
             notes.push_back(x);
         }
         return 1;
@@ -3502,6 +3507,11 @@ int nv_song_n_stroke_rows(void *s, long long *ab, int cap)
 }
 
 // note i as given: (channel, key, velocity, program, drum) ints; (on, off) doubles
+void nv_song_layer_gains(void *s, const double *g)
+{
+    for (int i = 0; i < NV_VK_NLAYER; i++)
+        ((nv::Song *)s)->lgain[i] = g[i];
+}
 void nv_song_vars(void *s, int nent, const int *nls, const int *ls, const double *trim, const int *gs, const int *gm2)
 {
     nv::Song *g = (nv::Song *)s;

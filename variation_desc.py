@@ -845,8 +845,15 @@ def _cheap_desc(p, b, how, nm=""):
         head = _short_base(src)
         return _fit_words([head] + words)
     # a layer
+    return _layer_desc_tail(layer_names(how[1], nm))
+
+
+def layer_names(layers, nm=""):
+    """A layered variation's layers, each named shortly (patch_map.LAYERED's
+    entries: the voice, its transposition, "hard hits" for a velocity layer)
+    -- the description's words, and the VOICE card's LAYER rows'"""
     names = []
-    for l in how[1]:
+    for l in layers:
         src = l[0]
         if isinstance(src, tuple) and src[0] == "kit":
             n = _drum_name(src[1], src[2])
@@ -870,6 +877,10 @@ def _cheap_desc(p, b, how, nm=""):
         if len(l) > 3:
             n += " (hard hits)"
         names.append(n)
+    return names
+
+
+def _layer_desc_tail(names):
     first = names[0]
     out_ = [first] + [("doubled" + n[len(first):]) if n.startswith(first + " ") else n for n in names[1:]]
     s_ = " + ".join(out_).replace(" + doubled", ", doubled")
