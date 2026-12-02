@@ -556,12 +556,12 @@
   "t": "音色をお気に入りに入れます（セッションと一緒に保存されます）。"
  },
  "synth/title": {
-  "en": "Synth",
-  "t": "シンセ"
+  "en": "Synth panel",
+  "t": "シンセのパネル"
  },
  "synth/intro": {
-  "en": "The selected part's synth, laid out after the Moog Messenger's front panel, then the delay. Each section has its own ?. Long-press a knob for its exact value and the Messenger's name for it.",
-  "t": "選択中のパートのシンセです。Moog Messenger のフロントパネルにならって配置し、その後にディレイがあります。各セクションに ? があります。ノブを長押しすると、正確な値と Messenger での名前が表示されます。"
+  "en": "On a synth part, the VOICE card's PANEL: the part's synth, laid out after the Moog Messenger's front panel, then the delay. Each section has its own ?. Long-press a knob for its exact value and the Messenger's name for it.",
+  "t": "シンセのパートでは、音色カードのパネルです。選択中のパートのシンセを、Moog Messenger のフロントパネルにならって配置し、その後にディレイがあります。各セクションに ? があります。ノブを長押しすると、正確な値と Messenger での名前が表示されます。"
  },
  "synth/terms/0/0": {
   "en": "LAYER A / LAYER B",
@@ -1356,8 +1356,8 @@
   "t": "ファイルやキーボードからも、パートのチャンネルで即座に（次のノートから）選べます。プログラムチェンジで音色本来の設定に戻るので、ファイルでは音量と同じくプログラムチェンジの後に送ります：バンクセレクト、プログラムチェンジ、それから CC83 と CC85。0 音色本来（OWN）、1 DIRECT、2 ROTARY（Leslie 122 にならったもの）、3 SPINET（Hammond のスピネットのスピーカーにならったもの）、4 1x12（ギターのコンボアンプ）、5 4x12（密閉型）、6 2x12 CLEAN（Roland JC-120 にならったもの）、7 BASS 4x10、8 SUITCASE（ティーン式ピアノのもの）、9 LID PAIR（リード式ピアノの蓋のスピーカー）、10 CONE ROTOR（Wurlitzer Spectra-Tone にならったもの）、11 ROTOR CHORUS（そのコーラス、60年代オルガンの鍵盤用）。音色が対応していないものを指定すると、音色本来のままです。"
  },
  "piano/title": {
-  "en": "Piano",
-  "t": "ピアノ"
+  "en": "Pedals",
+  "t": "ペダル"
  },
  "piano/intro": {
   "en": "The selected part's pedals. They show what the keyboard, a file or this screen last sent, and act on the part's channel.",
@@ -3926,5 +3926,13 @@
  "voice/terms/32/1": {
   "en": "The breath heard with the tone, in dB against the voice's own. Each flute here was fitted with its breath: the concert flute's sustained wash to Iowa's flute (the spectrum between its harmonics, 65 dB under the first), the recorder's, pan flute's, shakuhachi's, whistle's, ocarina's and bottle's breath tables to their own recordings. AIR raises or lowers that breath as it was fitted, every band alike: up, an airy, breathy player; down toward a pure tone.",
   "t": "音と一緒に聞こえる息の量。この音色本来の値に対するdBで表します。ここのフルート類はそれぞれ息も含めて合わせてあります。コンサートフルートの持続する息はアイオワのフルート（倍音の間のスペクトル、第1倍音の65dB下）に、リコーダー・パンフルート・尺八・ホイッスル・オカリナ・ボトルの息のテーブルはそれぞれの録音に合わせました。エアーはその息を合わせたとおりの形のまま、全帯域を同じだけ上げ下げします。上げると息の多い奏者に、下げると純粋な音に近づきます。"
+ },
+ "voice/terms/36/0": {
+  "en": "NATURAL VOICE · PANEL",
+  "t": "ナチュラル音色 · パネル"
+ },
+ "voice/terms/36/1": {
+  "en": "On a synth part the card has two pages. NATURAL VOICE gives the synth the knobs of the instrument it imitates, by that instrument's names: a saw is a bowed string (BOW, PLAYERS, SPREAD), a square a clarinet (REED, TONE HOLES, and BORE, which narrows the square to a pulse as a cone adds the even harmonics), synth brass the brass (BUZZ, BELL, CUP DEPTH), a synth bass the bass (PICK, STRING AGE, TONE). Each moves several of the synth's own knobs at once, from the patch's settings; the middle is the patch as it is, and it is heard at once, without a rebuild. A knob you have set yourself on the PANEL stays as you set it. PANEL is the synth's own knobs. A synth with no natural instrument (a sweep, an effect) opens on its PANEL.",
+  "t": "シンセのパートでは、カードは2ページになります。ナチュラル音色は、そのシンセがまねる楽器のノブを、その楽器の名前のまま与えます。ノコギリ波は擦弦（弓、奏者、広がり）、矩形波はクラリネット（リード、トーンホール、そして円錐管が偶数倍音を足すように矩形をパルスへ狭めるボア）、シンセ・ブラスは金管（唇、ベル、カップ深さ）、シンセ・ベースはベース（ピッキング位置、弦の古さ、トーン）です。どのノブもパッチの設定からシンセのノブをいくつも同時に動かします。中央がパッチそのままで、作り直しなしにすぐ聞こえます。パネルで自分で設定したノブは、そのまま残ります。パネルはシンセ自身のノブです。まねる楽器のないシンセ（スイープや効果音）はパネルで開きます。"
  }
 }

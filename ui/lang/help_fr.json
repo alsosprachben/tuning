@@ -556,12 +556,12 @@
   "t": "Garde le son dans les Favoris (enregistrés à côté de la session)."
  },
  "synth/title": {
-  "en": "Synth",
-  "t": "Synthé"
+  "en": "Synth panel",
+  "t": "Panneau du synthé"
  },
  "synth/intro": {
-  "en": "The selected part's synth, laid out after the Moog Messenger's front panel, then the delay. Each section has its own ?. Long-press a knob for its exact value and the Messenger's name for it.",
-  "t": "Le synthé de la partie sélectionnée, disposé d'après la façade du Moog Messenger, puis le délai. Chaque section a son propre ?. Un appui long sur un bouton donne sa valeur exacte et le nom que lui donne le Messenger."
+  "en": "On a synth part, the VOICE card's PANEL: the part's synth, laid out after the Moog Messenger's front panel, then the delay. Each section has its own ?. Long-press a knob for its exact value and the Messenger's name for it.",
+  "t": "Sur une partie synthé, le PANNEAU de la carte VOIX : le synthé de la partie sélectionnée, disposé d'après la façade du Moog Messenger, puis le délai. Chaque section a son propre ?. Un appui long sur un bouton donne sa valeur exacte et le nom que lui donne le Messenger."
  },
  "synth/terms/0/0": {
   "en": "LAYER A / LAYER B",
@@ -1356,8 +1356,8 @@
   "t": "Un fichier ou un clavier le choisit aussi, sur le canal de la partie, immédiatement (les notes suivantes). Un changement de programme le remet à celui de la voix, donc un fichier l'envoie après le changement de programme, comme il le ferait d'un volume : sélection de banque, changement de programme, puis CC83 et CC85. 0 celui de la voix (OWN), 1 DIRECT, 2 ROTARY (d'après la Leslie 122), 3 SPINET (d'après le haut-parleur d'un Hammond spinet), 4 1x12 (un combo guitare), 5 4x12 (clos), 6 2x12 CLEAN (d'après le Roland JC-120), 7 BASS 4x10, 8 SUITCASE (celui d'un piano à lames), 9 LID PAIR (les haut-parleurs du couvercle d'un piano à anches), 10 CONE ROTOR (d'après le Wurlitzer Spectra-Tone), 11 ROTOR CHORUS (son chorus, les claviers d'un orgue des années 60). Un haut-parleur que la voix ne propose pas lui laisse le sien."
  },
  "piano/title": {
-  "en": "Piano",
-  "t": "Piano"
+  "en": "Pedals",
+  "t": "Pédales"
  },
  "piano/intro": {
   "en": "The selected part's pedals. They show what the keyboard, a file or this screen last sent, and act on the part's channel.",
@@ -3926,5 +3926,13 @@
  "voice/terms/32/1": {
   "en": "The breath heard with the tone, in dB against the voice's own. Each flute here was fitted with its breath: the concert flute's sustained wash to Iowa's flute (the spectrum between its harmonics, 65 dB under the first), the recorder's, pan flute's, shakuhachi's, whistle's, ocarina's and bottle's breath tables to their own recordings. AIR raises or lowers that breath as it was fitted, every band alike: up, an airy, breathy player; down toward a pure tone.",
   "t": "Le souffle entendu avec le son, en dB par rapport à la valeur propre de la voix. Chaque flûte ici a été ajustée avec son souffle : le souffle tenu de la flûte traversière sur la flûte de l'Iowa (le spectre entre ses harmoniques, 65 dB sous le premier), les tables de souffle de la flûte à bec, de la flûte de Pan, du shakuhachi, du sifflet, de l'ocarina et de la bouteille sur leurs propres enregistrements. AIR monte ou baisse ce souffle tel qu'il a été ajusté, chaque bande de même : haut, un musicien au son soufflé ; bas, vers un son pur."
+ },
+ "voice/terms/36/0": {
+  "en": "NATURAL VOICE · PANEL",
+  "t": "VOIX NATURELLE · PANNEAU"
+ },
+ "voice/terms/36/1": {
+  "en": "On a synth part the card has two pages. NATURAL VOICE gives the synth the knobs of the instrument it imitates, by that instrument's names: a saw is a bowed string (BOW, PLAYERS, SPREAD), a square a clarinet (REED, TONE HOLES, and BORE, which narrows the square to a pulse as a cone adds the even harmonics), synth brass the brass (BUZZ, BELL, CUP DEPTH), a synth bass the bass (PICK, STRING AGE, TONE). Each moves several of the synth's own knobs at once, from the patch's settings; the middle is the patch as it is, and it is heard at once, without a rebuild. A knob you have set yourself on the PANEL stays as you set it. PANEL is the synth's own knobs. A synth with no natural instrument (a sweep, an effect) opens on its PANEL.",
+  "t": "Sur une partie synthé, la carte a deux pages. VOIX NATURELLE donne au synthé les boutons de l'instrument qu'il imite, sous les noms de cet instrument : une dent de scie est une corde frottée (ARCHET, MUSICIENS, ÉCART), un carré une clarinette (ANCHE, TROUS, et PERCE, qui resserre le carré en impulsion comme un cône ajoute les harmoniques pairs), les cuivres synthé les cuivres (LÈVRES, PAVILLON, PROF. CUVETTE), une basse synthé la basse (MÉDIATOR, ÂGE DES CORDES, TONALITÉ). Chacun déplace plusieurs boutons du synthé à la fois, à partir des réglages du patch ; le milieu est le patch tel quel, et on l'entend aussitôt, sans reconstruction. Un bouton que vous avez réglé vous-même dans le PANNEAU reste comme vous l'avez réglé. PANNEAU, ce sont les boutons du synthé lui-même. Un synthé sans instrument naturel (un balayage, un effet) s'ouvre sur son PANNEAU."
  }
 }

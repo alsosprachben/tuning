@@ -1,4 +1,4 @@
-// THE PIANO CARD (the retired web interface's): the selected part's pedals as the engine
+// THE PEDALS CARD (key "piano"; Ben 2026-12-01: every part's pedals, not a piano's alone -- the retired web interface's): the selected part's pedals as the engine
 // has them (a file's, the keyboard's, these) -- soft, sostenuto, the sustain
 // as a fader with DOWN / HALF / UP -- each damper's rest on its strings at
 // the sustain's value (a half pedal: the bass's heavier dampers still
@@ -127,7 +127,7 @@ inline void draw_piano(App &a)
     pedal_flush(a);
     const bool IP = a.tab, PH = a.ph;   // (the iPad's: its card from y 210 to card_y1 + 6; the phone's from 106, two pages)
     const float X0 = PH ? 14 : IP ? 20 : 34, X1 = IP ? (PH ? 818 : 1113) : 1886, HY = PH ? 120 : IP ? 224 : 356, LH = a.lh(14) + (IP ? 3 : 4);
-    const float TX = heading(a, X0, HY, T("PIANO"), "piano");
+    const float TX = heading(a, X0, HY, T("PEDALS"), "piano");   // (the card's key stays "piano")
     if (!N.pn.is(J::OBJ))
         return;
     static int ppage = 0;               // (the phone's: 0 the pedals and the pedal key, 1 the dampers)

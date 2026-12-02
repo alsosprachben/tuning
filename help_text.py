@@ -361,7 +361,7 @@ HELP = {
                 "2x12 CLEAN (after the Roland JC-120), 7 BASS 4x10, 8 SUITCASE (a tine piano's), 9 LID PAIR (a reed "
                 "piano's lid speakers), 10 CONE ROTOR (after the Wurlitzer Spectra-Tone), 11 ROTOR CHORUS (its chorus, a "
                 "60's organ's manuals). One the voice does not offer leaves it its own."]]},
-    'piano': {'title': 'Piano',
+    'piano': {'title': 'Pedals',
      'intro': "The selected part's pedals. They show what the keyboard, a file or this screen last sent, and act on the "
               "part's channel.",
      'terms': [['Pedals', 'Soft, sostenuto and sustain, as on a grand piano.'],

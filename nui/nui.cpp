@@ -77,14 +77,14 @@ std::string lang_system()
 
 // (SCENES after PARTS: a setup's parts arranged, then saved and brought back -- Ben 2026-11-25)
 static const char *CARDS[][2] = {{"parts", N_("PARTS")}, {"scenes", N_("SCENES")}, {"library", N_("LIBRARY")},
-                                 {"stops", N_("STOPS")}, {"piano", N_("PIANO")},
+                                 {"stops", N_("STOPS")}, {"piano", N_("PEDALS")},
                                  {"voice", N_("VOICE")}, {"drums", N_("DRUMS")}, {"kits", N_("KITS")}, {"seq", N_("SEQ")}, {"keys", N_("KEYS")}, {"amp", N_("AMP")}, {"effects", N_("EFFECTS")},
                                  {"matrix", N_("MATRIX")}, {"tuning", N_("TUNING")}, {"control", N_("CONTROL")},
                                  {"files", N_("FILES")}, {"setup", N_("SETUP")}};
 // (each card's name on its tab, where a language may need a short form: the catalogue's "tab|..." texts)
 [[maybe_unused]] static const char *TAB_NAMES[] = {
     NC_("tab", "PARTS"), NC_("tab", "SCENES"), NC_("tab", "LIBRARY"), NC_("tab", "STOPS"),
-    NC_("tab", "PIANO"), NC_("tab", "VOICE"), NC_("tab", "DRUMS"),  NC_("tab", "KITS"),    NC_("tab", "SEQ"),     NC_("tab", "KEYS"),    NC_("tab", "AMP"),     NC_("tab", "EFFECTS"),
+    NC_("tab", "PEDALS"), NC_("tab", "VOICE"), NC_("tab", "DRUMS"),  NC_("tab", "KITS"),    NC_("tab", "SEQ"),     NC_("tab", "KEYS"),    NC_("tab", "AMP"),     NC_("tab", "EFFECTS"),
     NC_("tab", "MATRIX"), NC_("tab", "TUNING"), NC_("tab", "CONTROL"), NC_("tab", "FILES"), NC_("tab", "SETUP")};
 
 

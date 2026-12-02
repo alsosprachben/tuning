@@ -338,7 +338,7 @@
 "cabinet/terms/4/1": "A rotary speaker coming or going keeps the organ's level: the rotors' path is quieter than a fixed speaker's, and that is put back.",
 "cabinet/terms/5/0": "CC83",
 "cabinet/terms/5/1": "A file or a keyboard chooses it too, on the part's channel, at once (the next notes). A program change puts it back to the voice's own, so a file sends it after the program change, as it would a volume: bank select, program change, then CC83 and CC85. 0 the voice's own (OWN), 1 DIRECT, 2 ROTARY (after the Leslie 122), 3 SPINET (after a Hammond spinet's speaker), 4 1x12 (a guitar combo), 5 4x12 (closed), 6 2x12 CLEAN (after the Roland JC-120), 7 BASS 4x10, 8 SUITCASE (a tine piano's), 9 LID PAIR (a reed piano's lid speakers), 10 CONE ROTOR (after the Wurlitzer Spectra-Tone), 11 ROTOR CHORUS (its chorus, a 60's organ's manuals). One the voice does not offer leaves it its own.",
-"piano/title": "Piano",
+"piano/title": "Pedals",
 "piano/intro": "The selected part's pedals. They show what the keyboard, a file or this screen last sent, and act on the part's channel.",
 "piano/terms/0/0": "Pedals",
 "piano/terms/0/1": "Soft, sostenuto and sustain, as on a grand piano.",

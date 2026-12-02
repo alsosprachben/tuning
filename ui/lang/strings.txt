@@ -380,11 +380,11 @@
 "PATTERN"	seq.h:165
 "PAUSE"	files.h:428
 "PEDAL KEY"	piano.h:272
-"PEDALS"	piano.h:135 piano.h:161
+"PEDALS"	nui.cpp:80 piano.h:130 piano.h:135
 "PERC DECAY"	voice.h:161
 "PERCUSSIVE"	panel.h:36
 "PHONATION"	voice.h:167
-"PIANO"	nui.cpp:80 panel.h:34 piano.h:130
+"PIANO"	panel.h:34
 "PICCOLO"	voice.h:474
 "PICK"	voice.h:193
 "PICKUP"	amp.h:293 amp.h:318 voice.h:237
@@ -826,7 +826,7 @@
 "tab|LIBRARY"	nui.cpp:86
 "tab|MATRIX"	nui.cpp:88
 "tab|PARTS"	nui.cpp:86
-"tab|PIANO"	nui.cpp:87
+"tab|PEDALS"	nui.cpp:87
 "tab|SCENES"	nui.cpp:86
 "tab|SEQ"	nui.cpp:87
 "tab|SETUP"	nui.cpp:88
