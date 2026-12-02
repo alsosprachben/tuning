@@ -25,6 +25,7 @@
 
 int nvlive_main(int argc, char **argv);         // (nvlive.cpp's main, renamed: C++ linkage)
 extern "C" void nv_ui_files_dirs(const char *music, const char *tmp);
+extern "C" void nv_ui_files_config(const char *file_export, const char *renders);
 
 // THE FILES PICKER (the Files card's FILES..., nui's hooks): iOS's document
 // picker for MIDI and audio files -- iCloud Drive, On My iPad, a USB drive --
@@ -208,6 +209,98 @@ static void audio_session()
                                                   }];
 }
 
+// A DEVELOPMENT INSTALL's FILE EXPORT (Ben, 2026-12-01): a development build
+// carries live.nvx alone (a 2.6 GB install over Wi-Fi drops); its Info.plist
+// names the Mac serving ~/nvx (NVDevHost: examples/nvx_serve.py, put in by
+// ios/project.yml's Debug phase). The Mac's file.nvx downloaded in the
+// background into Documents/file.nvx, resuming after each drop, again only
+// when the Mac's has changed (its ETag kept beside it); when it is in, the
+// Files card's Best Quality takes it (nv_ui_files_config) -- no relaunch.
+// A store build has no NVDevHost: this does nothing there.
+static void dev_fetch_file_export(const std::string &docs, const std::string &renders)
+{
+    NSString *host = NSBundle.mainBundle.infoDictionary[@"NVDevHost"];
+    if (![host isKindOfClass:NSString.class] || !host.length)
+        return;
+    NSString *d = [NSString stringWithUTF8String:docs.c_str()];
+    NSString *dst = [d stringByAppendingPathComponent:@"file.nvx"];
+    NSString *tagf = [d stringByAppendingPathComponent:@"file.nvx.etag"];
+    NSString *rd = [NSString stringWithUTF8String:renders.c_str()];
+    NSURL *url = [NSURL URLWithString:[NSString stringWithFormat:@"http://%@/file.nvx", host]];
+    dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
+        NSURLSessionConfiguration *cf = NSURLSessionConfiguration.ephemeralSessionConfiguration;
+        cf.timeoutIntervalForRequest = 30;
+        NSURLSession *ss = [NSURLSession sessionWithConfiguration:cf];
+        // (the Mac's version: its ETag, against the one downloaded before)
+        __block NSString *etag = nil;
+        __block long long size = -1;
+        for (int t = 0; t < 5 && !etag; t++) {
+            dispatch_semaphore_t sm = dispatch_semaphore_create(0);
+            NSMutableURLRequest *rq = [NSMutableURLRequest requestWithURL:url];
+            rq.HTTPMethod = @"HEAD";
+            [[ss dataTaskWithRequest:rq completionHandler:^(NSData *, NSURLResponse *r, NSError *) {
+                 NSHTTPURLResponse *h = (NSHTTPURLResponse *)r;
+                 if ([h isKindOfClass:NSHTTPURLResponse.class] && h.statusCode == 200) {
+                     etag = h.allHeaderFields[@"Etag"] ?: h.allHeaderFields[@"ETag"];
+                     size = h.expectedContentLength;
+                 }
+                 dispatch_semaphore_signal(sm);
+             }] resume];
+            dispatch_semaphore_wait(sm, DISPATCH_TIME_FOREVER);
+            if (!etag)
+                sleep(3);
+        }
+        if (!etag) {
+            fprintf(stderr, "clavitone: the Mac's file export: not reached at %s (examples/nvx_serve.py running?)\n",
+                    host.UTF8String);
+            return;
+        }
+        NSString *had = [NSString stringWithContentsOfFile:tagf encoding:NSUTF8StringEncoding error:nil];
+        if ([had isEqualToString:etag] && [NSFileManager.defaultManager fileExistsAtPath:dst]) {
+            fprintf(stderr, "clavitone: the file export in Documents is the Mac's (%s)\n", etag.UTF8String);
+            return;
+        }
+        fprintf(stderr, "clavitone: fetching the Mac's file export (%.0f MB) from %s\n", size / 1048576.0,
+                host.UTF8String);
+        __block NSData *resume = nil;
+        __block BOOL done = NO;
+        for (int t = 0; t < 300 && !done; t++) {
+            dispatch_semaphore_t sm = dispatch_semaphore_create(0);
+            void (^fin)(NSURL *, NSURLResponse *, NSError *) = ^(NSURL *loc, NSURLResponse *r, NSError *e) {
+                if (loc && !e) {
+                    NSString *tmp = [dst stringByAppendingString:@".new"];
+                    [NSFileManager.defaultManager removeItemAtPath:tmp error:nil];
+                    if ([NSFileManager.defaultManager moveItemAtURL:loc toURL:[NSURL fileURLWithPath:tmp] error:nil]
+                        && rename(tmp.UTF8String, dst.UTF8String) == 0) {       // (over the old: a map of it stays good)
+                        [etag writeToFile:tagf atomically:YES encoding:NSUTF8StringEncoding error:nil];
+                        done = YES;
+                    }
+                } else {
+                    resume = e.userInfo[NSURLSessionDownloadTaskResumeData];
+                }
+                dispatch_semaphore_signal(sm);
+            };
+            NSURLSessionDownloadTask *k = resume ? [ss downloadTaskWithResumeData:resume completionHandler:fin]
+                                                 : [ss downloadTaskWithURL:url completionHandler:fin];
+            [k resume];
+            dispatch_semaphore_wait(sm, DISPATCH_TIME_FOREVER);
+            if (!done) {
+                fprintf(stderr, "clavitone: the file export's download dropped (try %d, %s): resuming\n", t + 1,
+                        resume ? "from where it stopped" : "from the start");
+                sleep(2);
+            }
+        }
+        if (!done) {
+            fprintf(stderr, "clavitone: the file export's download gave up\n");
+            return;
+        }
+        fprintf(stderr, "clavitone: the Mac's file export is in: best quality from %s\n", dst.UTF8String);
+        dispatch_async(dispatch_get_main_queue(), ^{
+            nv_ui_files_config(dst.UTF8String, rd.UTF8String);
+        });
+    });
+}
+
 int main(int argc, char *argv[])
 {
     (void)argc;
@@ -282,6 +375,8 @@ int main(int argc, char *argv[])
     std::string nvx = res + "/live.nvx", fx = res + "/file.nvx";
     if (access(nvx.c_str(), R_OK) != 0)
         nvx = d + "/live.nvx";
+    if (access(fx.c_str(), R_OK) != 0)              // (a development install's: fetched from the Mac before)
+        fx = d + "/file.nvx";
     if (access(fx.c_str(), R_OK) != 0)
         fx.clear();                                 // (nvlive's own search: a file-*.nvx beside the export)
     if (access(nvx.c_str(), R_OK) != 0) {
@@ -306,6 +401,8 @@ int main(int argc, char *argv[])
     //  GPU than a laptop's, where 100 busy slots was the threshold -- Mars
     //  had the governor shedding partials)
     a.push_back("--gpu-min=1");
+    if (access((res + "/file.nvx").c_str(), R_OK) != 0)
+        dev_fetch_file_export(d, d + "/Renders");   // (a development build: the Mac's, in the background)
     std::vector<char *> av;
     for (auto &s : a)
         av.push_back(&s[0]);

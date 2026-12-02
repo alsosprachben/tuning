@@ -48,6 +48,16 @@ Started 2026-11-30. [x] done, [ ] to do; who does it in brackets.
 
 - [ ] Fresh exports of the release tree, made on the Mac (the update
       recipe in memory: native_export.py under memcap), into ~/nvx.
+- [ ] Best Quality as an Apple-hosted asset pack (Ben, 2026-12-01): the app
+      carries live.nvx (it plays at once); file.nvx becomes a Background
+      Assets pack hosted by Apple, downloaded the first time Best Quality is
+      turned on (the app's download about 1.3 GB, not 2.6). Apple-hosted packs
+      need iOS 26: raise the minimum from 17, or keep file.nvx in the bundle
+      for older systems. Apple's servers do it, so privacy.md's "no network"
+      stays true of our code -- recheck the wording. The Files card: a
+      download button with progress, Best Quality greyed until it is in;
+      main.mm then passes the pack's path (nv_ui_files_config, as the
+      development fetch from the Mac does).
 - [ ] Archive: xcodebuild archive, Release, the paid team's signing; check
       the .app's uncompressed size (< 4 GB) and the bundled data's sizes.
 - [ ] Upload to TestFlight; install on Ben's iPad from TestFlight; run the
