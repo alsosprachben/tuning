@@ -25,6 +25,7 @@
 #include <unistd.h>
 #include <vector>
 
+#include "../native/nvz.h"                       // (the sound data: the APK's sound.nvz, unpacked once)
 #include "../native/androidio.h"                // (its MIDI devices: the Java side's, served to the engine)
 
 int nvlive_main(int argc, char **argv);         // (nvlive.cpp's main, renamed)
@@ -299,9 +300,22 @@ int main(int argc, char *argv[])
     const char *tmp = SDL_GetAndroidInternalStoragePath();
     nv_ui_files_dirs(music.c_str(), tmp ? tmp : d.c_str());
     setenv("HOME", d.c_str(), 1);                   // (renders into its Music/renders, where the Files card looks)
-    // THE EXPORTS: live.nvx and file.nvx in the APK (stored, mapped where they
-    // lie), or a newer one pushed beside the data (adb push) -- that one first
+    // THE EXPORTS: a newer one pushed beside the data (adb push) first; else
+    // the APK's sound.nvz (examples/nvx_pack.py: both exports, 29 MB) unpacked
+    // once into the app's files (native/nvz.h: its zeros holes; again only when
+    // the APK's pack changes); else live.nvx and file.nvx stored in an older APK
     std::string nvx = d + "/live.nvx", fx = d + "/file.nvx";
+    if (access(nvx.c_str(), R_OK) != 0 || access(fx.c_str(), R_OK) != 0) {
+        const std::string pk = apk_asset("sound.nvz");
+        if (!pk.empty()) {
+            const nvz::Result R = nvz::unpack(pk, d + "/sound");
+            fprintf(stderr, "clavitone: %s\n", nvz::say(R).c_str());
+            if (R.ok && access(nvx.c_str(), R_OK) != 0 && R.paths.count("live.nvx"))
+                nvx = R.paths.at("live.nvx");
+            if (R.ok && access(fx.c_str(), R_OK) != 0 && R.paths.count("file.nvx"))
+                fx = R.paths.at("file.nvx");
+        }
+    }
     if (access(nvx.c_str(), R_OK) != 0)
         nvx = apk_asset("live.nvx");
     if (access(fx.c_str(), R_OK) != 0)

@@ -1,8 +1,10 @@
 // THE MAC APP's ENTRY (Clavitone.app's own executable, app/bundle.py): the
 // native interface -- nvlive --app-windowed, linked in (nvlive.cpp built with
 // its main renamed, native.py build_mac_app) -- with the Mac's places:
-//   the sound data    the bundle's Resources (live.nvx; file.nvx for best
-//                     quality), else ~/nvx (a build run from the repo)
+//   the sound data    the bundle's Resources/sound.nvz (both exports packed:
+//                     examples/nvx_pack.py), unpacked once into Application
+//                     Support/Clavitone/sound (native/nvz.h); else ~/nvx (a
+//                     build run from the repo)
 //   the session       ~/Library/Application Support/Clavitone/session.json
 //                     (the player's presets beside it, as nvlive keeps them)
 //   the log           ~/Library/Logs/Clavitone/nvlive.log, the last run's
@@ -20,6 +22,8 @@
 #include <sys/stat.h>
 #include <unistd.h>
 #include <vector>
+
+#include "../../native/nvz.h"
 
 int nvlive_main(int argc, char **argv);         // (nvlive.cpp's main, renamed: C++ linkage)
 extern "C" void nv_ui_files_dirs(const char *music, const char *tmp);
@@ -81,15 +85,19 @@ int main(int argc, char *argv[])
     @autoreleasepool {
         const std::string home = NSHomeDirectory().UTF8String;
         const std::string res = NSBundle.mainBundle.resourcePath.UTF8String;
-        // (the data: the bundle's, else the repo build's ~/nvx)
-        std::string nvx = res + "/live.nvx", fx = res + "/file.nvx";
-        if (!exists(nvx))
-            nvx = home + "/nvx/live.nvx";
-        if (!exists(fx))
-            fx = home + "/nvx/file.nvx";
         NSFileManager *fm = NSFileManager.defaultManager;
         NSString *sup = [[fm URLsForDirectory:NSApplicationSupportDirectory inDomains:NSUserDomainMask].firstObject.path
             stringByAppendingPathComponent:@"Clavitone"];
+        // (the data: the bundle's sound.nvz unpacked, else the repo build's ~/nvx)
+        std::string nvx = home + "/nvx/live.nvx", fx = home + "/nvx/file.nvx", said;
+        if (exists(res + "/sound.nvz")) {
+            const nvz::Result R = nvz::unpack(res + "/sound.nvz", std::string(sup.UTF8String) + "/sound");
+            said = nvz::say(R);
+            if (R.ok && R.paths.count("live.nvx"))
+                nvx = R.paths.at("live.nvx");
+            if (R.ok && R.paths.count("file.nvx"))
+                fx = R.paths.at("file.nvx");
+        }
         NSString *logs = [[fm URLsForDirectory:NSLibraryDirectory inDomains:NSUserDomainMask].firstObject.path
             stringByAppendingPathComponent:@"Logs/Clavitone"];
         [fm createDirectoryAtPath:sup withIntermediateDirectories:YES attributes:nil error:nil];
@@ -101,10 +109,12 @@ int main(int argc, char *argv[])
             if (FILE *f = freopen(lg.c_str(), "w", stderr))
                 setvbuf(f, nullptr, _IOLBF, 0);
         }
+        if (!said.empty())
+            fprintf(stderr, "clavitone: %s\n", said.c_str());
         if (!exists(nvx)) {
             NSAlert *al = [[NSAlert alloc] init];
             al.messageText = @"Clavitone has no sound data";
-            al.informativeText = @"Its live.nvx is neither in the app nor in ~/nvx.";
+            al.informativeText = @"Its sound.nvz is not in the app (or would not unpack), and ~/nvx has no live.nvx.";
             [al runModal];
             return 1;
         }

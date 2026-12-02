@@ -92,6 +92,7 @@
 // two blocks.
 
 #include <poll.h>
+#include "nvz.h"
 #include "selfexe.h"
 #ifdef __APPLE__
 #include <TargetConditionals.h>
@@ -1704,8 +1705,57 @@ static int inproc_test(int argc, char **argv, int n)
     return rc;
 }
 
+// THE SOUND DATA PACKED (examples/nvx_pack.py's sound.nvz, native/nvz.h): an
+// export named NAME.nvz is unpacked once into the cache (NV_NVZ_CACHE, else
+// $XDG_CACHE_HOME/clavitone/sound or ~/.cache/..., a Mac's ~/Library/Caches/
+// Clavitone/sound), its live.nvx played and its file.nvx the Files card's
+// best quality (unless --file-export names another) -- the files the engine
+// has always read, their zeros holes
+static bool unpacked_args(int &argc, char **&argv)
+{
+    static std::vector<std::string> keep;
+    static std::vector<char *> av;
+    const std::string ex = argc > 1 ? argv[1] : "";
+    if (ex.size() < 4 || ex.compare(ex.size() - 4, 4, ".nvz") != 0)
+        return true;
+    std::string root;
+    if (const char *c = getenv("NV_NVZ_CACHE"))
+        root = c;
+    else {
+        const char *hm = getenv("HOME");
+#if defined(__APPLE__)
+        root = std::string(hm ? hm : "/tmp") + "/Library/Caches/Clavitone/sound";
+#else
+        const char *xc = getenv("XDG_CACHE_HOME");
+        root = xc && *xc ? std::string(xc) + "/clavitone/sound" : std::string(hm ? hm : "/tmp") + "/.cache/clavitone/sound";
+#endif
+    }
+    const nvz::Result R = nvz::unpack(ex, root);
+    fprintf(stderr, "nvlive: %s\n", nvz::say(R).c_str());
+    if (!R.ok || !R.paths.count("live.nvx"))
+        return false;
+    bool fx = false;
+    for (int i = 2; i < argc; i++)
+        fx = fx || !strncmp(argv[i], "--file-export", 13);
+    keep.push_back(R.paths.at("live.nvx"));
+    if (!fx && R.paths.count("file.nvx"))
+        keep.push_back("--file-export=" + R.paths.at("file.nvx"));
+    av.push_back(argv[0]);
+    av.push_back(&keep[0][0]);
+    if (keep.size() > 1)
+        av.push_back(&keep[1][0]);
+    for (int i = 2; i < argc; i++)
+        av.push_back(argv[i]);
+    av.push_back(nullptr);
+    argc = (int)av.size() - 1;
+    argv = av.data();
+    return true;
+}
+
 int main(int argc, char **argv)
 {
+    if (!unpacked_args(argc, argv))
+        return 1;
     for (int i = 1; i < argc; i++)
         if (!strncmp(argv[i], "--inproc-test=", 14))
             return inproc_test(argc, argv, atoi(argv[i] + 14));

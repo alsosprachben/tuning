@@ -35,7 +35,7 @@ targets:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         TARGETED_DEVICE_FAMILY: "1,2"          # (iPhone and iPad: the phone its own layout, nui.cpp)
         HEADER_SEARCH_PATHS: "$(SRCROOT)/../native $(SRCROOT)/../nui $(SRCROOT)/../third_party/imgui-1.93.0 $(SRCROOT)/../third_party/sdl3-ios-$(PLATFORM_NAME)/include"
-        OTHER_LDFLAGS: "$(SRCROOT)/../libnative-ios-$(PLATFORM_NAME).a $(SRCROOT)/../libnui-ios-$(PLATFORM_NAME).a $(SRCROOT)/../third_party/sdl3-ios-$(PLATFORM_NAME)/lib/libSDL3.a -framework CoreMedia -framework CoreVideo -framework CoreGraphics -framework GameController -framework Metal -framework QuartzCore -framework UIKit -framework AVFoundation -framework AudioToolbox -framework CoreMIDI -framework CoreAudioKit -framework CoreFoundation -framework UniformTypeIdentifiers -lc++"
+        OTHER_LDFLAGS: "$(SRCROOT)/../libnative-ios-$(PLATFORM_NAME).a $(SRCROOT)/../libnui-ios-$(PLATFORM_NAME).a $(SRCROOT)/../third_party/sdl3-ios-$(PLATFORM_NAME)/lib/libSDL3.a -framework CoreMedia -framework CoreVideo -framework CoreGraphics -framework GameController -framework Metal -framework QuartzCore -framework UIKit -framework AVFoundation -framework AudioToolbox -framework CoreMIDI -framework CoreAudioKit -framework CoreFoundation -framework UniformTypeIdentifiers -lc++ -lz"
         CODE_SIGN_STYLE: Automatic
         DEVELOPMENT_TEAM: WB63Q3HT25         # (Ben's Personal Team: free signing, 7 days an install)
         INFOPLIST_KEY_UIFileSharingEnabled: YES
@@ -60,52 +60,24 @@ targets:
           - $(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/gpukernel.metal
           - $(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/voicedesc.h
         basedOnDependencyAnalysis: false
-      # THE SOUND DATA: a Release build (the store's) carries both exports
-      # from ~/nvx (NV_DATA overrides), cloned on APFS (cp -c: no extra disk).
-      # They must be the exports of THIS tree's build -- re-export on the Mac
-      # before archiving. A Debug build (devloop's) carries live.nvx, as the
-      # Android APK carries its exports (Ben, 2026-12-01): a 1.3 GB copy into
-      # Documents over Wi-Fi drops, an install of that size does not (2.6 GB
-      # did); its file.nvx it fetches from this Mac, resuming (main.mm).
+      # THE SOUND DATA: every build carries sound.nvz (examples/nvx_pack.py: the
+      # live and the file export packed, 29 MB for 2.6 GB) from ~/nvx (NV_DATA
+      # overrides); main.mm unpacks it once on the device (native/nvz.h). It
+      # must be the pack of THIS tree's exports -- re-export and pack on the Mac
+      # (the update recipe) before a build that changed the export.
       - name: The sound data
         script: |
-          if [ "$CONFIGURATION" = "Release" ]; then
-            src="${NV_DATA:-$HOME/nvx}"
-            for f in live.nvx file.nvx; do
-              [ -r "$src/$f" ] || { echo "error: $src/$f missing: a Release build carries the sound data"; exit 1; }
-              rm -f "$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/$f"
-              cp -c "$src/$f" "$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/$f" || cp "$src/$f" "$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/$f"
-            done
-          else
-            dst="$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH"
-            src="${NV_DATA:-$HOME/nvx}/live.nvx"
-            if [ -n "$TARGET_BUILD_DIR" ] && [ -d "$dst" ] && [ -r "$src" ]; then
-              cp -f "$src" "$dst/live.nvx"
-            else
-              echo "warning: $src missing: this build carries no live.nvx (Documents' then)"
-            fi
+          src="${NV_DATA:-$HOME/nvx}/sound.nvz"
+          dst="$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH"
+          if [ -z "$TARGET_BUILD_DIR" ] || [ ! -d "$dst" ]; then
+            echo "error: no bundle to put the sound data in"; exit 1
           fi
-        basedOnDependencyAnalysis: false
-    # A DEVELOPMENT BUILD's MAC (after the Info.plist is written, before signing):
-    # its file export fetched from this Mac -- examples/nvx_serve.py on port 8765,
-    # the Mac named in the Info.plist (main.mm's dev fetch), the local network
-    # allowed, for a Debug build alone
-    postBuildScripts:
-      - name: The development Mac
-        script: |
-          if [ "$CONFIGURATION" != "Release" ]; then
-            pl="$TARGET_BUILD_DIR/$INFOPLIST_PATH"
-            hostip="${NV_DEV_HOST:-$(ipconfig getifaddr en0 || ipconfig getifaddr en1)}"
-            if [ -n "$TARGET_BUILD_DIR" ] && [ -f "$pl" ] && [ -n "$hostip" ]; then
-              case "$hostip" in *:*) ;; *) hostip="$hostip:8765" ;; esac
-              /usr/libexec/PlistBuddy -c "Delete :NVDevHost" "$pl" 2>/dev/null || true
-              /usr/libexec/PlistBuddy -c "Add :NVDevHost string $hostip" "$pl"
-              /usr/libexec/PlistBuddy -c "Delete :NSAppTransportSecurity" "$pl" 2>/dev/null || true
-              /usr/libexec/PlistBuddy -c "Add :NSAppTransportSecurity dict" "$pl"
-              /usr/libexec/PlistBuddy -c "Add :NSAppTransportSecurity:NSAllowsLocalNetworking bool true" "$pl"
-              /usr/libexec/PlistBuddy -c "Delete :NSLocalNetworkUsageDescription" "$pl" 2>/dev/null || true
-              /usr/libexec/PlistBuddy -c "Add :NSLocalNetworkUsageDescription string 'A development build fetches its best-quality sound data from the Mac it was built on.'" "$pl"
-            fi
+          if [ -r "$src" ]; then
+            cp -f "$src" "$dst/sound.nvz"
+          elif [ "$CONFIGURATION" = "Release" ]; then
+            echo "error: $src missing: a Release build carries the sound data"; exit 1
+          else
+            echo "warning: $src missing: this build carries no sound data (Documents/live.nvx then)"
           fi
         basedOnDependencyAnalysis: false
     info:

@@ -5498,7 +5498,7 @@ def _build_nvlive_exe(exe, extra_srcs=(), extra_flags=(), extra_libs=()):
         tmp = '%s.%d.tmp' % (exe, os.getpid())
         subprocess.check_call(_TC.cmd(['g++', '-std=c++17', '-O2', '-march=native', '-ffp-contract=off', '-fno-builtin']
                                       + nui_flags + list(extra_flags) + [src] + nui_objs + extra_objs + nui_libs + list(extra_libs)
-                                      + ['-o', tmp, '-L' + HERE, '-lnative', '-ldl', '-lpthread', '-lm',
+                                      + ['-o', tmp, '-L' + HERE, '-lnative', '-lz', '-ldl', '-lpthread', '-lm',
                                          '-Wl,-rpath,$ORIGIN']))
         os.replace(tmp, exe)
     return exe

@@ -16,9 +16,11 @@ Started 2026-11-30. [x] done, [ ] to do; who does it in brackets.
       boot time), from the archives' own symbols.
 - [x] Info.plist for submission: no-encryption declaration, music
       category, version 1.0 build 1 (ios/project.yml).
-- [x] The sound data inside the app: a Release build bundles live.nvx and
-      file.nvx (2.6 GB, under the 4 GB limit); main.mm reads the bundle's
-      first. No download server needed; the app works offline.
+- [x] The sound data inside the app, packed (2026-12-01): sound.nvz holds
+      both exports in 29 MB (examples/nvx_pack.py; they were 2.6 GB, 93%
+      zeros), unpacked once on the device into Application Support with its
+      zeros as holes (native/nvz.h: about 0.95 GB on disk). No download server
+      or asset packs needed; the app works offline from the first launch.
 - [x] Review notes: app/store/review-notes.md.
 - [x] Portable code: the iOS archives are built for generic arm64 (no
       -march=native, which only the Mac and Linux builds use). The GPU
@@ -47,19 +49,11 @@ Started 2026-11-30. [x] done, [ ] to do; who does it in brackets.
 ## Then (Claude, once the account exists)
 
 - [ ] Fresh exports of the release tree, made on the Mac (the update
-      recipe in memory: native_export.py under memcap), into ~/nvx.
-- [ ] Best Quality as an Apple-hosted asset pack (Ben, 2026-12-01): the app
-      carries live.nvx (it plays at once); file.nvx becomes a Background
-      Assets pack hosted by Apple, downloaded the first time Best Quality is
-      turned on (the app's download about 1.3 GB, not 2.6). Apple-hosted packs
-      need iOS 26: raise the minimum from 17, or keep file.nvx in the bundle
-      for older systems. Apple's servers do it, so privacy.md's "no network"
-      stays true of our code -- recheck the wording. The Files card: a
-      download button with progress, Best Quality greyed until it is in;
-      main.mm then passes the pack's path (nv_ui_files_config, as the
-      development fetch from the Mac does).
+      recipe in memory: native_export.py under memcap), into ~/nvx, and
+      packed: examples/nvx_pack.py ~/nvx/sound.nvz live=~/nvx/live.nvx
+      file=~/nvx/file.nvx --check.
 - [ ] Archive: xcodebuild archive, Release, the paid team's signing; check
-      the .app's uncompressed size (< 4 GB) and the bundled data's sizes.
+      the .app's size (about 60 MB) and the unpacked data on a device.
 - [ ] Upload to TestFlight; install on Ben's iPad from TestFlight; run the
       live checks' device pass (log lines: blocks, underruns, memory).
 - [ ] Screenshots: iPad 13" 2752 x 2064, iPhone 6.9" 2868 x 1320 (landscape),

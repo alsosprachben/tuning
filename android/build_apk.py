@@ -3,7 +3,7 @@
 javac, d8, aapt2, zipalign, apksigner) -- for one ABI or several.
 
     python3 android/build_apk.py [arm64-v8a] [x86_64] [--install] [--no-exports]
-                                 [--live=~/nvx/live.nvx] [--file=~/nvx/file.nvx]
+                                 [--sound=~/nvx/sound.nvz]
 
   1. the engine and its UI as static archives (native.build_android) and SDL3
      for the ABI, shared (examples/third_party.py android)
@@ -15,11 +15,10 @@ javac, d8, aapt2, zipalign, apksigner) -- for one ABI or several.
   4. the manifest linked (aapt2), the dex and the libraries added, aligned and
      signed with a debug key (~/.android/debug.keystore, made once)
 
-  5. THE EXPORTS in it: assets/live.nvx and assets/file.nvx (the Files card's
-     best quality), stored and aligned to 16 KB pages -- the engine maps them
-     where they lie in the installed APK (android/main.cpp, native/exportfile.h),
-     no copy on the phone. ~2.6 GB: an APK to sideload; the Play Store's limit
-     (200 MB) wants asset packs. --no-exports: the small APK, the exports
+  5. THE SOUND DATA in it: assets/sound.nvz (examples/nvx_pack.py: the live
+     and the file export packed, 29 MB for 2.6 GB), unpacked once on the phone
+     into the app's files, its zeros holes (android/main.cpp, native/nvz.h) --
+     under the Play Store's 200 MB. --no-exports: without it, the exports
      pushed beside the data instead (a pushed one wins over the APK's):
          adb push ~/nvx/live.nvx /sdcard/Android/data/com.clavitone.app/files/
 
@@ -70,7 +69,7 @@ def libmain(abi):
     out = os.path.join(d, "libmain.so")
     subprocess.check_call(x(["clang++", "-shared", "-o", out] + objs + [nui_a, lib_a] +
                             ["-L" + os.path.join(sdl, "lib"), "-lSDL3", "-lGLESv3", "-lEGL", "-laaudio", "-lamidi", "-llog",
-                             "-landroid", "-ldl", "-lm", "-static-libstdc++", "-Wl,-z,max-page-size=16384",
+                             "-landroid", "-lz", "-ldl", "-lm", "-static-libstdc++", "-Wl,-z,max-page-size=16384",
                              "-Wl,--no-undefined"]))
     shutil.copy(os.path.join(sdl, "lib", "libSDL3.so"), d)
     # (the NDK's libc++_shared is not needed: libc++ is static in libmain, and SDL3's build links it static too)
@@ -181,11 +180,10 @@ def main(argv):
     opt = dict(a[2:].split("=", 1) for a in argv[1:] if a.startswith("--") and "=" in a)
     exports = {}
     if "--no-exports" not in argv:
-        for name, key in (("live.nvx", "live"), ("file.nvx", "file")):
-            p = os.path.expanduser(opt.get(key, "~/nvx/" + name))
-            if not os.path.exists(p):
-                sys.exit("no %s at %s (--%s=PATH, or --no-exports)" % (name, p, key))
-            exports[name] = p
+        p = os.path.expanduser(opt.get("sound", "~/nvx/sound.nvz"))
+        if not os.path.exists(p):
+            sys.exit("no sound.nvz at %s (examples/nvx_pack.py; --sound=PATH, or --no-exports)" % p)
+        exports["sound.nvz"] = p
     out = apk(abis, exports)
     if "--install" in argv:
         install(out)

@@ -2,7 +2,8 @@
 """A self-contained Clavitone.app: python3 app/bundle.py [--out=DIR] [--no-exports]
 
 Built from the repo as it stands (run on the Mac, after native.py has built
-the engine and the exports are made -- ~/nvx/live.nvx, ~/nvx/file.nvx):
+the engine and the exports are made and packed -- ~/nvx/sound.nvz, by
+examples/nvx_pack.py from ~/nvx/live.nvx and file.nvx):
 
   the app        the native interface (2026-11-26; the SwiftUI app's
                  panels retired): MacOS/Clavitone is native.py's
@@ -19,8 +20,8 @@ the engine and the exports are made -- ~/nvx/live.nvx, ~/nvx/file.nvx):
   MacOS          the helpers beside the app: nvlive (Render, as you hear it),
                  nvrender and nvroomtail (best quality)
   Resources      the GPU kernel's sources (gpukernel.metal, gpukernel.cl,
-                 voicedesc.h) and the exports (cloned on APFS: no second copy
-                 on disk; --no-exports: none, the app then reads ~/nvx)
+                 voicedesc.h) and sound.nvz (both exports, 29 MB; the app
+                 unpacks it once; --no-exports: none, the app then reads ~/nvx)
 
 Every link checked (nothing from Homebrew or the repo left), everything
 signed ad hoc, and the bundled helpers run once from the bundle -- a short
@@ -60,7 +61,7 @@ INFO_PLIST = """<?xml version="1.0" encoding="UTF-8"?>
 REPO = os.path.dirname(HERE)
 HELPERS = ("nvlive", "nvrender", "nvroomtail")
 KERNELS = ("gpukernel.metal", "gpukernel.cl", "voicedesc.h")
-EXPORTS = (("live.nvx", "~/nvx/live.nvx"), ("file.nvx", "~/nvx/file.nvx"))
+EXPORTS = (("sound.nvz", "~/nvx/sound.nvz"),)    # (both exports packed: examples/nvx_pack.py)
 
 
 def run(cmd, **kw):
@@ -202,14 +203,18 @@ def main(argv):
 
     # RUN FROM THE BUNDLE: a short render and its room, dyld's list of what
     # they loaded checked for the repo's
-    if "--no-exports" not in argv and os.path.exists(os.path.join(res, "file.nvx")):
+    if "--no-exports" not in argv and os.path.exists(os.path.join(res, "sound.nvz")):
         tmp = tempfile.mkdtemp(prefix="bundlechk")
+        # (the pack unpacked as the app does, its file export the render's)
+        run([sys.executable, os.path.join(REPO, "examples", "nvx_pack.py"), "--unpack", os.path.join(res, "sound.nvz"),
+             os.path.join(tmp, "sound")])
+        fxp = os.path.join(tmp, "sound", "file.nvx")
         mid = os.path.join(REPO, "tests", "live", "midi", "chords3.mid")
         env = dict(os.environ, DYLD_PRINT_LIBRARIES="1")
-        r1 = subprocess.run([os.path.join(mac, "nvrender"), os.path.join(res, "file.nvx"), mid, os.path.join(tmp, "c.wav"),
+        r1 = subprocess.run([os.path.join(mac, "nvrender"), fxp, mid, os.path.join(tmp, "c.wav"),
                              "--stream", "--gpu"], capture_output=True, text=True, env=env, cwd=tmp)
         r2 = subprocess.run([os.path.join(mac, "nvroomtail"), os.path.join(tmp, "c.wav"), os.path.join(tmp, "f.wav"),
-                             "--export=" + os.path.join(res, "file.nvx")], capture_output=True, text=True, env=env, cwd=tmp)
+                             "--export=" + fxp], capture_output=True, text=True, env=env, cwd=tmp)
         loaded = [ln for ln in (r1.stderr + r2.stderr).splitlines()
                   if "dyld" in ln and REPO in ln and os.path.realpath(app) not in ln and app not in ln]
         nlib = len([ln for ln in (r1.stderr + r2.stderr).splitlines() if "dyld" in ln and app in ln])
