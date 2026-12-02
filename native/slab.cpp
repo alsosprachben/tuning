@@ -7566,8 +7566,15 @@ struct Part {
         // over bit 12) or built again in another room keeps them
         const bool same_voice = !w.drums && !p.drums && w.program == p.program && p.cache && w.cache
                                 && (nv_tcache_var(w.cache) & 4095) == (nv_tcache_var(p.cache) & 4095);
-        const bool knobs_back = !same_voice && (w.program != p.program || w.cache != p.cache)
-                                && (!p.syn.empty() || !p.syn_b.empty());
+        // ...AND ITS KNOB ROWS GO TO THE NEW VOICE's PANEL (below): a part's knob
+        // row is made at its first synth note, from the voice it has then, and
+        // every later voice's notes read that row. It went back to the new
+        // voice's panel only where the player had turned a knob -- so with none
+        // turned, every synth program after a part's first played through the
+        // first one's cutoff, resonance, contour amount and sustains (Ben,
+        // 2026-12-02: the Synth Drum, picked after other synths, held at the
+        // bottom of its sweep -- an earlier voice's sustain level)
+        const bool knobs_back = !same_voice && (w.program != p.program || w.cache != p.cache);
         if (!same_voice && (w.program != p.program || w.cache != p.cache)) {
             p.syn.clear();
             p.mb.reset();

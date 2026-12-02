@@ -11964,13 +11964,19 @@ class Live:
             del self.wind_st[part.pid]
             self.wind_spent.extend(st["rows"].values())
         had = any(q.patch.leslie for q in self.parts)
-        _had_knobs = bool(part.synth or part.synth_b)
+        _voice = (old.program, old.variation & _CABM())
         part.set_patch(patch)
-        if _had_knobs and not (part.synth or part.synth_b) and part.moog() is not None:
+        if (patch.program, patch.variation & _CABM()) != _voice and part.moog() is not None:
             # A NEW VOICE's KNOBS ARE ITS OWN -- and so are the knob rows its
-            # notes read: the turned values stayed in them (a Messenger's
-            # knobs, then a program change, played the next voice through
-            # the last one's cutoff)
+            # notes read: a part's row is made at its first synth note, from
+            # the voice it has then, and the last voice's values stayed in it
+            # (a Messenger's knobs, then a program change, played the next
+            # voice through the last one's cutoff). Every new voice, not only
+            # after a knob was turned: with none turned, each synth program
+            # after a part's first played through the first one's cutoff,
+            # resonance, contour amount and sustains (Ben, 2026-12-02: the
+            # Synth Drum, picked after other synths, held at the bottom of
+            # its sweep -- an earlier voice's sustain level)
             for _kk, _kr in list(self.slab.kn_of.items()):
                 if _kk[0] == part.pid:
                     _kp = self._moog_panel_for(part.pid, _kk[1], _kk[2] if len(_kk) > 2 else 'a')
