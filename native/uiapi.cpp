@@ -946,6 +946,78 @@ const J &cmx_tables()
     return t;
 }
 
+// THE CHANNELS CARD's (Ben, 2026-12-03: "a separate real-time view of channel state"): each of
+// the 16 channels as the engine holds it -- the program change it last heard (and its bank, its
+// variation key; -1 none since the start or a reset), its drums state, volume, expression, pan,
+// pedals, portamento, sends, wheel and range, pressure, tuning, mono, the keys held, the sound
+// controllers, and every controller's last value ("cc": {number: value}, those sent). Names: the
+// controllers' names, once (the card's first call)
+static const char *cc_std_name(int n)
+{
+    switch (n) {
+    case 0: return "bank select"; case 1: return "mod wheel"; case 2: return "breath"; case 4: return "foot";
+    case 5: return "portamento time"; case 6: return "data entry"; case 7: return "volume"; case 8: return "balance";
+    case 10: return "pan"; case 11: return "expression"; case 32: return "bank select LSB"; case 38: return "data entry LSB";
+    case 64: return "sustain"; case 65: return "portamento"; case 66: return "sostenuto"; case 67: return "soft";
+    case 68: return "legato"; case 84: return "portamento control"; case 91: return "reverb"; case 93: return "chorus";
+    case 94: return "delay"; case 96: return "data increment"; case 97: return "data decrement"; case 98: return "NRPN LSB";
+    case 99: return "NRPN MSB"; case 100: return "RPN LSB"; case 101: return "RPN MSB"; case 120: return "all sound off";
+    case 121: return "reset controllers"; case 123: return "all notes off"; case 124: return "omni off"; case 125: return "omni on";
+    case 126: return "mono"; case 127: return "poly";
+    }
+    return nullptr;
+}
+J channels_of(nv_host *h, bool names)
+{
+    J o = sess::obj();
+    const std::vector<double> v = h->chan_view();
+    J chs = sess::arr();
+    for (int c = 0; c < 16; c++) {
+        J e = sess::obj();
+        e.o["ch"] = sess::integer(c);
+        e.o["prog"] = sess::integer(h->ch_prog[c]);
+        e.o["msb"] = sess::integer(h->ch_msb[c]);
+        e.o["lsb"] = sess::integer(h->ch_lsb[c]);
+        e.o["var"] = sess::integer(h->ch_var[c]);
+        if (v.size() >= (size_t)16 * NV_CV_N) {
+            const double *x = v.data() + (size_t)NV_CV_N * c;
+            static const std::pair<const char *, int> F[] = {
+                {"vol", NV_CV_VOL}, {"expr", NV_CV_EXPR}, {"pan", NV_CV_PAN}, {"sus", NV_CV_SUS}, {"soft", NV_CV_SOFT},
+                {"porta", NV_CV_PORTA}, {"porta_t", NV_CV_PORTA_T}, {"rev", NV_CV_REV}, {"cho", NV_CV_CHO}, {"dly", NV_CV_DLY},
+                {"bend", NV_CV_BEND}, {"press", NV_CV_PRESS}, {"coarse", NV_CV_COARSE}, {"mono", NV_CV_MONO},
+                {"drums", NV_CV_DRUMS}, {"held", NV_CV_HELD}};
+            for (const auto &f : F)
+                e.o[f.first] = sess::integer((long long)std::lround(x[f.second]));
+            e.o["range"] = sess::real(std::round(x[NV_CV_RANGE] * 100.0) / 100.0);
+            e.o["fine"] = sess::real(std::round(x[NV_CV_FINE] * 10.0) / 10.0);
+            e.o["modr"] = sess::real(std::round(x[NV_CV_MODR]));
+            J snd = sess::arr();
+            for (int i = 0; i < 8; i++)
+                snd.a.push_back(sess::integer((long long)std::lround(x[NV_CV_SND + i])));
+            e.o["snd"] = snd;
+            J cc = sess::obj();
+            for (int k = 0; k < 128; k++)
+                if (x[NV_CV_CC + k] >= 0)
+                    cc.o[std::to_string(k)] = sess::integer((long long)std::lround(x[NV_CV_CC + k]));
+            e.o["cc"] = cc;
+        }
+        chs.a.push_back(e);
+    }
+    o.o["channels"] = chs;
+    if (names) {
+        J nm = sess::obj();
+        for (int k = 0; k < 128; k++) {
+            const char *l = panel::control_label(k);
+            if (!l)
+                l = cc_std_name(k);
+            if (l)
+                nm.o[std::to_string(k)] = sess::str(l);
+        }
+        o.o["cc_names"] = nm;
+    }
+    return o;
+}
+
 // THE MATRIX CARD's: the part's channel's matrix (an every-channel part's
 // first channel: a change goes to all), each cell's GS byte and its
 // power-on byte, CC1/CC2's numbers, and the cells a file's GM2 messages set
@@ -1558,6 +1630,8 @@ struct nv_ui_watch {
     std::string seq_sent;
     bool effects = false;               // (its effects card is open)
     bool matrix = false;                // (its matrix card is open)
+    bool channels = false;              // (its channels card is open: each channel's state pushed as it moves)
+    std::string channels_sent;
     bool tuning = false;                // (its tuning card is open)
     bool control = false;               // (its control card is open)
     bool scenes = false;                // (its scenes card is open)
@@ -2144,6 +2218,12 @@ extern "C" char *nv_ui_call(nv_host *h, nv_ui_watch *w, const char *req)
         }
         if (w)
             w->effects_sent.clear();
+    } else if (call == "channels") {           // the card opened (or shut: open false): each channel's state, the names
+        if (w) {
+            w->channels = arg_i(q, "open", 1) != 0;
+            w->channels_sent.clear();
+        }
+        r.o["chans"] = channels_of(h, true);
     } else if (call == "matrix") {             // the card opened (or shut: open false); tables: 1 for the printed depths
         if (w) {
             w->matrix = arg_i(q, "open", 1) != 0;
@@ -2785,6 +2865,16 @@ extern "C" char *nv_ui_poll(nv_host *h, nv_ui_watch *w)
         if (ts != w->tuning_sent) {
             w->tuning_sent = ts;
             r.o["tuning"] = tj;
+            any = true;
+        }
+    }
+    if (w->channels && w->tick % 2 == 1) {     // (the Channels card: as it moves, a file playing or a hand)
+        J cj = channels_of(h, false);
+        std::string cs;
+        put(cs, cj);
+        if (cs != w->channels_sent) {
+            w->channels_sent = cs;
+            r.o["chans"] = cj;
             any = true;
         }
     }

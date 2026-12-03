@@ -4030,5 +4030,57 @@
  "scenes/terms/1/1": {
   "en": "Each channel's control settings, each part's VOICE knobs and the voices' defaults. Recalled, a part gets its knobs back only where it still plays the same voice.",
   "t": "各チャンネルのコントロール設定、各パートのボイスのノブ、ボイスのデフォルトです。呼び出すと、同じボイスを演奏しているパートだけがノブを取り戻します。"
+ },
+ "channels/title": {
+  "en": "Channels",
+  "t": "チャンネル"
+ },
+ "channels/intro": {
+  "en": "Each of the 16 MIDI channels as the engine holds it, live: what a file, a keyboard or a sequencer has set on it. It only shows; change a part on the Parts, Voice and Effects cards.",
+  "t": "16 の MIDI チャンネルそれぞれを、エンジンが保持しているとおりにライブで表示します。ファイル、キーボード、シーケンサーが設定した内容です。表示のみで、パートの変更は Parts、Voice、Effects カードで行います。"
+ },
+ "channels/terms/0/0": {
+  "en": "A row",
+  "t": "行"
+ },
+ "channels/terms/0/1": {
+  "en": "One channel. SOUND is what its last program change chose; in grey, no program change has reached it, and the part playing there is named. The channel number lights while a key is held.",
+  "t": "1 つのチャンネル。SOUND は最後のプログラムチェンジで選ばれた音色です。グレーの場合はプログラムチェンジが届いておらず、そこで鳴っているパートの名前を表示します。キーを押さえている間、チャンネル番号が点灯します。"
+ },
+ "channels/terms/1/0": {
+  "en": "The columns",
+  "t": "列"
+ },
+ "channels/terms/1/1": {
+  "en": "Volume (CC7), expression (CC11), pan, the mod wheel (CC1), the pitch wheel in semitones, pressure, the sustain pedal, the reverb and chorus sends (and on wider screens sostenuto, soft, portamento, delay and mono), and the keys held.",
+  "t": "ボリューム（CC7）、エクスプレッション（CC11）、パン、モジュレーションホイール（CC1）、ピッチホイール（半音単位）、プレッシャー、サステインペダル、リバーブとコーラスのセンド（広い画面ではソステヌート、ソフト、ポルタメント、ディレイ、モノも）、押さえているキー。"
+ },
+ "channels/terms/2/0": {
+  "en": "Colours",
+  "t": "色"
+ },
+ "channels/terms/2/1": {
+  "en": "Grey: as it is at power-on. Amber: set to something else. Orange: it has just moved.",
+  "t": "グレー：電源投入時のまま。琥珀色：別の値に設定済み。オレンジ：今動いたところ。"
+ },
+ "channels/terms/3/0": {
+  "en": "A channel tapped",
+  "t": "チャンネルをタップ"
+ },
+ "channels/terms/3/1": {
+  "en": "All of it: the bank and program, the bend and mod ranges, its tuning, the sound controllers (CC71-78), and every controller it has been sent, by number and name. ALL CHANNELS goes back.",
+  "t": "すべてを表示：バンクとプログラム、ベンド幅とモジュレーション幅、チューニング、サウンドコントローラー（CC71-78）、受け取ったすべてのコントローラーを番号と名前で。全チャンネルで戻ります。"
+ },
+ "channels/terms/4/0": {
+  "en": "Since when",
+  "t": "いつから"
+ },
+ "channels/terms/4/1": {
+  "en": "A GS or GM reset clears what it remembers of program changes and controllers.",
+  "t": "GS または GM のリセットで、プログラムチェンジとコントローラーの記録は消えます。"
+ },
+ "toc/channels": {
+  "en": "Channels",
+  "t": "チャンネル"
  }
 }

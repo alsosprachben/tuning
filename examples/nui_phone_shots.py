@@ -12,7 +12,7 @@ ps = T.picks(nvx)
 sess = os.path.join(out, 'session.json'); open(sess, 'w').write(('{"language": "%s"}' % os.environ['PHONE_LANG'] if os.environ.get('PHONE_LANG') else '{}') + '\n')
 cw = (804 - 32) / 5
 # (the menu's cards in order: the SYNTH card is the VOICE card's panel now, with no key of its own -- its shots open VOICE)
-CARDS = ['parts', 'scenes', 'library', 'stops', 'piano', 'voice', 'play', 'seq', 'amp', 'effects', 'matrix', 'tuning', 'control', 'files', 'setup']
+CARDS = ['parts', 'scenes', 'library', 'stops', 'piano', 'voice', 'play', 'seq', 'amp', 'effects', 'matrix', 'channels', 'tuning', 'control', 'files', 'setup']
 def card(c): i = CARDS.index('voice' if c == 'synth' else 'play' if c in ('keys', 'drums', 'kits') else c); return 'tap %.0f %.0f' % (14 + (i % 5) * (cw + 8) + cw / 2, 114 + (i // 5) * 64 + 28)
 P2, P3 = [(580, 134), (740, 134)], [(495, 134), (625, 134), (755, 134)]
 STATES = [  # (shot, patch, card, taps after opening)
@@ -84,6 +84,8 @@ STATES = [  # (shot, patch, card, taps after opening)
     ('scenes', dict(program=0, variation=0), 'scenes', []),
     ('matrix_p2', dict(program=0, variation=0), 'matrix', [(276, 132)]),
     ('matrix_p3', dict(program=0, variation=0), 'matrix', [(384, 132)]),
+    ('channels', dict(program=0, variation=0), 'channels', []),
+    ('channels_whole', dict(program=0, variation=0), 'channels', [(300, 172)]),
     ('scenes_name', dict(program=0, variation=0), 'scenes', [(213, 356)]),
 ]
 steps, shots = ['wait 3000'], []

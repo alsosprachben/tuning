@@ -597,6 +597,20 @@ HELP = {
                ['Low gain', 'Bass up or down, ±12 dB.'],
                ['High', "The treble control's frequency: 3 or 6 kHz."],
                ['High gain', 'Treble up or down, ±12 dB.']]},
+    'channels': {'title': 'Channels',
+     'intro': "Each of the 16 MIDI channels as the engine holds it, live: what a file, a keyboard or a sequencer has "
+              "set on it. It only shows; change a part on the Parts, Voice and Effects cards.",
+     'terms': [['A row', "One channel. SOUND is what its last program change chose; in grey, no program change has "
+                         "reached it, and the part playing there is named. The channel number lights while a key is held."],
+               ['The columns', 'Volume (CC7), expression (CC11), pan, the mod wheel (CC1), the pitch wheel in semitones, '
+                               'pressure, the sustain pedal, the reverb and chorus sends (and on wider screens '
+                               'sostenuto, soft, portamento, delay and mono), and the keys held.'],
+               ['Colours', 'Grey: as it is at power-on. Amber: set to something else. Orange: it has just moved.'],
+               ['A channel tapped', 'All of it: the bank and program, the bend and mod ranges, its tuning, the sound '
+                                    'controllers (CC71-78), and every controller it has been sent, by number and name. '
+                                    'ALL CHANNELS goes back.'],
+               ['Since when', 'A GS or GM reset clears what it remembers of program changes and controllers.']],
+     'see': ['matrix', 'parts', 'fl:play']},
     'matrix': {'title': 'Matrix',
      'intro': "What each controller moves on the selected part's channel. A row is a controller; a column is what it "
               'moves; the knob is how far, at full travel.',
@@ -1072,6 +1086,7 @@ HELP_TOC = [['Start here', ['basics']],
  ['Play', ['play', 'play:touch', 'drums:user']],
  ['Effects', ['effects', 'fx:ins', 'fx:sends', 'fx:rev', 'fx:cho', 'fx:dly', 'fx:eq']],
  ['Matrix', ['matrix']],
+ ['Channels', ['channels']],
  ['Tuning', ['tuning', 'tn:key', 'tn:shape', 'tn:east']],
  ['Control', ['control', 'ct:strip', 'ct:routes', 'ct:new', 'sc:metro', 'sc:gs']],
  ['Files', ['files', 'fl:browse', 'fl:file', 'fl:mode', 'fl:vel', 'fl:play', 'fl:render']],

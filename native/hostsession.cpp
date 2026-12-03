@@ -283,6 +283,37 @@ bool nv_host::cmx_read(int ch, nv::Cmx &m)
     return true;
 }
 
+// THE CHANNELS CARD's state (nv_part_chanview), read between two blocks without
+// waiting: the snapshot last taken handed back, the next one asked for (inline
+// when the audio is not running); the first one waited for, up to 100 ms
+std::vector<double> nv_host::chan_view()
+{
+    auto take = [this](long long) {
+        std::vector<double> v((size_t)16 * NV_CV_N);
+        nv_part_chanview(part, v.data());
+        {
+            std::lock_guard<std::mutex> lk(cv_mu);
+            cv_now.swap(v);
+        }
+        cv_asked = false;
+    };
+    if (scene_inline)
+        take(0);
+    else if (!cv_asked.exchange(true))
+        post(take);
+    // (the first: waited for, a block or so -- the card opens with them)
+    for (int i = 0; i < 100 && !stopping(); i++) {
+        {
+            std::lock_guard<std::mutex> lk(cv_mu);
+            if (!cv_now.empty())
+                return cv_now;
+        }
+        std::this_thread::sleep_for(std::chrono::milliseconds(1));
+    }
+    std::lock_guard<std::mutex> lk(cv_mu);
+    return cv_now;
+}
+
 // THE USER DRUM SETS as set (live.udrum_state: the host's copy), read
 // between two blocks
 bool nv_host::udrum_read(panel::Host::USets &u)

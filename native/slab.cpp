@@ -15263,6 +15263,49 @@ void nv_part_chanstate(void *h, double *out)
     }
 }
 
+// THE CHANNELS CARD's (each channel's state as the engine holds it, NV_CV_* in
+// hostlive.h): out[NV_CV_N c + k] -- volume, expression, pan, the sustain's
+// value, soft, portamento and its time, the reverb/chorus/delay sends, the
+// wheel (-8192..8191) and its range (semitones), the pressure (0..127), fine
+// (cents) and coarse (semitones) tuning, the mod range (cents), mono, drums,
+// the keys held, the sound controllers' offsets (CC71-78, 64 none); then each
+// CC's last value (-1 never sent). Read on the audio thread (a post)
+int nv_part_chan_cc(void *h, int ch, int cc);
+void nv_part_chanview(void *h, double *out)
+{
+    nv::slab::Part *P = (nv::slab::Part *)h;
+    int held[16] = {};
+    for (const auto &k : P->down)
+        if (k.first >= 0 && k.first < 16)
+            held[k.first]++;
+    for (int c = 0; c < 16; c++) {
+        double *o = out + NV_CV_N * c;
+        o[NV_CV_VOL] = P->vol[c];
+        o[NV_CV_EXPR] = P->expr[c];
+        o[NV_CV_PAN] = P->cpan[c];
+        o[NV_CV_SUS] = P->pedal_v[c];
+        o[NV_CV_SOFT] = P->soft[c] ? 1 : 0;
+        o[NV_CV_PORTA] = P->porta_on[c] ? 1 : 0;
+        o[NV_CV_PORTA_T] = P->porta_time[c];
+        o[NV_CV_REV] = nv_part_chan_cc(h, c, 91);
+        o[NV_CV_CHO] = nv_part_chan_cc(h, c, 93);
+        o[NV_CV_DLY] = nv_part_chan_cc(h, c, 94);
+        o[NV_CV_BEND] = P->wheel[c];
+        o[NV_CV_RANGE] = P->range_of(c);
+        o[NV_CV_PRESS] = std::nearbyint(P->pressure[c] * 127.0);
+        o[NV_CV_FINE] = P->fine[c];
+        o[NV_CV_COARSE] = P->coarse[c];
+        o[NV_CV_MODR] = P->modrange[c];
+        o[NV_CV_MONO] = P->mono[c] ? 1 : 0;
+        o[NV_CV_DRUMS] = P->chdrums[c];
+        o[NV_CV_HELD] = held[c];
+        for (int i = 0; i < 8; i++)
+            o[NV_CV_SND + i] = std::nearbyint(P->snd_d[c][i] * 64.0 + 64.0);
+        for (int k = 0; k < 128; k++)
+            o[NV_CV_CC + k] = P->ccv_set[c][k] ? P->ccv[c][k] : -1;
+    }
+}
+
 // THE SEQUENCER (eucseq.h): its state now, at the block from n0 (between two
 // blocks: the host's post); its step last struck (-1 stopped); and the
 // host's key counters, which its notes count as a keyboard's would

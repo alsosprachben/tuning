@@ -165,6 +165,8 @@ void nv_part_post_stops(void *h, int pi, long long word);
 int nv_part_drawn(void *h, int pi, char *out, int cap);
 void nv_part_set_drawn(void *h, int pi, const char *want, int n);
 void nv_part_chanstate(void *h, double *out);
+// THE CHANNELS CARD's state of each channel: NV_CV_N doubles a channel (nv.h's NV_CV_*)
+void nv_part_chanview(void *h, double *out);
 void nv_part_metronome(void *h, int pi, double bpm, int ring);
 void nv_part_seq(void *h, const nv::Seq *s, long long n0);
 long nv_part_seq_pos(void *h);
@@ -1447,6 +1449,14 @@ struct nv_host {
     }
     bool rxbank;
     int chdr[16] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0};    // each channel drums (live's ch_drums)
+    // THE CHANNELS CARD's: each channel's program change as last heard (-1 none since the start
+    // or a reset), the bank it came with, its variation key (asked's); and the state read between
+    // two blocks (nv_part_chanview), the last one handed back while the next is taken
+    std::atomic<int> ch_prog[16], ch_msb[16], ch_lsb[16], ch_var[16];
+    std::mutex cv_mu;
+    std::vector<double> cv_now;
+    std::atomic<bool> cv_asked{false};
+    std::vector<double> chan_view();
     const char * tmap_;
     std::atomic<int> default_map{0};        // THE STANDARD (live.std_map): the map CC32 0 reads in -- global 13
     std::function<void(int type, int ch, int a, int b)> latch;

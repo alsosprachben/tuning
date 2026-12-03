@@ -52,6 +52,7 @@
 #include "amp.h"
 #include "voice.h"
 #include "matrix.h"
+#include "channels.h"
 #include "tuning.h"
 #include "control.h"
 #include "scenes.h"
@@ -81,13 +82,13 @@ std::string lang_system()
 static const char *CARDS[][2] = {{"parts", N_("PARTS")}, {"scenes", N_("SCENES")}, {"library", N_("LIBRARY")},
                                  {"stops", N_("STOPS")}, {"piano", N_("PEDALS")},
                                  {"voice", N_("VOICE")}, {"play", N_("PLAY")}, {"seq", N_("SEQ")}, {"amp", N_("AMP")}, {"effects", N_("EFFECTS")},
-                                 {"matrix", N_("MATRIX")}, {"tuning", N_("TUNING")}, {"control", N_("CONTROL")},
+                                 {"matrix", N_("MATRIX")}, {"channels", N_("CHANNELS")}, {"tuning", N_("TUNING")}, {"control", N_("CONTROL")},
                                  {"files", N_("FILES")}, {"setup", N_("SETUP")}};
 // (each card's name on its tab, where a language may need a short form: the catalogue's "tab|..." texts)
 [[maybe_unused]] static const char *TAB_NAMES[] = {
     NC_("tab", "PARTS"), NC_("tab", "SCENES"), NC_("tab", "LIBRARY"), NC_("tab", "STOPS"),
     NC_("tab", "PEDALS"), NC_("tab", "VOICE"), NC_("tab", "PLAY"),    NC_("tab", "SEQ"),     NC_("tab", "AMP"),     NC_("tab", "EFFECTS"),
-    NC_("tab", "MATRIX"), NC_("tab", "TUNING"), NC_("tab", "CONTROL"), NC_("tab", "FILES"), NC_("tab", "SETUP")};
+    NC_("tab", "MATRIX"), NC_("tab", "CHANNELS"), NC_("tab", "TUNING"), NC_("tab", "CONTROL"), NC_("tab", "FILES"), NC_("tab", "SETUP")};
 
 
 extern "C" int nui_pick_wants_files(void);
@@ -250,16 +251,17 @@ static void draw(App &a)
     play_card(a, a.card == "play");     // (the keyboard or the pads: what the other held let go)
     effects_card(a, a.card == "effects");
     matrix_card(a, a.card == "matrix");
+    channels_card(a, a.card == "channels");   // (the engine pushes each channel's state while it is open)
     tuning_card(a, a.card == "tuning");
     control_card(a, a.card == "control");
     scenes_card(a, a.card == "scenes" || a.card == "control");   // (the metronome is on the Control card)
     files_card(a, a.card == "files");
     setup_card(a, a.card == "setup");
     // (on the iPad, a card not yet laid out for it says so)
-    static const std::set<std::string> TAB_READY = {"parts", "library", "synth", "stops", "piano", "voice", "play", "seq", "amp", "effects", "matrix", "tuning", "control", "scenes", "files", "setup"};
+    static const std::set<std::string> TAB_READY = {"parts", "library", "synth", "stops", "piano", "voice", "play", "seq", "amp", "effects", "matrix", "channels", "tuning", "control", "scenes", "files", "setup"};
     // (on the phone, a card not laid out for its height: the iPad's height, the
     //  phone's width, scrolled -- a drag on the card's empty ground, or the wheel)
-    static const std::set<std::string> PHONE_READY = {"parts", "library", "synth", "stops", "amp", "piano", "voice", "matrix", "tuning", "play", "seq", "setup", "effects", "control", "files", "scenes"};
+    static const std::set<std::string> PHONE_READY = {"parts", "library", "synth", "stops", "amp", "piano", "voice", "matrix", "channels", "tuning", "play", "seq", "setup", "effects", "control", "files", "scenes"};
     static std::map<std::string, float> card_scroll, card_foot;     // (the foot: as drawn last frame, in iPad units)
     const bool virt = a.ph && !PHONE_READY.count(a.card);
     const ImVec2 org0 = a.org;
@@ -310,6 +312,8 @@ static void draw(App &a)
         draw_effects(a);
     } else if (a.card == "matrix") {
         draw_matrix(a);
+    } else if (a.card == "channels") {
+        draw_channels(a);
     } else if (a.card == "tuning") {
         draw_tuning(a);
     } else if (a.card == "control") {
@@ -345,6 +349,8 @@ static void draw(App &a)
             draw_voice(a);
         else if (a.card == "matrix")
             draw_matrix(a);
+        else if (a.card == "channels")
+            draw_channels(a);
         else if (a.card == "tuning")
             draw_tuning(a);
         else if (a.card == "play")
@@ -475,6 +481,10 @@ static bool poll(App &a)
     }
     if (m.get("matrix")) {
         mx_take(a, m);
+        changed = true;
+    }
+    if (m.get("chans")) {
+        ch_take(m);
         changed = true;
     }
     if (const J *x = m.get("effects")) {

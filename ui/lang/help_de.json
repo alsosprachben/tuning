@@ -4030,5 +4030,57 @@
  "scenes/terms/1/1": {
   "en": "Each channel's control settings, each part's VOICE knobs and the voices' defaults. Recalled, a part gets its knobs back only where it still plays the same voice.",
   "t": "Die Regler jedes Kanals, die VOICE-Knöpfe jedes Parts und die Standards der Stimmen. Beim Abrufen erhält ein Part seine Knöpfe nur zurück, wenn er noch dieselbe Stimme spielt."
+ },
+ "channels/title": {
+  "en": "Channels",
+  "t": "Kanäle"
+ },
+ "channels/intro": {
+  "en": "Each of the 16 MIDI channels as the engine holds it, live: what a file, a keyboard or a sequencer has set on it. It only shows; change a part on the Parts, Voice and Effects cards.",
+  "t": "Jeder der 16 MIDI-Kanäle, wie die Engine ihn hält, live: was eine Datei, eine Tastatur oder ein Sequencer darauf gesetzt hat. Hier wird nur angezeigt; einen Part änderst du auf den Karten Parts, Voice und Effects."
+ },
+ "channels/terms/0/0": {
+  "en": "A row",
+  "t": "Eine Zeile"
+ },
+ "channels/terms/0/1": {
+  "en": "One channel. SOUND is what its last program change chose; in grey, no program change has reached it, and the part playing there is named. The channel number lights while a key is held.",
+  "t": "Ein Kanal. SOUND ist, was sein letzter Programmwechsel gewählt hat; in Grau hat ihn kein Programmwechsel erreicht, und der Part, der dort spielt, wird genannt. Die Kanalnummer leuchtet, solange eine Taste gehalten wird."
+ },
+ "channels/terms/1/0": {
+  "en": "The columns",
+  "t": "Die Spalten"
+ },
+ "channels/terms/1/1": {
+  "en": "Volume (CC7), expression (CC11), pan, the mod wheel (CC1), the pitch wheel in semitones, pressure, the sustain pedal, the reverb and chorus sends (and on wider screens sostenuto, soft, portamento, delay and mono), and the keys held.",
+  "t": "Lautstärke (CC7), Expression (CC11), Panorama, das Modulationsrad (CC1), das Pitch-Rad in Halbtönen, Druck, das Haltepedal, die Hall- und Chorus-Sends (auf breiteren Bildschirmen auch Sostenuto, Soft, Portamento, Delay und Mono) und die gehaltenen Tasten."
+ },
+ "channels/terms/2/0": {
+  "en": "Colours",
+  "t": "Farben"
+ },
+ "channels/terms/2/1": {
+  "en": "Grey: as it is at power-on. Amber: set to something else. Orange: it has just moved.",
+  "t": "Grau: wie beim Einschalten. Bernstein: auf etwas anderes gesetzt. Orange: hat sich gerade bewegt."
+ },
+ "channels/terms/3/0": {
+  "en": "A channel tapped",
+  "t": "Ein Kanal angetippt"
+ },
+ "channels/terms/3/1": {
+  "en": "All of it: the bank and program, the bend and mod ranges, its tuning, the sound controllers (CC71-78), and every controller it has been sent, by number and name. ALL CHANNELS goes back.",
+  "t": "Alles davon: Bank und Programm, Bend- und Mod-Bereich, seine Stimmung, die Sound-Controller (CC71-78) und jeder Controller, der ihm gesendet wurde, nach Nummer und Name. ALLE KANÄLE führt zurück."
+ },
+ "channels/terms/4/0": {
+  "en": "Since when",
+  "t": "Seit wann"
+ },
+ "channels/terms/4/1": {
+  "en": "A GS or GM reset clears what it remembers of program changes and controllers.",
+  "t": "Ein GS- oder GM-Reset löscht, was er sich von Programmwechseln und Controllern merkt."
+ },
+ "toc/channels": {
+  "en": "Channels",
+  "t": "Kanäle"
  }
 }

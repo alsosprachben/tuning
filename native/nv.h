@@ -2401,6 +2401,11 @@ static inline nv_vkmask nv_vkmask_get(const uint64_t *w) { return (nv_vkmask)w[0
    and applied once its controller has rested NV_VOICE_SETTLE_S: a rebuild
    a gesture, not a message */
 #define NV_DST_VOICE 0x4000
+
+// THE CHANNELS CARD's state of each channel (slab.cpp's nv_part_chanview): NV_CV_N doubles a channel
+enum { NV_CV_VOL, NV_CV_EXPR, NV_CV_PAN, NV_CV_SUS, NV_CV_SOFT, NV_CV_PORTA, NV_CV_PORTA_T, NV_CV_REV, NV_CV_CHO,
+       NV_CV_DLY, NV_CV_BEND, NV_CV_RANGE, NV_CV_PRESS, NV_CV_FINE, NV_CV_COARSE, NV_CV_MODR, NV_CV_MONO, NV_CV_DRUMS,
+       NV_CV_HELD, NV_CV_SND, NV_CV_CC = NV_CV_SND + 8, NV_CV_N = NV_CV_CC + 128 };
 #define NV_NRPN_VOICE 0x30
 #define NV_VOICE_SETTLE_S 0.15
 int nv_voicing_range(int i, nv_vkmask have, const double *cap, const double *v0, double *lo, double *hi);

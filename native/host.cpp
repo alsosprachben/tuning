@@ -1485,6 +1485,8 @@ int nv_host::open(int argc, char **argv)
     // BANK SELECT, as live hears it: each channel's CC0 and CC32 latched until
     // a program change reads them, Rx.BANK SELECT (off after GM 1's System
     // On), the map CC32 0 reads in (blockrender.DEFAULT_MAP: TUNING_MAP)
+    for (int c = 0; c < 16; c++)
+        ch_prog[c] = ch_msb[c] = ch_lsb[c] = ch_var[c] = -1;
     rxbank = true;
     tmap_ = nv_env("TUNING_MAP");
     default_map = tmap_ && *tmap_ ? atoi(tmap_) : 0;
@@ -1529,6 +1531,8 @@ int nv_host::open(int argc, char **argv)
         rxbank = lvl != 1;
         bmsb.clear();
         blsb.clear();
+        for (int c = 0; c < 16; c++)
+            ch_prog[c] = ch_msb[c] = ch_lsb[c] = ch_var[c] = -1;
         for (int c = 0; c < 16; c++) {
             chdr[c] = c == 9;
             hn_msb[c] = hn_lsb[c] = 127;
@@ -2065,6 +2069,8 @@ int nv_host::open(int argc, char **argv)
             }
         }
         const int var = en > 0 && !E.vents[en].ls.empty() ? E.vslot_v[E.vents[en].ls[0][0]] : 0;
+        if (ch >= 0 && ch < 16)
+            ch_var[ch] = var;
         if (!E.has_prog) {                      // (an export from before LPROG: no strings to tell apart)
             if (!told_old)
                 fprintf(stderr, "nvlive: this export has no LPROG section: program changes ignored "
@@ -2771,6 +2777,10 @@ void nv_host::render_block(long long n0, float *buf, bool step)
             if (m.ch >= 0 && m.ch < 16) {
                 auto bi = bmsb.find(m.ch);
                 const int bm = bi != bmsb.end() ? bi->second : 0;
+                auto li = blsb.find(m.ch);
+                ch_prog[m.ch] = m.a;            // (the Channels card's)
+                ch_msb[m.ch] = bm;
+                ch_lsb[m.ch] = li != blsb.end() ? li->second : 0;
                 if (rxbank && bm == 120)
                     chdr[m.ch] = 1;
                 else if (rxbank && bm == 121)
