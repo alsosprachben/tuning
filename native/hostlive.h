@@ -696,6 +696,10 @@ inline void demote()
 
 inline void on_xcpu(int) { demote(); }
 
+// (Android: what rtkit() says when the thread got the most an app may have -- not an error,
+//  and the render thread reads it to know it was raised: see rub_loop's keeping busy)
+inline const char *const ANDROID_NICE_OK = "no real-time for an app on Android: this thread at nice -19";
+
 // rtsched.rtkit_promote: busctl, naming the pid, so it works from any process
 inline std::string rtkit(long pid, long t, int prio)
 {
@@ -706,7 +710,7 @@ inline std::string rtkit(long pid, long t, int prio)
     //  is a nicer place in the ordinary class -- asked, and said whether given)
     (void)pid; (void)prio;
     if (setpriority(PRIO_PROCESS, (id_t)t, -19) == 0)
-        return "no real-time for an app on Android: this thread at nice -19";
+        return ANDROID_NICE_OK;
     return std::string("no real-time for an app on Android; nice -19 refused: ") + strerror(errno);
 #endif
     std::string a[] = {"busctl", "--system", "call", "org.freedesktop.RealtimeKit1",
@@ -1487,6 +1491,9 @@ struct nv_host {
         double memory_mb = -1.0;        // (under 0: auto)
         int gpu = -1;                   // (-1 auto, 0 off, else the voices sounding from which it is used: 1, from the first)
         double thin = -1.0;             // (under 0: auto; 0 never; else the percent of a block's time)
+        int hold = -1;                  // (-1 auto, 0 off, else the percent of its time the render thread is kept busy)
+        int hints = -1;                 // (-1 auto, 0 off, 1 on: Android's performance hints)
+        int cores = -1;                 // (-1 auto, 0 any core, 1 the fast cores only)
     };
     DevSet dev_set;                     // (dev_mu)
     std::mutex dev_mu;
@@ -1514,6 +1521,24 @@ struct nv_host {
     void device_started();              // (a start that finished: the guard's count cleared)
     int dev_starts = 0;                 // (the guard: starts not yet seen to finish, this one among them; 0 not counting)
     std::atomic<double> thin_now{100.0};        // (the governor as the card says it: 0 never, else percent of a block's time)
+    // KEEPING THE PROCESSOR UP TO THE MUSIC (cpuperf.h; the render thread's own -- rub_loop).
+    // hold_pc: that share of the time of the frames it makes at each waking kept busy, so a
+    // phone's governor never sees the thread idle and lets the core's speed fall -- while notes
+    // sound and HOLD_TAIL_S after, never at rest. What AUTO is, is the platform's to say
+    // (--auto-cpu-hold: Android's shell 50, elsewhere 0)
+    static constexpr double HOLD_TAIL_S = 20.0;
+    int auto_hold = 0;
+    std::atomic<int> hold_pc{0};
+    // (AUTO only where the render thread was given its raised priority: kept busy at an ordinary
+    //  one, the scheduler takes it for a hog and wakes it late -- cpu_hold_check.py's finding. A
+    //  choice made by hand is kept whatever the priority)
+    std::atomic<bool> hold_is_auto{true}, hold_prio{false};
+    std::atomic<bool> hold_kick{false};         // (a note-on came: busy from the next waking, before a voice is counted)
+    std::atomic<long long> hold_ns{0};          // (kept busy so far: the card's figure)
+    std::atomic<int> hints_want{1}, cores_want{0};      // (asked of the render thread: it does them itself)
+    std::atomic<int> hints_state{0};            // (0 not asked, 1 a session made, 2 this system gives none)
+    std::atomic<int> cores_state{0};            // (0 any core, 1 on the fast ones, 2 could not)
+    bool power_rows = false;                    // (the card shows these rows: Android -- or --power-rows, a test's)
     long long trim_to = -1;                     // (cache_trim's cap for one call; -1 its own)
     std::map<int, long long> built_bytes;       // (each patch's size when last built: the room to make for it)
     std::string refused;                        // (the builder's: why its last build was refused)

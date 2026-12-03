@@ -43,6 +43,7 @@
 #include "hostint.h"
 #include "exportfile.h"
 #include "rtjoin.h"
+#include "cpuperf.h"            // (a phone's cores, Android's performance hints: the render thread's)
 #ifdef __APPLE__
 #include <mach/mach.h>
 #endif
@@ -2555,6 +2556,25 @@ int nv_host::open(int argc, char **argv)
     for (int i = 1; i < argc; i++)
         govern = govern && strcmp(argv[i], "--no-governor");
     thin_now = govern ? govern_at * 100.0 : 0.0;        // (as the Setup card's THIS DEVICE says it)
+    // (keeping the processor up: --cpu-hold=PERCENT, --perf-hints=0|1, --fast-cores=0|1 -- the
+    //  command line's, or device.json's through nvlive.cpp; --auto-cpu-hold what AUTO is here)
+    auto_hold = std::max(0, std::min(90, atoi(opt(argc, argv, "auto-cpu-hold", "0").c_str())));
+    hold_pc = std::max(0, std::min(90, atoi(opt(argc, argv, "cpu-hold", std::to_string(auto_hold).c_str()).c_str())));
+    hold_is_auto = opt(argc, argv, "cpu-hold", "").empty();
+    hints_want = atoi(opt(argc, argv, "perf-hints", "1").c_str()) != 0;
+    cores_want = atoi(opt(argc, argv, "fast-cores", "0").c_str()) != 0;
+#ifdef __ANDROID__
+    power_rows = true;
+#endif
+    for (int i = 1; i < argc; i++)
+        power_rows = power_rows || !strcmp(argv[i], "--power-rows");
+    if (power_rows || hold_pc.load() > 0) {
+        const nv::perf::Cores &pc = nv::perf::cores();
+        fprintf(stderr, "nvlive: the cores: %s; the render thread kept busy %d%% while notes sound, performance hints %s, %s\n",
+                pc.say.empty() ? "their speeds not told" : pc.say.c_str(), hold_pc.load(),
+                !hints_want.load() ? "off" : nv::perf::hint_api().ok ? "asked" : "not on this system",
+                cores_want.load() ? "the fast cores only" : "any core");
+    }
     master_now = master;
     rt_on = false;
     return -1;
@@ -3910,6 +3930,29 @@ bool nv_host::device_set(const std::string &key, const sess::J &v, std::string &
             govern = on;
             govern_at = at;
         });
+    } else if (key == "cpu_hold") {
+        const bool off = v.is(sess::J::STR) && v.s == "off";
+        if (!au && !off && !(isnum && v.d() >= 1.0)) {
+            err = "cpu_hold: \"auto\", \"off\" or the percent of its time the render thread is kept busy";
+            return false;
+        }
+        dev_set.hold = au ? -1 : off ? 0 : (int)std::max(5.0, std::min(90.0, v.d()));
+        hold_pc = dev_set.hold < 0 ? auto_hold : dev_set.hold;
+        hold_is_auto = dev_set.hold < 0;
+    } else if (key == "perf_hints" || key == "fast_cores") {
+        const int w = au ? -1 : !v.is(sess::J::STR) ? -2 : v.s == "off" ? 0 : v.s == "on" ? 1 : -2;
+        if (w == -2) {
+            err = key + ": \"auto\", \"off\" or \"on\"";
+            return false;
+        }
+        if (key == "perf_hints") {
+            dev_set.hints = w;
+            hints_want = w != 0;                // (AUTO: on)
+        } else {
+            dev_set.cores = w;
+            cores_want = w == 1;                // (AUTO: any core)
+        }
+        rub_go.signal();                        // (the render thread takes it up at its next waking: now)
     } else {
         err = "no device setting " + key;
         return false;
@@ -3925,7 +3968,8 @@ void nv_host::device_save()
     if (dev_path.empty())
         return;
     const DevSet &d = dev_set;
-    const bool any = d.buffer_ms >= 0.0 || d.bursts > 0 || d.memory_mb >= 0.0 || d.gpu >= 0 || d.thin >= 0.0 || dev_starts > 0;
+    const bool any = d.buffer_ms >= 0.0 || d.bursts > 0 || d.memory_mb >= 0.0 || d.gpu >= 0 || d.thin >= 0.0 || d.hold >= 0
+                     || d.hints >= 0 || d.cores >= 0 || dev_starts > 0;
     if (!any && access(dev_path.c_str(), F_OK) != 0)
         return;
     // (a file a player may edit by hand: a whole number as it is -- 160, where sess::real's shortest
@@ -3937,6 +3981,10 @@ void nv_host::device_save()
     o.o["memory_mb"] = d.memory_mb < 0.0 ? sess::str("auto") : numj(d.memory_mb);
     o.o["gpu"] = d.gpu < 0 ? sess::str("auto") : d.gpu == 0 ? sess::str("off") : sess::integer(d.gpu);
     o.o["thin"] = d.thin < 0.0 ? sess::str("auto") : d.thin == 0.0 ? sess::str("never") : numj(d.thin);
+    auto onoff = [](int w) { return sess::str(w < 0 ? "auto" : w ? "on" : "off"); };
+    o.o["cpu_hold"] = d.hold < 0 ? sess::str("auto") : d.hold == 0 ? sess::str("off") : sess::integer(d.hold);
+    o.o["perf_hints"] = onoff(d.hints);
+    o.o["fast_cores"] = onoff(d.cores);
     o.o["starts_unfinished"] = sess::integer(dev_starts);
     if (!sess::save(dev_path, o))
         fprintf(stderr, "nvlive: %s could not be written\n", dev_path.c_str());
@@ -3979,6 +4027,30 @@ sess::J nv_host::device_state()
     now.o["memory_mb"] = sess::real(std::round(budget_now.load() / 1048576.0));
     now.o["gpu"] = gword(gval[NV_G_GPU] > 0.5, gpu_min_now.load());
     now.o["thin"] = sess::real(thin_now.load());
+    // (keeping the processor up: what is set, what AUTO is here, what the render thread has)
+    auto onoff = [](int w) { return sess::str(w < 0 ? "auto" : w ? "on" : "off"); };
+    set.o["cpu_hold"] = d.hold < 0 ? sess::str("auto") : d.hold == 0 ? sess::str("off") : sess::integer(d.hold);
+    set.o["perf_hints"] = onoff(d.hints);
+    set.o["fast_cores"] = onoff(d.cores);
+    au.o["cpu_hold"] = sess::integer(auto_hold);
+    au.o["perf_hints"] = sess::str("on");
+    au.o["fast_cores"] = sess::str("off");
+    now.o["cpu_hold"] = sess::integer(hold_is_auto.load() && !hold_prio.load() ? 0 : hold_pc.load());
+    const int hs = hints_state.load(), cs = cores_state.load();
+    now.o["perf_hints"] = sess::str(hs == 1 ? "on" : hs == 2 ? "none" : "off");
+    now.o["fast_cores"] = sess::str(cs == 1 ? "on" : cs == 2 ? "refused" : "off");
+    {
+        const nv::perf::Cores &pc = nv::perf::cores();
+        sess::J cpu = sess::obj();
+        cpu.o["rows"] = sess::boolean(power_rows);
+        cpu.o["cores"] = sess::str(pc.say);
+        cpu.o["kinds"] = sess::boolean(!pc.fast.empty());
+        cpu.o["hints_have"] = sess::boolean(nv::perf::hint_api().ok);
+        cpu.o["rubato"] = sess::boolean(rub_on);        // (the keeping busy is the render thread's: none without it)
+        cpu.o["prio"] = sess::boolean(hold_prio.load());        // (the render thread raised: what AUTO's keeping busy waits for)
+        cpu.o["busy_s"] = sess::real(std::round(hold_ns.load() / 1e8) / 10.0);
+        o.o["cpu"] = cpu;
+    }
     o.o["buffer_live"] = sess::boolean(buffer_live.load());
     o.o["gpu_have"] = sess::boolean(gh);
     o.o["gpu_api"] = sess::str(gpu_api_name);
@@ -5573,14 +5645,47 @@ void nv_host::rub_loop()
         const std::string why = rt::promote_aux(rub_rt_prio);
         if (!why.empty())
             fprintf(stderr, "nvlive: the render thread not real-time (%s)\n", why.c_str());
+        hold_prio = why.empty() || why == rt::ANDROID_NICE_OK;      // (raised: real-time, or Android's most)
     }
+    if (hold_pc.load() > 0 && hold_is_auto.load() && !hold_prio.load())
+        fprintf(stderr, "nvlive: not kept busy: the render thread has no raised priority (AUTO; a choice made by hand is kept)\n");
     long long ran_since = rt::now_ns();     // (its last block on a wait: the kernel's real-time budget counts from it)
+    // KEEPING THE PROCESSOR UP (cpuperf.h): this thread's place on the cores, its performance-hint
+    // session, and the share of its time kept busy -- each as asked (the card's THIS DEVICE),
+    // taken up here because a thread sets its own
+    nv::perf::Pin pin;
+    nv::perf::Hint hint;
+    int pin_seen = 0, hint_seen = -1;
+    long long hold_last = -1;                   // (the frame a voice last sounded, or a note-on came)
     while (!rub_stop.load()) {
         rub_go.wait();
-        ran_since = rt::now_ns();
+        const long long woke = rt::now_ns();
+        ran_since = woke;
         if (rub_stop.load())
             break;
         NV_RT_HELPER();                         // (the audio workgroup's, where there is one)
+        if (const int cw = cores_want.load(std::memory_order_relaxed); cw != pin_seen) {
+            pin_seen = cw;
+            const std::string why = pin.set(cw != 0);
+            cores_state = pin.on ? 1 : cw ? 2 : 0;
+            fprintf(stderr, "nvlive: the render thread %s%s%s\n", pin.on ? "on the fast cores only" : "on any core", why.empty() ? "" : ": ",
+                    why.c_str());
+        }
+        if (const int hw = hints_want.load(std::memory_order_relaxed); hw != hint_seen) {
+            hint_seen = hw;
+            if (hw) {
+                // (a block made in half its time: the room the next chord needs)
+                const bool made = hint.open((long long)(0.5e9 * BLK / SR));
+                hints_state = made ? 1 : 2;
+                if (power_rows)
+                    fprintf(stderr, "nvlive: performance hints: %s\n", made ? "a session for the render thread"
+                            : nv::perf::hint_api().ok ? "this device gives no session" : "not on this system (Android 13 and later)");
+            } else {
+                hint.close();
+                hints_state = 0;
+            }
+        }
+        long long made_here = 0;
         while (rub_made.load(std::memory_order_relaxed) < rub_want.load(std::memory_order_acquire)
                && !rub_stop.load(std::memory_order_relaxed)) {
             const long long made = rub_made.load(std::memory_order_relaxed);
@@ -5606,6 +5711,7 @@ void nv_host::rub_loop()
             float *dst = rub_ring.data() + 2 * (made % rub_cap);
             std::memcpy(dst, play_buf.data(), sizeof(float) * 2 * BLK);   // (rub_cap a multiple of BLK)
             play_n0 += BLK;
+            made_here += BLK;
             rub_made.store(made + BLK, std::memory_order_release);
             rub_done.signal();
             // (behind for a while -- never waiting -- a moment's sleep: a
@@ -5616,7 +5722,38 @@ void nv_host::rub_loop()
                 ran_since = rt::now_ns();
             }
         }
+        if (made_here <= 0)
+            continue;
+        const long long done_t = rt::now_ns();
+        hint.work((done_t - woke) * BLK / made_here, done_t);   // (a block's time, as the session's target is a block's)
+        // KEPT BUSY: the music is already handed over (rub_done) -- nothing waits on this. To
+        // the share asked of the time of the frames just made, and no longer than until more is
+        // wanted; only while notes sound and a while after, so a phone at rest is left alone
+        const int hp = hold_is_auto.load(std::memory_order_relaxed) && !hold_prio.load(std::memory_order_relaxed)
+                           ? 0 : hold_pc.load(std::memory_order_relaxed);
+        if (hp > 0) {
+            if (snap.eng[0] > 0.5 || hold_kick.exchange(false, std::memory_order_relaxed))
+                hold_last = play_n0;
+            if (hold_last >= 0 && play_n0 - hold_last < (long long)(HOLD_TAIL_S * SR)) {
+                const long long until = woke + (long long)(hp * 1e7 * made_here / SR);
+                long long t = done_t;
+                // (GIVING WAY while it is only keeping busy: whatever else wants this core runs now,
+                //  in the time that is spare, and not later in the middle of a block -- a thread
+                //  that never gave way was cut into while rendering: 6 blocks of 7500 late, and
+                //  time borrowed twice in 20 s, where the same music not kept busy had none. With
+                //  nothing else waiting the yield returns at once, and the core stays busy)
+                while (t < until && rub_made.load(std::memory_order_relaxed) >= rub_want.load(std::memory_order_relaxed)
+                       && !rub_stop.load(std::memory_order_relaxed)) {
+#ifdef __linux__
+                    sched_yield();
+#endif
+                    t = rt::now_ns();
+                }
+                hold_ns.fetch_add(t - done_t, std::memory_order_relaxed);
+            }
+        }
     }
+    hint.close();
 }
 
 bool nv_host::rub_events_in(long long a, long long b) const
@@ -5895,6 +6032,8 @@ void nv_host_midi_at(nv_host *h, const uint8_t *msg, int n, long long frame)
     // the event heard that much later, as everything since the hold)
     if (h->rub_on && frame > 0)
         frame -= h->rub_owed_now();
+    if (n >= 3 && (msg[0] & 0xF0) == 0x90 && msg[2] > 0)
+        h->hold_kick.store(true, std::memory_order_relaxed);    // (the render thread kept busy from its next waking)
     if (h->cold_blocks > 0 && n > 0) {
         // (a cold start's shift: a phrase's events one block later, the note-on
         // that begins it after cold_s of no MIDI setting it)

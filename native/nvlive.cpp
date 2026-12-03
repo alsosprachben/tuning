@@ -252,6 +252,7 @@ int nv_host::run(int argc, char **argv)
                 if (!strncmp(argv[q], "--busy=", 7))      // the busy-worker test (slab.cpp's rt_lock)
                     nv_part_busy_test(part, atoi(argv[q] + 7));
                 if (!strcmp(argv[q], "--rt")) {
+                    rub_rt_prio = rt::PRIO;         // (...and --rubato's render thread, as the live loop's)
                     std::string why = rt::promote(rt::PRIO);
                     fprintf(stderr, "nvlive: %s\n", why.empty() ? "real-time, SCHED_RR 18" : ("not real-time: " + why).c_str());
                 }
@@ -505,6 +506,8 @@ int nv_host::run(int argc, char **argv)
                         "%lld returned in %lld, %lld owed at the end; %lld frames rung on (the GPU's partials); %lld rendered, %lld handed out; "
                         "at most %lld ahead\n",
                         cbf, wait, rs[0], rs[1], rs[6], rs[5], rs[2], rs[7], rs[3], rs[4], ahead_max);
+                if (hold_pc.load() > 0)        // (the render thread kept busy: cpu_hold_check.py reads it)
+                    fprintf(stderr, "nvlive: the render thread kept busy %.2f s at %d%%\n", hold_ns.load() / 1e9, hold_pc.load());
                 out.resize(2 * (size_t)total);
             }
             // every block's time, its render's, and on the GPU its setup's and
@@ -1733,6 +1736,14 @@ static int live_main(int argc, char **argv, bool own)
                 ds.gpu = !g ? -1 : g->is(sess::J::STR) ? (g->s == "off" ? 0 : -1)
                                  : g->is(sess::J::NUM) && g->d() >= 1.0 ? (int)std::min(65536.0, g->d()) : -1;
                 ds.thin = th && th->is(sess::J::STR) && th->s == "never" ? 0.0 : numv("thin", 20.0, 100.0, -1.0);
+                const sess::J *ch = d.get("cpu_hold");
+                ds.hold = ch && ch->is(sess::J::STR) && ch->s == "off" ? 0 : (int)numv("cpu_hold", 5.0, 90.0, -1.0);
+                auto onoff = [&](const char *k) {
+                    const sess::J *x = d.get(k);
+                    return x && x->is(sess::J::STR) ? (x->s == "on" ? 1 : x->s == "off" ? 0 : -1) : -1;
+                };
+                ds.hints = onoff("perf_hints");
+                ds.cores = onoff("fast_cores");
                 char b[64];
                 if (ds.buffer_ms >= 0.0) {
                     snprintf(b, sizeof b, "--latency-ms=%g", ds.buffer_ms);
@@ -1754,10 +1765,17 @@ static int live_main(int argc, char **argv, bool own)
                     snprintf(b, sizeof b, "--govern-at=%g", ds.thin / 100.0);
                     extra.push_back(b);
                 }
+                if (ds.hold >= 0)
+                    extra.push_back("--cpu-hold=" + std::to_string(ds.hold));
+                if (ds.hints >= 0)
+                    extra.push_back("--perf-hints=" + std::to_string(ds.hints));
+                if (ds.cores >= 0)
+                    extra.push_back("--fast-cores=" + std::to_string(ds.cores));
                 std::string said;
                 for (const auto &x : extra)
                     if (x.rfind("--latency-ms", 0) == 0 || x.rfind("--device-bursts", 0) == 0 || x.rfind("--patch-budget-mb", 0) == 0
-                        || x.rfind("--gpu-", 0) == 0 || x.rfind("--no-governor", 0) == 0 || x.rfind("--govern-at", 0) == 0)
+                        || x.rfind("--gpu-", 0) == 0 || x.rfind("--no-governor", 0) == 0 || x.rfind("--govern-at", 0) == 0
+                        || x.rfind("--cpu-hold", 0) == 0 || x.rfind("--perf-hints", 0) == 0 || x.rfind("--fast-cores", 0) == 0)
                         said += " " + x;
                 fprintf(stderr, "nvlive: this device's settings from %s:%s\n", h->dev_path.c_str(), said.empty() ? " all AUTO" : said.c_str());
             }
