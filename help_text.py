@@ -414,6 +414,8 @@ HELP = {
                ['FROM MIDI', "Any knob can follow a controller: on the CONTROL card, a new route's VOICE row puts a knob, slider or pedal on one of the selected part's knobs, its travel across the knob's range. For a sequencer, every knob also answers the VOICE NRPN: NRPN MSB 48 (hex 30), LSB the knob's number, then the data entry's coarse and fine bytes (14 bits) across the knob's range. Either way the voice is built again once the controller has rested for 0.15 s -- a sweep is one rebuild, not many, and the notes after it have it. The numbers: FELT 0, FELT LEFT 1, STRIKE POINT 2, UNISON 3, LID 4, SOUNDBOARD 5, PICKUP 6, TINE OFFSET 7, PICKUP GAP 8, HAMMER SWING 9, TONE BAR 10, REED OFFSET 11, PICK 12, STRING AGE 13, TONE 14, PLUCK 15, DAMPER 16, BODY 17, BOW 18, PLAYERS 19, SPREAD 20, VIBRATO 21, BUZZ 22, CUP DEPTH 23, BELL 24, BORE 25, CUP WIDTH 26, THROAT 27, CUP SHAPE 28, LAY 29, BAFFLE 30, JET OFFSET 31, AIR 32."],
                ['SETUPS', "Under a brass instrument's knobs, chips for the sizes makers build -- each family's mouthpieces (from the makers' published dimensions), bores and bells -- and setups that set them together as known players had them, each described only as based on public knowledge of the setup that player has played -- never as their signature model. A chip lights where the knobs stand at it; turn a knob and you are between sizes."],
                ['ALL AS THE VOICE', "Puts every knob back to the voice's own value."],
+               ['SET DEFAULT · RESET · CLEAR DEFAULT',
+                "SET DEFAULT keeps the knobs as they are as this voice's default, wherever it is played: any part that picks the voice starts there, a synth's natural voice and panel knobs included. RESET puts the part's knobs back to the default, or to the voice as built where it has none. CLEAR DEFAULT lets the default go. Defaults are kept in the session, and scenes keep them too (the Scenes card)."],
                ['NATURAL VOICE · PANEL',
                 "On a synth part the card has two pages. NATURAL VOICE gives the synth the knobs of the instrument it "
                 "imitates, by that instrument's names: a saw is a bowed string (BOW, PLAYERS, SPREAD), a square a "
@@ -668,7 +670,7 @@ HELP = {
     'scenes': {'title': 'Scenes',
      'intro': 'Save the setup and bring it back. Presets and scenes are kept beside the session.',
      'terms': [['Presets', 'The whole setup.'],
-               ['Scenes', "Only each channel's control settings."],
+               ['Scenes', "Each channel's control settings, each part's VOICE knobs and the voices' defaults. Recalled, a part gets its knobs back only where it still plays the same voice."],
                ['Metronome, GS reset', 'On the Control card.']]},
     'sc:presets': {'title': 'Presets',
      'intro': 'The whole setup: the parts and their patches, the routes, the tuning and the effects.',

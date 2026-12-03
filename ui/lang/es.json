@@ -968,5 +968,10 @@
  "{0} of {1} cores": "{0} de {1} núcleos",
  "{0} FAST": "{0} RÁPIDOS",
  "{0} of {1} cores, {2} fast": "{0} de {1} núcleos, {2} rápidos",
- "BLOCKS PER GPU TRIP": "BLOQUES POR VIAJE A LA GPU"
+ "BLOCKS PER GPU TRIP": "BLOQUES POR VIAJE A LA GPU",
+ "SET DEFAULT": "FIJAR PREDETERMINADO",
+ "RESET": "RESTABLECER",
+ "CLEAR DEFAULT": "BORRAR PREDETERMINADO",
+ "DEFAULT": "PREDETERMINADO",
+ "SET DEFAULT keeps this synth's panel as it is as its voice's default: any part that picks it starts there. RESET puts the panel back to the default, or to the patch where it has none.": "FIJAR PREDETERMINADO guarda el panel de este sintetizador tal como está como predeterminado de su voz: cualquier parte que la elija empieza ahí. RESTABLECER devuelve el panel al predeterminado, o al patch si no lo hay."
 }

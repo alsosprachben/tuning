@@ -568,6 +568,10 @@ void nv_host::apply_setup(const sess::J &setup, bool at_start)
         std::lock_guard<std::mutex> lk(lang_mu);
         ui = *x;
     }
+    if (at_start && (x = session.get("voice_defaults")) && x->is(sess::J::OBJ)) {     // (the session's: a preset leaves them)
+        std::lock_guard<std::mutex> lk(vd_mu);
+        voice_defaults = *x;
+    }
     if ((x = session.get("spectra_fast")) && x->is(sess::J::BOOL)) {   // (the Spectra-Tone's rocker, as left)
         const int sf = x->d() != 0.0 ? 1 : 0;
         post([this, sf](long long) { nv_part_set_spectra_fast(part, sf); });
@@ -933,6 +937,13 @@ sess::J nv_host::session_state(const std::vector<std::array<int, 7>> &routes)
             j.o["language"] = sess::str(lang);
         if (ui.is(sess::J::OBJ) && !ui.o.empty())
             j.o["ui"] = ui;
+    }
+    {                                           // (the VOICE card's defaults: each voice's knobs, by program:variation)
+        std::lock_guard<std::mutex> lk(vd_mu);
+        if (!voice_defaults.o.empty())
+            j.o["voice_defaults"] = voice_defaults;
+        else
+            j.o.erase("voice_defaults");
     }
     {                                           // the Spectra-Tone's rocker (live's preset "spectra_fast")
         const int sf = part ? nv_part_spectra_fast(part) : -1;
@@ -2525,6 +2536,250 @@ int nv_host_learnt_key(nv_host *h, int *channel, int *note)
     return 1;
 }
 
+// ---- THE VOICE CARD's DEFAULTS, AND A SCENE's KNOBS (hostlive.h's voice_defaults, scene_take) ----
+
+bool nv_host::voice_of(size_t row, int &program, int &var)
+{
+    std::lock_guard<std::mutex> lk(parts_mu);
+    if (row >= pats.size() || pats[row].gone)
+        return false;
+    const PartAt &pa = pats[row];
+    const bool w = pa.want >= 0;
+    if (w ? pa.want_dr : pa.drums)
+        return false;
+    program = (w ? pa.want : pa.program) & 127;
+    var = (w ? pa.want_var : pa.var) & 4095;
+    return true;
+}
+
+// a part's knobs as the session keeps them (only those it has made its own; none: the voice as built)
+sess::J nv_host::knobs_of(size_t row)
+{
+    sess::J k = sess::obj();
+    std::map<std::string, double> xs;
+    if (natural_state(row, xs) >= 0 && !xs.empty()) {      // (a synth's natural voice, for the program it plays)
+        sess::J no = sess::obj();
+        for (const auto &kv : xs)
+            no.o[kv.first] = sess::real(kv.second);
+        k.o["natural"] = no;
+    }
+    PartAt pa;
+    {
+        std::lock_guard<std::mutex> lk(parts_mu);
+        if (row >= pats.size() || pats[row].gone || pats[row].drums)
+            return k;
+        pa = pats[row];
+    }
+    if (pa.vmask) {
+        sess::J vo = sess::obj();
+        for (int vi = 0; vi < NV_VK_N; vi++)
+            if (pa.vmask >> vi & 1)
+                vo.o[nv_host::VK_NAMES[vi]] = sess::real(pa.vk[(size_t)vi]);
+        k.o["voicing"] = vo;
+    }
+    if (k.get("natural")) {
+        sess::J hh = sess::arr();
+        for (int q : pa.hand)
+            if (q >= 0 && q < NV_MK_N)
+                hh.a.push_back(sess::str(panel::MK_NAMES[q]));
+        k.o["natural_hand"] = hh;
+    }
+    for (int lay = 0; lay < 2; lay++) {
+        double pn[NV_MK_N];
+        char own[NV_MK_N];
+        if (synth_state(row, lay, pn, own) <= lay)
+            continue;
+        sess::J sy = sess::obj();
+        for (int q = 0; q < NV_MK_N; q++)
+            if (own[q])
+                sy.o[panel::MK_NAMES[q]] = sess::real(pn[q]);
+        if (!sy.o.empty())
+            k.o[lay ? "synth_b" : "synth"] = sy;
+    }
+    return k;
+}
+
+// a part's knobs made exactly these (every other the voice's own): between two blocks, the engine's
+// own calls -- after a program's swap the patch is the new one
+void nv_host::knobs_put(size_t row, const sess::J &k, bool fresh)
+{
+    std::array<double, NV_VK_N> vk{};
+    nv_vkmask vm = 0;
+    if (const sess::J *vo = k.get("voicing"))
+        for (int vi = 0; vi < NV_VK_N && vo->is(sess::J::OBJ); vi++)
+            if (const sess::J *x = vo->get(VK_NAMES[vi]))
+                if (x->is(sess::J::NUM)) {
+                    vk[(size_t)vi] = x->d();
+                    vm |= NV_VK_BIT(vi);
+                }
+    std::map<std::string, double> nat;
+    if (const sess::J *no = k.get("natural"))
+        for (const auto &kv : no->o)
+            if (kv.second.is(sess::J::NUM) && kv.second.d() != 0.0)
+                nat[kv.first] = kv.second.d();
+    std::set<int> hand;
+    if (const sess::J *nh = k.get("natural_hand"))
+        for (const sess::J &x : nh->a)
+            if (x.is(sess::J::STR) && panel::mk_index(x.s.c_str()) >= 0)
+                hand.insert(panel::mk_index(x.s.c_str()));
+    std::map<int, double> syn[2];
+    for (int lay = 0; lay < 2; lay++)
+        if (const sess::J *sy = k.get(lay ? "synth_b" : "synth"))
+            for (const auto &kv : sy->o) {
+                const int mk = panel::mk_index(kv.first.c_str());
+                if (mk >= 0 && (kv.second.is(sess::J::NUM) || kv.second.is(sess::J::BOOL)))
+                    syn[lay][mk] = kv.second.d();
+            }
+    post([this, row, vk, vm, nat, hand, syn, fresh](long long) {
+        if (row >= pats.size() || pats[row].gone || pats[row].drums)
+            return;
+        const int pi = pats[row].pi;
+        {
+            std::lock_guard<std::mutex> lk(parts_mu);
+            PartAt &pa = pats[row];
+            nat_sync(pa);
+            pa.nat = nat;
+            pa.hand = hand;
+        }
+        for (int lay = 0; lay < 2; lay++) {
+            double pn[NV_MK_N];
+            char own[NV_MK_N];
+            // (a voice just picked: its swap is queued in the part -- run at the next block -- so its
+            //  knobs go behind it, a session's way; a fresh patch has none of its own to let go)
+            if (fresh || nv_part_synth_get(part, pi, lay, pn, own) <= lay) {
+                for (const auto &kv : syn[lay])
+                    nv_part_synth_set_later(part, pi, lay, kv.first, kv.second);
+                continue;
+            }
+            for (int q = 0; q < NV_MK_N; q++) {
+                auto it = syn[lay].find(q);
+                if (it != syn[lay].end())
+                    nv_part_synth_set(part, pi, lay, q, it->second);
+                else if (own[q])
+                    nv_part_synth_forget(part, pi, lay, q);
+            }
+        }
+        voicing_apply(row, vk, vm);
+    });
+}
+
+bool nv_host::voice_default_has(size_t row)
+{
+    int p, v;
+    if (!voice_of(row, p, v))
+        return false;
+    std::lock_guard<std::mutex> lk(vd_mu);
+    return voice_defaults.get(voice_key(p, v)) != nullptr;
+}
+
+bool nv_host::voice_default(size_t row, const std::string &what, std::string &err)
+{
+    int p, v;
+    if (!voice_of(row, p, v)) {
+        err = "no part " + std::to_string(row) + ", or a drum set";
+        return false;
+    }
+    const std::string key = voice_key(p, v);
+    if (what == "set") {
+        const sess::J k = knobs_of(row);
+        std::lock_guard<std::mutex> lk(vd_mu);
+        if (k.o.empty())
+            voice_defaults.o.erase(key);        // (the voice as built: no default to keep)
+        else
+            voice_defaults.o[key] = k;
+    } else if (what == "clear") {
+        std::lock_guard<std::mutex> lk(vd_mu);
+        voice_defaults.o.erase(key);
+    } else if (what == "reset") {
+        sess::J k = sess::obj();
+        {
+            std::lock_guard<std::mutex> lk(vd_mu);
+            if (const sess::J *d = voice_defaults.get(key))
+                k = *d;
+        }
+        knobs_put(row, k);
+    } else {
+        err = "voice_default: \"set\", \"clear\" or \"reset\"";
+        return false;
+    }
+    return true;
+}
+
+// (a part picked to a voice: its default, if it has one -- the swap's, or the pick's when already that voice)
+void nv_host::default_apply(size_t row, int program, int var, bool fresh)
+{
+    sess::J k;
+    {
+        std::lock_guard<std::mutex> lk(vd_mu);
+        const sess::J *d = voice_defaults.get(voice_key(program, var));
+        if (!d)
+            return;
+        k = *d;
+    }
+    knobs_put(row, k, fresh);
+}
+
+sess::J nv_host::scene_take()
+{
+    sess::J s = sess::obj(), ev = sess::arr(), parts = sess::arr();
+    for (const auto &e : scene_now())
+        ev.a.push_back(sess::str(e));
+    s.o["events"] = ev;
+    size_t n;
+    {
+        std::lock_guard<std::mutex> lk(parts_mu);
+        n = pats.size();
+    }
+    for (size_t r = 0; r < n; r++) {
+        int p, v;
+        if (!voice_of(r, p, v))
+            continue;
+        sess::J e = sess::obj();
+        e.o["row"] = sess::integer((long)r);
+        e.o["program"] = sess::integer(p);
+        e.o["variation"] = sess::integer(v);
+        e.o["knobs"] = knobs_of(r);
+        parts.a.push_back(e);
+    }
+    s.o["parts"] = parts;
+    std::lock_guard<std::mutex> lk(vd_mu);
+    s.o["voice_defaults"] = voice_defaults;
+    return s;
+}
+
+// a scene put back: its events; each part's knobs where that part plays the voice they are of; the
+// voices' defaults it keeps over those of the same voices (others left)
+std::string nv_host::scene_put(const sess::J &scene)
+{
+    std::vector<std::string> ev;
+    const sess::J *ea = scene.is(sess::J::ARR) ? &scene : scene.get("events");
+    if (ea && ea->is(sess::J::ARR))
+        for (const auto &e : ea->a)
+            if (e.is(sess::J::STR))
+                ev.push_back(e.s);
+    std::string said = std::to_string(scene_recall(ev)) + " events";
+    if (!scene.is(sess::J::OBJ))
+        return said;
+    if (const sess::J *vd = scene.get("voice_defaults"); vd && vd->is(sess::J::OBJ)) {
+        std::lock_guard<std::mutex> lk(vd_mu);
+        for (const auto &kv : vd->o)
+            voice_defaults.o[kv.first] = kv.second;
+    }
+    int put = 0;
+    if (const sess::J *ps = scene.get("parts"); ps && ps->is(sess::J::ARR))
+        for (const sess::J &e : ps->a) {
+            const sess::J *r = e.get("row"), *pg = e.get("program"), *va = e.get("variation"), *k = e.get("knobs");
+            int p, v;
+            if (!r || !pg || !k || !k->is(sess::J::OBJ) || r->i(-1) < 0 || !voice_of((size_t)r->i(), p, v))
+                continue;
+            if (p != (int)pg->i(-1) || v != (int)(va ? va->i(0) : 0))
+                continue;                   // (another voice there now: its knobs are not this one's)
+            knobs_put((size_t)r->i(), *k);
+            put++;
+        }
+    return said + ", " + std::to_string(put) + " part(s)' knobs";
+}
+
 int nv_host_scenes(nv_host *h, char *names, int cap)
 {
     std::string all;
@@ -2538,30 +2793,25 @@ int nv_host_scene_save(nv_host *h, const char *name, char *msg, int cap)
 {
     if (!name || !*name || h->session_path.empty())
         return copy_out("no name, or no session path (nv_host_set_session_path)", msg, cap), -1;
-    const std::vector<std::string> ev = h->scene_now();
+    const sess::J sc = h->scene_take();
     sess::J d;
     if (!sess::load(h->scenes_path(), d))
         d = sess::obj();
-    sess::J a = sess::arr();
-    for (const auto &e : ev)
-        a.a.push_back(sess::str(e));
-    d.o[name] = a;
+    d.o[name] = sc;
     if (!sess::save(h->scenes_path(), d))
         return copy_out("could not write " + h->scenes_path(), msg, cap), -1;
-    copy_out("scene '" + std::string(name) + "': " + std::to_string(ev.size()) + " events", msg, cap);
+    const sess::J *ev = sc.get("events"), *ps = sc.get("parts");
+    copy_out("scene '" + std::string(name) + "': " + std::to_string(ev ? ev->a.size() : 0) + " events, "
+             + std::to_string(ps ? ps->a.size() : 0) + " part(s)' knobs", msg, cap);
     return 0;
 }
 int nv_host_scene_recall(nv_host *h, const char *name, char *msg, int cap)
 {
     sess::J d;
     const sess::J *p = name && !h->session_path.empty() && sess::load(h->scenes_path(), d) ? d.get(name) : nullptr;
-    if (!p || !p->is(sess::J::ARR))
+    if (!p || !(p->is(sess::J::ARR) || p->is(sess::J::OBJ)))
         return copy_out(std::string("no scene '") + (name ? name : "") + "'", msg, cap), -1;
-    std::vector<std::string> ev;
-    for (const auto &e : p->a)
-        if (e.is(sess::J::STR))
-            ev.push_back(e.s);
-    copy_out("scene '" + std::string(name) + "': " + std::to_string(h->scene_recall(ev)) + " events", msg, cap);
+    copy_out("scene '" + std::string(name) + "': " + h->scene_put(*p), msg, cap);
     return 0;
 }
 

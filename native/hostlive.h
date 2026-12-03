@@ -1330,6 +1330,8 @@ struct nv_host {
         // and the patch they are for (another program: cleared)
         std::map<std::string, double> nat;
         std::set<int> hand;
+        int dflt_prog = -1, dflt_var = 0;       // (picked: that voice's default knobs, if it has some, once it is in --
+                                                //  not an earlier pick's swap still on its way)
         int nat_prog = -1, nat_var = 0;
         bool is(int prog, bool dr, int v) const
         {
@@ -2255,6 +2257,26 @@ struct nv_host {
     bool udrum_read(panel::Host::USets &u);  // (the user drum sets: the panel's U, the session)
     void udrum_queue(int s, int key, int code, int v);
     int scene_recall(const std::vector<std::string> &events);
+    // A SCENE WITH THE VOICE CARD's KNOBS (Ben, 2026-12-03: "savable in the scene state"): the
+    // events as before, each part's knobs (with the voice they are of) and the voices' defaults --
+    // {"events": [...], "parts": [{row, program, variation, knobs}], "voice_defaults": {...}}; a
+    // scene of events alone (a list: older, or live.py's) still read
+    sess::J scene_take();
+    std::string scene_put(const sess::J &scene);
+    // THE VOICE CARD's DEFAULTS (Ben, 2026-12-03: "set default" and "reset", a default of the voice
+    // everywhere): a voice's knobs -- by program and GS variation -- that any part picking it starts
+    // from, and RESET puts back; kept in the session (voice_defaults) and in scenes. A part's knobs
+    // as the session keeps them: voicing, natural, natural_hand, synth, synth_b
+    sess::J voice_defaults = sess::obj();
+    std::mutex vd_mu;
+    static std::string voice_key(int program, int var) { return std::to_string(program & 127) + ":" + std::to_string(var & 4095); }
+    bool voice_of(size_t row, int &program, int &var);                  // (false: no part, or a drum set's)
+    sess::J knobs_of(size_t row);
+    void knobs_put(size_t row, const sess::J &k, bool fresh = false);   // (exactly these: every other knob the voice's own;
+                                                                        //  fresh: a voice just swapped in -- its knobs behind the swap)
+    bool voice_default(size_t row, const std::string &what, std::string &err);    // ("set", "clear", "reset")
+    bool voice_default_has(size_t row);
+    void default_apply(size_t row, int program, int var, bool fresh = false);
     std::string presets_path() const, scenes_path() const;
     // THE PRESETS: the shipped defaults (ui/presets_default.json beside the
     // program, the app's bundle) under the player's own (presets.json beside the

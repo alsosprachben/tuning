@@ -2007,6 +2007,10 @@ int nv_host::open(int argc, char **argv)
         pa.posted = dr ? prog : prog & 127;
         pa.posted_var = var;
         pa.drums = dr;
+        if (!dr && pa.dflt_prog == (prog & 127) && (pa.dflt_var & 4095) == (var & 4095)) {
+            pa.dflt_prog = -1;                  // (picked: its voice's default knobs, behind the swap just queued)
+            default_apply(i, prog, var, true);
+        }
         if (dr) {
             // A DRUM SET's OWN KEYS, asked as it comes in (live's _swap_patch):
             // its channels' NRPN pitch/pan keys and a user set's keys, whose
@@ -4497,15 +4501,24 @@ void nv_host::pick_row(size_t row, int sp, int mp)
             pats[row].own.clear();
         }
         const PartAt &pa = pats[row];
+        // (its voice's default knobs: once the voice is in -- the swap's -- or now, when it is already that voice)
+        auto pick = [&](int p, bool dr, int v) {
+            pats[row].dflt_prog = dr ? -1 : p & 127;
+            pats[row].dflt_var = v & 4095;
+            if (!pa.is(p, dr, v))
+                ask(row, p, dr, v);
+            else if (!dr) {
+                pats[row].dflt_prog = -1;
+                default_apply(row, p, v);
+            }
+        };
         if (sp >= 256) {                        // (a variation: its program under its bank)
             int p = E.vpv[sp - 256][0], v = with_cab(E.vpv[sp - 256][0], E.vpv[sp - 256][1], 0, 0);
-            if (!pa.is(p, false, v))
-                ask(row, p, false, v);
+            pick(p, false, v);
         } else {
             const int p = sp >= 128 ? kit_in_map(sp & 127, mp >= 0 ? mp : (int)default_map) : sp;    // (livetui's pick)
             const int v = sp >= 128 ? 0 : with_cab(p, 0, 0, 0);
-            if (!pa.is(p, sp >= 128, v))
-                ask(row, p, sp >= 128, v);
+            pick(p, sp >= 128, v);
         }
     });
 }

@@ -14092,6 +14092,8 @@ def recall_scene(live, events):
     DIFFERS -- both mode messages carry an All Sounds Off -- and a channel the
     scene leaves polyphonic is put back to poly if it is mono now."""
     msgs = []
+    if isinstance(events, dict):        # (a scene with the native app's VOICE knobs: its events; the knobs are the app's)
+        events = events.get("events", [])
     for e in events:
         try:
             msgs.append(mido.Message.from_str(e))

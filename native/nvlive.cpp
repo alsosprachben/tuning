@@ -1544,25 +1544,19 @@ int nv_host::run(int argc, char **argv)
             return "loading '" + name + "'";
         };
         H.save_scene = [&, put, base](const std::string &name) {
-            std::vector<std::string> ev = scene_now();
-            sess::J a = sess::arr();
-            for (const auto &e : ev)
-                a.a.push_back(sess::str(e));
-            if (!put(scenes_path(), name, a))
+            const sess::J sc = scene_take();    // (the events, the parts' VOICE knobs, the voices' defaults)
+            if (!put(scenes_path(), name, sc))
                 return std::string("could not write ") + scenes_path();
-            return "scene '" + name + "': " + std::to_string(ev.size()) + " events -> " + base(scenes_path());
+            const sess::J *ev = sc.get("events");
+            return "scene '" + name + "': " + std::to_string(ev ? ev->a.size() : 0) + " events -> " + base(scenes_path());
         };
         H.scene_names = [&, names_in]() { return names_in(scenes_path()); };
         H.recall_scene = [&](const std::string &name) {
             sess::J d;
             const sess::J *p = sess::load(scenes_path(), d) ? d.get(name) : nullptr;
-            if (!p || !p->is(sess::J::ARR))
+            if (!p || !(p->is(sess::J::ARR) || p->is(sess::J::OBJ)))
                 return "no scene '" + name + "'";
-            std::vector<std::string> ev;
-            for (const auto &e : p->a)
-                if (e.is(sess::J::STR))
-                    ev.push_back(e.s);
-            return "scene '" + name + "': " + std::to_string(scene_recall(ev)) + " events";
+            return "scene '" + name + "': " + scene_put(*p);
         };
         auto saved_at = std::chrono::steady_clock::now();
         H.refresh = [&]() {

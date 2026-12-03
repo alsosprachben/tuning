@@ -36,6 +36,12 @@ struct VoiceUi {
     int nat_row = -1;
     std::string nat_part;
     int view = -1;
+    // THE VOICE's DEFAULT (the engine's voice_default): has one, for which row and patch; asked again
+    // after a while, and soon after a key here (the knobs are put back between two blocks)
+    bool vd_has = false;
+    int vd_row = -1;
+    std::string vd_part;
+    double vd_at = -1e9, vd_again = 0;
 };
 static VoiceUi g_voice;
 
@@ -652,6 +658,52 @@ inline bool draw_voice_mix(App &a, const J *ks, float X0, float X1, float top)
 }
 
 // (the instruments a synth's natural voice is modelled on: native/natural.h's, for the catalogue)
+inline void nat_refresh(App &a);
+
+// SET DEFAULT, RESET, CLEAR DEFAULT (Ben, 2026-12-03): the knobs as they are kept as the voice's
+// default -- any part picking it starts there -- RESET back to it (none: the voice as built), and the
+// default let go. A synth's covers its natural voice and its panel. At the card's foot, from x
+inline void voice_default_keys(App &a, float x, float y, float h, bool any_own)
+{
+    VoiceUi &V = g_voice;
+    const J *p = part(a, a.row);
+    const std::string pn = p ? str(p, "name") : std::string();
+    const double now = ImGui::GetTime();
+    auto ask = [&](const char *what) {
+        J r = call(a, std::string("{\"call\":\"voice_default\",\"row\":") + std::to_string(a.row) + ",\"do\":\"" + what + "\"}");
+        if (const J *d = r.get("voice_default"))
+            V.vd_has = num(d, "has", 0) != 0;
+        V.vd_row = a.row;
+        V.vd_part = pn;
+        V.vd_at = now;
+    };
+    if (V.vd_row != a.row || V.vd_part != pn || now - V.vd_at > 2.0)
+        ask("state");
+    if (V.vd_again > 0 && now > V.vd_again) {       // (the knobs put back: the card's views read again)
+        V.vd_again = 0;
+        V.mine.clear();
+        J r = call(a, "{\"call\":\"voicing\",\"open\":1,\"row\":" + std::to_string(a.row) + "}");
+        if (const J *s = r.get("voicing"))
+            voice_take(a, *s);
+        nat_refresh(a);
+        syn_refresh(a);
+    }
+    const bool PH = a.ph;
+    const float f = PH ? 14 : 21, gap = 6;
+    const float w0 = PH ? 168 : 230, w1 = PH ? 110 : 150, w2 = PH ? 180 : 250;
+    if (button(a, "vdef_set", x, y, w0, h, T("SET DEFAULT"), false, any_own || V.vd_has, f)) {
+        ask("set");
+        V.acted = now;
+    }
+    if (button(a, "vdef_reset", x + w0 + gap, y, w1, h, T("RESET"), false, any_own || V.vd_has, f)) {
+        ask("reset");
+        V.acted = now;
+        V.vd_again = now + 0.25;
+    }
+    if (V.vd_has && button(a, "vdef_clear", x + w0 + w1 + 2 * gap, y, w2, h, T("CLEAR DEFAULT"), false, true, f))
+        ask("clear");
+}
+
 [[maybe_unused]] static const char *NAT_INSTRUMENTS[] = {N_("violin"), N_("clarinet"), N_("trumpet"), N_("electric bass")};
 
 inline void nat_refresh(App &a)
@@ -682,21 +734,41 @@ inline bool draw_synth_voice(App &a)
         return false;
     const J *ks = V.nat.get("knobs");
     const bool has = ks && ks->is(J::ARR) && !ks->a.empty();
-    const int view = !has ? 1 : V.view < 0 ? 0 : V.view;
+    // (a synth with no natural instrument: its first key DEFAULT -- view 2, the default's keys --
+    //  where NATURAL VOICE would be; the PANEL's own head has no room for them)
+    const int view = !has ? (V.view == 2 ? 2 : 1) : V.view < 0 ? 0 : V.view;
     const bool IP = a.tab, PH = a.ph;
     // (the switch, in the title's place)
     auto head = [&](float HX, float HY, float BY, float BH) -> float {
         const float bw = PH || IP ? 134 : 220;
         const float y = PH || IP ? BY : HY - 12;
         const float h = PH || IP ? BH : 40;
-        if (button(a, "vnat0", HX, y, bw, h, T("NATURAL VOICE"), view == 0, has, 14))
-            V.view = 0;
+        if (has ? button(a, "vnat0", HX, y, bw, h, T("NATURAL VOICE"), view == 0, true, 14)
+                : button(a, "vdef_page", HX, y, bw, h, T("DEFAULT"), view == 2, true, 14))
+            V.view = has ? 0 : 2;
         if (button(a, "vnat1", HX + bw + 4, y, bw, h, T("PANEL"), view == 1, true, 14))
             V.view = 1;
         return HX + 2 * bw + 4;
     };
     if (view == 1) {
         draw_synth(a, head);
+        return true;
+    }
+    if (view == 2) {
+        const float X0 = PH ? 14 : IP ? 20 : 34, X1 = PH ? 818 : IP ? 1113 : 1886, HY = PH ? 120 : IP ? 224 : 356;
+        const float BY = PH ? 112 : IP ? 216 : 346, BH = PH ? 40 : IP ? 44 : 38;
+        head(PH ? 14 : IP ? 22 : 34, HY, BY, BH);
+        const auto ls = wrap(a, a.font, PH ? 14 : 21,
+                             T("SET DEFAULT keeps this synth's panel as it is as its voice's default: any part that picks it starts there. RESET puts the panel back to the default, or to the patch where it has none."),
+                             X1 - X0);
+        const float ty = PH ? 172 : IP ? 290 : 440;
+        for (size_t i = 0; i < ls.size(); i++)
+            text(a, a.font, PH ? 14 : 21, X0, ty + i * (a.lh(PH ? 14 : 21) + 4), SILK_DIM, ls[i]);
+        int own = 0;
+        for (const Knob &k : g_syn.knobs)
+            own += syn_own(k);
+        const float bh = PH ? 40 : 46, by = PH ? card_y1(a) - bh : IP ? card_y1(a) - bh - 10 : 980;
+        voice_default_keys(a, X0, by, bh, own > 0);
         return true;
     }
     const float X0 = PH ? 14 : IP ? 20 : 34, X1 = PH ? 818 : IP ? 1113 : 1886, HY = PH ? 120 : IP ? 224 : 356;
@@ -760,6 +832,10 @@ inline bool draw_synth_voice(App &a)
             acted = true;
         }
     }
+    {
+        const float bh = PH ? 40 : 46, by = PH ? card_y1(a) - bh : IP ? card_y1(a) - bh - 10 : 980;
+        voice_default_keys(a, X0, by, bh, any_own);
+    }
     if (any_own) {
         const float bw = PH ? 200 : 260, bh = PH ? 40 : 46, by = PH ? card_y1(a) - bh : IP ? card_y1(a) - bh - 10 : 980;
         if (button(a, "vnat_back", X1 - bw, by, bw, bh, T("ALL AS THE PATCH"), false, true, PH ? 14 : 21)) {
@@ -806,6 +882,10 @@ inline void draw_voice(App &a)
         return;
     }
     auto back_button = [&](bool any_own) {  // (every knob back to the variation's, where any is the part's own)
+        {
+            const float bh = PH ? 40 : 46, by = PH ? card_y1(a) - bh : IP ? card_y1(a) - bh - 10 : 980;
+            voice_default_keys(a, X0, by, bh, any_own);
+        }
         if (!any_own)
             return;
         const float bw = PH ? 200 : 260, bh = PH ? 40 : 46, by = PH ? card_y1(a) - bh : IP ? card_y1(a) - bh - 10 : 980;

@@ -38,7 +38,7 @@ STATES = [  # (shot, patch, card, taps after opening)
     ('piano_piano', dict(program=0, variation=0), 'piano', [(122, 132)]),
     ('voice_piano', dict(program=0, variation=0), 'voice', []), ('voice_cp80', dict(program=2, variation=0), 'voice', []),
     ('voice_rhodes', dict(program=4, variation=0), 'voice', []), ('voice_fortepiano', dict(program=0, variation=40), 'voice', []), ('voice_wurli', dict(program=5, variation=0), 'voice', []),
-    ('voice_lead', dict(program=84, variation=0), 'voice', []), ('voice_guitar', dict(program=27, variation=0), 'voice', []), ('voice_harpsichord', dict(program=6, variation=0), 'voice', []),
+    ('voice_lead', dict(program=84, variation=0), 'voice', []), ('voice_lead_default', dict(program=84, variation=0), 'voice', [(81, 132)]), ('voice_guitar', dict(program=27, variation=0), 'voice', []), ('voice_harpsichord', dict(program=6, variation=0), 'voice', []),
     ('voice_strings', dict(program=48, variation=0), 'voice', []), ('voice_brass', dict(program=61, variation=0), 'voice', []), ('voice_trumpet', dict(program=56, variation=0), 'voice', []), ('voice_trombone', dict(program=57, variation=0), 'voice', []), ('voice_sax', dict(program=65, variation=0), 'voice', []),
     ('piano_piano_p2', dict(program=0, variation=0), 'piano', [(214, 132)]), ('play_kit', dict(program=0, drums=True), 'play', []),
     ('play_user', dict(program=64, drums=True), 'play', []),

@@ -1543,11 +1543,11 @@
   "en": "Puts every knob back to the voice's own value.",
   "t": "Setzt jeden Regler auf den eigenen Wert der Stimme zurück."
  },
- "voice/terms/36/0": {
+ "voice/terms/37/0": {
   "en": "NATURAL VOICE · PANEL",
   "t": "NATÜRLICHE STIMME · PANEL"
  },
- "voice/terms/36/1": {
+ "voice/terms/37/1": {
   "en": "On a synth part the card has two pages. NATURAL VOICE gives the synth the knobs of the instrument it imitates, by that instrument's names: a saw is a bowed string (BOW, PLAYERS, SPREAD), a square a clarinet (REED, TONE HOLES, and BORE, which narrows the square to a pulse as a cone adds the even harmonics), synth brass the brass (BUZZ, BELL, CUP DEPTH), a synth bass the bass (PICK, STRING AGE, TONE). Each moves several of the synth's own knobs at once, from the patch's settings; the middle is the patch as it is, and it is heard at once, without a rebuild. A knob you have set yourself on the PANEL stays as you set it. PANEL is the synth's own knobs. A synth with no natural instrument (a sweep, an effect) opens on its PANEL.",
   "t": "Bei einem Synth-Part hat die Karte zwei Seiten. NATÜRLICHE STIMME gibt dem Synth die Regler des Instruments, das er nachahmt, mit dessen Namen: ein Sägezahn ist eine gestrichene Saite (BOGEN, SPIELER, BREITE), ein Rechteck eine Klarinette (ROHRBLATT, TONLÖCHER und BOHRUNG, die das Rechteck zum Puls verengt, wie ein Konus die geraden Obertöne hinzufügt), Synth-Blech das Blech (LIPPEN, STÜRZE, KESSELTIEFE), ein Synth-Bass der Bass (ANSCHLAGSPUNKT, SAITENALTER, TON). Jeder bewegt mehrere Regler des Synths zugleich, von den Einstellungen des Patches aus; die Mitte ist der Patch, wie er ist, und man hört es sofort, ohne Neuaufbau. Ein Regler, den du selbst im PANEL gestellt hast, bleibt, wie du ihn gestellt hast. PANEL sind die Regler des Synths selbst. Ein Synth ohne natürliches Instrument (ein Sweep, ein Effekt) öffnet auf seinem PANEL."
  },
@@ -2891,10 +2891,6 @@
   "en": "Scenes",
   "t": "Szenen"
  },
- "scenes/terms/1/1": {
-  "en": "Only each channel's control settings.",
-  "t": "Nur die Controller-Einstellungen jedes Kanals."
- },
  "scenes/terms/2/0": {
   "en": "Metronome, GS reset",
   "t": "Metronom, GS-Reset"
@@ -3434,6 +3430,10 @@
  "su:device/terms/6/1": {
   "en": "OpenCL only (Android, Linux). How many samples each of the graphics chip's threads makes: more turns each partial's wave by a multiply from one sample to the next instead of a sine each time, and reads its description once for them. 1 is as before. From the next start.",
   "t": "Nur OpenCL (Android, Linux). Wie viele Samples jeder Thread des Grafikchips berechnet: mehr dreht die Welle jedes Teiltons von Sample zu Sample mit einer Multiplikation statt jedes Mal mit einem Sinus und liest seine Beschreibung einmal für alle. 1 ist wie bisher. Ab dem nächsten Start."
+ },
+ "su:device/terms/7/1": {
+  "en": "How many blocks of sound the graphics chip makes at a time. Each trip to the chip costs the same however much it makes, and on phones that cost, not the sound itself, is what limits the voices: 4 makes four blocks (11 ms) for one trip's cost. Notes and knob moves then take effect at the next trip, up to that much later, which a larger AUDIO BUFFER hides; moving sounds such as a synth's LFO step in larger steps. Needs BORROW TIME WHEN LATE. From the next start.",
+  "t": "Wie viele Klangblöcke der Grafikchip auf einmal berechnet. Jede Fahrt zum Chip kostet gleich viel, wie viel er auch berechnet, und auf Telefonen begrenzen diese Kosten, nicht der Klang selbst, die Stimmen: 4 berechnet vier Blöcke (11 ms) zum Preis einer Fahrt. Noten und Knopfbewegungen wirken dann ab der nächsten Fahrt, bis zu so viel später, was ein größerer AUDIOPUFFER verbirgt; bewegte Klänge wie der LFO eines Synthesizers springen in größeren Schritten. Braucht BEI VERSPÄTUNG ZEIT LEIHEN. Ab dem nächsten Start."
  },
  "su:device/terms/8/1": {
   "en": "A synth note is built with every oscillator's harmonics, including those turned off, so a knob can bring them in. DROP: the ones that make no sound are let go as the note starts, which can save most of its voices (Sine Lead: about 350 to under 30). An oscillator turned up while a note is held is then heard from the next note. KEEP: every harmonic stays, as before.",
@@ -4019,8 +4019,16 @@
   "en": "About",
   "t": "Über"
  },
- "su:device/terms/7/1": {
-  "en": "How many blocks of sound the graphics chip makes at a time. Each trip to the chip costs the same however much it makes, and on phones that cost, not the sound itself, is what limits the voices: 4 makes four blocks (11 ms) for one trip's cost. Notes and knob moves then take effect at the next trip, up to that much later, which a larger AUDIO BUFFER hides; moving sounds such as a synth's LFO step in larger steps. Needs BORROW TIME WHEN LATE. From the next start.",
-  "t": "Wie viele Klangblöcke der Grafikchip auf einmal berechnet. Jede Fahrt zum Chip kostet gleich viel, wie viel er auch berechnet, und auf Telefonen begrenzen diese Kosten, nicht der Klang selbst, die Stimmen: 4 berechnet vier Blöcke (11 ms) zum Preis einer Fahrt. Noten und Knopfbewegungen wirken dann ab der nächsten Fahrt, bis zu so viel später, was ein größerer AUDIOPUFFER verbirgt; bewegte Klänge wie der LFO eines Synthesizers springen in größeren Schritten. Braucht BEI VERSPÄTUNG ZEIT LEIHEN. Ab dem nächsten Start."
+ "voice/terms/36/1": {
+  "en": "SET DEFAULT keeps the knobs as they are as this voice's default, wherever it is played: any part that picks the voice starts there, a synth's natural voice and panel knobs included. RESET puts the part's knobs back to the default, or to the voice as built where it has none. CLEAR DEFAULT lets the default go. Defaults are kept in the session, and scenes keep them too (the Scenes card).",
+  "t": "ALS STANDARD behält die Knöpfe, wie sie stehen, als Standard dieser Stimme, wo immer sie gespielt wird: jeder Part, der die Stimme wählt, beginnt dort, die natürliche Stimme und die Panel-Knöpfe eines Synthesizers eingeschlossen. ZURÜCKSETZEN bringt die Knöpfe des Parts zum Standard zurück, oder zur Stimme, wie sie gebaut ist, wo sie keinen hat. STANDARD LÖSCHEN gibt den Standard auf. Standards werden in der Sitzung gespeichert, und Szenen behalten sie auch (die Szenen-Karte)."
+ },
+ "voice/terms/36/0": {
+  "en": "SET DEFAULT · RESET · CLEAR DEFAULT",
+  "t": "ALS STANDARD · ZURÜCKSETZEN · STANDARD LÖSCHEN"
+ },
+ "scenes/terms/1/1": {
+  "en": "Each channel's control settings, each part's VOICE knobs and the voices' defaults. Recalled, a part gets its knobs back only where it still plays the same voice.",
+  "t": "Die Regler jedes Kanals, die VOICE-Knöpfe jedes Parts und die Standards der Stimmen. Beim Abrufen erhält ein Part seine Knöpfe nur zurück, wenn er noch dieselbe Stimme spielt."
  }
 }

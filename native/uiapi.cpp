@@ -1205,7 +1205,8 @@ J scenes_of(nv_host *h)
         for (const auto &kv : sc.o) {
             J e = sess::obj();
             e.o["name"] = sess::str(kv.first);
-            e.o["n"] = sess::integer(kv.second.is(J::ARR) ? (long)kv.second.a.size() : 0);
+            const J *ev = kv.second.is(J::OBJ) ? kv.second.get("events") : &kv.second;     // (a scene with knobs: an object)
+            e.o["n"] = sess::integer(ev && ev->is(J::ARR) ? (long)ev->a.size() : 0);
             sa.a.push_back(e);
         }
     o.o["presets"] = pa;
@@ -1651,6 +1652,19 @@ extern "C" char *nv_ui_call(nv_host *h, nv_ui_watch *w, const char *req)
         r.o["stops"] = stops_of(h, row);
         if (w)
             w->stops_sent.clear();
+    } else if (call == "voice_default") {      // THE VOICE CARD's: {"do": "set" | "clear" | "reset" | "state"}
+        std::string what = arg_s(q, "do");
+        if (what.empty())
+            what = "state";
+        std::string err;
+        if (what != "state" && !h->voice_default((size_t)std::max(0, row), what, err)) {
+            ok = false;
+            r.o["error"] = sess::str(err);
+        }
+        J vd = sess::obj();
+        vd.o["row"] = sess::integer(row);
+        vd.o["has"] = sess::boolean(row >= 0 && h->voice_default_has((size_t)row));
+        r.o["voice_default"] = vd;
     } else if (call == "part_pick") {
         nv_host_part_pick(h, row, (int)arg_i(q, "pick", 0));
     } else if (call == "part_set") {
