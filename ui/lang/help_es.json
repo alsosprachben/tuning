@@ -3752,8 +3752,8 @@
   "t": "La barra"
  },
  "fl:play/terms/2/1": {
-  "en": "How far through the file it is.",
-  "t": "Cuánto lleva del archivo."
+  "en": "How far through the file it is. Drag it with a finger: while the file plays, it goes on from where you let go; stopped, PLAY LIVE starts it from there. Its programs and controls up to that place are set first, so it sounds as it would have.",
+  "t": "Cuánto lleva del archivo. Arrástrala con el dedo: mientras el archivo suena, sigue desde donde la sueltes; detenido, PLAY LIVE lo empieza desde ahí. Sus programas y controles hasta ese punto se aplican primero, para que suene como sonaría."
  },
  "fl:render/title": {
   "en": "Render offline",

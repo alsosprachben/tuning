@@ -973,5 +973,6 @@
  "RESET": "RÉTABLIR",
  "CLEAR DEFAULT": "EFFACER LE DÉFAUT",
  "DEFAULT": "PAR DÉFAUT",
- "SET DEFAULT keeps this synth's panel as it is as its voice's default: any part that picks it starts there. RESET puts the panel back to the default, or to the patch where it has none.": "DÉFINIR PAR DÉFAUT garde le panneau de ce synthé tel qu'il est comme réglage par défaut de sa voix : toute partie qui la choisit part de là. RÉTABLIR ramène le panneau au réglage par défaut, ou au patch s'il n'y en a pas."
+ "SET DEFAULT keeps this synth's panel as it is as its voice's default: any part that picks it starts there. RESET puts the panel back to the default, or to the patch where it has none.": "DÉFINIR PAR DÉFAUT garde le panneau de ce synthé tel qu'il est comme réglage par défaut de sa voix : toute partie qui la choisit part de là. RÉTABLIR ramène le panneau au réglage par défaut, ou au patch s'il n'y en a pas.",
+ "from {0}": "à partir de {0}"
 }

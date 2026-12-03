@@ -995,7 +995,7 @@
 "fl:play/terms/1/0": "STOP",
 "fl:play/terms/1/1": "Stops it: the notes let go, every pedal up. The parts stay as the file left them; load a preset (Scenes card) to have yours back.",
 "fl:play/terms/2/0": "The bar",
-"fl:play/terms/2/1": "How far through the file it is.",
+"fl:play/terms/2/1": "How far through the file it is. Drag it with a finger: while the file plays, it goes on from where you let go; stopped, PLAY LIVE starts it from there. Its programs and controls up to that place are set first, so it sounds as it would have.",
 "fl:render/title": "Render offline",
 "fl:render/intro": "The file rendered to a WAV in ~/Music/renders, named after it, which then plays here.",
 "fl:render/terms/0/0": "RENDER AS HEARD",

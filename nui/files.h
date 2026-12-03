@@ -24,6 +24,9 @@ struct FilesUi {
     float scroll = 0, scroll_find = 0, scroll_rep = 0;
     bool find_open = false, rep_open = true;
     float seek_drag = -1;               // (the position bar dragged: its place, till let go)
+    float play_drag = -1;               // (PLAY LIVE's bar dragged: its place, till let go)
+    double play_from = 0;               // (...let go while stopped: where PLAY LIVE starts the file)
+    std::string play_from_of;           // (the file that place is in)
     std::string del_arm, del_err;       // (DELETE pressed once for this file: SURE? next; why the last one failed)
 };
 static FilesUi g_fl;
@@ -471,18 +474,46 @@ inline void draw_files(App &a)
     }
     heading(a, PX + 8, py, T("PLAY LIVE"), "fl:play");   // i18n-skip (the help key)
     py += 26;
+    if (F.play_from_of != F.sel)
+        F.play_from = 0;
     if (button(a, "flplay", PX + 8, py, 160, 44, T("PLAY LIVE"), false, ok && !playing, B21) && ok && !playing)
-        fl_take(call(a, "{\"call\":\"file_play\",\"path\":" + jstr(F.sel) + ",\"mode\":" + jstr(F.mode) + "}"));
+        fl_take(call(a, "{\"call\":\"file_play\",\"path\":" + jstr(F.sel) + ",\"mode\":" + jstr(F.mode) +
+                            ",\"from\":" + std::to_string(F.play_from) + "}"));
     if (button(a, "flstop", PX + 176, py, 110, 44, T("STOP"), false, playing, B21) && playing)
         fl_take(call(a, "{\"call\":\"file_stop\"}"));
     {
-        const double pos = num(pl, "pos"), tot = num(pl, "total") > 0 ? num(pl, "total") : num(&F.info, "total");
+        // (its place: a bar to drag -- while it plays, heard from where it is let go;
+        // stopped, where PLAY LIVE starts it)
+        const bool mine = playing && str(pl, "path") == F.sel;
+        const double tot = mine && num(pl, "total") > 0 ? num(pl, "total") : num(&F.info, "total");
+        const double pos = F.play_drag >= 0 ? F.play_drag : mine ? num(pl, "pos") : playing ? 0 : F.play_from;
         const float bx = PX + 298, bw = PW - 298 - 16;
+        ImGui::SetCursorScreenPos(P(a, bx, py));
+        ImGui::InvisibleButton("flpseek", ImVec2(bw * a.k, 44 * a.k));
+        const bool can = ok && tot > 0 && (mine || !playing);
+        if (ImGui::IsItemActive() && can) {
+            const float mx = (ImGui::GetIO().MousePos.x - a.org.x) / a.k;
+            F.play_drag = (float)(std::max(0.0, std::min(1.0, (double)(mx - bx) / bw)) * tot);
+        }
+        if (ImGui::IsItemDeactivated() && F.play_drag >= 0) {
+            if (mine)
+                fl_take(call(a, "{\"call\":\"file_seek\",\"at\":" + std::to_string(F.play_drag) + "}"));
+            else {
+                F.play_from = F.play_drag;
+                F.play_from_of = F.sel;
+            }
+            F.play_drag = -1;
+        }
+        const bool held = F.play_drag >= 0;
+        const float fr = tot > 0 ? (float)std::min(1.0, pos / tot) : 0.0f;
         rect(a, bx, py + 16, bw, 12, IM_COL32(0x15, 0x17, 0x1a, 255), 6);
-        if (playing && tot > 0)
-            rect(a, bx, py + 16, (float)(bw * std::min(1.0, pos / tot)), 12, LCD, 6);
-        if (playing)
-            text(a, a.font, 14, bx, py + 32, LCD, mmss(pos) + " / " + mmss(tot));
+        if (tot > 0 && (mine || pos > 0 || held)) {
+            rect(a, bx, py + 16, bw * fr, 12, held ? OWN : LCD, 6);
+            rect(a, bx + bw * fr - 6, py + 8, 12, 28, held ? OWN : SILK, 4);
+        }
+        if (tot > 0 && can && (mine || pos > 0 || held))
+            text(a, a.font, 14, bx, py + 32, mine || held ? LCD : SILK_DIM,
+                 mine || held ? mmss(pos) + " / " + mmss(tot) : TF("from {0}", {mmss(pos)}) + " / " + mmss(tot));
     }
     py += 58;
     {

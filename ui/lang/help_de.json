@@ -3752,8 +3752,8 @@
   "t": "Der Balken"
  },
  "fl:play/terms/2/1": {
-  "en": "How far through the file it is.",
-  "t": "Wie weit sie durch die Datei ist."
+  "en": "How far through the file it is. Drag it with a finger: while the file plays, it goes on from where you let go; stopped, PLAY LIVE starts it from there. Its programs and controls up to that place are set first, so it sounds as it would have.",
+  "t": "Wie weit sie durch die Datei ist. Mit dem Finger ziehen: Während die Datei spielt, geht sie dort weiter, wo du loslässt; gestoppt beginnt PLAY LIVE sie dort. Ihre Programme und Regler bis zu dieser Stelle werden zuerst gesetzt, damit sie klingt, wie sie dort klänge."
  },
  "fl:render/title": {
   "en": "Render offline",

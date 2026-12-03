@@ -3752,8 +3752,8 @@
   "t": "バー"
  },
  "fl:play/terms/2/1": {
-  "en": "How far through the file it is.",
-  "t": "ファイルのどこまで進んだかを示します。"
+  "en": "How far through the file it is. Drag it with a finger: while the file plays, it goes on from where you let go; stopped, PLAY LIVE starts it from there. Its programs and controls up to that place are set first, so it sounds as it would have.",
+  "t": "ファイルのどこまで進んだかを示します。指でドラッグできます。再生中は指を離した位置から続き、停止中は PLAY LIVE がその位置から再生します。その位置までのプログラムとコントロールが先に設定されるので、本来どおりの音で鳴ります。"
  },
  "fl:render/title": {
   "en": "Render offline",

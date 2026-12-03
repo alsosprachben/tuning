@@ -931,7 +931,9 @@ HELP = {
                ['STOP',
                 'Stops it: the notes let go, every pedal up. The parts stay as the file left them; load a preset (Scenes '
                 'card) to have yours back.'],
-               ['The bar', 'How far through the file it is.']]},
+               ['The bar', 'How far through the file it is. Drag it with a finger: while the file plays, it goes on from where '
+                'you let go; stopped, PLAY LIVE starts it from there. Its programs and controls up to that place are '
+                'set first, so it sounds as it would have.']]},
     'fl:render': {'title': 'Render offline',
      'intro': 'The file rendered to a WAV in ~/Music/renders, named after it, which then plays here.',
      'terms': [['RENDER AS HEARD',

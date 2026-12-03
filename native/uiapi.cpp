@@ -2470,7 +2470,13 @@ extern "C" char *nv_ui_call(nv_host *h, nv_ui_watch *w, const char *req)
     } else if (call == "file_play") {          // path, mode: played live, the parts its own
         module::off_now(h);                     // (the module mode let go first: the file's parts are its own)
         const J *pj = q.get("path"), *mj = q.get("mode");
-        g_player.play(h, pj && pj->is(J::STR) ? pj->s : "", mj && mj->is(J::STR) ? mj->s : "auto");
+        g_player.play(h, pj && pj->is(J::STR) ? pj->s : "", mj && mj->is(J::STR) ? mj->s : "auto", arg_d(q, "from", 0.0));
+        r.o["files"] = files_state();
+    } else if (call == "file_seek") {          // at: the file playing heard from there
+        if (!g_player.seek(arg_d(q, "at", 0.0))) {
+            r.o["ok"] = sess::boolean(false);
+            r.o["error"] = sess::str("nothing playing");
+        }
         r.o["files"] = files_state();
     } else if (call == "file_stop") {
         g_player.halt(h);

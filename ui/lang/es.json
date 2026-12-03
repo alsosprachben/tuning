@@ -973,5 +973,6 @@
  "RESET": "RESTABLECER",
  "CLEAR DEFAULT": "BORRAR PREDETERMINADO",
  "DEFAULT": "PREDETERMINADO",
- "SET DEFAULT keeps this synth's panel as it is as its voice's default: any part that picks it starts there. RESET puts the panel back to the default, or to the patch where it has none.": "FIJAR PREDETERMINADO guarda el panel de este sintetizador tal como está como predeterminado de su voz: cualquier parte que la elija empieza ahí. RESTABLECER devuelve el panel al predeterminado, o al patch si no lo hay."
+ "SET DEFAULT keeps this synth's panel as it is as its voice's default: any part that picks it starts there. RESET puts the panel back to the default, or to the patch where it has none.": "FIJAR PREDETERMINADO guarda el panel de este sintetizador tal como está como predeterminado de su voz: cualquier parte que la elija empieza ahí. RESTABLECER devuelve el panel al predeterminado, o al patch si no lo hay.",
+ "from {0}": "desde {0}"
 }

@@ -973,5 +973,6 @@
  "RESET": "リセット",
  "CLEAR DEFAULT": "デフォルトを消去",
  "DEFAULT": "デフォルト",
- "SET DEFAULT keeps this synth's panel as it is as its voice's default: any part that picks it starts there. RESET puts the panel back to the default, or to the patch where it has none.": "デフォルトに設定は、このシンセのパネルを今のまま、そのボイスのデフォルトとして保存します。このボイスを選んだパートはそこから始まります。リセットはパネルをデフォルトに戻し、デフォルトがなければパッチに戻します。"
+ "SET DEFAULT keeps this synth's panel as it is as its voice's default: any part that picks it starts there. RESET puts the panel back to the default, or to the patch where it has none.": "デフォルトに設定は、このシンセのパネルを今のまま、そのボイスのデフォルトとして保存します。このボイスを選んだパートはそこから始まります。リセットはパネルをデフォルトに戻し、デフォルトがなければパッチに戻します。",
+ "from {0}": "{0} から"
 }

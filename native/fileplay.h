@@ -22,6 +22,7 @@
 #ifndef N_
 #define N_(s) s   // (a text the interface translates where it shows it: nui/i18n.h)
 #endif
+#include <climits>
 #include <condition_variable>
 #include <dirent.h>
 #include <fcntl.h>
@@ -391,6 +392,55 @@ static bool wait_built(nv_host *h, const std::atomic<bool> &stop, double secs)
     return !stop && !h->stopping();
 }
 
+// A PLACE IN A FILE (PLAY LIVE from a spot, its bar dragged): what the file
+// set before it sent at once -- its exclusives, banks, programs, RPNs and
+// mode messages in their order; a controller's, a wheel's and a channel
+// pressure's last value only -- its notes skipped. Returns the first event
+// at or after the place
+static size_t chase(nv_host *h, const std::vector<std::pair<double, Midi>> &evs, double at)
+{
+    static const int ORDERED[] = {0, 6, 32, 38, 96, 97, 98, 99, 100, 101, 120, 121, 123, 124, 125, 126, 127};
+    int last_cc[16][128], bend[16], press[16];
+    for (int c = 0; c < 16; c++) {
+        for (int k = 0; k < 128; k++)
+            last_cc[c][k] = -1;
+        bend[c] = INT_MIN;          // (a wheel's value is signed)
+        press[c] = -1;
+    }
+    size_t i = 0;
+    for (; i < evs.size() && evs[i].first < at; i++) {
+        const Midi &v = evs[i].second;
+        const bool chn = v.ch >= 0 && v.ch < 16;
+        if (v.type == 2 && chn && v.a >= 0 && v.a < 128) {
+            if (std::find(std::begin(ORDERED), std::end(ORDERED), v.a) != std::end(ORDERED)) {
+                if (v.a == 121) {
+                    for (int k = 0; k < 128; k++)
+                        last_cc[v.ch][k] = -1;
+                    bend[v.ch] = INT_MIN;
+                    press[v.ch] = -1;
+                }
+                h->enqueue(Midi(v));
+            } else
+                last_cc[v.ch][v.a] = v.b;
+        } else if (v.type == 4 && chn)
+            bend[v.ch] = v.a;
+        else if (v.type == 3 && chn)
+            press[v.ch] = v.a;
+        else if (v.type == 5 || v.type == 6)
+            h->enqueue(Midi(v));
+    }
+    for (int c = 0; c < 16; c++) {
+        for (int k = 0; k < 128; k++)
+            if (last_cc[c][k] >= 0)
+                h->enqueue(Midi{2, c, k, last_cc[c][k], {}});
+        if (bend[c] != INT_MIN)
+            h->enqueue(Midi{4, c, bend[c], 0, {}});
+        if (press[c] >= 0)
+            h->enqueue(Midi{3, c, press[c], 0, {}});
+    }
+    return i;
+}
+
 // ---- PLAYED LIVE
 struct Player {
     std::mutex mu;
@@ -398,7 +448,8 @@ struct Player {
     std::atomic<bool> stop{false}, busy{false};
     std::string path, name, mode, stage, msg;
     std::atomic<double> pos{0.0};
-    double total = 0.0;
+    std::atomic<double> seek_to{-1.0};      // (a place asked for while it plays: the position bar let go)
+    double total = 0.0, from_ = 0.0;        // (from_: where PLAY LIVE starts it)
     int saved_map = -1;
 
     J state()
@@ -430,9 +481,19 @@ struct Player {
         (void)h;
     }
 
-    void play(nv_host *h, const std::string &p, std::string md)
+    // A PLACE IN IT, asked for while it plays: heard from there at the next event
+    bool seek(double at)
+    {
+        if (!busy)
+            return false;
+        seek_to = std::max(0.0, std::min(at, total));
+        return true;
+    }
+
+    void play(nv_host *h, const std::string &p, std::string md, double from = 0.0)
     {
         halt(h);
+        seek_to = -1.0;
         std::vector<uint8_t> b;
         Info I = inspect(p);
         {
@@ -448,6 +509,7 @@ struct Player {
                 md = I.detected == "gs" ? "" : I.detected;     // ("": GS in the Setup card's standard)
             mode = md.empty() ? "gs" : md;
             total = I.total;
+            from_ = std::max(0.0, std::min(from, total));
         }
         int err = 0;
         void *m = read_mode(b, md, &err);
@@ -484,7 +546,7 @@ struct Player {
             h->file_octaves(m, false);          // (a part a channel: file_parts)
         nv_midi_free(m);
         busy = true;
-        pos = 0.0;
+        pos = from_;
         th = std::thread([this, h, md, stm, octs, evs = std::move(evs)]() mutable {
             run(h, md, stm, evs);
             if (octs)
@@ -571,27 +633,53 @@ struct Player {
         // each of its notes set that note's, not the other parts' sounding
         // on the channel (the file render's onset rule), until it stops
         nv_host_stamped(h, stm);
-        const auto t0 = std::chrono::steady_clock::now() + std::chrono::milliseconds(100);
-        for (auto &e : evs) {
-            if (stop || h->stopping())
-                break;
-            const auto at = t0 + std::chrono::duration_cast<std::chrono::steady_clock::duration>(std::chrono::duration<double>(e.first));
-            for (;;) {
-                const auto now = std::chrono::steady_clock::now();
-                if (now >= at || stop || h->stopping())
-                    break;
-                std::this_thread::sleep_for(std::min<std::chrono::steady_clock::duration>(at - now, std::chrono::milliseconds(20)));
-                pos = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
+        // ITS EVENTS, from where it starts; a place asked for (the bar let go)
+        // the notes let go, its settings up to there chased, then on from there
+        using clk = std::chrono::steady_clock;
+        auto t0 = clk::now() + std::chrono::milliseconds(100);
+        size_t i = 0;
+        auto go_to = [&](double at, bool sounding) {
+            if (sounding) {
+                h->panic();
+                for (int c = 0; c < 16; c++) {
+                    for (int cc : {64, 66, 67})
+                        h->enqueue(Midi{2, c, cc, 0, {}});
+                    h->enqueue(Midi{2, c, 121, 0, {}});
+                }
             }
-            if (stop || h->stopping())
+            i = chase(h, evs, at);
+            t0 = clk::now() + std::chrono::milliseconds(100) - std::chrono::duration_cast<clk::duration>(std::chrono::duration<double>(at));
+            pos = at;
+        };
+        if (from_ > 0)
+            go_to(from_, false);
+        for (;;) {
+            for (; i < evs.size(); i++) {
+                if (stop || h->stopping() || seek_to >= 0)
+                    break;
+                auto &e = evs[i];
+                const auto at = t0 + std::chrono::duration_cast<clk::duration>(std::chrono::duration<double>(e.first));
+                for (;;) {
+                    const auto now = clk::now();
+                    if (now >= at || stop || h->stopping() || seek_to >= 0)
+                        break;
+                    std::this_thread::sleep_for(std::min<clk::duration>(at - now, std::chrono::milliseconds(20)));
+                    pos = std::max(0.0, std::chrono::duration<double>(clk::now() - t0).count());
+                }
+                if (stop || h->stopping() || seek_to >= 0)
+                    break;
+                h->enqueue(Midi(e.second));
+                pos = e.first;
+            }
+            // the tail rings out, unless stopped (or a place asked for)
+            for (int k = 0; i >= evs.size() && k < 30 && !stop && !h->stopping() && seek_to < 0; k++) {
+                std::this_thread::sleep_for(std::chrono::milliseconds(100));
+                pos = std::min(total, std::chrono::duration<double>(clk::now() - t0).count());
+            }
+            const double sk = seek_to.exchange(-1.0);
+            if (sk < 0 || stop || h->stopping())
                 break;
-            h->enqueue(std::move(e.second));
-            pos = e.first;
-        }
-        // the tail rings out, unless stopped
-        for (int i = 0; i < 30 && !stop && !h->stopping(); i++) {
-            std::this_thread::sleep_for(std::chrono::milliseconds(100));
-            pos = std::min(total, std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count());
+            go_to(sk, true);
         }
         // STOPPED: the notes let go, every channel's pedals up and wheel centred
         h->file_report();                       // (its notes missed, its patches' size: the A5 checks)
