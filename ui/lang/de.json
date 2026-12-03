@@ -958,5 +958,6 @@
  "KEEP": "BEHALTEN",
  "DROPPED": "WEGGELASSEN",
  "KEPT": "BEHALTEN",
- "Silent partials dropped": "Weggelassene stumme Teiltöne"
+ "Silent partials dropped": "Weggelassene stumme Teiltöne",
+ "SAMPLES PER GPU THREAD": "SAMPLES PRO GPU-THREAD"
 }

@@ -1134,6 +1134,15 @@ int nv_host::run(int argc, char **argv)
                                     st.callback_max);
                         last_dry = st.dry;
                         last_xruns = st.xruns;
+                        // (...and the GPU's blocks since the last line: its setup -- the processor's packing --
+                        //  and its sample pass, so a phone's log tells which half is slow. Read off the
+                        //  render thread: a moment's tearing of four doubles, for a log line, is harmless)
+                        if (gpu_acc[2] > 0.0) {
+                            const double gn = gpu_acc[2];
+                            fprintf(stderr, "nvlive: the GPU: %.0f blocks, its setup %.3f ms and samples %.3f ms a block on average, the worst block %.2f ms\n",
+                                    gn, gpu_acc[0] / gn, gpu_acc[1] / gn, gpu_acc[3]);
+                            gpu_acc[0] = gpu_acc[1] = gpu_acc[2] = gpu_acc[3] = 0.0;
+                        }
                         // (...and the render thread kept busy since the last line, where it was: a phone's log
                         //  then tells whether THIS DEVICE's KEEP THE PROCESSOR BUSY is at work)
                         static long long last_hold = 0;
@@ -1757,6 +1766,9 @@ static int live_main(int argc, char **argv, bool own)
                     const sess::J *cu = d.get("cull"), *gm = d.get("gpu_math");
                     ds.cull = cu && cu->is(sess::J::STR) ? (cu->s == "drop" ? 1 : cu->s == "keep" ? 0 : -1) : -1;
                     ds.math = gm && gm->is(sess::J::STR) ? (gm->s == "fast" ? 1 : gm->s == "exact" ? 0 : -1) : -1;
+                    const sess::J *sp = d.get("gpu_spl");
+                    const int spn = sp && sp->is(sess::J::NUM) ? (int)sp->d() : -1;
+                    ds.spl = spn == 1 || spn == 2 || spn == 4 || spn == 8 ? spn : -1;
                 }
                 const sess::J *vx = d.get("voices");
                 ds.voices = vx && vx->is(sess::J::STR) && vx->s == "none" ? 0 : (long)numv("voices", 64.0, 1e7, -1.0);
@@ -1790,6 +1802,8 @@ static int live_main(int argc, char **argv, bool own)
                     extra.push_back(ds.cull ? "--cull=1" : "--cull=0");
                 if (ds.math >= 0)
                     extra.push_back(ds.math ? "--gpu-math=fast" : "--gpu-math=exact");
+                if (ds.spl >= 0)
+                    extra.push_back("--gpu-spl=" + std::to_string(ds.spl));
                 if (ds.hints >= 0)
                     extra.push_back("--perf-hints=" + std::to_string(ds.hints));
                 if (ds.cores >= 0)

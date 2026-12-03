@@ -274,7 +274,8 @@ void nv_part_gpu_min(void *h, long gpu_min);
 void nv_part_voice_max(void *h, long n);
 void nv_part_cull(void *h, int on);         // (THIS DEVICE's SILENT PARTIALS: a Moog note's silent slots freed)
 long nv_part_culled(void *h);
-void nv_gpu_fast(int on);                   // (gpu.cpp: GPU MATH FAST -- before the GPU is opened)     // (THIS DEVICE's MOST VOICES: 0 no limit)
+void nv_gpu_fast(int on);                   // (gpu.cpp: GPU MATH FAST -- before the GPU is opened)
+void nv_gpu_spl(int n);                     // (gpu.cpp: GPU SAMPLES PER THREAD, OpenCL's -- before the GPU is opened)     // (THIS DEVICE's MOST VOICES: 0 no limit)
 // the Moog extensions' kernels: synth_voice_moogx, the GPU build's voice_block, voice_damp_set, voice_moogx_set
 void nv_part_moogx(void *h, void *smx, void *vbm, void *vmd, void *vmm);
 void nv_part_spectra(void *h, const double *sp, int n, void *scone);
@@ -1501,6 +1502,7 @@ struct nv_host {
         long voices = -1;               // (-1 auto, 0 no limit, else the voices -- slots -- that may sound at once)
         int cull = -1;                  // (-1 auto (drop), 0 keep every slot, 1 drop a Moog note's silent ones)
         int math = -1;                  // (-1 auto (exact), 0 exact, 1 fast: the GPU's 32-bit draws and native trig)
+        int spl = -1;                   // (-1 auto (1), else 1, 2, 4 or 8: the samples each GPU work-item makes)
     };
     DevSet dev_set;                     // (dev_mu)
     std::mutex dev_mu;
@@ -1509,6 +1511,8 @@ struct nv_host {
     unsigned auto_lat_us = 10000;
     long long auto_budget = 0;          // (bytes; 0: no limit)
     long auto_gpu_min = 100;
+    bool auto_gpu_off = false;
+    double gpu_acc[4] = {0, 0, 0, 0};   // (the render thread's: GPU blocks' setup ms, samples ms, count, worst block ms -- since the last line)          // (AUTO is OFF here: --auto-gpu-off, Android's -- its GPU slower than its cores)
     double mem_max_mb = 0.0;            // (the most a player may choose: --device-mem-max-mb; 0 unknown)
     // ...and what is asked of the thread that owns each, and in force
     std::atomic<unsigned> lat_want{0}, lat_eff{0};      // (the player thread's: the queue, microseconds; want 0 none asked)
@@ -1537,7 +1541,8 @@ struct nv_host {
     int auto_hold = 0;
     long auto_voices = 0, voices_now = 0;
     std::atomic<bool> cull_now{true};           // (SILENT PARTIALS in force)
-    bool math_fast = false;                     // (GPU MATH as the GPU was opened: fast or exact -- a restart's to change)       // (MOST VOICES: what AUTO is here -- --auto-voice-max, 0 no limit -- and in force)
+    bool math_fast = false;                     // (GPU MATH as the GPU was opened: fast or exact -- a restart's to change)
+    int spl_now = 1;                            // (GPU SAMPLES PER THREAD as the GPU was opened)       // (MOST VOICES: what AUTO is here -- --auto-voice-max, 0 no limit -- and in force)
     std::atomic<int> hold_pc{0};
     // (AUTO only where the render thread was given its raised priority: kept busy at an ordinary
     //  one, the scheduler takes it for a hog and wakes it late -- cpu_hold_check.py's finding. A

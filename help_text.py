@@ -797,12 +797,17 @@ HELP = {
                  'From how many voices the graphics chip helps render the sound; the display counts the voices sounding. '
                  'A few voices are quicker on the processor, many on the graphics chip, and where the two cross differs '
                  'from device to device. OFF: never. 1: from the first note. To find it, hold many notes and try the '
-                 'numbers: keep the one where CPU on the display reads lowest.'],
+                 "numbers: keep the one where CPU on the display reads lowest. On Android AUTO is OFF: a phone's graphics "
+                 'chip, asked every few milliseconds, often manages far fewer voices than its processor.'],
                 ['GPU MATH',
                  'EXACT: the graphics chip computes exactly what the processor would, noise and all. FAST: its noise and '
                  "a pipe's chiff drawn from a 32-bit hash instead of a 64-bit one, and its sines from the chip's own "
                  "quick functions; phones' graphics chips (Adreno, Mali, Samsung's) do 64-bit sums slowly. The noise is "
                  'as random but not the same draw, and a pure tone may carry a faint error. From the next start.'],
+                ['SAMPLES PER GPU THREAD',
+                 "OpenCL only (Android, Linux). How many samples each of the graphics chip's threads makes: more turns "
+                 "each partial's wave by a multiply from one sample to the next instead of a sine each time, and reads "
+                 'its description once for them. 1 is as before. From the next start.'],
                 ['SILENT PARTIALS',
                  "A synth note is built with every oscillator's harmonics, including those turned off, so a knob can "
                  'bring them in. DROP: the ones that make no sound are let go as the note starts, which can save most of '

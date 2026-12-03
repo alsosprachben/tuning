@@ -1331,6 +1331,9 @@ int nv_host::open(int argc, char **argv)
         // (GPU MATH: --gpu-math=fast -- device.json's through nvlive.cpp -- before the kernel is built)
         math_fast = opt(argc, argv, "gpu-math", "exact") == "fast";
         nv_gpu_fast(math_fast ? 1 : 0);
+        spl_now = atoi(opt(argc, argv, "gpu-spl", "1").c_str());
+        spl_now = spl_now == 2 || spl_now == 4 || spl_now == 8 ? spl_now : 1;
+        nv_gpu_spl(spl_now);
         if (!E.gpu)
             why = "the export has no GPU section (native_export.py --live again)";
         else if (!vb || !vs || !vz || !vbd || !vds)
@@ -1359,9 +1362,16 @@ int nv_host::open(int argc, char **argv)
             gpu_min_now = gmin;
             gpu_have = true;
             gpu_api_name = cl ? nv_cl_api(cl) : "the C reference";
-            for (int q = 1; q < argc; q++)      // (--gpu-off: there, and not used -- the card's OFF, kept from the last run)
-                if (!strcmp(argv[q], "--gpu-off"))
-                    nv_part_set(part, 5, 0.0);
+            // (--gpu-off: there, and not used -- the card's OFF, kept from the last run; --auto-gpu-off:
+            //  AUTO is OFF on this platform -- Android's: Ben's brother's phone, 2026-12-02, "the CPU can do
+            //  1000 voices no problem. The GPU can't do more than 80" -- unless a number was chosen)
+            bool off = false, chosen = !opt(argc, argv, "gpu-min", "").empty();
+            for (int q = 1; q < argc; q++) {
+                off = off || !strcmp(argv[q], "--gpu-off");
+                auto_gpu_off = auto_gpu_off || !strcmp(argv[q], "--auto-gpu-off");
+            }
+            if (off || (auto_gpu_off && !chosen))
+                nv_part_set(part, 5, 0.0);
             if (!E.spec.empty()) {          // (the Spectra-Tone's table in the setup's builds: its rows on the GPU)
                 nv_cone_table(gl, E.spec);
                 nv_cone_table(gd, E.spec);
@@ -1393,6 +1403,8 @@ int nv_host::open(int argc, char **argv)
             nv_part_gpu_span(part, atol(opt(argc, argv, "gpu-span", test_ ? "0" : "2048").c_str()));
             if (math_fast)
                 fprintf(stderr, "nvlive: GPU maths FAST: 32-bit noise draws, native sin and cos, relaxed maths\n");
+            if (spl_now > 1)
+                fprintf(stderr, "nvlive: the GPU makes %d samples a work-item%s\n", spl_now, cl && !strcmp(nv_cl_api(cl), "Metal") ? " (OpenCL's: Metal makes one)" : "");
             fprintf(stderr, "nvlive: the GPU (%s), from %ld busy slots%s\n", cl ? nv_cl_api(cl) : "the C reference", gmin,
                     cl && pipe ? ", pipelined" : "");
         } else {
@@ -3039,6 +3051,14 @@ void nv_host::render_block(long long n0, float *buf, bool step)
         nv_aplay_mix(ap, L, R, (long)BLK);
     last_step_ms = (t1 - t0) / 1e6;
     last_out_ms = (rt::now_ns() - t1) / 1e6;
+    if (part && nv_part_on_gpu(part)) {         // (the GPU's blocks: their setup and sample pass, for the phones' ten-second line)
+        double g2[2];
+        nv_part_gpu_ms(part, g2);
+        gpu_acc[0] += g2[0];
+        gpu_acc[1] += g2[1];
+        gpu_acc[2] += 1.0;
+        gpu_acc[3] = std::max(gpu_acc[3], last_out_ms);
+    }
     if (!rub_on)
         rt::busy_since = 0;
     double ms = (rt::now_ns() - t0) / 1e6;
@@ -3923,7 +3943,7 @@ bool nv_host::device_set(const std::string &key, const sess::J &v, std::string &
         const int g = au ? -1 : off ? 0 : (int)std::min(65536.0, std::floor(v.d()));
         dev_set.gpu = g;
         if (gpu_have.load()) {
-            const bool on = g != 0;
+            const bool on = g > 0 || (g < 0 && !auto_gpu_off);   // (AUTO: off where it is OFF here)
             const long gm = g > 0 ? g : auto_gpu_min;
             gval[NV_G_GPU] = on ? 1.0 : 0.0;    // (the panel's switch, global 6: the same thing, in step)
             gpu_min_now = gm;
@@ -3971,6 +3991,13 @@ bool nv_host::device_set(const std::string &key, const sess::J &v, std::string &
             post([this, on](long long) { nv_part_cull(part, on ? 1 : 0); });
         } else
             dev_set.math = w;           // (the kernel is built as the GPU opens: from the next start)
+    } else if (key == "gpu_spl") {
+        const long n = isnum ? (long)v.d() : 0;
+        if (!au && !(n == 1 || n == 2 || n == 4 || n == 8)) {
+            err = "gpu_spl: \"auto\", 1, 2, 4 or 8";
+            return false;
+        }
+        dev_set.spl = au ? -1 : (int)n;    // (the kernel is built as the GPU opens: from the next start)
     } else if (key == "cpu_hold") {
         const bool off = v.is(sess::J::STR) && v.s == "off";
         if (!au && !off && !(isnum && v.d() >= 1.0)) {
@@ -4010,7 +4037,7 @@ void nv_host::device_save()
         return;
     const DevSet &d = dev_set;
     const bool any = d.buffer_ms >= 0.0 || d.bursts > 0 || d.memory_mb >= 0.0 || d.gpu >= 0 || d.thin >= 0.0 || d.hold >= 0 || d.voices >= 0
-                     || d.cull >= 0 || d.math >= 0
+                     || d.cull >= 0 || d.math >= 0 || d.spl >= 0
                      || d.hints >= 0 || d.cores >= 0 || dev_starts > 0;
     if (!any && access(dev_path.c_str(), F_OK) != 0)
         return;
@@ -4028,6 +4055,7 @@ void nv_host::device_save()
     o.o["voices"] = d.voices < 0 ? sess::str("auto") : d.voices == 0 ? sess::str("none") : sess::integer(d.voices);
     o.o["cull"] = sess::str(d.cull < 0 ? "auto" : d.cull ? "drop" : "keep");
     o.o["gpu_math"] = sess::str(d.math < 0 ? "auto" : d.math ? "fast" : "exact");
+    o.o["gpu_spl"] = d.spl < 0 ? sess::str("auto") : sess::integer(d.spl);
     o.o["perf_hints"] = onoff(d.hints);
     o.o["fast_cores"] = onoff(d.cores);
     o.o["starts_unfinished"] = sess::integer(dev_starts);
@@ -4066,7 +4094,7 @@ sess::J nv_host::device_state()
     set.o["thin"] = d.thin < 0.0 ? sess::str("auto") : d.thin == 0.0 ? sess::str("never") : sess::real(d.thin);
     au.o["buffer_ms"] = sess::real(auto_lat_us / 1000.0);
     au.o["memory_mb"] = sess::real(std::round(auto_budget / 1048576.0));        // (0: no limit)
-    au.o["gpu"] = gword(true, auto_gpu_min);
+    au.o["gpu"] = gword(!auto_gpu_off, auto_gpu_min);
     au.o["thin"] = sess::real(100.0);
     now.o["buffer_ms"] = sess::real(std::round(lat_eff.load() / 100.0) / 10.0);
     now.o["memory_mb"] = sess::real(std::round(budget_now.load() / 1048576.0));
@@ -4085,6 +4113,9 @@ sess::J nv_host::device_state()
     set.o["gpu_math"] = sess::str(d.math < 0 ? "auto" : d.math ? "fast" : "exact");
     au.o["gpu_math"] = sess::str("exact");
     now.o["gpu_math"] = sess::str(math_fast ? "fast" : "exact");
+    set.o["gpu_spl"] = d.spl < 0 ? sess::str("auto") : sess::integer(d.spl);
+    au.o["gpu_spl"] = sess::integer(1);
+    now.o["gpu_spl"] = sess::integer(spl_now);
     set.o["perf_hints"] = onoff(d.hints);
     set.o["fast_cores"] = onoff(d.cores);
     au.o["cpu_hold"] = sess::integer(auto_hold);

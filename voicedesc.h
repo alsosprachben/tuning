@@ -205,20 +205,56 @@ static inline float v_noise_phase(u64 seed, u64 ui, float uf){
 
 // partial d at sample k of the block (absolute sample n), added into o[0..3]:
 // L, R, and the send pair when `send`
+// (the phasor at sample k: both ears turn at one rate -- one sine and cosine for the two, from the
+//  last anchor, V_SUB)
+#define V_PHASOR(d, k, zrL, ziL, zrR, ziR) { int kk_=(k)-(d)->ns, sub_=kk_/V_SUB; \
+    if(sub_==0){ V_TURN2(zrL, ziL, zrR, ziR, (d)->zLr, (d)->zLi, (d)->zRr, (d)->zRi, kk_, (d)->winst); } \
+    else { const VGLOBAL float* an_=(d)->za+4*(sub_-1); V_TURN2(zrL, ziL, zrR, ziR, an_[0], an_[1], an_[2], an_[3], kk_-sub_*V_SUB, (d)->winst); } }
+
+static inline void voice_sample_at(const VGLOBAL vdesc* d, const VGLOBAL vcell* C, const VGLOBAL vsb* SB,
+                                   int k, u64 n, float invb, int mg, float invg, int send, VPRIV float* o,
+                                   float zrL, float ziL, float zrR, float ziR);
 static inline void voice_sample(const VGLOBAL vdesc* d, const VGLOBAL vcell* C, const VGLOBAL vsb* SB,
                                 int k, u64 n, float invb, int mg, float invg, int send, VPRIV float* o)
 {
     if(d->kind==0 || k<d->ns || k>=d->ne) return;
-    // both ears turn at one rate: one sine and cosine for the two, from the
-    // last anchor (V_SUB)
     float zrL, ziL, zrR, ziR;
-    int kk=k-d->ns, sub=kk/V_SUB;
-    if(sub==0){
-        V_TURN2(zrL, ziL, zrR, ziR, d->zLr, d->zLi, d->zRr, d->zRi, kk, d->winst);
-    } else {
-        const VGLOBAL float* a=d->za+4*(sub-1);
-        V_TURN2(zrL, ziL, zrR, ziR, a[0], a[1], a[2], a[3], kk-sub*V_SUB, d->winst);
+    V_PHASOR(d, k, zrL, ziL, zrR, ziR);
+    voice_sample_at(d, C, SB, k, n, invb, mg, invg, send, o, zrL, ziL, zrR, ziR);
+}
+
+// SEVERAL SAMPLES OF ONE PARTIAL (VSPL -- THIS DEVICE's GPU SAMPLES PER THREAD; Ben 2026-12-02, the
+// Adreno audit): samples k0 .. k0+cnt-1 into o[4*j ...], the phasor turned from one to the next by
+// a complex multiply (its step's sine and cosine once) instead of a sine and cosine each -- a fresh
+// anchor where the partial starts, and at each V_SUB boundary, so no more than V_SUB steps of
+// rounding build up (the reference's own recurrence has as many). The partial's description is
+// read for the run, not for each sample.
+static inline void voice_sample_run(const VGLOBAL vdesc* d, const VGLOBAL vcell* C, const VGLOBAL vsb* SB,
+                                    int k0, int cnt, u64 n0, float invb, int mg, float invg, int send, VPRIV float* o)
+{
+    if(d->kind==0 || k0+cnt<=d->ns || k0>=d->ne) return;
+    const float cw=VCOS(d->winst), sw=VSIN(d->winst);
+    float zrL=0.f, ziL=0.f, zrR=0.f, ziR=0.f;
+    int sub_was=-1;
+    for(int j=0; j<cnt; j++){
+        const int k=k0+j;
+        if(k<d->ns || k>=d->ne) continue;
+        const int sub=(k-d->ns)/V_SUB;
+        if(sub!=sub_was){
+            V_PHASOR(d, k, zrL, ziL, zrR, ziR);
+            sub_was=sub;
+        } else {
+            const float aL=zrL*cw-ziL*sw, bL=zrL*sw+ziL*cw, aR=zrR*cw-ziR*sw, bR=zrR*sw+ziR*cw;
+            zrL=aL; ziL=bL; zrR=aR; ziR=bR;
+        }
+        voice_sample_at(d, C, SB, k, n0+(u64)j, invb, mg, invg, send, o+4*j, zrL, ziL, zrR, ziR);
     }
+}
+
+static inline void voice_sample_at(const VGLOBAL vdesc* d, const VGLOBAL vcell* C, const VGLOBAL vsb* SB,
+                                   int k, u64 n, float invb, int mg, float invg, int send, VPRIV float* o,
+                                   float zrL, float ziL, float zrR, float ziR)
+{
     float tb=(float)k*invb, mL, mR, sL, sR;
     if(d->kind==1){
         mL=(d->mL0+(d->mL1-d->mL0)*tb)*d->aL; mR=(d->mR0+(d->mR1-d->mR0)*tb)*d->aR;

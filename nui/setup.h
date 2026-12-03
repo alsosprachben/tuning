@@ -260,7 +260,8 @@ inline void draw_setup(App &a)
                 // ("100+ voices": one text for every number -- no plural to get wrong at 1 -- and short
                 //  enough to stay on its label's line in the laptop's column in every language)
                 const std::string fig = nown <= 0 ? std::string(T("OFF")) : TF("{0}+ voices", {std::to_string(nown)});
-                std::vector<std::string> words = {TF("AUTO: {0}", {n0(num(au, "gpu"))}), T("OFF")};
+                const J *ag = au ? au->get("gpu") : nullptr;
+                std::vector<std::string> words = {TF("AUTO: {0}", {ag && ag->is(J::STR) ? std::string(T("OFF")) : n0(num(au, "gpu"))}), T("OFF")};
                 std::vector<bool> lit = {s_auto, s_off};
                 for (long n : GN) {
                     words.push_back(std::to_string(n));
@@ -280,6 +281,23 @@ inline void draw_setup(App &a)
                               {sv.empty() || sv == "auto", sv == "exact", sv == "fast"});
             if (h >= 0)
                 do_key = "gpu_math", do_val = h == 0 ? "\"auto\"" : h == 1 ? "\"exact\"" : "\"fast\"";
+        }
+        if (flag(dv, "gpu_have") && str(dv, "gpu_api") == "OpenCL") {     // SAMPLES PER GPU THREAD: OpenCL's work-items, VSPL each
+            static const int SP[4] = {1, 2, 4, 8};
+            const J *sv = set ? set->get("gpu_spl") : nullptr;
+            const bool s_auto = is_auto("gpu_spl");
+            const int setn = s_auto ? 0 : (int)num(set, "gpu_spl"), nown = (int)num(now, "gpu_spl"), want = s_auto ? 1 : setn;
+            (void)sv;
+            const std::string fig = want != nown ? TF("{0} now, {1} on restart", {std::to_string(nown), std::to_string(want)}) : std::to_string(nown);
+            std::vector<std::string> words = {TF("AUTO: {0}", {"1"})};   // i18n-skip
+            std::vector<bool> lit = {s_auto};
+            for (int n : SP) {
+                words.push_back(std::to_string(n));
+                lit.push_back(setn == n);
+            }
+            const int h = row(T("SAMPLES PER GPU THREAD"), fig, false, "sudspl", words, lit);
+            if (h >= 0)
+                do_key = "gpu_spl", do_val = h == 0 ? "\"auto\"" : std::to_string(SP[h - 1]);
         }
         {                                       // SILENT PARTIALS: a synth note's slots of no weight dropped at its start, or kept
             const std::string sv = set ? str(set, "cull") : std::string(), nw = str(now, "cull");

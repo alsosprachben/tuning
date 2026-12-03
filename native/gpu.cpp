@@ -31,6 +31,10 @@ extern "C" {
 extern "C" {
 int nv_gpu_fast_on = 0;
 void nv_gpu_fast(int on) { nv_gpu_fast_on = on != 0; }
+// GPU SAMPLES PER THREAD (gpukernel.cl's VSPL -- THIS DEVICE's): set before the GPU is opened; 1 as
+// it was (OpenCL's: Metal's kernel makes one a thread)
+int nv_gpu_spl_n = 1;
+void nv_gpu_spl(int n) { nv_gpu_spl_n = n == 2 || n == 4 || n == 8 ? n : 1; }
 }
 
 namespace nv {
@@ -131,6 +135,10 @@ struct Held {
 
 struct Gpu {
     static const int LK = 16, LG = 8;       // gpurender.Gpu's work-group: 16 samples by 8 groups
+    // (the work-items along a block's samples, VSPL samples each, and their work-group's width:
+    //  LK where they divide by it, else 1 -- as frames % LK did when each made one)
+    static size_t lanes(int frames) { return (size_t)((frames + nv_gpu_spl_n - 1) / nv_gpu_spl_n); }
+    static size_t lane_wg(int frames) { return lanes(frames) % LK == 0 ? (size_t)LK : 1; }
     Api cl;
     cl_device_id dev = nullptr;
     cl_context ctx = nullptr;
@@ -261,6 +269,8 @@ struct Gpu {
         std::string opts = std::string("-I ") + dir;
         if (nv_gpu_fast_on)             // (FAST: 32-bit draws, native trig, and the compiler's relaxed maths)
             opts += " -DVFAST32 -cl-fast-relaxed-math -cl-mad-enable";
+        if (nv_gpu_spl_n > 1)           // (several samples a work-item: gpukernel.cl's VSPL)
+            opts += " -DVSPL=" + std::to_string(nv_gpu_spl_n);
         if (e == 0 && cl.BuildProgram(prg, 1, &dev, opts.c_str(), nullptr, nullptr) != 0) {
             size_t ln = 0;
             cl.GetProgramBuildInfo(prg, dev, CL_PROGRAM_BUILD_LOG, 0, nullptr, &ln);
@@ -296,7 +306,7 @@ struct Gpu {
             err = "no kernel `voices`";
             return false;
         }
-        cl.SetKernelArg(k, 10, 4 * LG * LK * sizeof(float), nullptr);     // local: the work-group's sums
+        cl.SetKernelArg(k, 10, 4 * LG * LK * nv_gpu_spl_n * sizeof(float), nullptr);     // local: the work-group's sums
         kx = cl.CreateKernel(prg, "voices", &e);
         if (e == 0)
             qx = cl.CreateCommandQueue(ctx, dev, 0, &e);
@@ -304,13 +314,13 @@ struct Gpu {
             err = "no second `voices` (extend)";
             return false;
         }
-        cl.SetKernelArg(kx, 10, 4 * LG * LK * sizeof(float), nullptr);
+        cl.SetKernelArg(kx, 10, 4 * LG * LK * nv_gpu_spl_n * sizeof(float), nullptr);
         kw = cl.CreateKernel(prg, "voices_win", &e);
         if (e != 0) {
             err = "no kernel `voices_win`";
             return false;
         }
-        cl.SetKernelArg(kw, 9, 4 * LG * LK * sizeof(float), nullptr);
+        cl.SetKernelArg(kw, 9, 4 * LG * LK * nv_gpu_spl_n * sizeof(float), nullptr);
         return true;
     }
 
@@ -559,7 +569,7 @@ struct Gpu {
         for (int i = 0; i < 4; i++)
             cl.SetKernelArg(kw, 4 + i, sizeof(cl_mem), &wtab[i].m);
         cl.SetKernelArg(kw, 8, sizeof(cl_mem), &wacc);
-        size_t gs[2] = {(size_t)frames, (size_t)ng}, ls[2] = {(size_t)LK, (size_t)LG};
+        size_t gs[2] = {lanes(frames), (size_t)ng}, ls[2] = {lane_wg(frames), (size_t)LG};
         if (cl.EnqueueNDRangeKernel(q, kw, 2, nullptr, gs, ls, 0, nullptr, nullptr) != 0)
             return -1;
         if (cl.EnqueueReadBuffer(q, wacc, CL_TRUE, 0, need * sizeof(float), res, 0, nullptr, nullptr) != 0)
@@ -649,7 +659,7 @@ struct Gpu {
         cl.SetKernelArg(k, 11, sizeof(int), &frames);
         cl.SetKernelArg(k, 12, sizeof(int), &zero);
         (void)span;
-        size_t gs[2] = {(size_t)frames, (size_t)groups}, ls[2] = {(size_t)(frames % LK == 0 ? LK : 1), (size_t)LG};
+        size_t gs[2] = {lanes(frames), (size_t)groups}, ls[2] = {lane_wg(frames), (size_t)LG};
         if (cl.EnqueueNDRangeKernel(q, k, 2, nullptr, gs, ls, 0, nullptr, nullptr) != 0)
             return -1;
         if (cl.EnqueueReadBuffer(q, st.acc, 0, 0, need * sizeof(float), st.host.data(), 0, nullptr, &st.ev) != 0)
@@ -733,7 +743,7 @@ struct Gpu {
         cl.SetKernelArg(kx, 9, sizeof(cl_mem), &xacc);
         cl.SetKernelArg(kx, 11, sizeof(int), &st.frames);   // (the block: past it, run on)
         cl.SetKernelArg(kx, 12, sizeof(int), &off);
-        size_t gs[2] = {(size_t)frames, (size_t)st.groups}, ls[2] = {(size_t)(frames % LK == 0 ? LK : 1), (size_t)LG};
+        size_t gs[2] = {lanes(frames), (size_t)st.groups}, ls[2] = {lane_wg(frames), (size_t)LG};
         if (cl.EnqueueNDRangeKernel(qx, kx, 2, nullptr, gs, ls, 0, nullptr, nullptr) != 0)
             return -1;
         if (cl.EnqueueReadBuffer(qx, xacc, CL_TRUE, 0, need * sizeof(float), xres.data(), 0, nullptr, nullptr) != 0)
@@ -788,7 +798,7 @@ struct Gpu {
         const int zero = 0;
         cl.SetKernelArg(k, 11, sizeof(int), &frames);   // (the span: the block itself)
         cl.SetKernelArg(k, 12, sizeof(int), &zero);
-        size_t gs[2] = {(size_t)frames, (size_t)groups}, ls[2] = {(size_t)(frames % LK == 0 ? LK : 1), (size_t)LG};
+        size_t gs[2] = {lanes(frames), (size_t)groups}, ls[2] = {lane_wg(frames), (size_t)LG};
         if (cl.EnqueueNDRangeKernel(q, k, 2, nullptr, gs, ls, 0, nullptr, nullptr) != 0)
             return -1;
         if (cl.EnqueueReadBuffer(q, acc, CL_TRUE, 0, need * sizeof(float), res.data(), 0, nullptr, nullptr) != 0)

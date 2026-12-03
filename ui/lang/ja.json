@@ -958,5 +958,6 @@
  "KEEP": "残す",
  "DROPPED": "省いています",
  "KEPT": "残しています",
- "Silent partials dropped": "省いた無音の倍音"
+ "Silent partials dropped": "省いた無音の倍音",
+ "SAMPLES PER GPU THREAD": "GPUスレッドあたりのサンプル数"
 }

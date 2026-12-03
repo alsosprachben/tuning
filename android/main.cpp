@@ -377,6 +377,9 @@ int main(int argc, char *argv[])
     //  priority: on battery a phone lets a core's speed fall the moment the thread looks idle --
     //  "much better when plugged in" (Ben's brother's). The card's to change)
     a.push_back("--auto-cpu-hold=50");
+    // (THE GPU: AUTO is OFF on Android -- a phone's GPU, a round trip every 2.7 ms block, managed 80 voices
+    //  where its cores managed 1000 (Ben's brother's, 2026-12-02). The card's to turn on)
+    a.push_back("--auto-gpu-off");
     {
         const int ps = nui_power_save();
         fprintf(stderr, "clavitone: battery saver %s\n", ps > 0 ? "ON: Android holds the processor back" : ps == 0 ? "off" : "not told");

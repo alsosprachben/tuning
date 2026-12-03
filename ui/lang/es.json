@@ -958,5 +958,6 @@
  "KEEP": "CONSERVAR",
  "DROPPED": "DESCARTADOS",
  "KEPT": "CONSERVADOS",
- "Silent partials dropped": "Parciales mudos descartados"
+ "Silent partials dropped": "Parciales mudos descartados",
+ "SAMPLES PER GPU THREAD": "MUESTRAS POR HILO DE GPU"
 }
