@@ -4014,10 +4014,12 @@ sess::J nv_host::device_state()
     o.o["now"] = now;
     long long held = 0;
     {
+        // (a sound the builder has not sized yet -- the one the app starts with -- is sized here, as
+        //  file_report does: the emulator's page read "0 of 256 MB held" with a piano loaded)
         std::lock_guard<std::mutex> lk(cmu);
         for (const auto &kv : caches) {
             auto b = cache_bytes.find(kv.second);
-            held += b != cache_bytes.end() ? b->second : 0;
+            held += b != cache_bytes.end() ? b->second : (long long)nv_tcache_bytes(kv.second);
         }
     }
     read.o["low_ms"] = sess::real(has && st.low >= 0 && st.rate ? std::round(10000.0 * st.low / st.rate) / 10.0 : -1.0);
