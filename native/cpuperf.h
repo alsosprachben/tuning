@@ -58,6 +58,8 @@ inline const Cores &cores()
                     v = 0;
                 fclose(f);
             }
+            if (v < 100000)                     // (under 0.1 GHz: not a speed -- the emulator's cores said "0.00 GHz")
+                v = 0;
             c.khz.push_back(v);
         }
         std::vector<long> kinds;

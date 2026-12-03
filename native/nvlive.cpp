@@ -1132,6 +1132,14 @@ int nv_host::run(int argc, char **argv)
                                     st.callback_max);
                         last_dry = st.dry;
                         last_xruns = st.xruns;
+                        // (...and the render thread kept busy since the last line, where it was: a phone's log
+                        //  then tells whether THIS DEVICE's KEEP THE PROCESSOR BUSY is at work)
+                        static long long last_hold = 0;
+                        const long long hn = hold_ns.load();
+                        if (hn != last_hold)
+                            fprintf(stderr, "nvlive: the render thread kept busy %.1f s of these 10 (%.0f s in all)\n", (hn - last_hold) / 1e9,
+                                    hn / 1e9);
+                        last_hold = hn;
                     }
 #endif
                 }
