@@ -965,5 +965,7 @@
  "{0} dB under the loudest": "{0} dB sous le plus fort",
  "Partials let go for room": "Partiels libérés pour la place",
  "CPU THREADS": "THREADS CPU",
- "{0} of {1} cores": "{0} sur {1} cœurs"
+ "{0} of {1} cores": "{0} sur {1} cœurs",
+ "{0} FAST": "{0} RAPIDES",
+ "{0} of {1} cores, {2} fast": "{0} sur {1} cœurs, {2} rapides"
 }

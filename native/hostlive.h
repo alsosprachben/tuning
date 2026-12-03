@@ -273,7 +273,8 @@ void nv_part_gpu(void *h, void *vb, void *vbd, void *vds, void *vs, void *vz, vo
 void nv_part_gpu_min(void *h, long gpu_min);
 void nv_part_voice_max(void *h, long n);
 void nv_part_cull(void *h, int on);
-void nv_part_cpu_threads(void *h, int n);      // (THIS DEVICE's CPU THREADS: 1 to 16)
+void nv_part_cpu_threads(void *h, int n);
+void nv_part_cpu_remake(void *h);              // (the render thread moved: CPU THREADS' team made again beside it)      // (THIS DEVICE's CPU THREADS: 1 to 16)
 long nv_part_cpu_split(void *h);               // (blocks made on more than one thread)
 void nv_part_drop_db(void *h, double db);   // (THIS DEVICE's DROP PARTIALS BELOW: dB under the loudest, at the voice cap)
 long nv_part_room_freed(void *h);         // (THIS DEVICE's SILENT PARTIALS: a Moog note's silent slots freed)

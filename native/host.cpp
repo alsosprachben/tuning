@@ -4170,7 +4170,8 @@ sess::J nv_host::device_state()
         sess::J cpu = sess::obj();
         cpu.o["rows"] = sess::boolean(power_rows);
         cpu.o["cores"] = sess::str(pc.say);
-        cpu.o["n"] = sess::integer((long)std::thread::hardware_concurrency());
+        cpu.o["n"] = sess::integer(pc.khz.empty() ? (long)std::thread::hardware_concurrency() : (long)pc.khz.size());
+        cpu.o["fast_n"] = sess::integer((long)pc.fast.size());     // (the cores not of the slowest kind; 0: all alike, or not told)
         cpu.o["kinds"] = sess::boolean(!pc.fast.empty());
         cpu.o["hints_have"] = sess::boolean(nv::perf::hint_api().ok);
         cpu.o["rubato"] = sess::boolean(rub_on);        // (the keeping busy is the render thread's: none without it)
@@ -5809,6 +5810,8 @@ void nv_host::rub_loop()
             pin_seen = cw;
             const std::string why = pin.set(cw != 0);
             cores_state = pin.on ? 1 : cw ? 2 : 0;
+            if (part)
+                nv_part_cpu_remake(part);       // (CPU THREADS' helpers follow it onto those cores)
             fprintf(stderr, "nvlive: the render thread %s%s%s\n", pin.on ? "on the fast cores only" : "on any core", why.empty() ? "" : ": ",
                     why.c_str());
         }

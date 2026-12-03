@@ -796,7 +796,9 @@ HELP = {
                 ['CPU THREADS',
                  "How many of the processor's cores share the work of making the sound. 1 is as before: one core makes "
                  'every voice. More: each block of sound is split between them, so more voices play before blocks come '
-                 "late; phones with many cores gain most. The figure says how many the device has. If Blocks late counts "
+                 "late; phones with many cores gain most. The figure says how many the device has, and how many of "
+                 "them are fast where a phone has kinds of core: the choice marked FAST is that count, a thread for "
+                 "each fast core, best with FAST CORES ONLY. If Blocks late counts "
                  'up with more, choose fewer: a busy phone may slow its other cores. The sound is the same to a hair.'],
                 ['THE GPU',
                  'From how many voices the graphics chip helps render the sound; the display counts the voices sounding. '

@@ -21,6 +21,7 @@
 #include <algorithm>
 #include <cerrno>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <string>
 #include <vector>
@@ -61,6 +62,18 @@ inline const Cores &cores()
             if (v < 100000)                     // (under 0.1 GHz: not a speed -- the emulator's cores said "0.00 GHz")
                 v = 0;
             c.khz.push_back(v);
+        }
+        // (NV_CORES_KHZ="1800000,1800000,2400000,3000000": a TEST's -- each core's top speed told, so a
+        //  machine whose cores are all alike can show the card as a phone with its kinds of core)
+        if (const char *e = getenv("NV_CORES_KHZ")) {
+            c.khz.clear();
+            for (const char *p = e; *p;) {
+                c.khz.push_back(strtol(p, nullptr, 10));
+                p = strchr(p, ',');
+                if (!p)
+                    break;
+                p++;
+            }
         }
         std::vector<long> kinds;
         for (long v : c.khz)

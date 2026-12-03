@@ -965,5 +965,7 @@
  "{0} dB under the loudest": "{0} dB unter dem lautesten",
  "Partials let go for room": "Für Platz freigegebene Teiltöne",
  "CPU THREADS": "CPU-THREADS",
- "{0} of {1} cores": "{0} von {1} Kernen"
+ "{0} of {1} cores": "{0} von {1} Kernen",
+ "{0} FAST": "{0} SCHNELL",
+ "{0} of {1} cores, {2} fast": "{0} von {1} Kernen, {2} schnell"
 }

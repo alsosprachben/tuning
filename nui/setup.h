@@ -252,19 +252,26 @@ inline void draw_setup(App &a)
         {                                       // CPU THREADS: the processor's partials split over this many of its cores
             static const int TN[6] = {1, 2, 3, 4, 6, 8};
             const J *cpu = dv->get("cpu");
-            const long cores = cpu ? (long)num(cpu, "n") : 0;
+            const long cores = cpu ? (long)num(cpu, "n") : 0, fastn = cpu ? (long)num(cpu, "fast_n") : 0;
             const bool s_auto = is_auto("cpu_threads");
             const int setn = s_auto ? 0 : (int)num(set, "cpu_threads"), nown = (int)num(now, "cpu_threads");
             std::vector<std::string> words = {TF("AUTO: {0}", {n0(num(au, "cpu_threads"))})};
             std::vector<bool> lit = {s_auto};
             std::vector<int> vals;
-            for (int n : TN)
+            // (the count of the fast cores -- FAST CORES ONLY's -- always a choice, and marked: one
+            //  thread a fast core, none waiting on a slow one)
+            std::vector<int> ns(TN, TN + 6);
+            if (fastn > 0 && fastn <= 16 && std::find(ns.begin(), ns.end(), (int)fastn) == ns.end())
+                ns.insert(std::upper_bound(ns.begin(), ns.end(), (int)fastn), (int)fastn);
+            for (int n : ns)
                 if (cores <= 0 || n <= cores) {         // (none past the cores there are)
-                    words.push_back(std::to_string(n));
+                    words.push_back(n == fastn ? TF("{0} FAST", {std::to_string(n)}) : std::to_string(n));
                     lit.push_back(setn == n);
                     vals.push_back(n);
                 }
-            const std::string fig = cores > 0 ? TF("{0} of {1} cores", {std::to_string(nown), std::to_string(cores)}) : std::to_string(nown);
+            const std::string fig = cores <= 0 ? std::to_string(nown)
+                                    : fastn > 0 ? TF("{0} of {1} cores, {2} fast", {std::to_string(nown), std::to_string(cores), std::to_string(fastn)})
+                                    : TF("{0} of {1} cores", {std::to_string(nown), std::to_string(cores)});
             const int h = row(T("CPU THREADS"), fig, false, "sudthr", words, lit);
             if (h >= 0)
                 do_key = "cpu_threads", do_val = h == 0 ? "\"auto\"" : std::to_string(vals[(size_t)h - 1]);

@@ -16197,6 +16197,9 @@ void nv_part_gpu(void *h, void *vb, void *vbd, void *vds, void *vs, void *vz, vo
 // ...its threshold moved while playing (the Setup card's THE GPU: WHEN BUSY, ALWAYS) -- between
 // two blocks, as every switch
 void nv_part_voice_max(void *h, long n) { ((nv::slab::Part *)h)->S.busy_max = n > 0 ? n : 0; }
+// (the render thread's own call, after it has moved to other cores: the team made again from it, so
+//  its members are where it is -- FAST CORES ONLY's)
+void nv_part_cpu_remake(void *h) { ((nv::slab::Part *)h)->ct_n = 0; }
 void nv_part_cpu_threads(void *h, int n) { ((nv::slab::Part *)h)->cpu_threads = n < 1 ? 1 : n > 16 ? 16 : n; }
 long nv_part_cpu_split(void *h) { return (long)((nv::slab::Part *)h)->cpu_split_blocks; }
 void nv_part_cull(void *h, int on) { ((nv::slab::Part *)h)->S.cull_silent = on != 0; }
