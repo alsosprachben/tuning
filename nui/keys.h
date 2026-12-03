@@ -82,7 +82,7 @@ inline void draw_keys_card(App &a)
     const float TX = heading(a, X0, HY, T("PLAY"), "play");
     const J *p = part(a, a.row);
     std::string sub = TF("part {0} \xc2\xb7 {1}", {pad2(a.row + 1), str(p, "name")});
-    if (g_touch.last_v >= 0)
+    if (g_touch.last_v >= 0 && !PH)     // (the phone's heading: no room for it beside its keys)
         sub += " \xc2\xb7 " + TF("vel {0}", {std::to_string(g_touch.last_v)});
 
     // OCTAVE and SUSTAIN, at the card's right

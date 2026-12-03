@@ -276,7 +276,7 @@ inline void draw_drums(App &a)
     }
     {
         std::string sub = TF("part {0} \xc2\xb7 {1}", {pad2(prow + 1), part_name});
-        if (g_touch.last_v >= 0 && drums)
+        if (g_touch.last_v >= 0 && drums && !PH)         // (the phone's heading: no room for it beside its keys)
             sub += " \xc2\xb7 " + TF("vel {0}", {std::to_string(g_touch.last_v)});
         text(a, a.font, 14, TX, HY + 1, OWN, fit(a, a.font, 14, sub, bx - TX - 4));
     }
@@ -336,7 +336,7 @@ inline void draw_drums(App &a)
         y += a.lh(14) + 10;
         play_touch(a, "drv", "drums", PX0 + 14, y, PX1 - PX0 - 28);
         for (const auto &l : wrap(a, a.font, 14, T("Position: the pad's top plays hardest. VEL again to play."), PX1 - PX0 - 28)) {
-            if (y + 4 + a.lh(14) > Y1 - 4)
+            if (PH || y + 4 + a.lh(14) > Y1 - 4)
                 break;                  // (the phone's: no room under the settings -- the help says it)
             text(a, a.font, 14, PX0 + 14, y + 4, SILK_DIM, l);
             y += a.lh(14) + 3;
