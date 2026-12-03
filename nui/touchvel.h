@@ -132,36 +132,19 @@ inline std::string touch_says(const char *card)
 // THE SETTINGS' PANEL: the ways as chips, then the way's own values; on a
 // card (card set), AS SETUP first -- own then false while it is lit. y moves
 // past it; true when anything changed (saved by the caller: touch_save)
-inline bool touch_panel(App &a, const std::string &id, TouchVel &t, bool *own, float x, float &y, float w)
+inline bool touch_panel(App &a, const std::string &id, TouchVel &t, float x, float &y, float w)
 {
     bool ch = false;
     const bool IP = a.tab;
     const float fh = IP ? 46 : 52, fw = IP ? 130 : 150, gap = 8;
     {
-        std::vector<std::string> w_ = {T("FIXED"), T("POSITION")};
-        std::vector<bool> lit = {t.mode == "fixed", t.mode == "position"};
-        if (own) {
-            w_.insert(w_.begin(), T("AS SETUP"));
-            lit.insert(lit.begin(), !*own);
-            if (!*own)
-                lit[1] = lit[2] = false;
-        }
+        const std::vector<std::string> w_ = {T("FIXED"), T("POSITION")};
+        const std::vector<bool> lit = {t.mode == "fixed", t.mode == "position"};
         const int h = flow_buttons(a, id + "mode", x, y, w, w_, lit);
         if (h >= 0) {
-            const int m = own ? h - 1 : h;
-            if (own)
-                *own = m >= 0;
-            if (m >= 0)
-                t.mode = m == 0 ? "fixed" : "position";
+            t.mode = h == 0 ? "fixed" : "position";
             ch = true;
         }
-    }
-    if (own && !*own) {                 // (as Setup: what that is, said)
-        const TouchVel &s = g_touch.all;
-        text(a, a.font, 14, x, y, SILK_DIM, s.mode == "fixed" ? TF("Setup's: fixed, velocity {0}.", {std::to_string(s.fixed)})
-                                                              : TF("Setup's: by position, {0} to {1}.", {std::to_string(s.lo), std::to_string(s.hi)}));
-        y += a.lh(14) + 8;
-        return ch;
     }
     auto field = [&](const std::string &fid, float fx, int &val, int lo, int hi, const std::string &label) {
         float v = (float)val;
@@ -190,6 +173,29 @@ inline bool touch_panel(App &a, const std::string &id, TouchVel &t, bool *own, f
         ch |= h >= 0;
     }
     return ch;
+}
+
+// THE PLAY CARD's VEL (Ben 2026-12-02: Setup's TOUCH moved here, the only place it lives): the keys
+// and the pads ALIKE -- the shared settings -- or THESE (keys or pads) THEIR OWN WAY, then the
+// settings in force. kind "keys" or "drums"; y moves past it; saved here
+inline void play_touch(App &a, const std::string &id, const char *kind, float x, float &y, float w)
+{
+    TouchPrefs &P = g_touch;
+    const bool keys = !strcmp(kind, "keys");
+    bool &own = keys ? P.keys_own : P.drums_own;
+    const int h = flow_buttons(a, id + "own", x, y, w, {T("KEYS AND PADS ALIKE"), keys ? T("THESE KEYS THEIR OWN WAY") : T("THESE PADS THEIR OWN WAY")},
+                               {!own, own});
+    bool ch = false;
+    if (h >= 0 && (h == 1) != own) {
+        own = h == 1;
+        if (own)                        // (their own way begins as the shared one is)
+            (keys ? P.keys : P.drums) = P.all;
+        ch = true;
+    }
+    y += 4;
+    ch |= touch_panel(a, id, own ? (keys ? P.keys : P.drums) : P.all, x, y, w);
+    if (ch)
+        touch_save(a);
 }
 
 // THE FINGERS on a card's keys or pads

@@ -26,6 +26,13 @@ extern "C" {
 #include "../voicedesc.h"
 }
 
+// GPU MATH: FAST (voicedesc.h's VFAST32 -- the Setup card's THIS DEVICE): set before the GPU is
+// opened (nv_gpu_fast), read by the OpenCL build here and the Metal one (gpu_metal.mm)
+extern "C" {
+int nv_gpu_fast_on = 0;
+void nv_gpu_fast(int on) { nv_gpu_fast_on = on != 0; }
+}
+
 namespace nv {
 namespace gpu {
 
@@ -252,6 +259,8 @@ struct Gpu {
         size_t sl = src.size();
         prg = cl.CreateProgramWithSource(ctx, 1, &s, &sl, &e);
         std::string opts = std::string("-I ") + dir;
+        if (nv_gpu_fast_on)             // (FAST: 32-bit draws, native trig, and the compiler's relaxed maths)
+            opts += " -DVFAST32 -cl-fast-relaxed-math -cl-mad-enable";
         if (e == 0 && cl.BuildProgram(prg, 1, &dev, opts.c_str(), nullptr, nullptr) != 0) {
             size_t ln = 0;
             cl.GetProgramBuildInfo(prg, dev, CL_PROGRAM_BUILD_LOG, 0, nullptr, &ln);
@@ -412,7 +421,9 @@ struct Gpu {
         bool ok = true;
         char line[160];
         for (const Stage &stg : stages) {
-            std::vector<vdesc> D = make(stg.nd, stg.noise, (unsigned)stg.nd);
+            // (FAST: the noise bands drawn from another hash than the CPU's -- not compared -- and
+            //  the sines through the native trig, held to -50 dB of the reference, not -60)
+            std::vector<vdesc> D = make(stg.nd, stg.noise && !nv_gpu_fast_on, (unsigned)stg.nd);
             std::vector<float> want, got;
             cpu(D, want);
             bool ran;
@@ -427,7 +438,7 @@ struct Gpu {
             } else
                 ran = gwin(D, stg.groups, got);
             const double e = ran ? db(want, got) : 999.0;
-            const bool pass = ran && e < -60.0;
+            const bool pass = ran && e < (nv_gpu_fast_on ? -50.0 : -60.0);
             ok = ok && pass;
             snprintf(line, sizeof line, "%s%s %s", report.empty() ? "" : ", ", stg.name,
                      !ran ? "did not run" : (std::string(pass ? "ok " : "WRONG ") + std::to_string((int)lround(e)) + " dB").c_str());

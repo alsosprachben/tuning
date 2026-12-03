@@ -605,6 +605,8 @@ int nv_host::run(int argc, char **argv)
                 {
                     long lc[4];
                     nv_part_late_counts(part, lc);
+                    if (nv_part_culled(part))      // (SILENT PARTIALS: a synth note's slots of no weight freed at its stamp)
+                        fprintf(stderr, "nvlive: %ld silent partials dropped\n", nv_part_culled(part));
                     fprintf(stderr, "nvlive: %ld note(s) struck late, %ld on a stand-in, %ld still held, %ld never sounded\n",
                             lc[0], lc[1], lc[2], lc[3]);
                 }
@@ -1751,6 +1753,13 @@ static int live_main(int argc, char **argv, bool own)
                     return x && x->is(sess::J::STR) ? (x->s == "on" ? 1 : x->s == "off" ? 0 : -1) : -1;
                 };
                 ds.hints = onoff("perf_hints");
+                {
+                    const sess::J *cu = d.get("cull"), *gm = d.get("gpu_math");
+                    ds.cull = cu && cu->is(sess::J::STR) ? (cu->s == "drop" ? 1 : cu->s == "keep" ? 0 : -1) : -1;
+                    ds.math = gm && gm->is(sess::J::STR) ? (gm->s == "fast" ? 1 : gm->s == "exact" ? 0 : -1) : -1;
+                }
+                const sess::J *vx = d.get("voices");
+                ds.voices = vx && vx->is(sess::J::STR) && vx->s == "none" ? 0 : (long)numv("voices", 64.0, 1e7, -1.0);
                 ds.cores = onoff("fast_cores");
                 char b[64];
                 if (ds.buffer_ms >= 0.0) {
@@ -1775,6 +1784,12 @@ static int live_main(int argc, char **argv, bool own)
                 }
                 if (ds.hold >= 0)
                     extra.push_back("--cpu-hold=" + std::to_string(ds.hold));
+                if (ds.voices >= 0)
+                    extra.push_back("--voice-max=" + std::to_string(ds.voices));
+                if (ds.cull >= 0)
+                    extra.push_back(ds.cull ? "--cull=1" : "--cull=0");
+                if (ds.math >= 0)
+                    extra.push_back(ds.math ? "--gpu-math=fast" : "--gpu-math=exact");
                 if (ds.hints >= 0)
                     extra.push_back("--perf-hints=" + std::to_string(ds.hints));
                 if (ds.cores >= 0)
@@ -1783,7 +1798,8 @@ static int live_main(int argc, char **argv, bool own)
                 for (const auto &x : extra)
                     if (x.rfind("--latency-ms", 0) == 0 || x.rfind("--device-bursts", 0) == 0 || x.rfind("--patch-budget-mb", 0) == 0
                         || x.rfind("--gpu-", 0) == 0 || x.rfind("--no-governor", 0) == 0 || x.rfind("--govern-at", 0) == 0
-                        || x.rfind("--cpu-hold", 0) == 0 || x.rfind("--perf-hints", 0) == 0 || x.rfind("--fast-cores", 0) == 0)
+                        || x.rfind("--cpu-hold", 0) == 0 || x.rfind("--perf-hints", 0) == 0 || x.rfind("--fast-cores", 0) == 0
+                        || x.rfind("--voice-max", 0) == 0 || x.rfind("--cull", 0) == 0 || x.rfind("--gpu-math", 0) == 0)
                         said += " " + x;
                 fprintf(stderr, "nvlive: this device's settings from %s:%s\n", h->dev_path.c_str(), said.empty() ? " all AUTO" : said.c_str());
             }

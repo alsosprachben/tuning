@@ -12,11 +12,11 @@ ps = T.picks(nvx)
 sess = os.path.join(out, 'session.json'); open(sess, 'w').write(('{"language": "%s"}' % os.environ['PHONE_LANG'] if os.environ.get('PHONE_LANG') else '{}') + '\n')
 cw = (804 - 32) / 5
 # (the menu's cards in order: the SYNTH card is the VOICE card's panel now, with no key of its own -- its shots open VOICE)
-CARDS = ['parts', 'scenes', 'library', 'stops', 'piano', 'voice', 'drums', 'kits', 'seq', 'keys', 'amp', 'effects', 'matrix', 'tuning', 'control', 'files', 'setup']
-def card(c): i = CARDS.index('voice' if c == 'synth' else c); return 'tap %.0f %.0f' % (14 + (i % 5) * (cw + 8) + cw / 2, 114 + (i // 5) * 64 + 28)
+CARDS = ['parts', 'scenes', 'library', 'stops', 'piano', 'voice', 'play', 'seq', 'amp', 'effects', 'matrix', 'tuning', 'control', 'files', 'setup']
+def card(c): i = CARDS.index('voice' if c == 'synth' else 'play' if c in ('keys', 'drums', 'kits') else c); return 'tap %.0f %.0f' % (14 + (i % 5) * (cw + 8) + cw / 2, 114 + (i // 5) * 64 + 28)
 P2, P3 = [(580, 134), (740, 134)], [(495, 134), (625, 134), (755, 134)]
 STATES = [  # (shot, patch, card, taps after opening)
-    ('keys_piano', dict(program=0, variation=0), 'keys', []),
+    ('play_piano', dict(program=0, variation=0), 'play', []),
     ('synth_lead', dict(program=84, variation=0), 'synth', [(117, 132)]),
     ('synth_lead_p2', dict(program=84, variation=0), 'synth', [(211, 132)]),
     ('synth_lead_p3', dict(program=84, variation=0), 'synth', [(305, 132)]),
@@ -40,10 +40,12 @@ STATES = [  # (shot, patch, card, taps after opening)
     ('voice_rhodes', dict(program=4, variation=0), 'voice', []), ('voice_fortepiano', dict(program=0, variation=40), 'voice', []), ('voice_wurli', dict(program=5, variation=0), 'voice', []),
     ('voice_lead', dict(program=84, variation=0), 'voice', []), ('voice_guitar', dict(program=27, variation=0), 'voice', []), ('voice_harpsichord', dict(program=6, variation=0), 'voice', []),
     ('voice_strings', dict(program=48, variation=0), 'voice', []), ('voice_brass', dict(program=61, variation=0), 'voice', []), ('voice_trumpet', dict(program=56, variation=0), 'voice', []), ('voice_trombone', dict(program=57, variation=0), 'voice', []), ('voice_sax', dict(program=65, variation=0), 'voice', []),
-    ('piano_piano_p2', dict(program=0, variation=0), 'piano', [(214, 132)]), ('drums_kit', dict(program=0, drums=True), 'drums', []),
-    ('kits_kit', dict(program=0, drums=True), 'kits', [(320, 230)]),
-    ('kits_user', dict(program=64, drums=True), 'kits', [(320, 180), (514, 236), (680, 236)]),
-    ('drums_user', dict(program=64, drums=True), 'drums', []),
+    ('piano_piano_p2', dict(program=0, variation=0), 'piano', [(214, 132)]), ('play_kit', dict(program=0, drums=True), 'play', []),
+    ('play_user', dict(program=64, drums=True), 'play', []),
+    ('play_kit_vel', dict(program=0, drums=True), 'play', [(682, 132)]),
+    ('play_kit_key', dict(program=0, drums=True), 'play', ['press 74 214 200', (782, 132)]),
+    ('play_user_key', dict(program=64, drums=True), 'play', ['press 74 240 200', (782, 132)]),
+    ('play_piano_vel', dict(program=0, variation=0), 'play', [(440, 132)]),
     ('seq_kit', dict(program=0, drums=True), 'seq', []),
     ('seq_pick', dict(program=0, drums=True), 'seq', [(74, 361)]),
     ('seq_timing', dict(program=0, drums=True), 'seq', [(752, 175)]),
@@ -61,8 +63,7 @@ STATES = [  # (shot, patch, card, taps after opening)
     ('setup_sound', dict(program=0, variation=0), 'setup', ['page 2']),
     ('setup_room', dict(program=0, variation=0), 'setup', ['page 3']),
     ('setup_timing', dict(program=0, variation=0), 'setup', ['page 4']),
-    ('setup_touch', dict(program=0, variation=0), 'setup', ['page 5']),
-    ('setup_device', dict(program=0, variation=0), 'setup', ['page 6']),
+    ('setup_device', dict(program=0, variation=0), 'setup', ['page 5']),
     ('effects_type', dict(program=0, variation=0), 'effects', ['call {"call":"efx_send","kind":"t","a":4,"b":0}', 'page 0']),
     ('effects_knobs', dict(program=0, variation=0), 'effects', ['call {"call":"efx_send","kind":"t","a":4,"b":0}', 'page 1']),
     ('effects_knobs2', dict(program=0, variation=0), 'effects', ['call {"call":"efx_send","kind":"t","a":4,"b":0}', 'page 1', (780, 183)]),

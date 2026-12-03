@@ -31,7 +31,8 @@ HELP = {
                 'programs.'],
                ['STOPS', "The selected part's organ: its stops or drawbars, and a tonewheel organ's drive."],
                ['PIANO', 'The pedals, the dampers on the strings, and a key used as the sustain pedal.'],
-               ['DRUMS', 'The drum kits and their sounds as pads to play; the user sets.'],
+               ['PLAY', "The selected part played by touch: a keyboard, or a drum kit's pads; how hard a touch plays "
+                        'them.'],
                ['AMP', "The selected part's speaker, its pickups, its valve's drive, and a rotary speaker's rotors."],
                ['EFFECTS', 'The insertion effect, and the reverb, chorus, delay and EQ every part shares.'],
                ['MATRIX', 'What the wheels, aftertouch and two controllers move on the selected part.'],
@@ -449,27 +450,6 @@ HELP = {
                ['REMOVE', 'That key plays as a note again.'],
                ['LEARN A KEY', 'Tap it, then press the key you want. Tap again to stop waiting.'],
                ['Sympathetic strings', "With them on, the first part's undamped strings ring with what is played."]]},
-    'drums': {'title': 'Drums',
-     'intro': "The selected part's drum kit as pads, grouped by kind, across the whole card: a drum machine's "
-              'buttons. The kits, and what each sound is, are on the KITS card.',
-     'terms': [['A pad',
-                'Strikes its sound, as hard as VEL says: by position, higher up the pad is harder. Several fingers '
-                'can play at once. Pads light as the keyboard, a file or the sequencer plays them.'],
-               ['The strip (right)',
-                'Drag along it to scroll the pads without striking one. A finger drawn up or down the pads scrolls '
-                'them too, but the pad it landed on sounds first.'],
-               ['VEL', 'How hard a touch plays the pads: as Setup says, or their own way. See Touch.'],
-               ['KITS \u25b8', 'The KITS card: choose a kit, see what each sound is, build a user set.'],
-               ['The key', "Each pad's key name."]]},
-    'kits': {'title': 'Kits',
-     'intro': "The drum library: the kits, the keys of the selected part's kit, and what each key is.",
-     'terms': [['Kits (left)', 'Tap a kit to put it on the selected part.'],
-               ['Keys (middle)', "The kit's keys: note, MIDI number and name. Tap one to hear it and read about it."],
-               ['The key (right)', 'What the sound is, and the kit it borrows from when it does.'],
-               ['User Set 1 / 2',
-                'Kits you build yourself: each key takes its sound from any key of any kit, with its own pitch, '
-                'level and pan. Choose a key, then its sound.'],
-               ['DRUMS \u25b8', 'Back to the pads.']]},
     'seq': {'title': 'Seq',
      'intro': "A Euclidean sequencer: each lane strikes one drum on HITS of its STEPS, spread as evenly as they "
               "can be. Four hits in sixteen steps is the beat; three in eight is the tresillo; five in eight, seven in "
@@ -509,35 +489,52 @@ HELP = {
                 "the tempo, the kit, and a user set's settings. It goes in the Sequences folder, on the FILES card, "
                 'to play, render or take into another program. Swing, NUDGE and ACCENT are written as they play; '
                 'a drifting lane is written as it drifts.']]},
-    'keys': {'title': 'Keys',
-     'intro': "A keyboard to touch, playing the selected part: for trying a sound, or showing it, without a keyboard "
-              'plugged in.',
-     'terms': [['A key', 'Plays while it is held, as hard as VEL says: by position, nearer its front edge is harder. '
-                         'Every finger plays its own key, so chords work. A held key is lit brighter the harder it was '
-                         'struck.'],
-               ['VEL', 'How hard a touch plays the keys: as Setup says, or their own way. See Touch.'],
-               ['\u25c0 OCTAVE / OCTAVE \u25b6', 'Moves the keyboard down or up an octave. Its range is shown between them.'],
-               ['SUSTAIN', "The part's sustain pedal: lit, what the keys play rings on. Leaving the card lets it go."],
-               ['How many keys', 'Four octaves on a computer, three on the iPad, two on the phone.'],
-               ['A finger drawn along a held key',
-                "Chosen under VEL. GLISSANDO: each key it crosses plays in turn. BEND: drawn sideways it bends the "
-                "part's pitch, a key's width a semitone, up to the bend range on the Setup card; the latest finger "
-                'bends, and lifting it lets the pitch back. AFTERTOUCH: drawn toward the front edge it presses the key '
-                'harder (the channel\'s aftertouch, the deepest finger\'s), for the sounds that answer it.']]},
-    'su:touch': {'title': 'Touch',
-     'intro': 'How hard a finger plays the Keys card and the Drums pads. People like it different ways, so there is a '
-              'choice. Setup sets it for both; either card can keep its own instead, from its VEL. Kept in the session.',
-     'terms': [['FIXED', 'Every note plays at one velocity, VELOCITY (1 to 127), wherever it is touched.'],
-               ['POSITION', "Where the finger lands: a key's front edge and a pad's top play hardest."],
-               ['SOFT END / HARD END', 'The velocities at the two ends. Drag up or down to change them; hold to type one.'],
-               ['SOFT / LINEAR / HARD',
-                'The curve between them. SOFT keeps most of the touch quiet and saves the loud notes for the hard end; '
-                'HARD plays loud sooner; LINEAR is even.'],
-               ['REVERSE', 'Swaps the ends: the back of a key, or the foot of a pad, plays hardest.'],
-               ['TRY', 'Touch the strip to see the velocity a touch there would play: its foot is the hard end.'],
-               ['AS SETUP', "On a card's VEL: the card plays as Setup says. FIXED or POSITION there gives the card its "
-                            'own.']]},
-    'drums:user': {'title': "A user set's key",
+    'play': {'title': 'Play',
+      'intro': "The parts played by touch, without a keyboard plugged in: a keyboard for the selected part, or the kit's "
+               'pads, grouped by kind, for the drum part. Choosing a part turns the card to its kind; KEYS and PADS turn '
+               'it by hand. Choose the sound itself on the LIBRARY card.',
+      'terms': [['A key',
+                 'Plays while it is held, as hard as VEL says: by position, nearer its front edge is harder. Every finger '
+                 'plays its own key, so chords work. A held key is lit brighter the harder it was struck.'],
+                ['◀ OCTAVE / OCTAVE ▶', 'Moves the keyboard down or up an octave. Its range is shown between them.'],
+                ['SUSTAIN', "The part's sustain pedal: lit, what the keys play rings on. Leaving the card lets it go."],
+                ['How many keys', 'Four octaves on a computer, three on the iPad, two on the phone.'],
+                ['A finger drawn along a held key',
+                 'Chosen under VEL. GLISSANDO: each key it crosses plays in turn. BEND: drawn sideways it bends the '
+                 "part's pitch, a key's width a semitone, up to the bend range on the Setup card; the latest finger "
+                 'bends, and lifting it lets the pitch back. AFTERTOUCH: drawn toward the front edge it presses the key '
+                 "harder (the channel's aftertouch, the deepest finger's), for the sounds that answer it."],
+                ['PADS ▸ / KEYS ▸',
+                 'The other view. PADS plays the drum part: the selected part if it is a kit, otherwise the first part '
+                 'that is, as the SEQ card does. KEYS plays the selected part on the keyboard.'],
+                ['A pad',
+                 'Strikes its sound, as hard as VEL says: by position, higher up the pad is harder. Several fingers can '
+                 'play at once. Pads light as the keyboard, a file or the sequencer plays them.'],
+                ['The strip (right)',
+                 'Drag along it to scroll the pads without striking one. A finger drawn up or down the pads scrolls them '
+                 'too, but the pad it landed on sounds first.'],
+                ['KEY ▸',
+                 'The pad struck last: what its sound is, and the kit it borrows from when it does. On a user set, where '
+                 'its sound comes from and its own pitch, level, pan and mute. KEY again to play.'],
+                ['VEL', 'How hard a touch plays the keys and the pads. See Touch.'],
+                ['User Set 1 / 2',
+                 'Kits you build yourself: each key takes its sound from any key of any kit, with its own pitch, level '
+                 'and pan. Choose a key, then its sound.']]},
+    'play:touch': {'title': 'Touch',
+      'intro': "How hard a finger plays the PLAY card's keys and pads, under its VEL. People like it different ways, so "
+               'there is a choice. Kept in the session.',
+      'terms': [['KEYS AND PADS ALIKE', 'The keys and the pads play by the same settings.'],
+                ['THESE KEYS (PADS) THEIR OWN WAY',
+                 'The keys, or the pads, keep settings of their own, starting from the shared ones.'],
+                ['FIXED', 'Every note plays at one velocity, VELOCITY (1 to 127), wherever it is touched.'],
+                ['POSITION', "Where the finger lands: a key's front edge and a pad's top play hardest."],
+                ['SOFT END / HARD END',
+                 'The velocities at the two ends. Drag up or down to change them; hold to type one.'],
+                ['SOFT / LINEAR / HARD',
+                 'The curve between them. SOFT keeps most of the touch quiet and saves the loud notes for the hard end; '
+                 'HARD plays loud sooner; LINEAR is even.'],
+                ['REVERSE', 'Swaps the ends: the back of a key, or the foot of a pad, plays hardest.']]},
+    'drums:user': {'title': "A user set's key (PLAY, KEY)",
      'intro': 'Where the chosen key gets its sound, and how it plays it.',
      'terms': [['ITS SOUND FROM', 'The sets (left): choose the kit to take the sound from. The keys (right): tap the '
                                   'sound you want. It plays once and the key keeps it.'],
@@ -797,35 +794,51 @@ HELP = {
                  'sounds are built whole. Smaller: safer where the system closes the app. A sound too big is built from '
                  'its middle octaves out, the rest as played. Sounds no part plays are let go first.'],
                 ['THE GPU',
-                 'From how many voices the graphics chip helps render the sound; the display counts the voices sounding. A '
-                 'few voices are quicker on the processor, many on the graphics chip, and where the two cross differs from '
-                 'device to device. OFF: never. 1: from the first note. To find it, hold many notes and try the numbers: '
-                 'keep the one where CPU on the display reads lowest.'],
+                 'From how many voices the graphics chip helps render the sound; the display counts the voices sounding. '
+                 'A few voices are quicker on the processor, many on the graphics chip, and where the two cross differs '
+                 'from device to device. OFF: never. 1: from the first note. To find it, hold many notes and try the '
+                 'numbers: keep the one where CPU on the display reads lowest.'],
+                ['GPU MATH',
+                 'EXACT: the graphics chip computes exactly what the processor would, noise and all. FAST: its noise and '
+                 "a pipe's chiff drawn from a 32-bit hash instead of a 64-bit one, and its sines from the chip's own "
+                 "quick functions; phones' graphics chips (Adreno, Mali, Samsung's) do 64-bit sums slowly. The noise is "
+                 'as random but not the same draw, and a pure tone may carry a faint error. From the next start.'],
+                ['SILENT PARTIALS',
+                 "A synth note is built with every oscillator's harmonics, including those turned off, so a knob can "
+                 'bring them in. DROP: the ones that make no sound are let go as the note starts, which can save most of '
+                 'its voices (Sine Lead: about 350 to under 30). An oscillator turned up while a note is held is then '
+                 'heard from the next note. KEEP: every harmonic stays, as before.'],
+                ['MOST VOICES',
+                 'The most voices that may sound at once: the same count as VOICES on the display. A weaker device, or '
+                 'its graphics chip, can take only so many; past the limit a new note does not sound, and Notes with no '
+                 'room counts it. AUTO: no limit.'],
                 ['THIN THE SOUND UNDER LOAD',
                  'When blocks of sound take too long, the quietest upper partials are let go so the rest plays on. AUTO: '
                  'thinning starts once blocks take all of their time. 70%, 85%: sooner, at about that share of it. NEVER: '
                  'nothing is thinned, and an overload is heard as clicks or borrowed time.'],
                 ['KEEP THE PROCESSOR BUSY',
-                 "Android only. On battery a phone lets its processor's speed fall the moment the music's thread looks idle, and the "
-                 'next chord is made slowly. This keeps the thread busy for that share of its time while notes sound and for 20 '
-                 'seconds after, never at rest. More: steadier under sudden load, and more battery used. AUTO is 50% where Android '
-                 'gave the thread its priority; without that priority it does harm, so AUTO is then off.'],
+                 "Android only. On battery a phone lets its processor's speed fall the moment the music's thread looks "
+                 'idle, and the next chord is made slowly. This keeps the thread busy for that share of its time while '
+                 'notes sound and for 20 seconds after, never at rest. More: steadier under sudden load, and more battery '
+                 'used. AUTO is 50% where Android gave the thread its priority; without that priority it does harm, so '
+                 'AUTO is then off.'],
                 ['PERFORMANCE HINTS',
-                 'Android 13 and later. The app tells Android which thread makes the music and how long a block may take, and '
-                 "Android raises the processor's speed when blocks run late. Not every phone listens."],
+                 'Android 13 and later. The app tells Android which thread makes the music and how long a block may take, '
+                 "and Android raises the processor's speed when blocks run late. Not every phone listens."],
                 ['FAST CORES ONLY',
-                 "Keeps the music's thread off the phone's slowest cores. The figure shows the cores and their top speeds. Try it if "
-                 'blocks run late while CPU on the display is low.'],
+                 "Keeps the music's thread off the phone's slowest cores. The figure shows the cores and their top "
+                 'speeds. Try it if blocks run late while CPU on the display is low.'],
                 ['Underruns', 'Times the device ran out of sound: a click or a gap. Counted from your last change here.'],
                 ['Blocks late', 'The share of blocks that took longer than their time.'],
                 ['Partials thinned', 'How many partials were let go under load.'],
+                ['Notes with no room', 'Notes that did not sound because MOST VOICES was reached.'],
+                ['Silent partials dropped', 'How many silent harmonics were let go as their notes started.'],
                 ['Least left as the device asked',
                  'The least sound still ready when the device asked for more. Near zero is close to a dropout.'],
-                ["The device's own underruns",
-                 "Android's own count of dropouts after the app has handed the sound over."],
+                ["The device's own underruns", "Android's own count of dropouts after the app has handed the sound over."],
                 ['Battery saver',
-                 "Android's battery saver holds the processor back, and switches itself off on the charger. If the app plays well "
-                 'only when plugged in, turn battery saver off while playing.']]},
+                 "Android's battery saver holds the processor back, and switches itself off on the charger. If the app "
+                 'plays well only when plugged in, turn battery saver off while playing.']]},
     'files': {'title': 'Files',
      'intro': 'A MIDI file on this machine, played live through the engine or rendered offline to a WAV.',
      'terms': [['Folders', 'Find the file.'],
@@ -1027,16 +1040,14 @@ HELP_TOC = [['Start here', ['basics']],
  ['Amp', ['amp', 'pickup', 'drive', 'cabinet', 'rotary', 'spectra', 'couplers']],
  ['Piano', ['piano', 'piano:pedals', 'piano:dampers', 'piano:key']],
  ['Voice', ['voice']],
- ['Drums', ['drums']],
- ['Kits', ['kits', 'drums:user']],
  ['Seq', ['seq']],
- ['Keys', ['keys']],
+ ['Play', ['play', 'play:touch', 'drums:user']],
  ['Effects', ['effects', 'fx:ins', 'fx:sends', 'fx:rev', 'fx:cho', 'fx:dly', 'fx:eq']],
  ['Matrix', ['matrix']],
  ['Tuning', ['tuning', 'tn:key', 'tn:shape', 'tn:east']],
  ['Control', ['control', 'ct:strip', 'ct:routes', 'ct:new', 'sc:metro', 'sc:gs']],
  ['Files', ['files', 'fl:browse', 'fl:file', 'fl:mode', 'fl:vel', 'fl:play', 'fl:render']],
- ['Setup', ['setup', 'su:midi', 'su:module', 'su:msgr', 'su:touch', 'su:sound', 'su:rubato', 'su:device']],
+ ['Setup', ['setup', 'su:midi', 'su:module', 'su:msgr', 'su:sound', 'su:rubato', 'su:device']],
  ['About', ['credits']]]
 
 # THE FILES CARD's AUDIO PLAYER (2026-11-26)

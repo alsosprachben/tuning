@@ -1,4 +1,4 @@
-// THE KEYS CARD: a keyboard to touch, for trying a sound and for showing it
+// THE PLAY CARD's KEYBOARD (the KEYS card until 2026-12-02; play.h): a keyboard to touch, for trying a sound and for showing it
 // -- every finger its own key (a chord held, a glissando slid), as hard as
 // the touch settings say (touchvel.h: VEL, the card's own or Setup's), on the
 // selected part's channel (drum_hit: a note on, and its release); OCTAVE
@@ -68,6 +68,7 @@ inline void keys_card(App &a, bool open)
         keys_release(a);
 }
 
+inline void play_switch(App &a);                // (play.h: the PLAY card's other view)
 inline void draw_keys_card(App &a)
 {
     KeysUi &K = g_keys;
@@ -78,7 +79,7 @@ inline void draw_keys_card(App &a)
         keys_release(a);
         K.row = a.row;
     }
-    const float TX = heading(a, X0, HY, T("KEYS"), "keys");
+    const float TX = heading(a, X0, HY, T("PLAY"), "play");
     const J *p = part(a, a.row);
     std::string sub = TF("part {0} \xc2\xb7 {1}", {pad2(a.row + 1), str(p, "name")});
     if (g_touch.last_v >= 0)
@@ -95,6 +96,11 @@ inline void draw_keys_card(App &a)
         bx -= 8;
         return hit;
     };
+    if (key_btn("kypads", T("PADS \xe2\x96\xb8"), false, true)) {     // (the drum part's pads: play.h)
+        keys_release(a);
+        play_switch(a);
+        return;
+    }
     if (key_btn("kysus", T("SUSTAIN"), K.sustain, true)) {
         K.sustain = !K.sustain;
         call(a, "{\"call\":\"pedal_set\",\"row\":" + std::to_string(a.row) + ",\"cc\":64,\"v\":" + (K.sustain ? "127" : "0") + "}");
@@ -152,8 +158,7 @@ inline void draw_keys_card(App &a)
         float y = KY0 + 14;
         text(a, a.bold, 14, X0 + 14, y, SILK, fit(a, a.bold, 14, T("HOW HARD A TOUCH PLAYS ON THESE KEYS"), CW));
         y += a.lh(14) + 10;
-        if (touch_panel(a, "kyv", g_touch.keys, &g_touch.keys_own, X0 + 14, y, CW))
-            touch_save(a);
+        play_touch(a, "kyv", "keys", X0 + 14, y, CW);
         for (const auto &l : wrap(a, a.font, 14, T("Position: the key's front edge plays hardest. VEL again to play."), CW)) {
             text(a, a.font, 14, X0 + 14, y + 4, SILK_DIM, l);
             y += a.lh(14) + 3;

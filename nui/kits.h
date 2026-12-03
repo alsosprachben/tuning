@@ -1,11 +1,8 @@
-// THE KITS CARD: the drum library beside the pads (Ben 2026-11-26: "a drum
-// library card separate from the drum buttons") -- the kits, a tap putting
-// one on the selected part; the kit's keys, a tap playing one; and the key:
-// what it is (about.json's notes), or, on a user set (GS's two), where its
-// sound comes from and its own pitch, level, pan and mute (GS 21's 01, 02,
-// 04, 08 -- the settings the engine honours; its sends, group and note-off
-// switch it does not, so they are not offered). Shares the DRUMS card's
-// state (drums.h: the kit's keys, the key last touched).
+// THE STRUCK PAD's PANEL (the PLAY card's KEY, over its pads -- drums.h): what the key is (about.json's
+// notes), or, on a user set (GS's two), where its sound comes from and its own pitch, level, pan and
+// mute (GS 21's 01, 02, 04, 08 -- the settings the engine honours; its sends, group and note-off
+// switch it does not, so they are not offered). It was the KITS card's right column until Ben merged
+// the cards (2026-12-02): the kits themselves are LIBRARY's "Drum kits", the pads PLAY's.
 #pragma once
 
 #include "drums.h"
@@ -18,119 +15,22 @@ struct KitsUi {
 };
 static KitsUi g_kits;
 
-inline void draw_kits(App &a)
+inline void draw_drum_key(App &a, float DX, float Y0, float DW, float Y1)
 {
     DrumsUi &D = g_drums;
     KitsUi &KU = g_kits;
     LibUi &L = g_lib;
-    if (!L.loaded)
-        lib_load(a);
-    if ((int)num(&D.d, "row", -1) != a.row) {
-        J r = call(a, "{\"call\":\"drums\",\"open\":1,\"sets\":" + std::string(D.sets.is(J::ARR) ? "0" : "1") + "}");
-        if (const J *x = r.get("drums"))
-            drums_take(a, *x);
-    }
     const bool IP = a.tab, PH = a.ph;
-    const float X0 = PH ? 14 : IP ? 20 : 34, X1 = IP ? (PH ? 818 : 1113) : 1886, HY = PH ? 120 : IP ? 224 : 356;
-    const float Y0 = PH ? 160 : IP ? 262 : 404, Y1 = card_y1(a) - (PH ? 2 : 0);
-    const float TX = heading(a, X0, HY, T("KITS"), "kits");
-    if (!D.d.is(J::OBJ))
-        return;
-    const std::string part_name = str(&D.d, "part");
-    const bool drums = flag(&D.d, "drums"), user = D.d.get("user") != nullptr;
+    const bool user = D.d.get("user") != nullptr;
     const int kit = (int)num(&D.d, "kit", -1);
-    const float bh = PH ? 40 : 44, by = PH ? HY - 8 : HY - 10, B = 21;
-    float bx = X1;
-    {
-        const std::string lab = T("DRUMS \xe2\x96\xb8");
-        const float w = text_w(a, a.bold, B, lab) + 28;
-        bx -= w;
-        if (button(a, "ktpads", bx, by, w, bh, lab, false, true, B))
-            a.card = "drums";
-        bx -= 8;
-    }
-    {
-        std::string sub = TF("part {0} \xc2\xb7 {1}", {pad2(a.row + 1), part_name});
-        if (drums) {
-            const int ch = (int)num(&D.d, "channel", -1);
-            sub += " \xc2\xb7 " + TF("channel {0}", {std::to_string(ch < 0 ? 10 : ch + 1)});
-        }
-        text(a, a.font, 14, TX, HY + 1, OWN, fit(a, a.font, 14, sub, bx - TX - 4));
-    }
     auto strike = [&](int key) {
-        call(a, "{\"call\":\"drum_hit\",\"row\":" + std::to_string(a.row) + ",\"key\":" + std::to_string(key) + ",\"v\":100}");
-        call(a, "{\"call\":\"drum_hit\",\"row\":" + std::to_string(a.row) + ",\"key\":" + std::to_string(key) + ",\"v\":0}");
+        const int pr = pads_row(a);
+        call(a, "{\"call\":\"drum_hit\",\"row\":" + std::to_string(pr) + ",\"key\":" + std::to_string(key) + ",\"v\":100}");
+        call(a, "{\"call\":\"drum_hit\",\"row\":" + std::to_string(pr) + ",\"key\":" + std::to_string(key) + ",\"v\":0}");
     };
-
-    // THE KITS: a tap puts one on the part
-    const float KW = PH ? 178 : IP ? 220 : 300, KL = PH ? 232 : IP ? 300 : 440, gap = PH ? 8 : 12;
-    const float KR = IP ? 48 : 40, KB = IP ? 44 : 36;   // (a row; its chip)
-    std::vector<const Patch *> kits;
-    for (const Patch &p : L.patches)
-        if (p.drums)
-            kits.push_back(&p);
-    {
-        const int tap = scroll_list(a, "kits", X0, Y0, KW, Y1 - Y0, (int)kits.size(), KR, KU.scroll["kits"], [&](int i, float y) {
-            const Patch &p = *kits[(size_t)i];
-            const bool cur = p.program == kit && drums;
-            const bool pend = L.picking == p.pick;
-            look::chip(a, X0, y, KW - 8, KB, cur);
-            if (pend)
-                frame(a, X0, y, KW - 8, KB, LCD, 6, 1.5f);
-            const float ty = y + (KB - a.lh(14)) / 2, nx = IP ? 36 : 50;
-            text(a, a.font, 14, X0 + 8, ty, cur ? LCD_BG : LCD, std::to_string(p.program));
-            text(a, a.font, 14, X0 + nx, ty, cur ? LCD_BG : SILK, fit(a, a.font, 14, p.name, KW - nx - 16));
-        });
-        if (tap >= 0) {
-            L.picking = kits[(size_t)tap]->pick;
-            call(a, "{\"call\":\"part_pick\",\"row\":" + std::to_string(a.row) + ",\"pick\":" + std::to_string(L.picking) + "}");
-        }
-        if (L.picking >= 0 && drums)
-            for (const Patch *p : kits)
-                if (p->pick == L.picking && p->program == kit)
-                    L.picking = -1;
-    }
-    const float LX = X0 + KW + gap, DX = LX + KL + gap, DW = X1 - DX;
-    if (!drums) {
-        const auto ls = wrap(a, a.font, 21, TF("{0} is not a drum set. Choose a kit for part {1} from the list.",
-                                               {part_name.empty() ? std::string(T("This part")) : part_name, pad2(a.row + 1)}), X1 - LX - 20);
-        for (size_t i = 0; i < ls.size(); i++)
-            text(a, a.font, 21, LX + 10, Y0 + 10 + i * (a.lh(21) + 6), SILK_DIM, ls[i]);
-        return;
-    }
-
-    // THE KIT's KEYS: a tap chooses one, and plays it
-    std::vector<const DrumKey *> shown;
-    for (const auto &k : D.keys)
-        if (!user || (k.key >= 27 && k.key <= 87) || !k.name.empty())
-            shown.push_back(&k);
-    {
-        const int tap = scroll_list(a, "kitkeys", LX, Y0, KL, Y1 - Y0, (int)shown.size(), KR, KU.scroll["kitkeys"], [&](int i, float y) {
-            const DrumKey &k = *shown[(size_t)i];
-            const bool on = D.sel == k.key, unset = user && k.name.empty();
-            look::chip(a, LX, y, KL - 8, KB, on);
-            const float ty = y + (KB - a.lh(14)) / 2;
-            const std::string nn = note_name_sharp(k.key), kk = std::to_string(k.key);
-            const float nw = IP ? 52 : 58, kw = IP ? 34 : 38;
-            text(a, a.bold, 14, LX + 8, ty, on ? LCD_BG : LCD, nn);
-            text(a, a.font, 14, LX + 8 + nw, ty, on ? LCD_BG : SILK_DIM, kk);
-            text(a, a.font, 14, LX + 8 + nw + kw, ty, on ? LCD_BG : unset ? SILK_DIM : SILK,
-                 fit(a, a.font, 14, unset ? std::string(T("not set")) : k.name, KL - nw - kw - 24));
-        });
-        if (tap >= 0) {
-            const int k = shown[(size_t)tap]->key;
-            if (D.sel != k)
-                D.browse = -1;
-            D.sel = D.touched = k;
-            strike(k);
-        }
-    }
-
-    // THE KEY: what it is; a user set's, its sound and its own settings
-    look::tray(a, DX, Y0, DW, Y1 - Y0, 9);
     const float LH = a.lh(14) + (IP ? 3 : 4), PX = DX + 12, PW = DW - 24;
     if (D.sel < 0) {
-        const auto ls = wrap(a, a.font, 14, T("Choose a key, here or on the pads, for what it is."), PW);
+        const auto ls = wrap(a, a.font, 14, T("Strike a pad, then KEY: what it is, and on a user set its sound and settings."), PW);
         for (size_t i = 0; i < ls.size(); i++)
             text(a, a.font, 14, PX, Y0 + 12 + i * LH, LCD_DIM, ls[i]);
         return;
@@ -251,7 +151,7 @@ inline void draw_kits(App &a)
         usend(0x0B, (int)set->a[0].d());
         usend(0x0C, (int)sk.a[(size_t)tk].a[0].d());
         strike(D.sel);
-        J rr = call(a, "{\"call\":\"drums\"}");
+        J rr = call(a, drums_call(a, ""));
         if (const J *x = rr.get("drums"))
             drums_take(a, *x);
     }

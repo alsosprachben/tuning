@@ -674,6 +674,11 @@ struct Slab {
     std::vector<double> st_offs;
     std::vector<long> st_idx;
     std::vector<float> st_vd;
+    long busy_max = 0;                  // (MOST VOICES: the slots that may sound at once; 0 every one of them)
+    bool last_one = false;              // (the last stamp a one-shot: its slots on a retiring list)
+    bool cull_silent = true;            // (SILENT PARTIALS: a Moog note's slots of no weight freed at its stamp -- moog_cull)
+    long culled = 0;                    // (...how many so far)
+    std::vector<long> cull_gone;
     bool stamp(const double *const *tf8, const float *const *tf4, const long long *const *ti8,
                const int32_t *const *ti4, const float *threl, long n, Key key, long long n0, double vel_scale,
                long long dur, bool one, double tsend, long long ch, const long long *sof = nullptr,
@@ -683,6 +688,11 @@ struct Slab {
         if (n == 0)
             return true;
         if ((long)free.size() < n)
+            return false;
+        // (MOST VOICES -- the Setup card's THIS DEVICE: no more slots sounding at once than the
+        //  player allows, so a weaker device's GPU is never asked for more rows than it can take;
+        //  a note that would pass it does not sound, counted as the slab's own full is)
+        if (busy_max > 0 && cap - (long)free.size() + n > busy_max)
             return false;
         // each player's entry, drawn for this press (t["pl"]: the row's player)
         std::vector<double> &offs = st_offs;
@@ -828,6 +838,7 @@ struct Slab {
         if (collect)
             collect->insert(collect->end(), idx.begin(), idx.end());
         last_slots = idx;
+        last_one = one;
         return true;
     }
 
@@ -1344,6 +1355,7 @@ struct Slab {
         lv.insert(lv.end(), idx.begin(), idx.end());
         own(key, idx);
         last_slots = idx;
+        last_one = false;
         return idx;
     }
 
@@ -2144,6 +2156,56 @@ struct Slab {
             aLp[s] = f4[F4_aL][s];
             aRp[s] = f4[F4_aR][s];
         }
+        if (cull_silent && !mo.empty() && !last_one)     // (a one-shot's slots are on a retiring list already: kept)
+            moog_cull(r, mo, L, rate);
+    }
+
+    // SILENT PARTIALS DROPPED (Ben 2026-12-02: "Should cull the oscillators that don't generate
+    // anything"): a Moog note is stamped from the knob-neutral template -- every oscillator's
+    // harmonics, OSC 2's and the sub's too at level 0, so a knob can bring them in on a held note --
+    // and Sine Lead held 347 slots for one A, some 27 of them sounding. The ones the panel gives no
+    // weight (an oscillator at level 0, a harmonic its wave has none of, one past the top) are freed
+    // at once, as a reap frees a note's that has rung out. Kept: OSC 1's fundamental (SYNC's anchor)
+    // and every slot 1 -> 2 FM pairs. A knob that later raises a dropped oscillator reaches the
+    // notes struck after it (THIS DEVICE's SILENT PARTIALS: KEEP keeps every slot, as before)
+    void moog_cull(int r, const std::vector<long> &mo, const MoogLayer *L, double rate)
+    {
+        const size_t n = mo.size();
+        std::vector<double> w(n), ph(n), rt(n);
+        const double fmax = 0.5 * rate < L->fmax_hz ? 0.5 * rate : L->fmax_hz;
+        weights(L, mo, i4[I4_mk].data(), f4[F4_nf].data(), fmax, w.data(), ph.data(), rt.data());
+        std::vector<long> &gone = cull_gone;
+        gone.clear();
+        auto fm = fm_map.find(r);
+        for (size_t i = 0; i < n; i++) {
+            const long s = mo[i];
+            if (fabs(w[i]) >= 1e-9 || i4[I4_mk][s] == 4096 + 1)
+                continue;
+            if (fm != fm_map.end() && (std::find(fm->second.first.begin(), fm->second.first.end(), s) != fm->second.first.end()
+                                       || std::find(fm->second.second.begin(), fm->second.second.end(), s) != fm->second.second.end()))
+                continue;
+            gone.push_back(s);
+        }
+        if (gone.empty())
+            return;
+        for (long s : gone) {
+            i8[0][s] = IDLE;
+            tp[s] = -1;
+            if (busy[s]) {
+                busy[s] = 0;
+                free.push_back(s);
+            }
+        }
+        disown(gone);                   // (off the note's lists: nothing of it reaches these slots again)
+        ft_cnt[r] -= (int)gone.size();
+        for (long s : gone) {
+            i4[I4_fx][s] = -1;
+            f8[F8_fmw][s] = 0.0;
+        }
+        marked(gone, 1);
+        last_slots.erase(std::remove_if(last_slots.begin(), last_slots.end(), [&](long s) { return mark[s] != 0; }), last_slots.end());
+        marked(gone, 0);
+        culled += (long)gone.size();
     }
 
     // Slab.moog_fm_block: OSC 1's frequency and phase anchors onto the OSC 2
@@ -15849,6 +15911,9 @@ void nv_part_gpu(void *h, void *vb, void *vbd, void *vds, void *vs, void *vz, vo
 
 // ...its threshold moved while playing (the Setup card's THE GPU: WHEN BUSY, ALWAYS) -- between
 // two blocks, as every switch
+void nv_part_voice_max(void *h, long n) { ((nv::slab::Part *)h)->S.busy_max = n > 0 ? n : 0; }
+void nv_part_cull(void *h, int on) { ((nv::slab::Part *)h)->S.cull_silent = on != 0; }
+long nv_part_culled(void *h) { return ((nv::slab::Part *)h)->S.culled; }
 void nv_part_gpu_min(void *h, long gpu_min) { ((nv::slab::Part *)h)->gp.gpu_min = gpu_min > 1 ? gpu_min : 1; }
 
 // THE PIPELINE (live's TUNING_GPU_PIPELINE): on, every block a block late --

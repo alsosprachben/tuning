@@ -1035,6 +1035,17 @@ int nv_host::open(int argc, char **argv)
     miss_swap.reserve(256);
     gval[14] = 20.0;                            // (a held note's stand-in after 20 ms: the Setup card's, the session's)
     part = nv_part_new(cache, 1, 0.0, pp[1], pp[6], pp[7], pp[8], pp[9], SR, E.k[K_RETRIGGER], slots, E.headroom, E.pan.data(), E.beta);
+    // (MOST VOICES: --voice-max, device.json's through nvlive.cpp; --auto-voice-max what AUTO is here)
+    auto_voices = std::max(0L, atol(opt(argc, argv, "auto-voice-max", "0").c_str()));
+    voices_now = std::max(0L, atol(opt(argc, argv, "voice-max", std::to_string(auto_voices).c_str()).c_str()));
+    {                                           // (SILENT PARTIALS: --cull=0 keeps every slot of a Moog note)
+        cull_now = atoi(opt(argc, argv, "cull", "1").c_str()) != 0;
+        nv_part_cull(part, cull_now ? 1 : 0);
+    }
+    if (voices_now > 0) {
+        nv_part_voice_max(part, voices_now);
+        fprintf(stderr, "nvlive: at most %ld voices sounding at once\n", voices_now);
+    }
     nv_part_hits_out(part, &key_hits[0][0], &key_vel[0][0]);   // (the sequencer's notes light the pads as a keyboard's)
     if (!E.les.empty())                         // the room's Leslie: its rotors, on chorale
         nv_part_leslie(part, E.les.data(), (int)E.les.size());
@@ -1317,6 +1328,9 @@ int nv_host::open(int argc, char **argv)
         void *vz = gl ? nv::klib_sym(gl, "voice_sizes") : nullptr;
         void *vbd = gd ? nv::klib_sym(gd, "voice_block") : nullptr, *vds = gd ? nv::klib_sym(gd, "voice_damp_set") : nullptr;
         void *cl = nullptr;
+        // (GPU MATH: --gpu-math=fast -- device.json's through nvlive.cpp -- before the kernel is built)
+        math_fast = opt(argc, argv, "gpu-math", "exact") == "fast";
+        nv_gpu_fast(math_fast ? 1 : 0);
         if (!E.gpu)
             why = "the export has no GPU section (native_export.py --live again)";
         else if (!vb || !vs || !vz || !vbd || !vds)
@@ -1377,6 +1391,8 @@ int nv_host::open(int argc, char **argv)
             for (int q = 1; q < argc; q++)
                 test_ = test_ || !strcmp(argv[q], "--test");
             nv_part_gpu_span(part, atol(opt(argc, argv, "gpu-span", test_ ? "0" : "2048").c_str()));
+            if (math_fast)
+                fprintf(stderr, "nvlive: GPU maths FAST: 32-bit noise draws, native sin and cos, relaxed maths\n");
             fprintf(stderr, "nvlive: the GPU (%s), from %ld busy slots%s\n", cl ? nv_cl_api(cl) : "the C reference", gmin,
                     cl && pipe ? ", pipelined" : "");
         } else {
@@ -3930,6 +3946,31 @@ bool nv_host::device_set(const std::string &key, const sess::J &v, std::string &
             govern = on;
             govern_at = at;
         });
+    } else if (key == "voices") {
+        const bool none = v.is(sess::J::STR) && v.s == "none";
+        if (!au && !none && !(isnum && v.d() >= 64.0)) {
+            err = "voices: \"auto\", \"none\" (no limit) or the voices that may sound at once (64 and up)";
+            return false;
+        }
+        dev_set.voices = au ? -1 : none ? 0 : (long)std::min((double)slots, std::floor(v.d()));
+        const long vm = dev_set.voices < 0 ? auto_voices : dev_set.voices;
+        voices_now = vm;
+        post([this, vm](long long) { nv_part_voice_max(part, vm); });
+    } else if (key == "cull" || key == "gpu_math") {
+        const bool c = key == "cull";
+        const int w = au ? -1 : !v.is(sess::J::STR) ? -2
+                      : c ? (v.s == "drop" ? 1 : v.s == "keep" ? 0 : -2) : (v.s == "fast" ? 1 : v.s == "exact" ? 0 : -2);
+        if (w == -2) {
+            err = c ? "cull: \"auto\", \"drop\" or \"keep\"" : "gpu_math: \"auto\", \"exact\" or \"fast\"";
+            return false;
+        }
+        if (c) {
+            dev_set.cull = w;
+            const bool on = w != 0;
+            cull_now = on;
+            post([this, on](long long) { nv_part_cull(part, on ? 1 : 0); });
+        } else
+            dev_set.math = w;           // (the kernel is built as the GPU opens: from the next start)
     } else if (key == "cpu_hold") {
         const bool off = v.is(sess::J::STR) && v.s == "off";
         if (!au && !off && !(isnum && v.d() >= 1.0)) {
@@ -3968,7 +4009,8 @@ void nv_host::device_save()
     if (dev_path.empty())
         return;
     const DevSet &d = dev_set;
-    const bool any = d.buffer_ms >= 0.0 || d.bursts > 0 || d.memory_mb >= 0.0 || d.gpu >= 0 || d.thin >= 0.0 || d.hold >= 0
+    const bool any = d.buffer_ms >= 0.0 || d.bursts > 0 || d.memory_mb >= 0.0 || d.gpu >= 0 || d.thin >= 0.0 || d.hold >= 0 || d.voices >= 0
+                     || d.cull >= 0 || d.math >= 0
                      || d.hints >= 0 || d.cores >= 0 || dev_starts > 0;
     if (!any && access(dev_path.c_str(), F_OK) != 0)
         return;
@@ -3983,6 +4025,9 @@ void nv_host::device_save()
     o.o["thin"] = d.thin < 0.0 ? sess::str("auto") : d.thin == 0.0 ? sess::str("never") : numj(d.thin);
     auto onoff = [](int w) { return sess::str(w < 0 ? "auto" : w ? "on" : "off"); };
     o.o["cpu_hold"] = d.hold < 0 ? sess::str("auto") : d.hold == 0 ? sess::str("off") : sess::integer(d.hold);
+    o.o["voices"] = d.voices < 0 ? sess::str("auto") : d.voices == 0 ? sess::str("none") : sess::integer(d.voices);
+    o.o["cull"] = sess::str(d.cull < 0 ? "auto" : d.cull ? "drop" : "keep");
+    o.o["gpu_math"] = sess::str(d.math < 0 ? "auto" : d.math ? "fast" : "exact");
     o.o["perf_hints"] = onoff(d.hints);
     o.o["fast_cores"] = onoff(d.cores);
     o.o["starts_unfinished"] = sess::integer(dev_starts);
@@ -4030,6 +4075,16 @@ sess::J nv_host::device_state()
     // (keeping the processor up: what is set, what AUTO is here, what the render thread has)
     auto onoff = [](int w) { return sess::str(w < 0 ? "auto" : w ? "on" : "off"); };
     set.o["cpu_hold"] = d.hold < 0 ? sess::str("auto") : d.hold == 0 ? sess::str("off") : sess::integer(d.hold);
+    set.o["voices"] = d.voices < 0 ? sess::str("auto") : d.voices == 0 ? sess::str("none") : sess::integer(d.voices);
+    au.o["voices"] = sess::integer(auto_voices);        // (0: no limit)
+    now.o["voices"] = sess::integer(voices_now);
+    o.o["slots"] = sess::integer(slots);                // (the most there are: the slab's)
+    set.o["cull"] = sess::str(d.cull < 0 ? "auto" : d.cull ? "drop" : "keep");
+    au.o["cull"] = sess::str("drop");
+    now.o["cull"] = sess::str(cull_now.load() ? "drop" : "keep");
+    set.o["gpu_math"] = sess::str(d.math < 0 ? "auto" : d.math ? "fast" : "exact");
+    au.o["gpu_math"] = sess::str("exact");
+    now.o["gpu_math"] = sess::str(math_fast ? "fast" : "exact");
     set.o["perf_hints"] = onoff(d.hints);
     set.o["fast_cores"] = onoff(d.cores);
     au.o["cpu_hold"] = sess::integer(auto_hold);
@@ -4110,6 +4165,8 @@ sess::J nv_host::device_state()
     read.o["blocks"] = sess::integer(blocks);
     read.o["over"] = sess::integer(over);
     read.o["shed"] = sess::integer(part ? nv_part_partials_shed(part) : 0);
+    read.o["dropped"] = sess::integer(part ? nv_part_dropped(part) : 0);
+    read.o["culled"] = sess::integer(part ? nv_part_culled(part) : 0);      // (silent partials freed at their notes' stamps)     // (notes with no room: MOST VOICES', or the slab's)
     read.o["held_mb"] = sess::real(std::round(held / 1048576.0));
     o.o["read"] = read;
     return o;

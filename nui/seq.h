@@ -80,8 +80,8 @@ inline void draw_seq(App &a)
     DrumsUi &D = g_drums;
     if (!S.s.is(J::OBJ))
         seq_take(call(a, "{\"call\":\"seq\",\"open\":1}"));
-    if ((int)num(&D.d, "row", -1) != a.row) {
-        J r = call(a, "{\"call\":\"drums\",\"open\":1,\"sets\":" + std::string(D.sets.is(J::ARR) ? "0" : "1") + "}");
+    if (pads_row(a) >= 0 && (int)num(&D.d, "row", -1) != pads_row(a)) {    // (the kit of the part it plays: the pads')
+        J r = call(a, drums_call(a, (std::string(",\"open\":1,\"sets\":") + (D.sets.is(J::ARR) ? "0" : "1")).c_str()));
         if (const J *x = r.get("drums"))
             drums_take(a, *x);
     }
@@ -112,7 +112,7 @@ inline void draw_seq(App &a)
             sub = TF("part {0} \xc2\xb7 {1}", {pad2(prow + 1), str(p, "name")}) + " \xc2\xb7 " +
                   TF("channel {0}", {std::to_string(pc < 0 ? 10 : pc + 1)});
         } else
-            sub = T("No drum part: choose a kit for one on the KITS card.");
+            sub = T("No drum part: choose a kit for one on the LIBRARY card.");
         // (SAVE MIDI, at the heading's right)
         const std::string sl = T("SAVE MIDI \xe2\x96\xb8");
         const float sw = text_w(a, a.bold, 21, sl) + 28, sh = PH ? 40 : 44;

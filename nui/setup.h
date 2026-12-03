@@ -59,10 +59,10 @@ inline void draw_setup(App &a)
         U.open = false;
         setup_card(a, true);
     }
-    // (the iPad's: its card from y 210 to card_y1 + 6, three pages -- the input; the sound; the touch.
+    // (the iPad's: its card from y 210 to card_y1 + 6, three pages -- the input; the sound; this device.
     //  The phone's: six, each the card's height, none scrolled where a knob or field is -- the input
     //  and the Messenger; the module; the sound's knobs; the room, the standard and the language;
-    //  borrowed time; the touch. The pages of buttons alone scroll under their keys where they must)
+    //  borrowed time; this device. TOUCH is the PLAY card's VEL. The pages of buttons alone scroll under their keys where they must)
     const bool IP = a.tab, PH = a.ph;
     static int page = 0, ppage = 0, cpage = 0;     // (the iPad's page, the phone's, and the laptop's right column's: timing or this device)
     const float X0 = PH ? 14 : IP ? 20 : 34, X1 = IP ? (PH ? 818 : 1113) : 1886, Y0 = PH ? 160 : IP ? 266 : 394, Y1 = card_y1(a),
@@ -71,14 +71,14 @@ inline void draw_setup(App &a)
     const float TX = heading(a, X0, HY, T("SETUP"), "setup");
     if (PH) {
         const int h = phone_pages(a, "suppage", TX,
-                                  {T("INPUT"), T("MODULE"), T("SOUND"), T("ROOM"), T("TIMING"), T("TOUCH"), T("DEVICE")}, ppage);
+                                  {T("INPUT"), T("MODULE"), T("SOUND"), T("ROOM"), T("TIMING"), T("DEVICE")}, ppage);
         if (h >= 0)
             ppage = h;
     } else if (IP)
-        for (int pg = 0; pg < 4; pg++) {
+        for (int pg = 0; pg < 3; pg++) {
             const std::string id = "supage" + std::to_string(pg);
-            if (button(a, id.c_str(), page_kx(a, 4, pg, 300), 216, page_kw(a, 4), 44,
-                       pg == 3 ? T("DEVICE") : pg == 2 ? T("TOUCH") : pg ? T("SOUND") : T("INPUT"), page == pg, true, 21))
+            if (button(a, id.c_str(), page_kx(a, 3, pg, 300), 216, page_kw(a, 3), 44,
+                       pg == 2 ? T("DEVICE") : pg ? T("SOUND") : T("INPUT"), page == pg, true, 21))
                 page = pg;
         }
     if (!U.s.is(J::OBJ))
@@ -90,7 +90,7 @@ inline void draw_setup(App &a)
         char sh[160];
         snprintf(sh, sizeof sh, T("%.0f Hz \xc2\xb7 %.0f frames"), rate, block);
         if (!a.ph)                      // (beside the heading: the pages take the middle)
-            text(a, a.font, 14, TX, HY + 1, SILK_DIM, fit(a, a.font, 14, sh, page_kx(a, 4, 0, 300) - TX - 8));
+            text(a, a.font, 14, TX, HY + 1, SILK_DIM, fit(a, a.font, 14, sh, page_kx(a, 3, 0, 300) - TX - 8));
     } else
         text(a, a.font, 14, TX, HY + 1, SILK_DIM, inf);
     const J *g = U.s.get("globals");
@@ -110,18 +110,18 @@ inline void draw_setup(App &a)
     const float AW = IP ? X1 - X0 : 760, BW = PH ? X1 - X0 : IP ? 690 : 640, gap = IP ? 6 : 10, AX = X0, BX = IP ? X0 : AX + AW + gap,
                 CX = PH ? X0 : BX + BW + gap, CW = X1 - CX;
     // (what shows: the phone's page its own part of the iPad's)
-    const bool show_in = PH ? ppage <= 1 : !IP || page == 0, show_snd = PH ? ppage >= 2 && ppage <= 4 : !IP || page == 1,
-               show_touch = PH ? ppage == 5 : !IP || page == 2;
+    // (TOUCH was here, the phone's sixth page and the iPad's third: the PLAY card's VEL since 2026-12-02)
+    const bool show_in = PH ? ppage <= 1 : !IP || page == 0, show_snd = PH ? ppage >= 2 && ppage <= 4 : !IP || page == 1;
     const bool p_dev = !PH || ppage == 0, p_mod = !PH || ppage == 1, p_knobs = !PH || ppage == 2, p_room = !PH || ppage == 3,
                p_rub = !PH || ppage == 4;
     // (THIS DEVICE: the phone's seventh page, the iPad's fourth -- the whole card's width; the
     //  laptop's is in its right column, under two keys)
-    const bool show_this = PH ? ppage == 6 : IP && page == 3;
+    const bool show_this = PH ? ppage == 5 : IP && page == 2;
     if (PH)
         look::tray(a, X0, Y0, X1 - X0, Y1 - Y0, 9);
     else
         for (const auto &b : {std::pair<float, float>{AX, AW}, {BX, BW}, {CX, CW}}) {
-            if ((b.first == AX && b.second == AW && !show_in && !show_touch && !show_this)
+            if ((b.first == AX && b.second == AW && !show_in && !show_this)
                 || (!(b.first == AX && b.second == AW) && !show_snd))
                 continue;
             look::tray(a, b.first, Y0, b.second, Y1 - Y0, 9);
@@ -129,7 +129,7 @@ inline void draw_setup(App &a)
     // (the phone's pages of buttons alone: their body scrolls, under the keys)
     // (...and THIS DEVICE's on the tablet: buttons alone as well, and an Android's rows are more than fit)
     const bool scroll_ip = IP && show_this;
-    PhoneBodyScope body(a, (PH && (ppage == 0 || ppage == 1 || ppage == 3 || ppage == 4 || ppage == 6)) || scroll_ip,
+    PhoneBodyScope body(a, (PH && (ppage == 0 || ppage == 1 || ppage == 3 || ppage == 4 || ppage == 5)) || scroll_ip,
                         scroll_ip ? std::string("sudev") : "su" + std::to_string(ppage), scroll_ip ? AX + 2 : X0 + 2, Y0 + 2,
                         scroll_ip ? AX + AW - 2 : X1 - 2, Y1 - 2);
     auto head = [&](float x, float &y, const char *h, const char *sub, const char *key) {
@@ -271,6 +271,40 @@ inline void draw_setup(App &a)
                     do_key = "gpu", do_val = h == 0 ? "\"auto\"" : h == 1 ? "\"off\"" : std::to_string(GN[h - 2]);
             }
         }
+        if (flag(dv, "gpu_have")) {             // GPU MATH: exact (the CPU's own draws, precise trig) or fast (a phone's GPU)
+            const std::string sv = set ? str(set, "gpu_math") : std::string(), nw = str(now, "gpu_math");
+            const std::string want = sv == "fast" || sv == "exact" ? sv : std::string("exact");
+            auto word = [&](const std::string &m) { return std::string(m == "fast" ? T("FAST") : T("EXACT")); };
+            const std::string fig = want != nw ? TF("{0} now, {1} on restart", {word(nw), word(want)}) : word(nw);
+            const int h = row(T("GPU MATH"), fig, false, "sudmath", {TF("AUTO: {0}", {T("EXACT")}), T("EXACT"), T("FAST")},
+                              {sv.empty() || sv == "auto", sv == "exact", sv == "fast"});
+            if (h >= 0)
+                do_key = "gpu_math", do_val = h == 0 ? "\"auto\"" : h == 1 ? "\"exact\"" : "\"fast\"";
+        }
+        {                                       // SILENT PARTIALS: a synth note's slots of no weight dropped at its start, or kept
+            const std::string sv = set ? str(set, "cull") : std::string(), nw = str(now, "cull");
+            const int h = row(T("SILENT PARTIALS"), nw == "keep" ? T("KEPT") : T("DROPPED"), false, "sudcull",
+                              {TF("AUTO: {0}", {T("DROP")}), T("DROP"), T("KEEP")}, {sv.empty() || sv == "auto", sv == "drop", sv == "keep"});
+            if (h >= 0)
+                do_key = "cull", do_val = h == 0 ? "\"auto\"" : h == 1 ? "\"drop\"" : "\"keep\"";
+        }
+        {                                       // MOST VOICES: the voices -- partials -- that may sound at once (the display's VOICES)
+            static const long VN[6] = {500, 1000, 2000, 4000, 8000, 16000};
+            const J *sv = set ? set->get("voices") : nullptr;
+            const bool s_auto = is_auto("voices"), s_none = sv && sv->is(J::STR) && sv->s == "none";
+            const long setn = s_auto || s_none ? 0 : (long)num(set, "voices"), nown = (long)num(now, "voices"), autov = (long)num(au, "voices");
+            auto said = [&](long n) { return n > 0 ? std::to_string(n) : std::string(T("no limit")); };
+            std::vector<std::string> words = {TF("AUTO: {0}", {said(autov)}), T("NO LIMIT")};
+            std::vector<bool> lit = {s_auto, s_none};
+            for (long n : VN) {
+                words.push_back(std::to_string(n));
+                lit.push_back(setn == n);
+            }
+            const int h = row(T("MOST VOICES"), nown > 0 ? TF("{0} at once", {std::to_string(nown)}) : std::string(T("no limit")), false,
+                              "sudvox", words, lit);
+            if (h >= 0)
+                do_key = "voices", do_val = h == 0 ? "\"auto\"" : h == 1 ? "\"none\"" : std::to_string(VN[h - 2]);
+        }
         {                                       // THIN THE SOUND UNDER LOAD: when the governor starts letting partials go
             static const double PC[2] = {70, 85};       // (no 100% of its own: that is what AUTO is, everywhere)
             const J *tv = set ? set->get("thin") : nullptr;
@@ -354,6 +388,11 @@ inline void draw_setup(App &a)
             line(T("Underruns"), n0(dry), dry > 0.0);
             line(T("Blocks late"), pc, false);
             line(T("Partials thinned"), n0(shed), false);
+            {
+                const double dr = num(rd, "dropped") - base("dropped");
+                line(T("Notes with no room"), n0(dr), dr > 0.0);    // (MOST VOICES reached: those notes did not sound)
+                line(T("Silent partials dropped"), n0(num(rd, "culled") - base("culled")), false);
+            }
             if (low >= 0.0)
                 line(T("Least left as the device asked"), TF("{0} ms", {n1(low)}), low < 1.0);
             if (num(rd, "xruns") >= 0.0) {
@@ -489,29 +528,6 @@ inline void draw_setup(App &a)
             U.s.o["messenger"].o[k] = sess::boolean(!v);
         }
     }
-    }
-    }
-    if (show_touch) {
-    y = IP ? Y0 + 10 : y + 10;          // (the laptop's: under the Messenger; the iPad's: a page of its own)
-    // TOUCH: how hard a finger plays the Keys card and the Drums pads (either may keep its own: its VEL);
-    // beside the settings, a strip to try them -- its foot the hard end, as a key's front edge
-    head(AX, y, T("TOUCH"), T("how hard a finger plays the keys and the pads"), "su:touch");   // i18n-skip (the help key)
-    {
-        const float SWD = IP ? 120 : 150, sx = AX + AW - 12 - SWD, sy = y, sh = IP ? 150 : 170;
-        if (touch_panel(a, "sutv", g_touch.all, nullptr, AX + 12, y, sx - AX - 36))
-            touch_save(a);
-        static int tried = -1;
-        ImGui::SetCursorScreenPos(P(a, sx, sy));
-        ImGui::InvisibleButton("sutvtry", ImVec2(SWD * a.k, sh * a.k));
-        if (ImGui::IsItemActive()) {
-            const float my = (ImGui::GetIO().MousePos.y - a.org.y) / a.k;
-            tried = touch_velocity_by(g_touch.all, (my - sy) / sh);
-        }
-        look::white_key(a, sx, sy, SWD, sh, tried >= 0 ? look::mix(KEY_W, IM_COL32(0xf3, 0xc8, 0x78, 255), tried / 127.0f) : KEY_W);
-        text_c(a, a.font, 14, sx + SWD / 2, sy + 10, IM_COL32(0x30, 0x30, 0x30, 255), T("TRY"));
-        if (tried >= 0)
-            text_c(a, a.bold, 21, sx + SWD / 2, sy + sh / 2 - a.lh(21) / 2, IM_COL32(0x26, 0x18, 0x02, 255), std::to_string(tried));
-        y = std::max(y, sy + sh + 8);
     }
     }
     // SOUND: the globals every part plays through

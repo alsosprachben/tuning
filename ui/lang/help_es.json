@@ -103,13 +103,9 @@
   "en": "The pedals, the dampers on the strings, and a key used as the sustain pedal.",
   "t": "Los pedales, los apagadores sobre las cuerdas y una tecla usada como pedal de sostenido."
  },
- "basics/terms/13/0": {
-  "en": "DRUMS",
-  "t": "BATERÍA"
- },
  "basics/terms/13/1": {
-  "en": "The drum kits and their sounds as pads to play; the user sets.",
-  "t": "Los kits de batería y sus sonidos como pads para tocar; los sets de usuario."
+  "en": "The selected part played by touch: a keyboard, or a drum kit's pads; how hard a touch plays them.",
+  "t": "La parte elegida, tocada con los dedos: un teclado, o los pads de un kit de batería; con qué fuerza los toca un toque."
  },
  "basics/terms/14/0": {
   "en": "AMP",
@@ -242,10 +238,6 @@
  "display/terms/7": {
   "en": "The seven fields",
   "t": "Los siete campos"
- },
- "display/terms/8/0": {
-  "en": "",
-  "t": ""
  },
  "display/terms/8/1": {
   "en": "Tap a field to choose it, then drag it or turn the dial. Double-tap puts it back; long-press to type the value.",
@@ -1387,6 +1379,178 @@
   "en": "A key on the keyboard that works as the sustain pedal.",
   "t": "Una tecla del teclado que funciona como pedal de sostenido."
  },
+ "voice/title": {
+  "en": "Voice",
+  "t": "Voz"
+ },
+ "voice/intro": {
+  "en": "The selected part's instrument as the physics it is modelled by: each knob a physical part of it, in its own units. Each starts at the voice's own value. Turn one and the part's sound is built again through it, which takes a second or two; the notes after that have it. Double-tap a knob to put it back. A new program puts every knob back. Pianos, electric pianos, acoustic and electric guitars, basses, harpsichords, the bowed strings, the brass, the saxophones and the flutes have knobs first.",
+  "t": "El instrumento de la parte elegida como la física con que está modelado: cada mando una parte física de él, en sus propias unidades. Cada uno empieza en el valor propio de la voz. Al girar uno, el sonido de la parte se construye de nuevo con él, lo que tarda un segundo o dos; las notas siguientes ya lo tienen. Toca dos veces un mando para devolverlo. Un programa nuevo devuelve todos los mandos. Los pianos, los pianos eléctricos, las guitarras acústicas y eléctricas, los bajos, los claves, las cuerdas frotadas, los metales, los saxofones y las flautas tienen mandos primero."
+ },
+ "voice/terms/0/1": {
+  "en": "The hammer felt's stiffness, against the program's own (x1). Harder felt is brighter; softer is darker.",
+  "t": "La rigidez del fieltro del martillo, frente a la del programa (x1). Un fieltro más duro suena más brillante; más blando, más oscuro."
+ },
+ "voice/terms/1/1": {
+  "en": "How much soft felt is left over a worn hammer's hard layer, in millimetres. Thin, a hard blow presses through to it and the note rings bright; then even a softer felt brightens, as it lets the blow reach the layer. Thick, a fresh hammer that never does.",
+  "t": "Cuánto fieltro blando queda sobre la capa dura de un martillo gastado, en milímetros. Si es fino, un golpe fuerte la alcanza y la nota suena brillante; entonces incluso un fieltro más blando aclara el sonido, porque deja que el golpe llegue a la capa. Si es grueso, es un martillo nuevo que nunca llega."
+ },
+ "voice/terms/2/1": {
+  "en": "Where the hammer meets the string, as a share of its length (1/7.4: a 7.4th of the way along). The partials with a node there are not struck.",
+  "t": "Donde el martillo toca la cuerda, como fracción de su longitud (1/7.4: a un 7,4º del largo). Los parciales con un nodo ahí no se excitan."
+ },
+ "voice/terms/3/1": {
+  "en": "How far apart a note's strings are tuned, in cents. 0 is perfectly in tune.",
+  "t": "Cuánto se desafinan entre sí las cuerdas de una nota, en cents. 0 es perfectamente afinado."
+ },
+ "voice/terms/4/1": {
+  "en": "The grand's lid, as a lift of the treble: shut is darker, open is brighter.",
+  "t": "La tapa del piano de cola, como realce de los agudos: cerrada más oscura, abierta más brillante."
+ },
+ "voice/terms/5/1": {
+  "en": "The highest frequency the soundboard radiates well. Lower is darker.",
+  "t": "La frecuencia más alta que la tabla armónica irradia bien. Más baja suena más oscura."
+ },
+ "voice/terms/6/0": {
+  "en": "PICKUP",
+  "t": "PASTILLA"
+ },
+ "voice/terms/6/1": {
+  "en": "The electric grand's piezo pickup: the top of its range. Lower is darker.",
+  "t": "La pastilla piezoeléctrica del piano de cola eléctrico: el límite agudo de su rango. Más baja suena más oscura."
+ },
+ "voice/terms/7/1": {
+  "en": "Where the Rhodes tine rests against its pickup, as a share of the pickup's half-width (0% centred). Centred, the tone is thin and bell-like; off centre, it is warm and barks when played hard. A technician's main voicing adjustment.",
+  "t": "Dónde reposa el tine del Rhodes frente a su pastilla, como fracción de la media anchura de la pastilla (0 % centrado). Centrado, el tono es fino y de campana; descentrado, es cálido y muerde al tocar fuerte. El ajuste principal del técnico."
+ },
+ "voice/terms/8/1": {
+  "en": "Where the Wurlitzer reed rests against the slot in its pickup plate, as a share of the slot's width. Further off, the tone has more bark at every touch.",
+  "t": "Dónde reposa la lengüeta del Wurlitzer frente a la ranura de su placa captadora, como fracción de la anchura de la ranura. Más lejos, el tono muerde más en cada toque."
+ },
+ "voice/terms/9/1": {
+  "en": "The distance from the Rhodes tine to its pickup, in millimetres. Closer is louder and barks at a softer touch.",
+  "t": "La distancia del tine del Rhodes a su pastilla, en milímetros. Más cerca suena más fuerte y muerde con un toque más suave."
+ },
+ "voice/terms/10/1": {
+  "en": "How far the hammer throws the tine or reed at full velocity, against the program's own (x1). Wider swings bark and buzz; the Rhodes bass buzzes hardest.",
+  "t": "Cuánto desplaza el martillo el tine o la lengüeta a máxima velocidad, frente al valor propio del programa (x1). Oscilaciones más amplias muerden y zumban; el grave del Rhodes zumba más."
+ },
+ "voice/terms/11/1": {
+  "en": "The Rhodes tone bar's ring in the attack, the bell, in dB against the program's own.",
+  "t": "El sonido de la barra tonal del Rhodes en el ataque, la campana, en dB frente al valor propio del programa."
+ },
+ "voice/terms/12/1": {
+  "en": "Where the pick strikes the string, as a share of its length from the bridge at the open string (1/5.5: a 5.5th of the way along); a fretted note's moves with its fret. Near the bridge is bright and thin, toward the neck round and full. The partials with a node there are not plucked.",
+  "t": "Dónde la púa ataca la cuerda, como fracción de su longitud desde el puente en la cuerda al aire (1/5,5: a un 5,5avo del camino); en una nota pisada se mueve con el traste. Cerca del puente, brillante y delgado; hacia el mástil, redondo y lleno. Los parciales con un nodo ahí no se pulsan."
+ },
+ "voice/terms/13/1": {
+  "en": "How fast the strings lose their highs, against the program's own (x1): the string's own loss, the part that grows with frequency. Below x1, fresh strings that ring bright; above, old strings going dead. On the basses it is the winding's loss, where grime and wear sit.",
+  "t": "Lo rápido que las cuerdas pierden los agudos, respecto al programa (x1): la pérdida propia de la cuerda, la que crece con la frecuencia. Por debajo de x1, cuerdas nuevas y brillantes; por encima, cuerdas viejas que se apagan. En los bajos es la pérdida del entorchado, donde se acumulan la suciedad y el desgaste."
+ },
+ "voice/terms/14/1": {
+  "en": "The guitar's tone pot, as its dial reads: 10 full up, the coil as the program has it; turned down, the pot lets the 22 nF capacitor across the pickup, which joins the cable's and lowers the pickup's resonance -- the highs go, and at 0 a honk is left near 0.7 kHz (on a bass a little higher). Worked out from each guitar's coil.",
+  "t": "El potenciómetro de tono de la guitarra, como lo marca su escala: 10 al máximo, la bobina tal como la tiene el programa; al bajarlo, el potenciómetro pone el condensador de 22 nF sobre la pastilla, que se suma al del cable y baja la resonancia de la pastilla: se van los agudos y en 0 queda un sonido nasal cerca de 0,7 kHz (en un bajo, algo más arriba). Calculado a partir de la bobina de cada guitarra."
+ },
+ "voice/terms/15/1": {
+  "en": "Where the harpsichord's quills pluck the strings, as a share of the string's length from its end (1/8.7: an 8.7th of the way along), the lower 8''s shown; every register's jacks move by the same ratio, so the 4' and the nasal upper 8' keep their places against it. Near the end is nasal and bright, further along round and full. The partials with a node there are not plucked. On an acoustic guitar, where the finger or pick takes the string, from 1/20 by the bridge to 1/3 over the neck, in whole shares: bright and thin by the bridge, round and hollow toward the neck.",
+  "t": "Dónde los plectros del clave pulsan las cuerdas, como fracción de la longitud de la cuerda desde su extremo (1/8,7: a un 8,7avo del camino), mostrado para el 8' inferior; los martinetes de cada registro se mueven en la misma proporción, así el 4' y el 8' superior nasal conservan su lugar respecto a él. Cerca del extremo, nasal y brillante; más adentro, redondo y lleno. Los parciales con un nodo ahí no se pulsan. En una guitarra acústica, dónde el dedo o la púa toma la cuerda, de 1/20 junto al puente a 1/3 sobre el mástil, en partes enteras: brillante y delgado junto al puente, redondo y hueco hacia el mástil."
+ },
+ "voice/terms/16/1": {
+  "en": "An acoustic guitar's body, by its lowest resonance in Hz: every resonance of the box and the air coupling under it move together. Lower is a bigger box, boomier and slower to speak; higher, a smaller one, tighter and brighter. On a violin, viola, cello or bass the same, shown by its first resonance: a violin's is its bridge hill.",
+  "t": "La caja de una guitarra acústica, por su resonancia más grave en Hz: todas las resonancias de la caja y el acoplamiento del aire por debajo se mueven juntos. Más grave es una caja mayor, más retumbante y lenta en hablar; más aguda, una menor, más tensa y brillante. En un violín, una viola, un violonchelo o un contrabajo lo mismo, mostrado por su primera resonancia: en el violín, su colina del puente."
+ },
+ "voice/terms/17/1": {
+  "en": "How long the felts on the jacks take to stop a string when the key comes up, every register's: the time to take the first 20 dB. Four real harpsichords measured 19 to 68 ms; a worn or loose felt is slower, and the note rings on after the key.",
+  "t": "Cuánto tardan los fieltros de los martinetes en parar una cuerda cuando sube la tecla, en todos los registros: el tiempo de los primeros 20 dB. Cuatro claves reales midieron de 19 a 68 ms; un fieltro gastado o flojo es más lento, y la nota sigue sonando tras la tecla."
+ },
+ "voice/terms/18/1": {
+  "en": "The bow on the string, as the slope of the string's own spectrum in dB an octave. Pressed close to the bridge, the corner the bow makes in the string is sharp and the upper partials stand up: bright and edgy. Light over the fingerboard it rounds, and they fall away: sweet and veiled.",
+  "t": "El arco sobre la cuerda, como la pendiente del espectro de la cuerda en dB por octava. Apretado cerca del puente, la esquina que el arco hace en la cuerda es aguda y los parciales altos sobresalen: brillante y áspero. Ligero sobre el diapasón se redondea y caen: dulce y velado."
+ },
+ "voice/terms/19/1": {
+  "en": "How many players the part has: 1 a soloist, the program's own a section, up to 16. A section's players are a few cents apart, each with a vibrato, an entry and a desk of their own. The section stays as loud whatever the count: players add in power.",
+  "t": "Cuántos intérpretes tiene la parte: 1 un solista, el valor propio del programa una sección, hasta 16. Los intérpretes de una sección están a unos cents entre sí, cada uno con su vibrato, su entrada y su atril. La sección suena igual de fuerte sea cual sea el número: los intérpretes se suman en potencia."
+ },
+ "voice/terms/20/0": {
+  "en": "SPREAD",
+  "t": "APERTURA"
+ },
+ "voice/terms/20/1": {
+  "en": "How far apart the players are in tune, in cents either way. 0 all in tune with each other; wider is a bigger, looser section, its beating faster. With one player it does nothing.",
+  "t": "Cuánto se separan en afinación los intérpretes, en cents a cada lado. 0 todos afinados entre sí; más ancho es una sección mayor y más suelta, con batimientos más rápidos. Con un solo intérprete no hace nada."
+ },
+ "voice/terms/21/1": {
+  "en": "The depth of each player's own vibrato at rest, in cents either way; each plays at a rate of their own. The mod wheel adds to it.",
+  "t": "La profundidad del vibrato propio de cada intérprete en reposo, en cents a cada lado; cada uno toca a su propia velocidad. La rueda de modulación se suma."
+ },
+ "voice/terms/22/1": {
+  "en": "The brass player's lips, as the slope of their buzz's spectrum in dB an octave, before the horn shapes it. Tight, firm lips buzz rich and bright; relaxed ones, round and warm. The note stays as loud.",
+  "t": "Los labios del instrumentista de metal, como la pendiente del espectro de su vibración en dB por octava, antes de que el instrumento la moldee. Labios firmes y tensos vibran ricos y brillantes; relajados, redondos y cálidos. La nota mantiene su volumen."
+ },
+ "voice/terms/23/1": {
+  "en": "The mouthpiece cup's depth, in millimetres. The cup and its throat are a resonator between the lips and the horn: a deeper cup holds more air and pops lower, darker and fuller; a shallower one higher, brighter and easier up high. The note stays as loud.",
+  "t": "La profundidad de la copa de la boquilla, en milímetros. La copa y su garganta son un resonador entre los labios y el instrumento: una copa más honda contiene más aire y resuena más grave, más oscura y llena; una más plana, más aguda, más brillante y más fácil en el agudo. La nota mantiene su volumen."
+ },
+ "voice/terms/24/1": {
+  "en": "The bell's diameter, in inches; the notches under it are the sizes makers build. Below its cutoff the flare sends the sound back down the tube rather than out, and the cutoff goes as one over the bell's size: a bigger bell radiates more of the low partials, fuller and rounder; a smaller one is thinner and more direct. The note stays as loud.",
+  "t": "El diámetro de la campana, en pulgadas; las marcas debajo son los tamaños que fabrican los constructores. Por debajo de su frecuencia de corte, el pabellón devuelve el sonido al tubo en vez de radiarlo, y el corte va como uno entre el tamaño: una campana más grande radia más parciales graves, más llena y redonda; una más pequeña es más delgada y directa. La nota mantiene su volumen."
+ },
+ "voice/terms/25/1": {
+  "en": "The bore, in inches -- the tubing's inside diameter, the size makers name (a trumpet's M .453, ML .459, L .462). A narrower bore brightens more as the player pushes: the wave steepens more in a narrower tube (a quarter narrower acts as a tenth more brassiness, Myers et al.); a larger bore stays broader and opens up. Played live, the push is aftertouch: leaning on the key opens the note.",
+  "t": "El calibre, en pulgadas: el diámetro interior del tubo, la medida que nombran los fabricantes (en la trompeta M .453, ML .459, L .462). Un calibre más estrecho se aclara más cuando el músico empuja: la onda se empina más en un tubo más estrecho (un cuarto más estrecho equivale a una décima más de brillo metálico, Myers et al.); un calibre mayor se mantiene más amplio y abierto. Tocado en directo, el empuje es el aftertouch: apoyarse en la tecla abre la nota."
+ },
+ "voice/terms/26/1": {
+  "en": "The mouthpiece cup's diameter across the rim's inside, in millimetres. Wider holds more air -- bigger and darker -- and leaves more lip free to vibrate; narrower is brighter and tighter, the lead players' choice.",
+  "t": "El diámetro de la copa de la boquilla por el interior del aro, en milímetros. Más ancha contiene más aire -- más grande y oscura -- y deja vibrar más labio; más estrecha es más brillante y firme, la elección de los primeros trompetas."
+ },
+ "voice/terms/27/1": {
+  "en": "The mouthpiece's throat, the narrowest place in it, in millimetres (a #27 drill is 3.66 mm). The throat is the resonator's neck: open, it pops higher, freer and broader to blow; tight, more resistance, and the tone gathers under the popping note. On a saxophone, the throat into the neck, 6 to 8 mm: measured on 27 mouthpieces (Ozdemir et al. 2021), 7 mm is the brightest and an open 8 mm throat much darker.",
+  "t": "La garganta de la boquilla, su punto más estrecho, en milímetros (una broca n.º 27 son 3,66 mm). Es el cuello del resonador: abierta, resuena más aguda, más libre y amplia al soplar; cerrada, más resistencia, y el tono se concentra bajo la nota de resonancia. En un saxofón, la garganta hacia el tudel, de 6 a 8 mm: medida en 27 boquillas (Ozdemir et al. 2021), 7 mm es la más brillante y una garganta abierta de 8 mm mucho más oscura."
+ },
+ "voice/terms/28/1": {
+  "en": "The cup's shape, from a bowl to a V. A bowl meets its throat at an edge and rings, a focused, brilliant peak; a V funnels into it, damped and broad -- a flugelhorn's and a horn's. A V holds less air for its depth, so it also pops higher.",
+  "t": "La forma de la copa, de cuenco a V. Un cuenco se une a la garganta con una arista y resuena, un pico concentrado y brillante; una V entra en embudo, amortiguada y amplia, como la del fliscorno y la trompa. Una V contiene menos aire para su profundidad, así que también resuena más aguda."
+ },
+ "voice/terms/29/1": {
+  "en": "The saxophone mouthpiece's lay, the length of the facing the reed closes against, 18 to 24 mm. Measured on 27 mouthpieces blown by an artificial mouth (Ozdemir et al., Acta Acustica 2021), it moves brightness the most of anything in a mouthpiece: a longer lay is brighter, and blows more freely.",
+  "t": "La tabla de la boquilla de saxofón, la longitud de la superficie contra la que cierra la caña, de 18 a 24 mm. Medida en 27 boquillas sopladas por una boca artificial (Ozdemir et al., Acta Acustica 2021), es lo que más mueve el brillo: una tabla más larga es más brillante y sopla con más libertad."
+ },
+ "voice/terms/30/1": {
+  "en": "The saxophone mouthpiece's baffle, its height over the reed just inside the tip, 0 (flat) to 5 mm. Measured in the same study: a high baffle is the brightest and most cutting, the rock and funk mouthpiece; flat to medium is round. The tip opening and the chamber, measured too, did not change the brightness, so they are not here.",
+  "t": "El deflector (baffle) de la boquilla de saxofón, su altura sobre la caña justo detrás de la punta, de 0 (plano) a 5 mm. Medido en el mismo estudio: un deflector alto es el más brillante e incisivo, la boquilla de rock y funk; de plano a medio suena redondo. La abertura de punta y la cámara, también medidas, no cambiaron el brillo, así que no están aquí."
+ },
+ "voice/terms/31/1": {
+  "en": "A flute's air jet against the edge of the embouchure hole (a recorder's against its labium), as the edge's offset from the jet's centre, in the jet's half-widths. From Fletcher & Douglas's jet model (JASA 1980), confirmed on an adjustable organ pipe: centred (0), the jet blows equally in and out and the even harmonics vanish -- hollow, the voicing of a modern recorder; off centre they come back and the odd ones move, the 3rd dipping near 1. Players shape a flute's colour this way with the lips. The voice's own is 0.5.",
+  "t": "El chorro de aire de la flauta contra el filo de la embocadura (en la flauta dulce, contra su bisel), como el desplazamiento del filo respecto al plano central del chorro, en medias anchuras del chorro. Según el modelo de chorro de Fletcher y Douglas (JASA 1980), confirmado en un tubo de órgano ajustable: centrado (0), el chorro sopla igual hacia dentro que hacia fuera y los armónicos pares desaparecen -- hueco, la voz de una flauta dulce moderna; descentrado vuelven y los impares se mueven, el 3.º baja cerca de 1. Así moldean los flautistas el color con los labios. El valor propio de la voz es 0,5."
+ },
+ "voice/terms/32/1": {
+  "en": "The breath heard with the tone, in dB against the voice's own. Each flute here was fitted with its breath: the concert flute's sustained wash to Iowa's flute (the spectrum between its harmonics, 65 dB under the first), the recorder's, pan flute's, shakuhachi's, whistle's, ocarina's and bottle's breath tables to their own recordings. AIR raises or lowers that breath as it was fitted, every band alike: up, an airy, breathy player; down toward a pure tone.",
+  "t": "El aliento que se oye con el tono, en dB frente al valor propio de la voz. Cada flauta aquí se ajustó con su aliento: el soplo sostenido de la flauta travesera a la flauta de Iowa (el espectro entre sus armónicos, 65 dB bajo el primero), las tablas de aliento de la flauta dulce, la de Pan, el shakuhachi, el silbato, la ocarina y la botella a sus propias grabaciones. AIRE sube o baja ese aliento tal como se ajustó, cada banda por igual: arriba, un intérprete con mucho aire; abajo, hacia un tono puro."
+ },
+ "voice/terms/33/0": {
+  "en": "FROM MIDI",
+  "t": "DESDE MIDI"
+ },
+ "voice/terms/33/1": {
+  "en": "Any knob can follow a controller: on the CONTROL card, a new route's VOICE row puts a knob, slider or pedal on one of the selected part's knobs, its travel across the knob's range. For a sequencer, every knob also answers the VOICE NRPN: NRPN MSB 48 (hex 30), LSB the knob's number, then the data entry's coarse and fine bytes (14 bits) across the knob's range. Either way the voice is built again once the controller has rested for 0.15 s -- a sweep is one rebuild, not many, and the notes after it have it. The numbers: FELT 0, FELT LEFT 1, STRIKE POINT 2, UNISON 3, LID 4, SOUNDBOARD 5, PICKUP 6, TINE OFFSET 7, PICKUP GAP 8, HAMMER SWING 9, TONE BAR 10, REED OFFSET 11, PICK 12, STRING AGE 13, TONE 14, PLUCK 15, DAMPER 16, BODY 17, BOW 18, PLAYERS 19, SPREAD 20, VIBRATO 21, BUZZ 22, CUP DEPTH 23, BELL 24, BORE 25, CUP WIDTH 26, THROAT 27, CUP SHAPE 28, LAY 29, BAFFLE 30, JET OFFSET 31, AIR 32.",
+  "t": "Cualquier mando puede seguir a un controlador: en la tarjeta CONTROL, la fila VOICE de una ruta nueva pone una perilla, un deslizador o un pedal sobre uno de los mandos de la parte seleccionada, su recorrido a lo largo del rango del mando. Para un secuenciador, cada mando responde también al NRPN VOICE: NRPN MSB 48 (hex 30), LSB el número del mando, y luego los bytes grueso y fino del data entry (14 bits) a lo largo del rango. En ambos casos la voz se reconstruye cuando el controlador lleva 0,15 s quieto: un barrido es una reconstrucción, no muchas, y las notas siguientes la tienen. Los números: FELT 0, FELT LEFT 1, STRIKE POINT 2, UNISON 3, LID 4, SOUNDBOARD 5, PICKUP 6, TINE OFFSET 7, PICKUP GAP 8, HAMMER SWING 9, TONE BAR 10, REED OFFSET 11, PICK 12, STRING AGE 13, TONE 14, PLUCK 15, DAMPER 16, BODY 17, BOW 18, PLAYERS 19, SPREAD 20, VIBRATO 21, BUZZ 22, CUP DEPTH 23, BELL 24, BORE 25, CUP WIDTH 26, THROAT 27, CUP SHAPE 28, LAY 29, BAFFLE 30, JET OFFSET 31, AIR 32."
+ },
+ "voice/terms/34/1": {
+  "en": "Under a brass instrument's knobs, chips for the sizes makers build -- each family's mouthpieces (from the makers' published dimensions), bores and bells -- and setups that set them together as known players had them, each described only as based on public knowledge of the setup that player has played -- never as their signature model. A chip lights where the knobs stand at it; turn a knob and you are between sizes.",
+  "t": "Bajo los mandos de un instrumento de metal, botones con los tamaños que fabrican los constructores -- las boquillas de cada familia (según las medidas publicadas por los fabricantes), calibres y campanas -- y configuraciones que los ajustan juntos como los tenían músicos conocidos, cada una descrita solo como basada en lo que se sabe públicamente del equipo que ha tocado ese músico, nunca como su modelo signature. Un botón se ilumina donde los mandos están en él; gira un mando y quedas entre tamaños."
+ },
+ "voice/terms/35/1": {
+  "en": "Puts every knob back to the voice's own value.",
+  "t": "Devuelve cada mando al valor propio de la voz."
+ },
+ "voice/terms/36/0": {
+  "en": "NATURAL VOICE · PANEL",
+  "t": "VOZ NATURAL · PANEL"
+ },
+ "voice/terms/36/1": {
+  "en": "On a synth part the card has two pages. NATURAL VOICE gives the synth the knobs of the instrument it imitates, by that instrument's names: a saw is a bowed string (BOW, PLAYERS, SPREAD), a square a clarinet (REED, TONE HOLES, and BORE, which narrows the square to a pulse as a cone adds the even harmonics), synth brass the brass (BUZZ, BELL, CUP DEPTH), a synth bass the bass (PICK, STRING AGE, TONE). Each moves several of the synth's own knobs at once, from the patch's settings; the middle is the patch as it is, and it is heard at once, without a rebuild. A knob you have set yourself on the PANEL stays as you set it. PANEL is the synth's own knobs. A synth with no natural instrument (a sweep, an effect) opens on its PANEL.",
+  "t": "En una parte de sinte, la tarjeta tiene dos páginas. VOZ NATURAL da al sinte las perillas del instrumento que imita, con los nombres de ese instrumento: una diente de sierra es una cuerda frotada (ARCO, INTÉRPRETES, APERTURA), una cuadrada un clarinete (LENGÜETA, AGUJEROS y CALIBRE, que estrecha la cuadrada a un pulso como un cono añade los armónicos pares), los metales de sinte los metales (LABIOS, CAMPANA, PROF. COPA), un bajo de sinte el bajo (PÚA, EDAD DE CUERDAS, TONO). Cada una mueve varias perillas del sinte a la vez, desde los ajustes del patch; el centro es el patch tal cual, y se oye al instante, sin reconstruir. Una perilla que hayas ajustado tú en el PANEL se queda como la dejaste. PANEL son las perillas del propio sinte. Un sinte sin instrumento natural (un barrido, un efecto) se abre en su PANEL."
+ },
  "piano:pedals/title": {
   "en": "Pedals",
   "t": "Pedales"
@@ -1515,49 +1679,293 @@
   "en": "With them on, the first part's undamped strings ring with what is played.",
   "t": "Con ellas activadas, las cuerdas sin apagar de la primera parte resuenan con lo que se toca."
  },
- "drums/title": {
-  "en": "Drums",
-  "t": "Batería"
+ "seq/title": {
+  "en": "Seq",
+  "t": "Sec"
  },
- "drums/intro": {
-  "en": "The selected part's drum kit as pads, grouped by kind, across the whole card: a drum machine's buttons. The kits, and what each sound is, are on the KITS card.",
-  "t": "El kit de la parte elegida como pads, agrupados por tipo, en toda la tarjeta: los botones de una caja de ritmos. Los kits y qué es cada sonido están en la tarjeta KITS."
+ "seq/intro": {
+  "en": "A Euclidean sequencer: each lane strikes one drum on HITS of its STEPS, spread as evenly as they can be. Four hits in sixteen steps is the beat; three in eight is the tresillo; five in eight, seven in sixteen and many other rhythms from around the world come out the same way. Each lane has its own length, so lanes of 16, 12 and 7 steps drift against each other and meet again.",
+  "t": "Un secuenciador euclidiano: cada carril golpea un tambor en HITS de sus STEPS, repartidos lo más uniformemente posible. Cuatro golpes en dieciséis pasos son el pulso; tres en ocho, el tresillo; cinco en ocho, siete en dieciséis y muchos otros ritmos del mundo salen igual. Cada carril tiene su propia longitud, así que carriles de 16, 12 y 7 pasos se desfasan y vuelven a encontrarse."
  },
- "drums/terms/0/0": {
+ "seq/terms/0/0": {
+  "en": "PLAY / STOP",
+  "t": "TOCAR / STOP"
+ },
+ "seq/terms/0/1": {
+  "en": "Runs the lanes on the drum part: the selected part if it is a drum kit, else the first that is. It keeps running while you use the other cards.",
+  "t": "Toca los carriles en la parte de batería: la parte elegida si es un kit, si no la primera que lo sea. Sigue sonando mientras usas las otras tarjetas."
+ },
+ "seq/terms/1/0": {
+  "en": "TEMPO",
+  "t": "TEMPO"
+ },
+ "seq/terms/1/1": {
+  "en": "Beats a minute. It is the metronome's tempo too: change either and both follow, and the metronome clicks on the sequencer's beats while it runs.",
+  "t": "Pulsos por minuto. Es también el tempo del metrónomo: cambia uno y ambos lo siguen, y el metrónomo marca los pulsos del secuenciador mientras suena."
+ },
+ "seq/terms/2/0": {
+  "en": "SWING",
+  "t": "SWING"
+ },
+ "seq/terms/2/1": {
+  "en": "50% is straight. Higher delays every second step, to 66% (a triplet feel) and up to 75%.",
+  "t": "50 % es recto. Más alto retrasa cada segundo paso, hasta 66 % (sensación de tresillo) y como mucho 75 %."
+ },
+ "seq/terms/3/0": {
+  "en": "STEPS A BEAT",
+  "t": "PASOS POR PULSO"
+ },
+ "seq/terms/3/1": {
+  "en": "How many steps make a beat: 4 for sixteenths, 3 for triplets, 2 for eighths.",
+  "t": "Cuántos pasos hacen un pulso: 4 para semicorcheas, 3 para tresillos, 2 para corcheas."
+ },
+ "seq/terms/4/0": {
+  "en": "DRUM",
+  "t": "TAMBOR"
+ },
+ "seq/terms/4/1": {
+  "en": "The sound a lane strikes. Tap it to choose one from the kit, or none to rest the lane.",
+  "t": "El sonido que golpea un carril. Tócalo para elegir uno del kit, o ninguno para que el carril descanse."
+ },
+ "seq/terms/5/0": {
+  "en": "STEPS AS STRUCK",
+  "t": "PASOS QUE SUENAN"
+ },
+ "seq/terms/5/1": {
+  "en": "The lane's steps: lit where it strikes, the beats' steps a shade lighter, the step playing now framed. Drag sideways along them to rotate the pattern.",
+  "t": "Los pasos del carril: encendidos donde golpea, los de los pulsos algo más claros, el que suena ahora enmarcado. Arrastra de lado para rotar el patrón."
+ },
+ "seq/terms/6/0": {
+  "en": "STEPS / HITS",
+  "t": "PASOS / GOLPES"
+ },
+ "seq/terms/6/1": {
+  "en": "The lane's length (1 to 32) and how many of its steps strike.",
+  "t": "La longitud del carril (1 a 32) y cuántos de sus pasos golpean."
+ },
+ "seq/terms/7/0": {
+  "en": "ROTATE",
+  "t": "ROTAR"
+ },
+ "seq/terms/7/1": {
+  "en": "Starts the pattern later by this many steps: the same rhythm, from another place in it.",
+  "t": "Empieza el patrón tantos pasos más tarde: el mismo ritmo, desde otro punto."
+ },
+ "seq/terms/8/0": {
+  "en": "VEL",
+  "t": "VEL"
+ },
+ "seq/terms/8/1": {
+  "en": "How hard the lane strikes, 1 to 127.",
+  "t": "Con qué fuerza golpea el carril, de 1 a 127."
+ },
+ "seq/terms/9/0": {
+  "en": "NUDGE",
+  "t": "EMPUJE"
+ },
+ "seq/terms/9/1": {
+  "en": "Moves the lane's notes off its steps, by part of a step: minus is ahead of the beat (pushing), plus behind it (laid back). The lit steps are drawn where the notes fall.",
+  "t": "Mueve las notas del carril una fracción de paso: menos es antes del pulso (empujando), más detrás (relajado). Los pasos encendidos se dibujan donde caen las notas."
+ },
+ "seq/terms/10/0": {
+  "en": "DRIFT",
+  "t": "DERIVA"
+ },
+ "seq/terms/10/1": {
+  "en": "Runs the lane a little faster (plus) or slower (minus) than the tempo, up to 5%, so it slides against the other lanes, as in Steve Reich's phase pieces: give two lanes the same drum and pattern and drift one by 0.5%. Set it back to 0 and the lane stays where it has slid; SYNC puts it back on the beat.",
+  "t": "Hace que el carril vaya un poco más rápido (más) o más lento (menos) que el tempo, hasta un 5 %, para que se deslice contra los demás carriles, como en las piezas de fase de Steve Reich: da a dos carriles el mismo tambor y patrón y haz derivar uno un 0,5 %. De vuelta a 0, el carril se queda donde se deslizó; SINCRO lo devuelve al pulso."
+ },
+ "seq/terms/11/0": {
+  "en": "ACCENT",
+  "t": "ACENTO"
+ },
+ "seq/terms/11/1": {
+  "en": "Every nth hit of the lane 20 harder (/2: every other one). A dash: none.",
+  "t": "Cada n-ésimo golpe del carril 20 más fuerte (/2: uno sí, uno no). Un guion: ninguno."
+ },
+ "seq/terms/12/0": {
+  "en": "SYNC",
+  "t": "SINCRO"
+ },
+ "seq/terms/12/1": {
+  "en": "Puts every lane back on the beat at the next step, wherever drift has taken it.",
+  "t": "Devuelve todos los carriles al pulso en el siguiente paso, adonde sea que la deriva los haya llevado."
+ },
+ "seq/terms/13/0": {
+  "en": "PATTERN / TIMING",
+  "t": "PATRÓN / TIEMPO"
+ },
+ "seq/terms/13/1": {
+  "en": "On the iPad and phone: which of the lane's numbers show, its pattern's (STEPS, HITS, ROTATE) or its timing's (NUDGE, DRIFT, ACCENT). VEL shows on both.",
+  "t": "En el iPad y el teléfono: qué números del carril se ven, los del patrón (PASOS, GOLPES, ROTAR) o los del tiempo (EMPUJE, DERIVA, ACENTO). VEL aparece en ambos."
+ },
+ "seq/terms/14/0": {
+  "en": "MUTE (M)",
+  "t": "SILENCIO (M)"
+ },
+ "seq/terms/14/1": {
+  "en": "Silences the lane, keeping its pattern.",
+  "t": "Silencia el carril conservando su patrón."
+ },
+ "seq/terms/15/0": {
+  "en": "Kept",
+  "t": "Guardado"
+ },
+ "seq/terms/15/1": {
+  "en": "The lanes, tempo and swing are kept in the session. It starts stopped.",
+  "t": "Los carriles, el tempo y el swing se guardan en la sesión. Empieza parado."
+ },
+ "seq/terms/16/0": {
+  "en": "SAVE MIDI",
+  "t": "GUARDAR MIDI"
+ },
+ "seq/terms/16/1": {
+  "en": "Writes the pattern as a MIDI file: BARS bars of BEATS A BAR beats, every lane from the start, with the tempo, the kit, and a user set's settings. It goes in the Sequences folder, on the FILES card, to play, render or take into another program. Swing, NUDGE and ACCENT are written as they play; a drifting lane is written as it drifts.",
+  "t": "Escribe el patrón como archivo MIDI: COMPASES compases de PULSOS POR COMPÁS pulsos, cada carril desde el principio, con el tempo, el kit y los ajustes de un set de usuario. Va a la carpeta Sequences, en la tarjeta ARCHIVOS, para tocarlo, renderizarlo o llevarlo a otro programa. El swing, el EMPUJE y el ACENTO se escriben como suenan; un carril que deriva, tal como deriva."
+ },
+ "play/title": {
+  "en": "Play",
+  "t": "Tocar"
+ },
+ "play/intro": {
+  "en": "The parts played by touch, without a keyboard plugged in: a keyboard for the selected part, or the kit's pads, grouped by kind, for the drum part. Choosing a part turns the card to its kind; KEYS and PADS turn it by hand. Choose the sound itself on the LIBRARY card.",
+  "t": "Las partes tocadas con los dedos, sin teclado conectado: un teclado para la parte elegida, o los pads del kit, agrupados por tipo, para la parte de batería. Elegir una parte cambia la tarjeta a su tipo; KEYS y PADS la cambian a mano. El sonido en sí se elige en la tarjeta LIBRARY."
+ },
+ "play/terms/0/0": {
+  "en": "A key",
+  "t": "Una tecla"
+ },
+ "play/terms/0/1": {
+  "en": "Plays while it is held, as hard as VEL says: by position, nearer its front edge is harder. Every finger plays its own key, so chords work. A held key is lit brighter the harder it was struck.",
+  "t": "Suena mientras se mantiene, con la fuerza que diga VEL: por posición, más cerca del borde delantero es más fuerte. Cada dedo toca su propia tecla, así que los acordes funcionan. Una tecla mantenida se ilumina más cuanto más fuerte se tocó."
+ },
+ "play/terms/1/0": {
+  "en": "◀ OCTAVE / OCTAVE ▶",
+  "t": "◀ OCTAVA / OCTAVA ▶"
+ },
+ "play/terms/1/1": {
+  "en": "Moves the keyboard down or up an octave. Its range is shown between them.",
+  "t": "Mueve el teclado una octava hacia abajo o hacia arriba. Su extensión aparece entre los dos."
+ },
+ "play/terms/2/0": {
+  "en": "SUSTAIN",
+  "t": "SOSTENIDO"
+ },
+ "play/terms/2/1": {
+  "en": "The part's sustain pedal: lit, what the keys play rings on. Leaving the card lets it go.",
+  "t": "El pedal de sostenido de la parte: encendido, lo que tocas sigue sonando. Al salir de la tarjeta se suelta."
+ },
+ "play/terms/3/0": {
+  "en": "How many keys",
+  "t": "Cuántas teclas"
+ },
+ "play/terms/3/1": {
+  "en": "Four octaves on a computer, three on the iPad, two on the phone.",
+  "t": "Cuatro octavas en un ordenador, tres en el iPad, dos en el teléfono."
+ },
+ "play/terms/4/0": {
+  "en": "A finger drawn along a held key",
+  "t": "Un dedo deslizado sobre una tecla pulsada"
+ },
+ "play/terms/4/1": {
+  "en": "Chosen under VEL. GLISSANDO: each key it crosses plays in turn. BEND: drawn sideways it bends the part's pitch, a key's width a semitone, up to the bend range on the Setup card; the latest finger bends, and lifting it lets the pitch back. AFTERTOUCH: drawn toward the front edge it presses the key harder (the channel's aftertouch, the deepest finger's), for the sounds that answer it.",
+  "t": "Se elige en VEL. GLISSANDO: cada tecla que cruza suena por turno. BEND: deslizado de lado curva la altura de la parte, el ancho de una tecla un semitono, hasta el rango de bend de la tarjeta de configuración; el último dedo puesto curva, y al levantarlo la altura vuelve. AFTERTOUCH: deslizado hacia el borde delantero pulsa la tecla con más fuerza (el aftertouch del canal, el del dedo más hondo), para los sonidos que responden a él."
+ },
+ "play/terms/5/0": {
+  "en": "PADS ▸ / KEYS ▸",
+  "t": "PADS ▸ / TECLAS ▸"
+ },
+ "play/terms/5/1": {
+  "en": "The other view. PADS plays the drum part: the selected part if it is a kit, otherwise the first part that is, as the SEQ card does. KEYS plays the selected part on the keyboard.",
+  "t": "La otra vista. PADS toca la parte de batería: la parte elegida si es un kit; si no, la primera parte que lo sea, como la tarjeta SEQ. KEYS toca la parte elegida en el teclado."
+ },
+ "play/terms/6/0": {
   "en": "A pad",
   "t": "Un pad"
  },
- "drums/terms/0/1": {
+ "play/terms/6/1": {
   "en": "Strikes its sound, as hard as VEL says: by position, higher up the pad is harder. Several fingers can play at once. Pads light as the keyboard, a file or the sequencer plays them.",
   "t": "Golpea su sonido, tan fuerte como dice VEL: por posición, más arriba en el pad es más fuerte. Varios dedos pueden tocar a la vez. Los pads se iluminan cuando el teclado, un archivo o el secuenciador los tocan."
  },
- "drums/terms/1/0": {
+ "play/terms/7/0": {
   "en": "The strip (right)",
   "t": "La franja (derecha)"
  },
- "drums/terms/1/1": {
+ "play/terms/7/1": {
   "en": "Drag along it to scroll the pads without striking one. A finger drawn up or down the pads scrolls them too, but the pad it landed on sounds first.",
   "t": "Arrastra a lo largo para desplazar los pads sin golpear ninguno. Un dedo arrastrado arriba o abajo sobre los pads también los desplaza, pero el pad donde cae suena primero."
  },
- "drums/terms/3/0": {
-  "en": "KITS ▸",
-  "t": "KITS ▸"
+ "play/terms/8/1": {
+  "en": "The pad struck last: what its sound is, and the kit it borrows from when it does. On a user set, where its sound comes from and its own pitch, level, pan and mute. KEY again to play.",
+  "t": "El último pad tocado: qué es su sonido y el kit del que lo toma, si lo toma de otro. En un set de usuario, de dónde viene su sonido y su propia altura, nivel, panorama y silencio. KEY otra vez para tocar."
  },
- "drums/terms/3/1": {
-  "en": "The KITS card: choose a kit, see what each sound is, build a user set.",
-  "t": "La tarjeta KITS: elegir un kit, ver qué es cada sonido, construir un set de usuario."
+ "play/terms/9/0": {
+  "en": "VEL",
+  "t": "VEL"
  },
- "drums/terms/4/0": {
-  "en": "The key",
-  "t": "La tecla"
+ "play/terms/9/1": {
+  "en": "How hard a touch plays the keys and the pads. See Touch.",
+  "t": "Con qué fuerza toca un toque las teclas y los pads. Véase Toque."
  },
- "drums/terms/4/1": {
-  "en": "Each pad's key name.",
-  "t": "El nombre de tecla de cada pad."
+ "play/terms/10/0": {
+  "en": "User Set 1 / 2",
+  "t": "User Set 1 / 2"
+ },
+ "play/terms/10/1": {
+  "en": "Kits you build yourself: each key takes its sound from any key of any kit, with its own pitch, level and pan. Choose a key, then its sound.",
+  "t": "Kits que construyes tú: cada tecla toma su sonido de cualquier tecla de cualquier kit, con su propia afinación, nivel y paneo. Elige una tecla y luego su sonido."
+ },
+ "play:touch/title": {
+  "en": "Touch",
+  "t": "Toque"
+ },
+ "play:touch/intro": {
+  "en": "How hard a finger plays the PLAY card's keys and pads, under its VEL. People like it different ways, so there is a choice. Kept in the session.",
+  "t": "Con qué fuerza toca un dedo las teclas y los pads de la tarjeta PLAY, bajo su VEL. A cada cual le gusta de una manera, por eso hay elección. Se guarda en la sesión."
+ },
+ "play:touch/terms/0/1": {
+  "en": "The keys and the pads play by the same settings.",
+  "t": "Las teclas y los pads tocan con los mismos ajustes."
+ },
+ "play:touch/terms/1/0": {
+  "en": "THESE KEYS (PADS) THEIR OWN WAY",
+  "t": "ESTAS TECLAS (PADS) A SU MANERA"
+ },
+ "play:touch/terms/1/1": {
+  "en": "The keys, or the pads, keep settings of their own, starting from the shared ones.",
+  "t": "Las teclas, o los pads, guardan ajustes propios, a partir de los compartidos."
+ },
+ "play:touch/terms/2/1": {
+  "en": "Every note plays at one velocity, VELOCITY (1 to 127), wherever it is touched.",
+  "t": "Cada nota suena con una sola velocidad, VELOCIDAD (1 a 127), se toque donde se toque."
+ },
+ "play:touch/terms/3/1": {
+  "en": "Where the finger lands: a key's front edge and a pad's top play hardest.",
+  "t": "Donde cae el dedo: el borde delantero de una tecla y la parte de arriba de un pad suenan más fuerte."
+ },
+ "play:touch/terms/4/0": {
+  "en": "SOFT END / HARD END",
+  "t": "EXTR. SUAVE / EXTR. FUERTE"
+ },
+ "play:touch/terms/4/1": {
+  "en": "The velocities at the two ends. Drag up or down to change them; hold to type one.",
+  "t": "Las velocidades en los dos extremos. Arrastra arriba o abajo para cambiarlas; mantén pulsado para escribir una."
+ },
+ "play:touch/terms/5/0": {
+  "en": "SOFT / LINEAR / HARD",
+  "t": "SUAVE / LINEAL / DURA"
+ },
+ "play:touch/terms/5/1": {
+  "en": "The curve between them. SOFT keeps most of the touch quiet and saves the loud notes for the hard end; HARD plays loud sooner; LINEAR is even.",
+  "t": "La curva entre ambos. SUAVE mantiene casi todo el toque bajo y deja las notas fuertes para el extremo fuerte; DURA suena fuerte antes; LINEAL es pareja."
+ },
+ "play:touch/terms/6/1": {
+  "en": "Swaps the ends: the back of a key, or the foot of a pad, plays hardest.",
+  "t": "Intercambia los extremos: el fondo de una tecla, o la parte de abajo de un pad, suena más fuerte."
  },
  "drums:user/title": {
-  "en": "A user set's key",
-  "t": "Tecla de un set de usuario"
+  "en": "A user set's key (PLAY, KEY)",
+  "t": "La tecla de un set de usuario (PLAY, KEY)"
  },
  "drums:user/intro": {
   "en": "Where the chosen key gets its sound, and how it plays it.",
@@ -1578,6 +1986,46 @@
  "drums:user/terms/1/1": {
   "en": "Up or down from the sound as recorded, in semitones (GS: the play note).",
   "t": "Arriba o abajo del sonido grabado, en semitonos (GS: play note)."
+ },
+ "drums:user/terms/2/0": {
+  "en": "LEVEL",
+  "t": "NIVEL"
+ },
+ "drums:user/terms/2/1": {
+  "en": "The key's own level, 0 to 127. A dash: the kit's own.",
+  "t": "El nivel propio de la tecla, de 0 a 127. Un guion: el del kit."
+ },
+ "drums:user/terms/3/0": {
+  "en": "PAN",
+  "t": "PAN"
+ },
+ "drums:user/terms/3/1": {
+  "en": "Left to right; \"random\" moves each hit somewhere new. A dash: the kit's own.",
+  "t": "De izquierda a derecha; \"aleatorio\" mueve cada golpe a otro sitio. Un guion: el del kit."
+ },
+ "drums:user/terms/4/0": {
+  "en": "MUTE",
+  "t": "SILENCIO"
+ },
+ "drums:user/terms/4/1": {
+  "en": "Lit, the key does not play (GS: Rx note on, off).",
+  "t": "Encendido, la tecla no suena (GS: Rx note on apagado)."
+ },
+ "drums:user/terms/5/0": {
+  "en": "Drag or hold",
+  "t": "Arrastrar o mantener"
+ },
+ "drums:user/terms/5/1": {
+  "en": "Drag a value up or down; hold it to type one. The key plays when you let go.",
+  "t": "Arrastra un valor arriba o abajo; mantenlo para escribirlo. La tecla suena al soltar."
+ },
+ "drums:user/terms/6/0": {
+  "en": "Kept",
+  "t": "Guardado"
+ },
+ "drums:user/terms/6/1": {
+  "en": "User sets are kept in the session, as a GS module keeps them.",
+  "t": "Los sets de usuario se guardan en la sesión, como los guarda un módulo GS."
  },
  "effects/title": {
   "en": "Effects",
@@ -2047,6 +2495,30 @@
   "en": "Lit is playing now; blinking is being built.",
   "t": "Encendida es la que suena ahora; parpadeando, la que se está construyendo."
  },
+ "tuning/terms/6/1": {
+  "en": "Every part: the tiles set the rig's tuning. This part: they set the selected part's own, kept until its program changes.",
+  "t": "Todas las partes: las fichas fijan la afinación del equipo. Esta parte: fijan la propia de la parte seleccionada, hasta que cambie su programa."
+ },
+ "tuning/terms/7/1": {
+  "en": "On: an instrument with a tuning of its own plays it, at the rig's A. Off: every voice in the rig's tuning.",
+  "t": "Sí: un instrumento con afinación propia la toca, en el La del equipo. No: cada voz en la afinación del equipo."
+ },
+ "tuning/terms/8/1": {
+  "en": "As the instrument: its own tuning, or the rig's where it has none. The rig's: the rig's tuning, whatever the instrument. Or any tuning below, at the rig's A.",
+  "t": "Como el instrumento: su afinación propia, o la del equipo si no tiene. La del equipo: la afinación del equipo, sea cual sea el instrumento. O cualquier afinación de abajo, en el La del equipo."
+ },
+ "tuning/terms/9/1": {
+  "en": "The Pleyel: the French aural tuning of the 1840s (Cordier's reconstruction), worked out on that piano's strings.",
+  "t": "Pleyel: la afinación francesa de oído de la década de 1840 (reconstrucción de Cordier), calculada sobre las cuerdas de ese piano."
+ },
+ "tuning/terms/10/0": {
+  "en": "A4 for every tuning",
+  "t": "A4 para toda afinación"
+ },
+ "tuning/terms/10/1": {
+  "en": "Concert pitch: one A for every tuning, the rig's and each part's own, in place of each tuning's own A (a baroque tuning's 415, a modern one's 440). Every patch is built again at it.",
+  "t": "Diapasón: un La para toda afinación, la del equipo y la propia de cada parte, en lugar del La de cada afinación (415 en una barroca, 440 en una moderna). Todos los sonidos se vuelven a construir con él."
+ },
  "tn:shape/title": {
   "en": "The tuning's shape",
   "t": "La forma de la afinación"
@@ -2078,6 +2550,78 @@
  "tn:shape/terms/2/1": {
   "en": "The pitch of the A above middle C.",
   "t": "La altura del La por encima del Do central."
+ },
+ "tn:key/title": {
+  "en": "Clavitone variants",
+  "t": "Variantes Clavitone"
+ },
+ "tn:key/intro": {
+  "en": "Two chains of pure fifths, joined by one third, the bridge: the model behind every Clavitone tuning. Each variant has a name and its parameters, and you can change any of them: the key, the bridge, the octaves and, on stretched octaves, the route between the chains. Under Every part every part plays it; under This part, the selected part.",
+  "t": "Dos cadenas de quintas puras, unidas por una tercera, el puente: el modelo de cada afinación Clavitone. Cada variante tiene un nombre y sus parámetros, y puedes cambiar cualquiera: la tonalidad, el puente, las octavas y, con octavas estiradas, el camino entre las cadenas. En Todas las partes la tocan todas; en Esta parte, la parte elegida."
+ },
+ "tn:key/terms/0/0": {
+  "en": "Variants",
+  "t": "Variantes"
+ },
+ "tn:key/terms/0/1": {
+  "en": "Baroque (pure bridge, G, a piano's octaves); Romantic Meantone (mean bridge, E-flat); Stretched Helmholtz (A, its chains joined by octaves alone); and the two for pipes. A changed parameter makes it your own variant.",
+  "t": "Barroco (puente puro, Sol, octavas de un piano); Mesotónico romántico (puente medio, Mi bemol); Helmholtz estirado (La, sus cadenas unidas solo por octavas); y las dos para tubos. Un parámetro cambiado la convierte en tu propia variante."
+ },
+ "tn:key/terms/1/0": {
+  "en": "The keys",
+  "t": "Las tonalidades"
+ },
+ "tn:key/terms/1/1": {
+  "en": "The key the music centres on. Its I, IV, V, iii and vi chords stand on pure fifths, and all six of its chords have the bridge as their major third; only ii's fifth is narrow.",
+  "t": "La tonalidad en torno a la que gira la música. Sus acordes I, IV, V, iii y vi se apoyan en quintas puras, y sus seis acordes tienen el puente como tercera mayor; solo la quinta de ii es estrecha."
+ },
+ "tn:key/terms/2/0": {
+  "en": "Under each key",
+  "t": "Bajo cada tonalidad"
+ },
+ "tn:key/terms/2/1": {
+  "en": "Its major third, then its fifth, in cents from pure (5:4 and 3:2). On pure octaves, the model's, exact; on stretched ones, read from C4 to C5. Brightest: pure; lit: within half a syntonic comma.",
+  "t": "Su tercera mayor y luego su quinta, en cents respecto de lo puro (5:4 y 3:2). Con octavas puras, las del modelo, exactas; con octavas estiradas, leídas de C4 a C5. Más brillante: pura; iluminada: a menos de media coma sintónica."
+ },
+ "tn:key/terms/3/0": {
+  "en": "BRIDGE THIRD",
+  "t": "TERCERA PUENTE"
+ },
+ "tn:key/terms/3/1": {
+  "en": "The third that joins the chains, from Helmholtz's schismatic third up to Even. Pure: your key's I, IV and V are just, its ii's fifth a whole comma narrow. Toward Even your key gives up purity and the key a tritone away gains the same; Mean is the hybrid mean's.",
+  "t": "La tercera que une las cadenas, desde la tercera esquismática de Helmholtz hasta Igual. Pura: I, IV y V de tu tonalidad son justos y la quinta de su ii es una coma entera más estrecha. Hacia Igual tu tonalidad cede pureza y la tonalidad a un tritono gana lo mismo; Media es la de la media híbrida."
+ },
+ "tn:key/terms/4/0": {
+  "en": "OCTAVES",
+  "t": "OCTAVAS"
+ },
+ "tn:key/terms/4/1": {
+  "en": "Pure, 2:1, for pipes and harpsichords. A piano's: each octave on the lower note's 2nd partial, by the fitted grand. A piano's middle octave repeated by 2:1. Or each instrument's own: every piano part on its own strings' stiffness; the rest pure.",
+  "t": "Puras, 2:1, para tubos y claves. Las de un piano: cada octava sobre el 2.º parcial de la nota inferior, según el piano de cola ajustado. La octava central de un piano repetida por 2:1. O las de cada instrumento: cada parte de piano sobre la rigidez de sus propias cuerdas; el resto puras."
+ },
+ "tn:key/terms/5/0": {
+  "en": "ROUTE",
+  "t": "CAMINO"
+ },
+ "tn:key/terms/5/1": {
+  "en": "On stretched octaves, how chain two is reached: the bridge then a fifth up and two octaves down; the bridge then an octave down and a fourth; or three octaves and no bridge third. Each sends a different share of the comma into the octaves.",
+  "t": "Con octavas estiradas, cómo se llega a la cadena dos: el puente y luego una quinta arriba y dos octavas abajo; el puente y luego una octava abajo y una cuarta; o tres octavas y ninguna tercera puente. Cada uno manda una parte distinta de la coma a las octavas."
+ },
+ "tn:key/terms/6/0": {
+  "en": "Two keys",
+  "t": "Dos tonalidades"
+ },
+ "tn:key/terms/6/1": {
+  "en": "Every such tuning serves two keys a tritone apart: yours, and the one shown under it. From Mean to Even both are good: eight good thirds in all.",
+  "t": "Toda afinación así sirve a dos tonalidades a un tritono: la tuya y la que se muestra debajo. De Media a Igual las dos son buenas: ocho terceras buenas en total."
+ },
+ "tn:key/terms/7/0": {
+  "en": "The counts",
+  "t": "Los recuentos"
+ },
+ "tn:key/terms/7/1": {
+  "en": "However a tuning is made, at most 4 of its 12 thirds can be pure and at most 8 within half a comma (proved for pure octaves with no fifth wider than pure).",
+  "t": "Se haga como se haga una afinación, como mucho 4 de sus 12 terceras pueden ser puras y como mucho 8 a menos de media coma (demostrado para octavas puras sin quintas más anchas que puras)."
  },
  "tn:east/title": {
   "en": "Eastern tuning",
@@ -2278,6 +2822,54 @@
  "ct:new/terms/6/1": {
   "en": "What it becomes.",
   "t": "En qué se convierte."
+ },
+ "ct:new/terms/7/1": {
+  "en": "One of the selected part's VOICE knobs. The controller's travel spans the knob's range, and the voice is built again once the controller rests (0.15 s): a sweep is one rebuild, not many.",
+  "t": "Uno de los mandos VOICE de la parte seleccionada. El recorrido del controlador abarca el rango del mando, y la voz se reconstruye cuando el controlador se detiene (0,15 s): un barrido es una reconstrucción, no muchas."
+ },
+ "ct:new/terms/8": {
+  "en": "HOW",
+  "t": "CÓMO"
+ },
+ "ct:new/terms/9/0": {
+  "en": "KEEP THE ORIGINAL TOO",
+  "t": "MANTENER TAMBIÉN EL ORIGINAL"
+ },
+ "ct:new/terms/9/1": {
+  "en": "The original still does its own job as well.",
+  "t": "El original sigue haciendo también su propia función."
+ },
+ "ct:new/terms/10/0": {
+  "en": "LATCH (PRESS ON, PRESS OFF)",
+  "t": "ENCLAVAR (PULSAR ON, PULSAR OFF)"
+ },
+ "ct:new/terms/10/1": {
+  "en": "For a switch: one press turns it on, the next off.",
+  "t": "Para un interruptor: una pulsación lo activa, la siguiente lo desactiva."
+ },
+ "ct:new/terms/11/0": {
+  "en": "PUSH INTO IT TO DAMP",
+  "t": "PRESIONAR PARA APAGAR"
+ },
+ "ct:new/terms/11/1": {
+  "en": "For a key as the sustain: pressing into it lowers the dampers.",
+  "t": "Para una tecla que hace de sostenido: presionarla baja los apagadores."
+ },
+ "ct:new/terms/12/0": {
+  "en": "EVERY CHANNEL / CHANNEL n",
+  "t": "TODOS LOS CANALES / CANAL n"
+ },
+ "ct:new/terms/12/1": {
+  "en": "Every part, or only the selected part's channel.",
+  "t": "Todas las partes, o solo el canal de la parte seleccionada."
+ },
+ "ct:new/terms/13/0": {
+  "en": "ADD THE ROUTE",
+  "t": "AÑADIR LA RUTA"
+ },
+ "ct:new/terms/13/1": {
+  "en": "Adds it. The line beside it says what it will do.",
+  "t": "La añade. La línea de al lado dice lo que hará."
  },
  "scenes/title": {
   "en": "Scenes",
@@ -2831,83 +3423,103 @@
   "en": "From how many voices the graphics chip helps render the sound; the display counts the voices sounding. A few voices are quicker on the processor, many on the graphics chip, and where the two cross differs from device to device. OFF: never. 1: from the first note. To find it, hold many notes and try the numbers: keep the one where CPU on the display reads lowest.",
   "t": "A partir de cuántas voces ayuda el chip gráfico a calcular el sonido; la pantalla cuenta las voces que suenan. Pocas voces van más rápido en el procesador, muchas en el chip gráfico, y el punto donde se cruzan cambia de un aparato a otro. OFF: nunca. 1: desde la primera nota. Para encontrarlo: mantenga muchas notas y pruebe los números; quédese con el que deje más baja la CPU de la pantalla."
  },
- "su:device/terms/4/0": {
+ "su:device/terms/4/1": {
+  "en": "EXACT: the graphics chip computes exactly what the processor would, noise and all. FAST: its noise and a pipe's chiff drawn from a 32-bit hash instead of a 64-bit one, and its sines from the chip's own quick functions; phones' graphics chips (Adreno, Mali, Samsung's) do 64-bit sums slowly. The noise is as random but not the same draw, and a pure tone may carry a faint error. From the next start.",
+  "t": "EXACTO: el chip gráfico calcula exactamente lo que calcularía el procesador, ruido incluido. RÁPIDO: su ruido y el chiff de un tubo salen de un hash de 32 bits en lugar de uno de 64, y sus senos de las funciones rápidas del chip; los chips gráficos de los teléfonos (Adreno, Mali, Samsung) hacen despacio las sumas de 64 bits. El ruido es igual de aleatorio pero no la misma tirada, y un tono puro puede llevar un error leve. Desde el próximo arranque."
+ },
+ "su:device/terms/5/1": {
+  "en": "A synth note is built with every oscillator's harmonics, including those turned off, so a knob can bring them in. DROP: the ones that make no sound are let go as the note starts, which can save most of its voices (Sine Lead: about 350 to under 30). An oscillator turned up while a note is held is then heard from the next note. KEEP: every harmonic stays, as before.",
+  "t": "Una nota de sintetizador se construye con los armónicos de cada oscilador, también los apagados, para que un mando pueda traerlos. DESCARTAR: los que no suenan se sueltan al empezar la nota, lo que puede ahorrar la mayoría de sus voces (Sine Lead: de unas 350 a menos de 30). Un oscilador subido con una nota mantenida se oye entonces desde la nota siguiente. CONSERVAR: se quedan todos los armónicos, como antes."
+ },
+ "su:device/terms/6/1": {
+  "en": "The most voices that may sound at once: the same count as VOICES on the display. A weaker device, or its graphics chip, can take only so many; past the limit a new note does not sound, and Notes with no room counts it. AUTO: no limit.",
+  "t": "Las voces que pueden sonar a la vez como máximo: la misma cuenta que VOCES en la pantalla. Un aparato más débil, o su chip gráfico, solo admite tantas; pasado el límite una nota nueva no suena, y Notas sin sitio la cuenta. AUTO: sin límite."
+ },
+ "su:device/terms/7/0": {
   "en": "THIN THE SOUND UNDER LOAD",
   "t": "ALIGERAR EL SONIDO BAJO CARGA"
  },
- "su:device/terms/4/1": {
+ "su:device/terms/7/1": {
   "en": "When blocks of sound take too long, the quietest upper partials are let go so the rest plays on. AUTO: thinning starts once blocks take all of their time. 70%, 85%: sooner, at about that share of it. NEVER: nothing is thinned, and an overload is heard as clicks or borrowed time.",
   "t": "Cuando los bloques de sonido tardan demasiado, se sueltan los parciales agudos más débiles para que el resto siga sonando. AUTO: se empieza a aligerar cuando los bloques ocupan todo su tiempo. 70%, 85%: antes, más o menos a esa parte de él. NUNCA: no se aligera nada, y una sobrecarga se oye como chasquidos o tiempo prestado."
  },
  "su:device/terms/8/0": {
-  "en": "Underruns",
-  "t": "Cortes"
- },
- "su:device/terms/8/1": {
-  "en": "Times the device ran out of sound: a click or a gap. Counted from your last change here.",
-  "t": "Veces que el aparato se quedó sin sonido: un chasquido o un hueco. Contadas desde su último cambio aquí."
- },
- "su:device/terms/9/0": {
-  "en": "Blocks late",
-  "t": "Bloques tardíos"
- },
- "su:device/terms/9/1": {
-  "en": "The share of blocks that took longer than their time.",
-  "t": "La proporción de bloques que tardaron más que su tiempo."
- },
- "su:device/terms/10/0": {
-  "en": "Partials thinned",
-  "t": "Parciales aligerados"
- },
- "su:device/terms/10/1": {
-  "en": "How many partials were let go under load.",
-  "t": "Cuántos parciales se soltaron bajo carga."
- },
- "su:device/terms/11/0": {
-  "en": "Least left as the device asked",
-  "t": "Mínimo restante al pedir"
- },
- "su:device/terms/11/1": {
-  "en": "The least sound still ready when the device asked for more. Near zero is close to a dropout.",
-  "t": "El mínimo de sonido aún listo cuando el aparato pidió más. Cerca de cero está a punto de un corte."
- },
- "su:device/terms/12/0": {
-  "en": "The device's own underruns",
-  "t": "Cortes del propio aparato"
- },
- "su:device/terms/12/1": {
-  "en": "Android's own count of dropouts after the app has handed the sound over.",
-  "t": "La cuenta propia de Android de cortes después de que la app entregó el sonido."
- },
- "su:device/terms/5/0": {
   "en": "KEEP THE PROCESSOR BUSY",
   "t": "MANTENER OCUPADO EL PROCESADOR"
  },
- "su:device/terms/5/1": {
+ "su:device/terms/8/1": {
   "en": "Android only. On battery a phone lets its processor's speed fall the moment the music's thread looks idle, and the next chord is made slowly. This keeps the thread busy for that share of its time while notes sound and for 20 seconds after, never at rest. More: steadier under sudden load, and more battery used. AUTO is 50% where Android gave the thread its priority; without that priority it does harm, so AUTO is then off.",
   "t": "Solo Android. Con batería, un teléfono deja caer la velocidad del procesador en cuanto el hilo de la música parece inactivo, y el siguiente acorde se calcula despacio. Esto mantiene ocupado el hilo durante esa parte de su tiempo mientras suenan notas y 20 segundos después, nunca en reposo. Más: más estable ante cargas repentinas, y más consumo de batería. AUTO es 50% donde Android dio al hilo su prioridad; sin esa prioridad perjudica, y entonces AUTO queda desactivado."
  },
- "su:device/terms/6/0": {
+ "su:device/terms/9/0": {
   "en": "PERFORMANCE HINTS",
   "t": "INDICACIONES DE RENDIMIENTO"
  },
- "su:device/terms/6/1": {
+ "su:device/terms/9/1": {
   "en": "Android 13 and later. The app tells Android which thread makes the music and how long a block may take, and Android raises the processor's speed when blocks run late. Not every phone listens.",
   "t": "Android 13 y posteriores. La app indica a Android qué hilo hace la música y cuánto puede tardar un bloque, y Android sube la velocidad del procesador cuando los bloques se retrasan. No todos los teléfonos lo atienden."
  },
- "su:device/terms/7/0": {
+ "su:device/terms/10/0": {
   "en": "FAST CORES ONLY",
   "t": "SOLO NÚCLEOS RÁPIDOS"
  },
- "su:device/terms/7/1": {
+ "su:device/terms/10/1": {
   "en": "Keeps the music's thread off the phone's slowest cores. The figure shows the cores and their top speeds. Try it if blocks run late while CPU on the display is low.",
   "t": "Mantiene el hilo de la música fuera de los núcleos más lentos del teléfono. La cifra muestra los núcleos y sus velocidades máximas. Pruébelo si los bloques se retrasan mientras la CPU de la pantalla está baja."
  },
+ "su:device/terms/11/0": {
+  "en": "Underruns",
+  "t": "Cortes"
+ },
+ "su:device/terms/11/1": {
+  "en": "Times the device ran out of sound: a click or a gap. Counted from your last change here.",
+  "t": "Veces que el aparato se quedó sin sonido: un chasquido o un hueco. Contadas desde su último cambio aquí."
+ },
+ "su:device/terms/12/0": {
+  "en": "Blocks late",
+  "t": "Bloques tardíos"
+ },
+ "su:device/terms/12/1": {
+  "en": "The share of blocks that took longer than their time.",
+  "t": "La proporción de bloques que tardaron más que su tiempo."
+ },
  "su:device/terms/13/0": {
+  "en": "Partials thinned",
+  "t": "Parciales aligerados"
+ },
+ "su:device/terms/13/1": {
+  "en": "How many partials were let go under load.",
+  "t": "Cuántos parciales se soltaron bajo carga."
+ },
+ "su:device/terms/14/1": {
+  "en": "Notes that did not sound because MOST VOICES was reached.",
+  "t": "Notas que no sonaron porque se alcanzó VOCES COMO MÁXIMO."
+ },
+ "su:device/terms/15/1": {
+  "en": "How many silent harmonics were let go as their notes started.",
+  "t": "Cuántos armónicos mudos se soltaron al empezar sus notas."
+ },
+ "su:device/terms/16/0": {
+  "en": "Least left as the device asked",
+  "t": "Mínimo restante al pedir"
+ },
+ "su:device/terms/16/1": {
+  "en": "The least sound still ready when the device asked for more. Near zero is close to a dropout.",
+  "t": "El mínimo de sonido aún listo cuando el aparato pidió más. Cerca de cero está a punto de un corte."
+ },
+ "su:device/terms/17/0": {
+  "en": "The device's own underruns",
+  "t": "Cortes del propio aparato"
+ },
+ "su:device/terms/17/1": {
+  "en": "Android's own count of dropouts after the app has handed the sound over.",
+  "t": "La cuenta propia de Android de cortes después de que la app entregó el sonido."
+ },
+ "su:device/terms/18/0": {
   "en": "Battery saver",
   "t": "Ahorro de batería"
  },
- "su:device/terms/13/1": {
+ "su:device/terms/18/1": {
   "en": "Android's battery saver holds the processor back, and switches itself off on the charger. If the app plays well only when plugged in, turn battery saver off while playing.",
   "t": "El ahorro de batería de Android limita el procesador y se desactiva solo al cargar. Si la app solo suena bien enchufada, desactive el ahorro de batería mientras toca."
  },
@@ -3351,9 +3963,17 @@
   "en": "Piano",
   "t": "Piano"
  },
- "toc/drums": {
-  "en": "Drums",
-  "t": "Batería"
+ "toc/voice": {
+  "en": "Voice",
+  "t": "Voz"
+ },
+ "toc/seq": {
+  "en": "Seq",
+  "t": "Sec"
+ },
+ "toc/play": {
+  "en": "Play",
+  "t": "Tocar"
  },
  "toc/effects": {
   "en": "Effects",
@@ -3382,669 +4002,5 @@
  "toc/credits": {
   "en": "About",
   "t": "Acerca de"
- },
- "keys/title": {
-  "en": "Keys",
-  "t": "Teclado"
- },
- "keys/intro": {
-  "en": "A keyboard to touch, playing the selected part: for trying a sound, or showing it, without a keyboard plugged in.",
-  "t": "Un teclado táctil que toca la parte seleccionada: para probar un sonido o mostrarlo, sin un teclado conectado."
- },
- "keys/terms/0/0": {
-  "en": "A key",
-  "t": "Una tecla"
- },
- "keys/terms/0/1": {
-  "en": "Plays while it is held, as hard as VEL says: by position, nearer its front edge is harder. Every finger plays its own key, so chords work. A held key is lit brighter the harder it was struck.",
-  "t": "Suena mientras se mantiene, con la fuerza que diga VEL: por posición, más cerca del borde delantero es más fuerte. Cada dedo toca su propia tecla, así que los acordes funcionan. Una tecla mantenida se ilumina más cuanto más fuerte se tocó."
- },
- "keys/terms/2/0": {
-  "en": "◀ OCTAVE / OCTAVE ▶",
-  "t": "◀ OCTAVA / OCTAVA ▶"
- },
- "keys/terms/2/1": {
-  "en": "Moves the keyboard down or up an octave. Its range is shown between them.",
-  "t": "Mueve el teclado una octava hacia abajo o hacia arriba. Su extensión aparece entre los dos."
- },
- "keys/terms/3/0": {
-  "en": "SUSTAIN",
-  "t": "SOSTENIDO"
- },
- "keys/terms/3/1": {
-  "en": "The part's sustain pedal: lit, what the keys play rings on. Leaving the card lets it go.",
-  "t": "El pedal de sostenido de la parte: encendido, lo que tocas sigue sonando. Al salir de la tarjeta se suelta."
- },
- "keys/terms/4/0": {
-  "en": "How many keys",
-  "t": "Cuántas teclas"
- },
- "keys/terms/4/1": {
-  "en": "Four octaves on a computer, three on the iPad, two on the phone.",
-  "t": "Cuatro octavas en un ordenador, tres en el iPad, dos en el teléfono."
- },
- "toc/keys": {
-  "en": "Keys",
-  "t": "Teclado"
- },
- "drums/terms/2/0": {
-  "en": "VEL",
-  "t": "VEL"
- },
- "drums/terms/2/1": {
-  "en": "How hard a touch plays the pads: as Setup says, or their own way. See Touch.",
-  "t": "Con qué fuerza toca un toque los pads: como dice Ajustes, o a su manera. Ver Toque."
- },
- "keys/terms/1/0": {
-  "en": "VEL",
-  "t": "VEL"
- },
- "keys/terms/1/1": {
-  "en": "How hard a touch plays the keys: as Setup says, or their own way. See Touch.",
-  "t": "Con qué fuerza suena un toque en las teclas: como en la configuración, o a su manera. Ver Toque."
- },
- "su:touch/title": {
-  "en": "Touch",
-  "t": "Toque"
- },
- "su:touch/intro": {
-  "en": "How hard a finger plays the Keys card and the Drums pads. People like it different ways, so there is a choice. Setup sets it for both; either card can keep its own instead, from its VEL. Kept in the session.",
-  "t": "Con qué fuerza toca un dedo la tarjeta Keys y los pads de Drums. A cada uno le gusta de una forma, así que se puede elegir. La configuración lo fija para ambas; cada tarjeta puede tener el suyo propio desde su VEL. Se guarda en la sesión."
- },
- "su:touch/terms/0/1": {
-  "en": "Every note plays at one velocity, VELOCITY (1 to 127), wherever it is touched.",
-  "t": "Cada nota suena con una sola velocidad, VELOCIDAD (1 a 127), se toque donde se toque."
- },
- "su:touch/terms/1/1": {
-  "en": "Where the finger lands: a key's front edge and a pad's top play hardest.",
-  "t": "Donde cae el dedo: el borde delantero de una tecla y la parte de arriba de un pad suenan más fuerte."
- },
- "su:touch/terms/2/0": {
-  "en": "SOFT END / HARD END",
-  "t": "EXTR. SUAVE / EXTR. FUERTE"
- },
- "su:touch/terms/2/1": {
-  "en": "The velocities at the two ends. Drag up or down to change them; hold to type one.",
-  "t": "Las velocidades en los dos extremos. Arrastra arriba o abajo para cambiarlas; mantén pulsado para escribir una."
- },
- "su:touch/terms/3/0": {
-  "en": "SOFT / LINEAR / HARD",
-  "t": "SUAVE / LINEAL / DURA"
- },
- "su:touch/terms/3/1": {
-  "en": "The curve between them. SOFT keeps most of the touch quiet and saves the loud notes for the hard end; HARD plays loud sooner; LINEAR is even.",
-  "t": "La curva entre ambos. SUAVE mantiene casi todo el toque bajo y deja las notas fuertes para el extremo fuerte; DURA suena fuerte antes; LINEAL es pareja."
- },
- "su:touch/terms/4/1": {
-  "en": "Swaps the ends: the back of a key, or the foot of a pad, plays hardest.",
-  "t": "Intercambia los extremos: el fondo de una tecla, o la parte de abajo de un pad, suena más fuerte."
- },
- "su:touch/terms/5/1": {
-  "en": "Touch the strip to see the velocity a touch there would play: its foot is the hard end.",
-  "t": "Toca la franja para ver la velocidad que tocaría un toque ahí: su parte de abajo es el extremo fuerte."
- },
- "su:touch/terms/6/1": {
-  "en": "On a card's VEL: the card plays as Setup says. FIXED or POSITION there gives the card its own.",
-  "t": "En el VEL de una tarjeta: la tarjeta suena como diga la configuración. FIJA o POSICIÓN ahí le da a la tarjeta su propio ajuste."
- },
- "keys/terms/5/0": {
-  "en": "A finger drawn along a held key",
-  "t": "Un dedo deslizado sobre una tecla pulsada"
- },
- "keys/terms/5/1": {
-  "en": "Chosen under VEL. GLISSANDO: each key it crosses plays in turn. BEND: drawn sideways it bends the part's pitch, a key's width a semitone, up to the bend range on the Setup card; the latest finger bends, and lifting it lets the pitch back. AFTERTOUCH: drawn toward the front edge it presses the key harder (the channel's aftertouch, the deepest finger's), for the sounds that answer it.",
-  "t": "Se elige en VEL. GLISSANDO: cada tecla que cruza suena por turno. BEND: deslizado de lado curva la altura de la parte, el ancho de una tecla un semitono, hasta el rango de bend de la tarjeta de configuración; el último dedo puesto curva, y al levantarlo la altura vuelve. AFTERTOUCH: deslizado hacia el borde delantero pulsa la tecla con más fuerza (el aftertouch del canal, el del dedo más hondo), para los sonidos que responden a él."
- },
- "kits/title": {
-  "en": "Kits",
-  "t": "Kits"
- },
- "kits/intro": {
-  "en": "The drum library: the kits, the keys of the selected part's kit, and what each key is.",
-  "t": "La biblioteca de batería: los kits, las teclas del kit de la parte elegida y qué es cada tecla."
- },
- "kits/terms/0/0": {
-  "en": "Kits (left)",
-  "t": "Kits (izquierda)"
- },
- "kits/terms/0/1": {
-  "en": "Tap a kit to put it on the selected part.",
-  "t": "Toca un kit para ponerlo en la parte elegida."
- },
- "kits/terms/1/0": {
-  "en": "Keys (middle)",
-  "t": "Teclas (centro)"
- },
- "kits/terms/1/1": {
-  "en": "The kit's keys: note, MIDI number and name. Tap one to hear it and read about it.",
-  "t": "Las teclas del kit: nota, número MIDI y nombre. Toca una para oírla y leer sobre ella."
- },
- "kits/terms/2/0": {
-  "en": "The key (right)",
-  "t": "La tecla (derecha)"
- },
- "kits/terms/2/1": {
-  "en": "What the sound is, and the kit it borrows from when it does.",
-  "t": "Qué es el sonido, y el kit del que lo toma cuando lo hace."
- },
- "kits/terms/3/0": {
-  "en": "User Set 1 / 2",
-  "t": "User Set 1 / 2"
- },
- "kits/terms/3/1": {
-  "en": "Kits you build yourself: each key takes its sound from any key of any kit, with its own pitch, level and pan. Choose a key, then its sound.",
-  "t": "Kits que construyes tú: cada tecla toma su sonido de cualquier tecla de cualquier kit, con su propia afinación, nivel y paneo. Elige una tecla y luego su sonido."
- },
- "kits/terms/4/0": {
-  "en": "DRUMS ▸",
-  "t": "BATERÍA ▸"
- },
- "kits/terms/4/1": {
-  "en": "Back to the pads.",
-  "t": "Volver a los pads."
- },
- "drums:user/terms/2/0": {
-  "en": "LEVEL",
-  "t": "NIVEL"
- },
- "drums:user/terms/2/1": {
-  "en": "The key's own level, 0 to 127. A dash: the kit's own.",
-  "t": "El nivel propio de la tecla, de 0 a 127. Un guion: el del kit."
- },
- "drums:user/terms/3/0": {
-  "en": "PAN",
-  "t": "PAN"
- },
- "drums:user/terms/3/1": {
-  "en": "Left to right; \"random\" moves each hit somewhere new. A dash: the kit's own.",
-  "t": "De izquierda a derecha; \"aleatorio\" mueve cada golpe a otro sitio. Un guion: el del kit."
- },
- "drums:user/terms/4/0": {
-  "en": "MUTE",
-  "t": "SILENCIO"
- },
- "drums:user/terms/4/1": {
-  "en": "Lit, the key does not play (GS: Rx note on, off).",
-  "t": "Encendido, la tecla no suena (GS: Rx note on apagado)."
- },
- "drums:user/terms/5/0": {
-  "en": "Drag or hold",
-  "t": "Arrastrar o mantener"
- },
- "drums:user/terms/5/1": {
-  "en": "Drag a value up or down; hold it to type one. The key plays when you let go.",
-  "t": "Arrastra un valor arriba o abajo; mantenlo para escribirlo. La tecla suena al soltar."
- },
- "drums:user/terms/6/0": {
-  "en": "Kept",
-  "t": "Guardado"
- },
- "drums:user/terms/6/1": {
-  "en": "User sets are kept in the session, as a GS module keeps them.",
-  "t": "Los sets de usuario se guardan en la sesión, como los guarda un módulo GS."
- },
- "toc/kits": {
-  "en": "Kits",
-  "t": "Kits"
- },
- "seq/title": {
-  "en": "Seq",
-  "t": "Sec"
- },
- "seq/intro": {
-  "en": "A Euclidean sequencer: each lane strikes one drum on HITS of its STEPS, spread as evenly as they can be. Four hits in sixteen steps is the beat; three in eight is the tresillo; five in eight, seven in sixteen and many other rhythms from around the world come out the same way. Each lane has its own length, so lanes of 16, 12 and 7 steps drift against each other and meet again.",
-  "t": "Un secuenciador euclidiano: cada carril golpea un tambor en HITS de sus STEPS, repartidos lo más uniformemente posible. Cuatro golpes en dieciséis pasos son el pulso; tres en ocho, el tresillo; cinco en ocho, siete en dieciséis y muchos otros ritmos del mundo salen igual. Cada carril tiene su propia longitud, así que carriles de 16, 12 y 7 pasos se desfasan y vuelven a encontrarse."
- },
- "seq/terms/0/0": {
-  "en": "PLAY / STOP",
-  "t": "TOCAR / STOP"
- },
- "seq/terms/0/1": {
-  "en": "Runs the lanes on the drum part: the selected part if it is a drum kit, else the first that is. It keeps running while you use the other cards.",
-  "t": "Toca los carriles en la parte de batería: la parte elegida si es un kit, si no la primera que lo sea. Sigue sonando mientras usas las otras tarjetas."
- },
- "seq/terms/1/0": {
-  "en": "TEMPO",
-  "t": "TEMPO"
- },
- "seq/terms/1/1": {
-  "en": "Beats a minute. It is the metronome's tempo too: change either and both follow, and the metronome clicks on the sequencer's beats while it runs.",
-  "t": "Pulsos por minuto. Es también el tempo del metrónomo: cambia uno y ambos lo siguen, y el metrónomo marca los pulsos del secuenciador mientras suena."
- },
- "seq/terms/2/0": {
-  "en": "SWING",
-  "t": "SWING"
- },
- "seq/terms/2/1": {
-  "en": "50% is straight. Higher delays every second step, to 66% (a triplet feel) and up to 75%.",
-  "t": "50 % es recto. Más alto retrasa cada segundo paso, hasta 66 % (sensación de tresillo) y como mucho 75 %."
- },
- "seq/terms/3/0": {
-  "en": "STEPS A BEAT",
-  "t": "PASOS POR PULSO"
- },
- "seq/terms/3/1": {
-  "en": "How many steps make a beat: 4 for sixteenths, 3 for triplets, 2 for eighths.",
-  "t": "Cuántos pasos hacen un pulso: 4 para semicorcheas, 3 para tresillos, 2 para corcheas."
- },
- "seq/terms/4/0": {
-  "en": "DRUM",
-  "t": "TAMBOR"
- },
- "seq/terms/4/1": {
-  "en": "The sound a lane strikes. Tap it to choose one from the kit, or none to rest the lane.",
-  "t": "El sonido que golpea un carril. Tócalo para elegir uno del kit, o ninguno para que el carril descanse."
- },
- "seq/terms/5/0": {
-  "en": "STEPS AS STRUCK",
-  "t": "PASOS QUE SUENAN"
- },
- "seq/terms/5/1": {
-  "en": "The lane's steps: lit where it strikes, the beats' steps a shade lighter, the step playing now framed. Drag sideways along them to rotate the pattern.",
-  "t": "Los pasos del carril: encendidos donde golpea, los de los pulsos algo más claros, el que suena ahora enmarcado. Arrastra de lado para rotar el patrón."
- },
- "seq/terms/6/0": {
-  "en": "STEPS / HITS",
-  "t": "PASOS / GOLPES"
- },
- "seq/terms/6/1": {
-  "en": "The lane's length (1 to 32) and how many of its steps strike.",
-  "t": "La longitud del carril (1 a 32) y cuántos de sus pasos golpean."
- },
- "seq/terms/7/0": {
-  "en": "ROTATE",
-  "t": "ROTAR"
- },
- "seq/terms/7/1": {
-  "en": "Starts the pattern later by this many steps: the same rhythm, from another place in it.",
-  "t": "Empieza el patrón tantos pasos más tarde: el mismo ritmo, desde otro punto."
- },
- "seq/terms/8/0": {
-  "en": "VEL",
-  "t": "VEL"
- },
- "seq/terms/8/1": {
-  "en": "How hard the lane strikes, 1 to 127.",
-  "t": "Con qué fuerza golpea el carril, de 1 a 127."
- },
- "seq/terms/9/0": {
-  "en": "NUDGE",
-  "t": "EMPUJE"
- },
- "seq/terms/9/1": {
-  "en": "Moves the lane's notes off its steps, by part of a step: minus is ahead of the beat (pushing), plus behind it (laid back). The lit steps are drawn where the notes fall.",
-  "t": "Mueve las notas del carril una fracción de paso: menos es antes del pulso (empujando), más detrás (relajado). Los pasos encendidos se dibujan donde caen las notas."
- },
- "seq/terms/10/0": {
-  "en": "DRIFT",
-  "t": "DERIVA"
- },
- "seq/terms/10/1": {
-  "en": "Runs the lane a little faster (plus) or slower (minus) than the tempo, up to 5%, so it slides against the other lanes, as in Steve Reich's phase pieces: give two lanes the same drum and pattern and drift one by 0.5%. Set it back to 0 and the lane stays where it has slid; SYNC puts it back on the beat.",
-  "t": "Hace que el carril vaya un poco más rápido (más) o más lento (menos) que el tempo, hasta un 5 %, para que se deslice contra los demás carriles, como en las piezas de fase de Steve Reich: da a dos carriles el mismo tambor y patrón y haz derivar uno un 0,5 %. De vuelta a 0, el carril se queda donde se deslizó; SINCRO lo devuelve al pulso."
- },
- "toc/seq": {
-  "en": "Seq",
-  "t": "Sec"
- },
- "seq/terms/11/0": {
-  "en": "ACCENT",
-  "t": "ACENTO"
- },
- "seq/terms/11/1": {
-  "en": "Every nth hit of the lane 20 harder (/2: every other one). A dash: none.",
-  "t": "Cada n-ésimo golpe del carril 20 más fuerte (/2: uno sí, uno no). Un guion: ninguno."
- },
- "seq/terms/12/0": {
-  "en": "SYNC",
-  "t": "SINCRO"
- },
- "seq/terms/12/1": {
-  "en": "Puts every lane back on the beat at the next step, wherever drift has taken it.",
-  "t": "Devuelve todos los carriles al pulso en el siguiente paso, adonde sea que la deriva los haya llevado."
- },
- "seq/terms/13/0": {
-  "en": "PATTERN / TIMING",
-  "t": "PATRÓN / TIEMPO"
- },
- "seq/terms/13/1": {
-  "en": "On the iPad and phone: which of the lane's numbers show, its pattern's (STEPS, HITS, ROTATE) or its timing's (NUDGE, DRIFT, ACCENT). VEL shows on both.",
-  "t": "En el iPad y el teléfono: qué números del carril se ven, los del patrón (PASOS, GOLPES, ROTAR) o los del tiempo (EMPUJE, DERIVA, ACENTO). VEL aparece en ambos."
- },
- "seq/terms/14/0": {
-  "en": "MUTE (M)",
-  "t": "SILENCIO (M)"
- },
- "seq/terms/14/1": {
-  "en": "Silences the lane, keeping its pattern.",
-  "t": "Silencia el carril conservando su patrón."
- },
- "seq/terms/15/0": {
-  "en": "Kept",
-  "t": "Guardado"
- },
- "seq/terms/15/1": {
-  "en": "The lanes, tempo and swing are kept in the session. It starts stopped.",
-  "t": "Los carriles, el tempo y el swing se guardan en la sesión. Empieza parado."
- },
- "seq/terms/16/0": {
-  "en": "SAVE MIDI",
-  "t": "GUARDAR MIDI"
- },
- "seq/terms/16/1": {
-  "en": "Writes the pattern as a MIDI file: BARS bars of BEATS A BAR beats, every lane from the start, with the tempo, the kit, and a user set's settings. It goes in the Sequences folder, on the FILES card, to play, render or take into another program. Swing, NUDGE and ACCENT are written as they play; a drifting lane is written as it drifts.",
-  "t": "Escribe el patrón como archivo MIDI: COMPASES compases de PULSOS POR COMPÁS pulsos, cada carril desde el principio, con el tempo, el kit y los ajustes de un set de usuario. Va a la carpeta Sequences, en la tarjeta ARCHIVOS, para tocarlo, renderizarlo o llevarlo a otro programa. El swing, el EMPUJE y el ACENTO se escriben como suenan; un carril que deriva, tal como deriva."
- },
- "voice/title": {
-  "en": "Voice",
-  "t": "Voz"
- },
- "toc/voice": {
-  "en": "Voice",
-  "t": "Voz"
- },
- "voice/intro": {
-  "en": "The selected part's instrument as the physics it is modelled by: each knob a physical part of it, in its own units. Each starts at the voice's own value. Turn one and the part's sound is built again through it, which takes a second or two; the notes after that have it. Double-tap a knob to put it back. A new program puts every knob back. Pianos, electric pianos, acoustic and electric guitars, basses, harpsichords, the bowed strings, the brass, the saxophones and the flutes have knobs first.",
-  "t": "El instrumento de la parte elegida como la física con que está modelado: cada mando una parte física de él, en sus propias unidades. Cada uno empieza en el valor propio de la voz. Al girar uno, el sonido de la parte se construye de nuevo con él, lo que tarda un segundo o dos; las notas siguientes ya lo tienen. Toca dos veces un mando para devolverlo. Un programa nuevo devuelve todos los mandos. Los pianos, los pianos eléctricos, las guitarras acústicas y eléctricas, los bajos, los claves, las cuerdas frotadas, los metales, los saxofones y las flautas tienen mandos primero."
- },
- "voice/terms/0/1": {
-  "en": "The hammer felt's stiffness, against the program's own (x1). Harder felt is brighter; softer is darker.",
-  "t": "La rigidez del fieltro del martillo, frente a la del programa (x1). Un fieltro más duro suena más brillante; más blando, más oscuro."
- },
- "voice/terms/1/1": {
-  "en": "How much soft felt is left over a worn hammer's hard layer, in millimetres. Thin, a hard blow presses through to it and the note rings bright; then even a softer felt brightens, as it lets the blow reach the layer. Thick, a fresh hammer that never does.",
-  "t": "Cuánto fieltro blando queda sobre la capa dura de un martillo gastado, en milímetros. Si es fino, un golpe fuerte la alcanza y la nota suena brillante; entonces incluso un fieltro más blando aclara el sonido, porque deja que el golpe llegue a la capa. Si es grueso, es un martillo nuevo que nunca llega."
- },
- "voice/terms/2/1": {
-  "en": "Where the hammer meets the string, as a share of its length (1/7.4: a 7.4th of the way along). The partials with a node there are not struck.",
-  "t": "Donde el martillo toca la cuerda, como fracción de su longitud (1/7.4: a un 7,4º del largo). Los parciales con un nodo ahí no se excitan."
- },
- "voice/terms/3/1": {
-  "en": "How far apart a note's strings are tuned, in cents. 0 is perfectly in tune.",
-  "t": "Cuánto se desafinan entre sí las cuerdas de una nota, en cents. 0 es perfectamente afinado."
- },
- "voice/terms/4/1": {
-  "en": "The grand's lid, as a lift of the treble: shut is darker, open is brighter.",
-  "t": "La tapa del piano de cola, como realce de los agudos: cerrada más oscura, abierta más brillante."
- },
- "voice/terms/5/1": {
-  "en": "The highest frequency the soundboard radiates well. Lower is darker.",
-  "t": "La frecuencia más alta que la tabla armónica irradia bien. Más baja suena más oscura."
- },
- "voice/terms/6/1": {
-  "en": "The electric grand's piezo pickup: the top of its range. Lower is darker.",
-  "t": "La pastilla piezoeléctrica del piano de cola eléctrico: el límite agudo de su rango. Más baja suena más oscura."
- },
- "voice/terms/7/1": {
-  "en": "Where the Rhodes tine rests against its pickup, as a share of the pickup's half-width (0% centred). Centred, the tone is thin and bell-like; off centre, it is warm and barks when played hard. A technician's main voicing adjustment.",
-  "t": "Dónde reposa el tine del Rhodes frente a su pastilla, como fracción de la media anchura de la pastilla (0 % centrado). Centrado, el tono es fino y de campana; descentrado, es cálido y muerde al tocar fuerte. El ajuste principal del técnico."
- },
- "voice/terms/8/1": {
-  "en": "Where the Wurlitzer reed rests against the slot in its pickup plate, as a share of the slot's width. Further off, the tone has more bark at every touch.",
-  "t": "Dónde reposa la lengüeta del Wurlitzer frente a la ranura de su placa captadora, como fracción de la anchura de la ranura. Más lejos, el tono muerde más en cada toque."
- },
- "voice/terms/9/1": {
-  "en": "The distance from the Rhodes tine to its pickup, in millimetres. Closer is louder and barks at a softer touch.",
-  "t": "La distancia del tine del Rhodes a su pastilla, en milímetros. Más cerca suena más fuerte y muerde con un toque más suave."
- },
- "voice/terms/10/1": {
-  "en": "How far the hammer throws the tine or reed at full velocity, against the program's own (x1). Wider swings bark and buzz; the Rhodes bass buzzes hardest.",
-  "t": "Cuánto desplaza el martillo el tine o la lengüeta a máxima velocidad, frente al valor propio del programa (x1). Oscilaciones más amplias muerden y zumban; el grave del Rhodes zumba más."
- },
- "voice/terms/11/1": {
-  "en": "The Rhodes tone bar's ring in the attack, the bell, in dB against the program's own.",
-  "t": "El sonido de la barra tonal del Rhodes en el ataque, la campana, en dB frente al valor propio del programa."
- },
- "tuning/terms/6/1": {
-  "en": "Every part: the tiles set the rig's tuning. This part: they set the selected part's own, kept until its program changes.",
-  "t": "Todas las partes: las fichas fijan la afinación del equipo. Esta parte: fijan la propia de la parte seleccionada, hasta que cambie su programa."
- },
- "tuning/terms/7/1": {
-  "en": "On: an instrument with a tuning of its own plays it, at the rig's A. Off: every voice in the rig's tuning.",
-  "t": "Sí: un instrumento con afinación propia la toca, en el La del equipo. No: cada voz en la afinación del equipo."
- },
- "tuning/terms/8/1": {
-  "en": "As the instrument: its own tuning, or the rig's where it has none. The rig's: the rig's tuning, whatever the instrument. Or any tuning below, at the rig's A.",
-  "t": "Como el instrumento: su afinación propia, o la del equipo si no tiene. La del equipo: la afinación del equipo, sea cual sea el instrumento. O cualquier afinación de abajo, en el La del equipo."
- },
- "tuning/terms/9/1": {
-  "en": "The Pleyel: the French aural tuning of the 1840s (Cordier's reconstruction), worked out on that piano's strings.",
-  "t": "Pleyel: la afinación francesa de oído de la década de 1840 (reconstrucción de Cordier), calculada sobre las cuerdas de ese piano."
- },
- "voice/terms/12/1": {
-  "en": "Where the pick strikes the string, as a share of its length from the bridge at the open string (1/5.5: a 5.5th of the way along); a fretted note's moves with its fret. Near the bridge is bright and thin, toward the neck round and full. The partials with a node there are not plucked.",
-  "t": "Dónde la púa ataca la cuerda, como fracción de su longitud desde el puente en la cuerda al aire (1/5,5: a un 5,5avo del camino); en una nota pisada se mueve con el traste. Cerca del puente, brillante y delgado; hacia el mástil, redondo y lleno. Los parciales con un nodo ahí no se pulsan."
- },
- "voice/terms/13/1": {
-  "en": "How fast the strings lose their highs, against the program's own (x1): the string's own loss, the part that grows with frequency. Below x1, fresh strings that ring bright; above, old strings going dead. On the basses it is the winding's loss, where grime and wear sit.",
-  "t": "Lo rápido que las cuerdas pierden los agudos, respecto al programa (x1): la pérdida propia de la cuerda, la que crece con la frecuencia. Por debajo de x1, cuerdas nuevas y brillantes; por encima, cuerdas viejas que se apagan. En los bajos es la pérdida del entorchado, donde se acumulan la suciedad y el desgaste."
- },
- "voice/terms/14/1": {
-  "en": "The guitar's tone pot, as its dial reads: 10 full up, the coil as the program has it; turned down, the pot lets the 22 nF capacitor across the pickup, which joins the cable's and lowers the pickup's resonance -- the highs go, and at 0 a honk is left near 0.7 kHz (on a bass a little higher). Worked out from each guitar's coil.",
-  "t": "El potenciómetro de tono de la guitarra, como lo marca su escala: 10 al máximo, la bobina tal como la tiene el programa; al bajarlo, el potenciómetro pone el condensador de 22 nF sobre la pastilla, que se suma al del cable y baja la resonancia de la pastilla: se van los agudos y en 0 queda un sonido nasal cerca de 0,7 kHz (en un bajo, algo más arriba). Calculado a partir de la bobina de cada guitarra."
- },
- "voice/terms/15/1": {
-  "en": "Where the harpsichord's quills pluck the strings, as a share of the string's length from its end (1/8.7: an 8.7th of the way along), the lower 8''s shown; every register's jacks move by the same ratio, so the 4' and the nasal upper 8' keep their places against it. Near the end is nasal and bright, further along round and full. The partials with a node there are not plucked. On an acoustic guitar, where the finger or pick takes the string, from 1/20 by the bridge to 1/3 over the neck, in whole shares: bright and thin by the bridge, round and hollow toward the neck.",
-  "t": "Dónde los plectros del clave pulsan las cuerdas, como fracción de la longitud de la cuerda desde su extremo (1/8,7: a un 8,7avo del camino), mostrado para el 8' inferior; los martinetes de cada registro se mueven en la misma proporción, así el 4' y el 8' superior nasal conservan su lugar respecto a él. Cerca del extremo, nasal y brillante; más adentro, redondo y lleno. Los parciales con un nodo ahí no se pulsan. En una guitarra acústica, dónde el dedo o la púa toma la cuerda, de 1/20 junto al puente a 1/3 sobre el mástil, en partes enteras: brillante y delgado junto al puente, redondo y hueco hacia el mástil."
- },
- "tuning/terms/10/0": {
-  "en": "A4 for every tuning",
-  "t": "A4 para toda afinación"
- },
- "tuning/terms/10/1": {
-  "en": "Concert pitch: one A for every tuning, the rig's and each part's own, in place of each tuning's own A (a baroque tuning's 415, a modern one's 440). Every patch is built again at it.",
-  "t": "Diapasón: un La para toda afinación, la del equipo y la propia de cada parte, en lugar del La de cada afinación (415 en una barroca, 440 en una moderna). Todos los sonidos se vuelven a construir con él."
- },
- "tn:key/title": {
-  "en": "Clavitone variants",
-  "t": "Variantes Clavitone"
- },
- "tn:key/intro": {
-  "en": "Two chains of pure fifths, joined by one third, the bridge: the model behind every Clavitone tuning. Each variant has a name and its parameters, and you can change any of them: the key, the bridge, the octaves and, on stretched octaves, the route between the chains. Under Every part every part plays it; under This part, the selected part.",
-  "t": "Dos cadenas de quintas puras, unidas por una tercera, el puente: el modelo de cada afinación Clavitone. Cada variante tiene un nombre y sus parámetros, y puedes cambiar cualquiera: la tonalidad, el puente, las octavas y, con octavas estiradas, el camino entre las cadenas. En Todas las partes la tocan todas; en Esta parte, la parte elegida."
- },
- "tn:key/terms/0/0": {
-  "en": "Variants",
-  "t": "Variantes"
- },
- "tn:key/terms/0/1": {
-  "en": "Baroque (pure bridge, G, a piano's octaves); Romantic Meantone (mean bridge, E-flat); Stretched Helmholtz (A, its chains joined by octaves alone); and the two for pipes. A changed parameter makes it your own variant.",
-  "t": "Barroco (puente puro, Sol, octavas de un piano); Mesotónico romántico (puente medio, Mi bemol); Helmholtz estirado (La, sus cadenas unidas solo por octavas); y las dos para tubos. Un parámetro cambiado la convierte en tu propia variante."
- },
- "tn:key/terms/1/0": {
-  "en": "The keys",
-  "t": "Las tonalidades"
- },
- "tn:key/terms/1/1": {
-  "en": "The key the music centres on. Its I, IV, V, iii and vi chords stand on pure fifths, and all six of its chords have the bridge as their major third; only ii's fifth is narrow.",
-  "t": "La tonalidad en torno a la que gira la música. Sus acordes I, IV, V, iii y vi se apoyan en quintas puras, y sus seis acordes tienen el puente como tercera mayor; solo la quinta de ii es estrecha."
- },
- "tn:key/terms/2/0": {
-  "en": "Under each key",
-  "t": "Bajo cada tonalidad"
- },
- "tn:key/terms/2/1": {
-  "en": "Its major third, then its fifth, in cents from pure (5:4 and 3:2). On pure octaves, the model's, exact; on stretched ones, read from C4 to C5. Brightest: pure; lit: within half a syntonic comma.",
-  "t": "Su tercera mayor y luego su quinta, en cents respecto de lo puro (5:4 y 3:2). Con octavas puras, las del modelo, exactas; con octavas estiradas, leídas de C4 a C5. Más brillante: pura; iluminada: a menos de media coma sintónica."
- },
- "tn:key/terms/3/0": {
-  "en": "BRIDGE THIRD",
-  "t": "TERCERA PUENTE"
- },
- "tn:key/terms/3/1": {
-  "en": "The third that joins the chains, from Helmholtz's schismatic third up to Even. Pure: your key's I, IV and V are just, its ii's fifth a whole comma narrow. Toward Even your key gives up purity and the key a tritone away gains the same; Mean is the hybrid mean's.",
-  "t": "La tercera que une las cadenas, desde la tercera esquismática de Helmholtz hasta Igual. Pura: I, IV y V de tu tonalidad son justos y la quinta de su ii es una coma entera más estrecha. Hacia Igual tu tonalidad cede pureza y la tonalidad a un tritono gana lo mismo; Media es la de la media híbrida."
- },
- "tn:key/terms/4/0": {
-  "en": "OCTAVES",
-  "t": "OCTAVAS"
- },
- "tn:key/terms/4/1": {
-  "en": "Pure, 2:1, for pipes and harpsichords. A piano's: each octave on the lower note's 2nd partial, by the fitted grand. A piano's middle octave repeated by 2:1. Or each instrument's own: every piano part on its own strings' stiffness; the rest pure.",
-  "t": "Puras, 2:1, para tubos y claves. Las de un piano: cada octava sobre el 2.º parcial de la nota inferior, según el piano de cola ajustado. La octava central de un piano repetida por 2:1. O las de cada instrumento: cada parte de piano sobre la rigidez de sus propias cuerdas; el resto puras."
- },
- "tn:key/terms/5/0": {
-  "en": "ROUTE",
-  "t": "CAMINO"
- },
- "tn:key/terms/5/1": {
-  "en": "On stretched octaves, how chain two is reached: the bridge then a fifth up and two octaves down; the bridge then an octave down and a fourth; or three octaves and no bridge third. Each sends a different share of the comma into the octaves.",
-  "t": "Con octavas estiradas, cómo se llega a la cadena dos: el puente y luego una quinta arriba y dos octavas abajo; el puente y luego una octava abajo y una cuarta; o tres octavas y ninguna tercera puente. Cada uno manda una parte distinta de la coma a las octavas."
- },
- "tn:key/terms/6/0": {
-  "en": "Two keys",
-  "t": "Dos tonalidades"
- },
- "tn:key/terms/6/1": {
-  "en": "Every such tuning serves two keys a tritone apart: yours, and the one shown under it. From Mean to Even both are good: eight good thirds in all.",
-  "t": "Toda afinación así sirve a dos tonalidades a un tritono: la tuya y la que se muestra debajo. De Media a Igual las dos son buenas: ocho terceras buenas en total."
- },
- "tn:key/terms/7/0": {
-  "en": "The counts",
-  "t": "Los recuentos"
- },
- "tn:key/terms/7/1": {
-  "en": "However a tuning is made, at most 4 of its 12 thirds can be pure and at most 8 within half a comma (proved for pure octaves with no fifth wider than pure).",
-  "t": "Se haga como se haga una afinación, como mucho 4 de sus 12 terceras pueden ser puras y como mucho 8 a menos de media coma (demostrado para octavas puras sin quintas más anchas que puras)."
- },
- "voice/terms/17/1": {
-  "en": "How long the felts on the jacks take to stop a string when the key comes up, every register's: the time to take the first 20 dB. Four real harpsichords measured 19 to 68 ms; a worn or loose felt is slower, and the note rings on after the key.",
-  "t": "Cuánto tardan los fieltros de los martinetes en parar una cuerda cuando sube la tecla, en todos los registros: el tiempo de los primeros 20 dB. Cuatro claves reales midieron de 19 a 68 ms; un fieltro gastado o flojo es más lento, y la nota sigue sonando tras la tecla."
- },
- "voice/terms/16/1": {
-  "en": "An acoustic guitar's body, by its lowest resonance in Hz: every resonance of the box and the air coupling under it move together. Lower is a bigger box, boomier and slower to speak; higher, a smaller one, tighter and brighter. On a violin, viola, cello or bass the same, shown by its first resonance: a violin's is its bridge hill.",
-  "t": "La caja de una guitarra acústica, por su resonancia más grave en Hz: todas las resonancias de la caja y el acoplamiento del aire por debajo se mueven juntos. Más grave es una caja mayor, más retumbante y lenta en hablar; más aguda, una menor, más tensa y brillante. En un violín, una viola, un violonchelo o un contrabajo lo mismo, mostrado por su primera resonancia: en el violín, su colina del puente."
- },
- "voice/terms/18/1": {
-  "en": "The bow on the string, as the slope of the string's own spectrum in dB an octave. Pressed close to the bridge, the corner the bow makes in the string is sharp and the upper partials stand up: bright and edgy. Light over the fingerboard it rounds, and they fall away: sweet and veiled.",
-  "t": "El arco sobre la cuerda, como la pendiente del espectro de la cuerda en dB por octava. Apretado cerca del puente, la esquina que el arco hace en la cuerda es aguda y los parciales altos sobresalen: brillante y áspero. Ligero sobre el diapasón se redondea y caen: dulce y velado."
- },
- "voice/terms/19/1": {
-  "en": "How many players the part has: 1 a soloist, the program's own a section, up to 16. A section's players are a few cents apart, each with a vibrato, an entry and a desk of their own. The section stays as loud whatever the count: players add in power.",
-  "t": "Cuántos intérpretes tiene la parte: 1 un solista, el valor propio del programa una sección, hasta 16. Los intérpretes de una sección están a unos cents entre sí, cada uno con su vibrato, su entrada y su atril. La sección suena igual de fuerte sea cual sea el número: los intérpretes se suman en potencia."
- },
- "voice/terms/20/1": {
-  "en": "How far apart the players are in tune, in cents either way. 0 all in tune with each other; wider is a bigger, looser section, its beating faster. With one player it does nothing.",
-  "t": "Cuánto se separan en afinación los intérpretes, en cents a cada lado. 0 todos afinados entre sí; más ancho es una sección mayor y más suelta, con batimientos más rápidos. Con un solo intérprete no hace nada."
- },
- "voice/terms/21/1": {
-  "en": "The depth of each player's own vibrato at rest, in cents either way; each plays at a rate of their own. The mod wheel adds to it.",
-  "t": "La profundidad del vibrato propio de cada intérprete en reposo, en cents a cada lado; cada uno toca a su propia velocidad. La rueda de modulación se suma."
- },
- "voice/terms/22/1": {
-  "en": "The brass player's lips, as the slope of their buzz's spectrum in dB an octave, before the horn shapes it. Tight, firm lips buzz rich and bright; relaxed ones, round and warm. The note stays as loud.",
-  "t": "Los labios del instrumentista de metal, como la pendiente del espectro de su vibración en dB por octava, antes de que el instrumento la moldee. Labios firmes y tensos vibran ricos y brillantes; relajados, redondos y cálidos. La nota mantiene su volumen."
- },
- "voice/terms/23/1": {
-  "en": "The mouthpiece cup's depth, in millimetres. The cup and its throat are a resonator between the lips and the horn: a deeper cup holds more air and pops lower, darker and fuller; a shallower one higher, brighter and easier up high. The note stays as loud.",
-  "t": "La profundidad de la copa de la boquilla, en milímetros. La copa y su garganta son un resonador entre los labios y el instrumento: una copa más honda contiene más aire y resuena más grave, más oscura y llena; una más plana, más aguda, más brillante y más fácil en el agudo. La nota mantiene su volumen."
- },
- "voice/terms/24/1": {
-  "en": "The bell's diameter, in inches; the notches under it are the sizes makers build. Below its cutoff the flare sends the sound back down the tube rather than out, and the cutoff goes as one over the bell's size: a bigger bell radiates more of the low partials, fuller and rounder; a smaller one is thinner and more direct. The note stays as loud.",
-  "t": "El diámetro de la campana, en pulgadas; las marcas debajo son los tamaños que fabrican los constructores. Por debajo de su frecuencia de corte, el pabellón devuelve el sonido al tubo en vez de radiarlo, y el corte va como uno entre el tamaño: una campana más grande radia más parciales graves, más llena y redonda; una más pequeña es más delgada y directa. La nota mantiene su volumen."
- },
- "voice/terms/25/1": {
-  "en": "The bore, in inches -- the tubing's inside diameter, the size makers name (a trumpet's M .453, ML .459, L .462). A narrower bore brightens more as the player pushes: the wave steepens more in a narrower tube (a quarter narrower acts as a tenth more brassiness, Myers et al.); a larger bore stays broader and opens up. Played live, the push is aftertouch: leaning on the key opens the note.",
-  "t": "El calibre, en pulgadas: el diámetro interior del tubo, la medida que nombran los fabricantes (en la trompeta M .453, ML .459, L .462). Un calibre más estrecho se aclara más cuando el músico empuja: la onda se empina más en un tubo más estrecho (un cuarto más estrecho equivale a una décima más de brillo metálico, Myers et al.); un calibre mayor se mantiene más amplio y abierto. Tocado en directo, el empuje es el aftertouch: apoyarse en la tecla abre la nota."
- },
- "voice/terms/26/1": {
-  "en": "The mouthpiece cup's diameter across the rim's inside, in millimetres. Wider holds more air -- bigger and darker -- and leaves more lip free to vibrate; narrower is brighter and tighter, the lead players' choice.",
-  "t": "El diámetro de la copa de la boquilla por el interior del aro, en milímetros. Más ancha contiene más aire -- más grande y oscura -- y deja vibrar más labio; más estrecha es más brillante y firme, la elección de los primeros trompetas."
- },
- "voice/terms/27/1": {
-  "en": "The mouthpiece's throat, the narrowest place in it, in millimetres (a #27 drill is 3.66 mm). The throat is the resonator's neck: open, it pops higher, freer and broader to blow; tight, more resistance, and the tone gathers under the popping note. On a saxophone, the throat into the neck, 6 to 8 mm: measured on 27 mouthpieces (Ozdemir et al. 2021), 7 mm is the brightest and an open 8 mm throat much darker.",
-  "t": "La garganta de la boquilla, su punto más estrecho, en milímetros (una broca n.º 27 son 3,66 mm). Es el cuello del resonador: abierta, resuena más aguda, más libre y amplia al soplar; cerrada, más resistencia, y el tono se concentra bajo la nota de resonancia. En un saxofón, la garganta hacia el tudel, de 6 a 8 mm: medida en 27 boquillas (Ozdemir et al. 2021), 7 mm es la más brillante y una garganta abierta de 8 mm mucho más oscura."
- },
- "voice/terms/28/1": {
-  "en": "The cup's shape, from a bowl to a V. A bowl meets its throat at an edge and rings, a focused, brilliant peak; a V funnels into it, damped and broad -- a flugelhorn's and a horn's. A V holds less air for its depth, so it also pops higher.",
-  "t": "La forma de la copa, de cuenco a V. Un cuenco se une a la garganta con una arista y resuena, un pico concentrado y brillante; una V entra en embudo, amortiguada y amplia, como la del fliscorno y la trompa. Una V contiene menos aire para su profundidad, así que también resuena más aguda."
- },
- "voice/terms/29/1": {
-  "en": "The saxophone mouthpiece's lay, the length of the facing the reed closes against, 18 to 24 mm. Measured on 27 mouthpieces blown by an artificial mouth (Ozdemir et al., Acta Acustica 2021), it moves brightness the most of anything in a mouthpiece: a longer lay is brighter, and blows more freely.",
-  "t": "La tabla de la boquilla de saxofón, la longitud de la superficie contra la que cierra la caña, de 18 a 24 mm. Medida en 27 boquillas sopladas por una boca artificial (Ozdemir et al., Acta Acustica 2021), es lo que más mueve el brillo: una tabla más larga es más brillante y sopla con más libertad."
- },
- "voice/terms/30/1": {
-  "en": "The saxophone mouthpiece's baffle, its height over the reed just inside the tip, 0 (flat) to 5 mm. Measured in the same study: a high baffle is the brightest and most cutting, the rock and funk mouthpiece; flat to medium is round. The tip opening and the chamber, measured too, did not change the brightness, so they are not here.",
-  "t": "El deflector (baffle) de la boquilla de saxofón, su altura sobre la caña justo detrás de la punta, de 0 (plano) a 5 mm. Medido en el mismo estudio: un deflector alto es el más brillante e incisivo, la boquilla de rock y funk; de plano a medio suena redondo. La abertura de punta y la cámara, también medidas, no cambiaron el brillo, así que no están aquí."
- },
- "ct:new/terms/9/0": {
-  "en": "KEEP THE ORIGINAL TOO",
-  "t": "MANTENER TAMBIÉN EL ORIGINAL"
- },
- "ct:new/terms/9/1": {
-  "en": "The original still does its own job as well.",
-  "t": "El original sigue haciendo también su propia función."
- },
- "ct:new/terms/10/0": {
-  "en": "LATCH (PRESS ON, PRESS OFF)",
-  "t": "ENCLAVAR (PULSAR ON, PULSAR OFF)"
- },
- "ct:new/terms/10/1": {
-  "en": "For a switch: one press turns it on, the next off.",
-  "t": "Para un interruptor: una pulsación lo activa, la siguiente lo desactiva."
- },
- "ct:new/terms/11/0": {
-  "en": "PUSH INTO IT TO DAMP",
-  "t": "PRESIONAR PARA APAGAR"
- },
- "ct:new/terms/11/1": {
-  "en": "For a key as the sustain: pressing into it lowers the dampers.",
-  "t": "Para una tecla que hace de sostenido: presionarla baja los apagadores."
- },
- "ct:new/terms/12/0": {
-  "en": "EVERY CHANNEL / CHANNEL n",
-  "t": "TODOS LOS CANALES / CANAL n"
- },
- "ct:new/terms/12/1": {
-  "en": "Every part, or only the selected part's channel.",
-  "t": "Todas las partes, o solo el canal de la parte seleccionada."
- },
- "ct:new/terms/13/0": {
-  "en": "ADD THE ROUTE",
-  "t": "AÑADIR LA RUTA"
- },
- "ct:new/terms/13/1": {
-  "en": "Adds it. The line beside it says what it will do.",
-  "t": "La añade. La línea de al lado dice lo que hará."
- },
- "ct:new/terms/7/1": {
-  "en": "One of the selected part's VOICE knobs. The controller's travel spans the knob's range, and the voice is built again once the controller rests (0.15 s): a sweep is one rebuild, not many.",
-  "t": "Uno de los mandos VOICE de la parte seleccionada. El recorrido del controlador abarca el rango del mando, y la voz se reconstruye cuando el controlador se detiene (0,15 s): un barrido es una reconstrucción, no muchas."
- },
- "ct:new/terms/8": {
-  "en": "HOW",
-  "t": "CÓMO"
- },
- "voice/terms/31/1": {
-  "en": "A flute's air jet against the edge of the embouchure hole (a recorder's against its labium), as the edge's offset from the jet's centre, in the jet's half-widths. From Fletcher & Douglas's jet model (JASA 1980), confirmed on an adjustable organ pipe: centred (0), the jet blows equally in and out and the even harmonics vanish -- hollow, the voicing of a modern recorder; off centre they come back and the odd ones move, the 3rd dipping near 1. Players shape a flute's colour this way with the lips. The voice's own is 0.5.",
-  "t": "El chorro de aire de la flauta contra el filo de la embocadura (en la flauta dulce, contra su bisel), como el desplazamiento del filo respecto al plano central del chorro, en medias anchuras del chorro. Según el modelo de chorro de Fletcher y Douglas (JASA 1980), confirmado en un tubo de órgano ajustable: centrado (0), el chorro sopla igual hacia dentro que hacia fuera y los armónicos pares desaparecen -- hueco, la voz de una flauta dulce moderna; descentrado vuelven y los impares se mueven, el 3.º baja cerca de 1. Así moldean los flautistas el color con los labios. El valor propio de la voz es 0,5."
- },
- "voice/terms/34/1": {
-  "en": "Under a brass instrument's knobs, chips for the sizes makers build -- each family's mouthpieces (from the makers' published dimensions), bores and bells -- and setups that set them together as known players had them, each described only as based on public knowledge of the setup that player has played -- never as their signature model. A chip lights where the knobs stand at it; turn a knob and you are between sizes.",
-  "t": "Bajo los mandos de un instrumento de metal, botones con los tamaños que fabrican los constructores -- las boquillas de cada familia (según las medidas publicadas por los fabricantes), calibres y campanas -- y configuraciones que los ajustan juntos como los tenían músicos conocidos, cada una descrita solo como basada en lo que se sabe públicamente del equipo que ha tocado ese músico, nunca como su modelo signature. Un botón se ilumina donde los mandos están en él; gira un mando y quedas entre tamaños."
- },
- "voice/terms/35/1": {
-  "en": "Puts every knob back to the voice's own value.",
-  "t": "Devuelve cada mando al valor propio de la voz."
- },
- "voice/terms/33/1": {
-  "en": "Any knob can follow a controller: on the CONTROL card, a new route's VOICE row puts a knob, slider or pedal on one of the selected part's knobs, its travel across the knob's range. For a sequencer, every knob also answers the VOICE NRPN: NRPN MSB 48 (hex 30), LSB the knob's number, then the data entry's coarse and fine bytes (14 bits) across the knob's range. Either way the voice is built again once the controller has rested for 0.15 s -- a sweep is one rebuild, not many, and the notes after it have it. The numbers: FELT 0, FELT LEFT 1, STRIKE POINT 2, UNISON 3, LID 4, SOUNDBOARD 5, PICKUP 6, TINE OFFSET 7, PICKUP GAP 8, HAMMER SWING 9, TONE BAR 10, REED OFFSET 11, PICK 12, STRING AGE 13, TONE 14, PLUCK 15, DAMPER 16, BODY 17, BOW 18, PLAYERS 19, SPREAD 20, VIBRATO 21, BUZZ 22, CUP DEPTH 23, BELL 24, BORE 25, CUP WIDTH 26, THROAT 27, CUP SHAPE 28, LAY 29, BAFFLE 30, JET OFFSET 31, AIR 32.",
-  "t": "Cualquier mando puede seguir a un controlador: en la tarjeta CONTROL, la fila VOICE de una ruta nueva pone una perilla, un deslizador o un pedal sobre uno de los mandos de la parte seleccionada, su recorrido a lo largo del rango del mando. Para un secuenciador, cada mando responde también al NRPN VOICE: NRPN MSB 48 (hex 30), LSB el número del mando, y luego los bytes grueso y fino del data entry (14 bits) a lo largo del rango. En ambos casos la voz se reconstruye cuando el controlador lleva 0,15 s quieto: un barrido es una reconstrucción, no muchas, y las notas siguientes la tienen. Los números: FELT 0, FELT LEFT 1, STRIKE POINT 2, UNISON 3, LID 4, SOUNDBOARD 5, PICKUP 6, TINE OFFSET 7, PICKUP GAP 8, HAMMER SWING 9, TONE BAR 10, REED OFFSET 11, PICK 12, STRING AGE 13, TONE 14, PLUCK 15, DAMPER 16, BODY 17, BOW 18, PLAYERS 19, SPREAD 20, VIBRATO 21, BUZZ 22, CUP DEPTH 23, BELL 24, BORE 25, CUP WIDTH 26, THROAT 27, CUP SHAPE 28, LAY 29, BAFFLE 30, JET OFFSET 31, AIR 32."
- },
- "voice/terms/33/0": {
-  "en": "FROM MIDI",
-  "t": "DESDE MIDI"
- },
- "voice/terms/32/1": {
-  "en": "The breath heard with the tone, in dB against the voice's own. Each flute here was fitted with its breath: the concert flute's sustained wash to Iowa's flute (the spectrum between its harmonics, 65 dB under the first), the recorder's, pan flute's, shakuhachi's, whistle's, ocarina's and bottle's breath tables to their own recordings. AIR raises or lowers that breath as it was fitted, every band alike: up, an airy, breathy player; down toward a pure tone.",
-  "t": "El aliento que se oye con el tono, en dB frente al valor propio de la voz. Cada flauta aquí se ajustó con su aliento: el soplo sostenido de la flauta travesera a la flauta de Iowa (el espectro entre sus armónicos, 65 dB bajo el primero), las tablas de aliento de la flauta dulce, la de Pan, el shakuhachi, el silbato, la ocarina y la botella a sus propias grabaciones. AIRE sube o baja ese aliento tal como se ajustó, cada banda por igual: arriba, un intérprete con mucho aire; abajo, hacia un tono puro."
- },
- "voice/terms/36/0": {
-  "en": "NATURAL VOICE · PANEL",
-  "t": "VOZ NATURAL · PANEL"
- },
- "voice/terms/36/1": {
-  "en": "On a synth part the card has two pages. NATURAL VOICE gives the synth the knobs of the instrument it imitates, by that instrument's names: a saw is a bowed string (BOW, PLAYERS, SPREAD), a square a clarinet (REED, TONE HOLES, and BORE, which narrows the square to a pulse as a cone adds the even harmonics), synth brass the brass (BUZZ, BELL, CUP DEPTH), a synth bass the bass (PICK, STRING AGE, TONE). Each moves several of the synth's own knobs at once, from the patch's settings; the middle is the patch as it is, and it is heard at once, without a rebuild. A knob you have set yourself on the PANEL stays as you set it. PANEL is the synth's own knobs. A synth with no natural instrument (a sweep, an effect) opens on its PANEL.",
-  "t": "En una parte de sinte, la tarjeta tiene dos páginas. VOZ NATURAL da al sinte las perillas del instrumento que imita, con los nombres de ese instrumento: una diente de sierra es una cuerda frotada (ARCO, INTÉRPRETES, APERTURA), una cuadrada un clarinete (LENGÜETA, AGUJEROS y CALIBRE, que estrecha la cuadrada a un pulso como un cono añade los armónicos pares), los metales de sinte los metales (LABIOS, CAMPANA, PROF. COPA), un bajo de sinte el bajo (PÚA, EDAD DE CUERDAS, TONO). Cada una mueve varias perillas del sinte a la vez, desde los ajustes del patch; el centro es el patch tal cual, y se oye al instante, sin reconstruir. Una perilla que hayas ajustado tú en el PANEL se queda como la dejaste. PANEL son las perillas del propio sinte. Un sinte sin instrumento natural (un barrido, un efecto) se abre en su PANEL."
  }
 }

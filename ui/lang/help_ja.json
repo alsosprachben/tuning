@@ -103,13 +103,9 @@
   "en": "The pedals, the dampers on the strings, and a key used as the sustain pedal.",
   "t": "ペダル、弦のダンパー、サステインペダルとして使う鍵盤。"
  },
- "basics/terms/13/0": {
-  "en": "DRUMS",
-  "t": "ドラム"
- },
  "basics/terms/13/1": {
-  "en": "The drum kits and their sounds as pads to play; the user sets.",
-  "t": "ドラムセットとその音を、演奏できるパッドとして表示します。ユーザーセットもここにあります。"
+  "en": "The selected part played by touch: a keyboard, or a drum kit's pads; how hard a touch plays them.",
+  "t": "選んだパートをタッチで演奏します。鍵盤、またはドラムキットのパッド。タッチの強さの設定も。"
  },
  "basics/terms/14/0": {
   "en": "AMP",
@@ -242,10 +238,6 @@
  "display/terms/7": {
   "en": "The seven fields",
   "t": "7つのフィールド"
- },
- "display/terms/8/0": {
-  "en": "",
-  "t": ""
  },
  "display/terms/8/1": {
   "en": "Tap a field to choose it, then drag it or turn the dial. Double-tap puts it back; long-press to type the value.",
@@ -1387,6 +1379,178 @@
   "en": "A key on the keyboard that works as the sustain pedal.",
   "t": "サステインペダルとして働く、キーボード上の鍵盤です。"
  },
+ "voice/title": {
+  "en": "Voice",
+  "t": "音色"
+ },
+ "voice/intro": {
+  "en": "The selected part's instrument as the physics it is modelled by: each knob a physical part of it, in its own units. Each starts at the voice's own value. Turn one and the part's sound is built again through it, which takes a second or two; the notes after that have it. Double-tap a knob to put it back. A new program puts every knob back. Pianos, electric pianos, acoustic and electric guitars, basses, harpsichords, the bowed strings, the brass, the saxophones and the flutes have knobs first.",
+  "t": "選んだパートの楽器を、そのモデルの物理として表示します。各ノブは楽器の物理的な一部で、それぞれの単位で示します。どれも音色本来の値から始まります。ノブを回すとパートの音がそれで作り直され、1〜2秒かかります。その後の音から反映されます。ノブをダブルタップで元に戻します。新しいプログラムではすべてのノブが戻ります。まずピアノ、エレクトリックピアノ、アコースティックギターとエレキギター、ベース、チェンバロ、弓奏弦楽器、金管楽器、サクソフォン、フルートにノブが付きます。"
+ },
+ "voice/terms/0/1": {
+  "en": "The hammer felt's stiffness, against the program's own (x1). Harder felt is brighter; softer is darker.",
+  "t": "ハンマーフェルトの硬さ（プログラム本来を x1 として）。硬いほど明るく、柔らかいほど暗い。"
+ },
+ "voice/terms/1/1": {
+  "en": "How much soft felt is left over a worn hammer's hard layer, in millimetres. Thin, a hard blow presses through to it and the note rings bright; then even a softer felt brightens, as it lets the blow reach the layer. Thick, a fresh hammer that never does.",
+  "t": "すり減ったハンマーの硬い層の上に残る柔らかいフェルトの厚さ（mm）。薄いと強い打鍵がそこまで届き、明るく鳴ります。このとき、柔らかいフェルトほど打鍵が層に届くため、かえって明るくなります。厚ければ新品のハンマーで、層には届きません。"
+ },
+ "voice/terms/2/1": {
+  "en": "Where the hammer meets the string, as a share of its length (1/7.4: a 7.4th of the way along). The partials with a node there are not struck.",
+  "t": "ハンマーが弦を打つ位置（弦長に対する割合。1/7.4 は 7.4 分の 1 の位置）。そこに節を持つ倍音は鳴りません。"
+ },
+ "voice/terms/3/1": {
+  "en": "How far apart a note's strings are tuned, in cents. 0 is perfectly in tune.",
+  "t": "1音の弦どうしの調律のずれ（セント）。0 で完全に一致。"
+ },
+ "voice/terms/4/1": {
+  "en": "The grand's lid, as a lift of the treble: shut is darker, open is brighter.",
+  "t": "グランドピアノの屋根（高音の持ち上げ）。閉じると暗く、開けると明るい。"
+ },
+ "voice/terms/5/1": {
+  "en": "The highest frequency the soundboard radiates well. Lower is darker.",
+  "t": "響板がよく放射する最高周波数。低いほど暗い。"
+ },
+ "voice/terms/6/0": {
+  "en": "PICKUP",
+  "t": "ピックアップ"
+ },
+ "voice/terms/6/1": {
+  "en": "The electric grand's piezo pickup: the top of its range. Lower is darker.",
+  "t": "エレクトリック・グランドのピエゾピックアップの上限。低いほど暗い。"
+ },
+ "voice/terms/7/1": {
+  "en": "Where the Rhodes tine rests against its pickup, as a share of the pickup's half-width (0% centred). Centred, the tone is thin and bell-like; off centre, it is warm and barks when played hard. A technician's main voicing adjustment.",
+  "t": "ローズのトーンがピックアップに対して静止する位置。ピックアップの半幅に対する割合（0%で中心）。中心では細くベルのような音、ずらすと温かく、強く弾くと唸ります。技術者の主な調整です。"
+ },
+ "voice/terms/8/1": {
+  "en": "Where the Wurlitzer reed rests against the slot in its pickup plate, as a share of the slot's width. Further off, the tone has more bark at every touch.",
+  "t": "ウーリッツァーのリードがピックアッププレートのスロットに対して静止する位置。スロット幅に対する割合。離すほど、どのタッチでも唸りが増します。"
+ },
+ "voice/terms/9/1": {
+  "en": "The distance from the Rhodes tine to its pickup, in millimetres. Closer is louder and barks at a softer touch.",
+  "t": "ローズのトーンからピックアップまでの距離（ミリ）。近いほど音が大きく、弱いタッチでも唸ります。"
+ },
+ "voice/terms/10/1": {
+  "en": "How far the hammer throws the tine or reed at full velocity, against the program's own (x1). Wider swings bark and buzz; the Rhodes bass buzzes hardest.",
+  "t": "最大ベロシティでハンマーがトーンやリードを振る幅。プログラム本来の値（x1）に対して。広いほど唸りビリつき、ローズの低音が最も強くビリつきます。"
+ },
+ "voice/terms/11/1": {
+  "en": "The Rhodes tone bar's ring in the attack, the bell, in dB against the program's own.",
+  "t": "アタックでのローズのトーンバーの響き（ベル）。プログラム本来の値に対するdB。"
+ },
+ "voice/terms/12/1": {
+  "en": "Where the pick strikes the string, as a share of its length from the bridge at the open string (1/5.5: a 5.5th of the way along); a fretted note's moves with its fret. Near the bridge is bright and thin, toward the neck round and full. The partials with a node there are not plucked.",
+  "t": "ピックが弦を弾く位置。開放弦でのブリッジからの弦長の割合（1/5.5：5.5分の1の位置）。押さえた音ではフレットとともに動きます。ブリッジ寄りは明るく細く、ネック寄りは丸く豊か。そこに節をもつ倍音は弾かれません。"
+ },
+ "voice/terms/13/1": {
+  "en": "How fast the strings lose their highs, against the program's own (x1): the string's own loss, the part that grows with frequency. Below x1, fresh strings that ring bright; above, old strings going dead. On the basses it is the winding's loss, where grime and wear sit.",
+  "t": "弦が高音を失う速さ。プログラム本来の値（x1）に対する比率で、周波数とともに増える弦自身の損失です。x1未満は明るく響く新しい弦、x1より上は死んでいく古い弦。ベースでは汚れと摩耗がたまる巻線の損失です。"
+ },
+ "voice/terms/14/1": {
+  "en": "The guitar's tone pot, as its dial reads: 10 full up, the coil as the program has it; turned down, the pot lets the 22 nF capacitor across the pickup, which joins the cable's and lowers the pickup's resonance -- the highs go, and at 0 a honk is left near 0.7 kHz (on a bass a little higher). Worked out from each guitar's coil.",
+  "t": "ギターのトーンポット（ダイヤルの目盛りどおり）。10は全開で、プログラムどおりのコイル。絞ると22 nFのコンデンサーがピックアップにかかり、ケーブルの容量に加わってピックアップの共振を下げます。高音が消え、0では0.7 kHz付近の鼻にかかった音が残ります（ベースではやや高め）。各ギターのコイルから計算しています。"
+ },
+ "voice/terms/15/1": {
+  "en": "Where the harpsichord's quills pluck the strings, as a share of the string's length from its end (1/8.7: an 8.7th of the way along), the lower 8''s shown; every register's jacks move by the same ratio, so the 4' and the nasal upper 8' keep their places against it. Near the end is nasal and bright, further along round and full. The partials with a node there are not plucked. On an acoustic guitar, where the finger or pick takes the string, from 1/20 by the bridge to 1/3 over the neck, in whole shares: bright and thin by the bridge, round and hollow toward the neck.",
+  "t": "チェンバロの爪が弦をはじく位置。弦の端からの弦長の割合（1/8.7：8.7分の1の位置）で、下段8'の値を表示します。各レジスターのジャックは同じ比率で動くので、4'と鼻にかかった上段8'はそれに対する位置を保ちます。端に近いと鼻にかかって明るく、内側ほど丸く豊か。そこに節をもつ倍音ははじかれません。 アコースティックギターでは、指やピックが弦をはじく位置。ブリッジ寄りの1/20からネック上の1/3まで、整数分の一刻み。ブリッジ寄りは明るく細く、ネック寄りは丸くうつろに。"
+ },
+ "voice/terms/16/1": {
+  "en": "An acoustic guitar's body, by its lowest resonance in Hz: every resonance of the box and the air coupling under it move together. Lower is a bigger box, boomier and slower to speak; higher, a smaller one, tighter and brighter. On a violin, viola, cello or bass the same, shown by its first resonance: a violin's is its bridge hill.",
+  "t": "アコースティックギターのボディ。最も低い共鳴（Hz）で表示します。箱のすべての共鳴とその下の空気との結合が一緒に動きます。低いほど大きな箱で、豊かに響き立ち上がりが遅く、高いほど小さな箱で、締まって明るくなります。ヴァイオリン、ヴィオラ、チェロ、コントラバスでも同じで、最初の共鳴で表示します（ヴァイオリンでは駒の山）。"
+ },
+ "voice/terms/17/1": {
+  "en": "How long the felts on the jacks take to stop a string when the key comes up, every register's: the time to take the first 20 dB. Four real harpsichords measured 19 to 68 ms; a worn or loose felt is slower, and the note rings on after the key.",
+  "t": "鍵盤が戻ったとき、ジャックのフェルトが弦を止めるまでの時間（全レジスター）。最初の20 dBまでの時間です。実際のチェンバロ4台で19〜68 msでした。すり減ったり緩んだフェルトは遅く、鍵盤を離したあとも音が残ります。"
+ },
+ "voice/terms/18/1": {
+  "en": "The bow on the string, as the slope of the string's own spectrum in dB an octave. Pressed close to the bridge, the corner the bow makes in the string is sharp and the upper partials stand up: bright and edgy. Light over the fingerboard it rounds, and they fall away: sweet and veiled.",
+  "t": "弦に当たる弓。弦のスペクトルの傾き（dB/オクターブ）で表示します。駒の近くで強く押すと、弓が弦に作る角が鋭くなり、高い倍音が立ちます。明るく鋭い音です。指板の上で軽く弾くと角が丸まり、倍音が落ちます。甘くくぐもった音です。"
+ },
+ "voice/terms/19/1": {
+  "en": "How many players the part has: 1 a soloist, the program's own a section, up to 16. A section's players are a few cents apart, each with a vibrato, an entry and a desk of their own. The section stays as loud whatever the count: players add in power.",
+  "t": "パートの奏者の数。1はソリスト、プログラム本来の値はセクションで、最大16。セクションの奏者は互いに数セントずれ、それぞれ自分のヴィブラート、入り、譜面台を持ちます。人数を変えてもセクションの音量は変わりません。奏者はパワーで加算されます。"
+ },
+ "voice/terms/20/0": {
+  "en": "SPREAD",
+  "t": "広がり"
+ },
+ "voice/terms/20/1": {
+  "en": "How far apart the players are in tune, in cents either way. 0 all in tune with each other; wider is a bigger, looser section, its beating faster. With one player it does nothing.",
+  "t": "奏者どうしの音程のずれ（上下のセント）。0は全員がそろい、広いほど大きくゆるいセクションになり、うなりが速くなります。奏者が1人なら効果はありません。"
+ },
+ "voice/terms/21/1": {
+  "en": "The depth of each player's own vibrato at rest, in cents either way; each plays at a rate of their own. The mod wheel adds to it.",
+  "t": "各奏者自身のヴィブラートの静止時の深さ（上下のセント）。速さは奏者ごとに異なります。モジュレーションホイールがこれに加わります。"
+ },
+ "voice/terms/22/1": {
+  "en": "The brass player's lips, as the slope of their buzz's spectrum in dB an octave, before the horn shapes it. Tight, firm lips buzz rich and bright; relaxed ones, round and warm. The note stays as loud.",
+  "t": "金管奏者の唇。楽器が形づくる前の、唇の振動のスペクトルの傾き（dB/オクターブ）で表します。引き締まった唇は豊かで明るく、ゆるめた唇は丸く温かく鳴ります。音量は変わりません。"
+ },
+ "voice/terms/23/1": {
+  "en": "The mouthpiece cup's depth, in millimetres. The cup and its throat are a resonator between the lips and the horn: a deeper cup holds more air and pops lower, darker and fuller; a shallower one higher, brighter and easier up high. The note stays as loud.",
+  "t": "マウスピースのカップの深さ（mm）。カップとスロートは唇と楽器の間の共鳴器です。深いカップは空気を多く含んで低く共鳴し、暗く豊かに、浅いカップは高く共鳴し、明るく高音が楽になります。音量は変わりません。"
+ },
+ "voice/terms/24/1": {
+  "en": "The bell's diameter, in inches; the notches under it are the sizes makers build. Below its cutoff the flare sends the sound back down the tube rather than out, and the cutoff goes as one over the bell's size: a bigger bell radiates more of the low partials, fuller and rounder; a smaller one is thinner and more direct. The note stays as loud.",
+  "t": "ベルの直径（インチ）。下の目盛りはメーカーが作るサイズです。遮断周波数より下では、ベルの広がりが音を外へ放たず管の中へ返します。遮断周波数はベルの大きさに反比例し、大きいベルは低い倍音をより多く放って豊かで丸く、小さいベルは細く直接的になります。音量は変わりません。"
+ },
+ "voice/terms/25/1": {
+  "en": "The bore, in inches -- the tubing's inside diameter, the size makers name (a trumpet's M .453, ML .459, L .462). A narrower bore brightens more as the player pushes: the wave steepens more in a narrower tube (a quarter narrower acts as a tenth more brassiness, Myers et al.); a larger bore stays broader and opens up. Played live, the push is aftertouch: leaning on the key opens the note.",
+  "t": "ボア（インチ）。管の内径で、メーカーが呼ぶサイズです（トランペットならM .453、ML .459、L .462）。細いボアほど、奏者が息を強めたときに明るくなります。細い管では波がより切り立つためです（4分の1細いと金属的な響きが1割増す、Myersら）。太いボアは広く開いたままです。ライブ演奏では、息の強まりはアフタータッチです。鍵盤に体重をかけると音が開きます。"
+ },
+ "voice/terms/26/1": {
+  "en": "The mouthpiece cup's diameter across the rim's inside, in millimetres. Wider holds more air -- bigger and darker -- and leaves more lip free to vibrate; narrower is brighter and tighter, the lead players' choice.",
+  "t": "リムの内側で測ったマウスピースのカップの直径（mm）。広いと空気を多く含んで大きく暗く、唇もより多く振動できます。狭いと明るく引き締まり、リードトランペット奏者が選ぶサイズです。"
+ },
+ "voice/terms/27/1": {
+  "en": "The mouthpiece's throat, the narrowest place in it, in millimetres (a #27 drill is 3.66 mm). The throat is the resonator's neck: open, it pops higher, freer and broader to blow; tight, more resistance, and the tone gathers under the popping note. On a saxophone, the throat into the neck, 6 to 8 mm: measured on 27 mouthpieces (Ozdemir et al. 2021), 7 mm is the brightest and an open 8 mm throat much darker.",
+  "t": "マウスピースのスロート（最も細い部分、mm。27番ドリルは3.66mm）。共鳴器の首にあたり、広いと共鳴が高くなって自由で広く吹け、狭いと抵抗が増し、音色が共鳴音の下にまとまります。サクソフォンでは、ネックへ向かうスロート（6〜8mm）。27本のマウスピースでの測定（Ozdemirら2021）では、7mmが最も明るく、開いた8mmのスロートはずっと暗くなります。"
+ },
+ "voice/terms/28/1": {
+  "en": "The cup's shape, from a bowl to a V. A bowl meets its throat at an edge and rings, a focused, brilliant peak; a V funnels into it, damped and broad -- a flugelhorn's and a horn's. A V holds less air for its depth, so it also pops higher.",
+  "t": "カップの形（ボウルからVまで）。ボウルは角でスロートにつながって鳴り、集中した輝かしいピークになります。Vは漏斗状に流れ込み、減衰して幅広く、フリューゲルホルンやホルンの形です。Vは同じ深さでも空気が少ないため、共鳴も高くなります。"
+ },
+ "voice/terms/29/1": {
+  "en": "The saxophone mouthpiece's lay, the length of the facing the reed closes against, 18 to 24 mm. Measured on 27 mouthpieces blown by an artificial mouth (Ozdemir et al., Acta Acustica 2021), it moves brightness the most of anything in a mouthpiece: a longer lay is brighter, and blows more freely.",
+  "t": "サクソフォンのマウスピースのレイ（リードが閉じる面の長さ、18〜24mm）。人工の口で吹いた27本のマウスピースでの測定（Ozdemirら、Acta Acustica 2021）では、マウスピースの中で最も明るさを動かします。長いレイほど明るく、息が楽に通ります。"
+ },
+ "voice/terms/30/1": {
+  "en": "The saxophone mouthpiece's baffle, its height over the reed just inside the tip, 0 (flat) to 5 mm. Measured in the same study: a high baffle is the brightest and most cutting, the rock and funk mouthpiece; flat to medium is round. The tip opening and the chamber, measured too, did not change the brightness, so they are not here.",
+  "t": "サクソフォンのマウスピースのバッフル（先端のすぐ内側でのリード上の高さ、0（平ら）〜5mm）。同じ研究での測定では、高いバッフルが最も明るく鋭く、ロックやファンクのマウスピースです。平らから中くらいは丸く響きます。ティップオープニングとチャンバーも測定されましたが明るさは変わらなかったため、ここにはありません。"
+ },
+ "voice/terms/31/1": {
+  "en": "A flute's air jet against the edge of the embouchure hole (a recorder's against its labium), as the edge's offset from the jet's centre, in the jet's half-widths. From Fletcher & Douglas's jet model (JASA 1980), confirmed on an adjustable organ pipe: centred (0), the jet blows equally in and out and the even harmonics vanish -- hollow, the voicing of a modern recorder; off centre they come back and the odd ones move, the 3rd dipping near 1. Players shape a flute's colour this way with the lips. The voice's own is 0.5.",
+  "t": "フルートの息の流れ（ジェット）が歌口のエッジに当たる位置（リコーダーではラビウム）。エッジがジェットの中心面からどれだけずれているかを、ジェットの半幅単位で表します。Fletcher & Douglas のジェットモデル（JASA 1980、可変オルガンパイプで確認）によれば、中心（0）ではジェットが内と外に等しく吹き込み、偶数倍音が消えます。現代のリコーダーのような中空の音です。中心からずれると偶数倍音が戻り、奇数倍音も動き、第3倍音は1付近で弱まります。奏者は唇でこうしてフルートの音色を作ります。この音色の本来の値は0.5です。"
+ },
+ "voice/terms/32/1": {
+  "en": "The breath heard with the tone, in dB against the voice's own. Each flute here was fitted with its breath: the concert flute's sustained wash to Iowa's flute (the spectrum between its harmonics, 65 dB under the first), the recorder's, pan flute's, shakuhachi's, whistle's, ocarina's and bottle's breath tables to their own recordings. AIR raises or lowers that breath as it was fitted, every band alike: up, an airy, breathy player; down toward a pure tone.",
+  "t": "音と一緒に聞こえる息の量。この音色本来の値に対するdBで表します。ここのフルート類はそれぞれ息も含めて合わせてあります。コンサートフルートの持続する息はアイオワのフルート（倍音の間のスペクトル、第1倍音の65dB下）に、リコーダー・パンフルート・尺八・ホイッスル・オカリナ・ボトルの息のテーブルはそれぞれの録音に合わせました。エアーはその息を合わせたとおりの形のまま、全帯域を同じだけ上げ下げします。上げると息の多い奏者に、下げると純粋な音に近づきます。"
+ },
+ "voice/terms/33/0": {
+  "en": "FROM MIDI",
+  "t": "MIDIから"
+ },
+ "voice/terms/33/1": {
+  "en": "Any knob can follow a controller: on the CONTROL card, a new route's VOICE row puts a knob, slider or pedal on one of the selected part's knobs, its travel across the knob's range. For a sequencer, every knob also answers the VOICE NRPN: NRPN MSB 48 (hex 30), LSB the knob's number, then the data entry's coarse and fine bytes (14 bits) across the knob's range. Either way the voice is built again once the controller has rested for 0.15 s -- a sweep is one rebuild, not many, and the notes after it have it. The numbers: FELT 0, FELT LEFT 1, STRIKE POINT 2, UNISON 3, LID 4, SOUNDBOARD 5, PICKUP 6, TINE OFFSET 7, PICKUP GAP 8, HAMMER SWING 9, TONE BAR 10, REED OFFSET 11, PICK 12, STRING AGE 13, TONE 14, PLUCK 15, DAMPER 16, BODY 17, BOW 18, PLAYERS 19, SPREAD 20, VIBRATO 21, BUZZ 22, CUP DEPTH 23, BELL 24, BORE 25, CUP WIDTH 26, THROAT 27, CUP SHAPE 28, LAY 29, BAFFLE 30, JET OFFSET 31, AIR 32.",
+  "t": "どのノブもコントローラーに追従できます。CONTROLカードで新しいルートのVOICE行を使うと、つまみ・スライダー・ペダルを選択中のパートのノブに割り当て、その可動域がノブの範囲全体に対応します。シーケンサーからは、各ノブがVOICE NRPNにも応答します。NRPN MSB 48（16進30）、LSBにノブ番号、続いてデータエントリーの粗・細バイト（14ビット）でノブの範囲を指定します。いずれの場合も、コントローラーが0.15秒止まった時点で音が作り直されます。一度のスイープで作り直しは一回だけで、その後の音から反映されます。番号：FELT 0, FELT LEFT 1, STRIKE POINT 2, UNISON 3, LID 4, SOUNDBOARD 5, PICKUP 6, TINE OFFSET 7, PICKUP GAP 8, HAMMER SWING 9, TONE BAR 10, REED OFFSET 11, PICK 12, STRING AGE 13, TONE 14, PLUCK 15, DAMPER 16, BODY 17, BOW 18, PLAYERS 19, SPREAD 20, VIBRATO 21, BUZZ 22, CUP DEPTH 23, BELL 24, BORE 25, CUP WIDTH 26, THROAT 27, CUP SHAPE 28, LAY 29, BAFFLE 30, JET OFFSET 31, AIR 32。"
+ },
+ "voice/terms/34/1": {
+  "en": "Under a brass instrument's knobs, chips for the sizes makers build -- each family's mouthpieces (from the makers' published dimensions), bores and bells -- and setups that set them together as known players had them, each described only as based on public knowledge of the setup that player has played -- never as their signature model. A chip lights where the knobs stand at it; turn a knob and you are between sizes.",
+  "t": "金管楽器のノブの下には、メーカーが作るサイズのチップがあります。各ファミリーのマウスピース（メーカーが公表している寸法による）、ボア、ベル、そして著名な奏者が使っていた組み合わせをまとめて設定するセットアップです。セットアップは、その奏者が使ってきたセットアップについて公に知られている情報に基づくものとしてのみ説明し、シグネチャーモデルとは呼びません。ノブがその値にあるとチップが点灯し、ノブを回すとサイズの中間になります。"
+ },
+ "voice/terms/35/1": {
+  "en": "Puts every knob back to the voice's own value.",
+  "t": "すべてのノブを音色本来の値に戻します。"
+ },
+ "voice/terms/36/0": {
+  "en": "NATURAL VOICE · PANEL",
+  "t": "ナチュラル音色 · パネル"
+ },
+ "voice/terms/36/1": {
+  "en": "On a synth part the card has two pages. NATURAL VOICE gives the synth the knobs of the instrument it imitates, by that instrument's names: a saw is a bowed string (BOW, PLAYERS, SPREAD), a square a clarinet (REED, TONE HOLES, and BORE, which narrows the square to a pulse as a cone adds the even harmonics), synth brass the brass (BUZZ, BELL, CUP DEPTH), a synth bass the bass (PICK, STRING AGE, TONE). Each moves several of the synth's own knobs at once, from the patch's settings; the middle is the patch as it is, and it is heard at once, without a rebuild. A knob you have set yourself on the PANEL stays as you set it. PANEL is the synth's own knobs. A synth with no natural instrument (a sweep, an effect) opens on its PANEL.",
+  "t": "シンセのパートでは、カードは2ページになります。ナチュラル音色は、そのシンセがまねる楽器のノブを、その楽器の名前のまま与えます。ノコギリ波は擦弦（弓、奏者、広がり）、矩形波はクラリネット（リード、トーンホール、そして円錐管が偶数倍音を足すように矩形をパルスへ狭めるボア）、シンセ・ブラスは金管（唇、ベル、カップ深さ）、シンセ・ベースはベース（ピッキング位置、弦の古さ、トーン）です。どのノブもパッチの設定からシンセのノブをいくつも同時に動かします。中央がパッチそのままで、作り直しなしにすぐ聞こえます。パネルで自分で設定したノブは、そのまま残ります。パネルはシンセ自身のノブです。まねる楽器のないシンセ（スイープや効果音）はパネルで開きます。"
+ },
  "piano:pedals/title": {
   "en": "Pedals",
   "t": "ペダル"
@@ -1515,49 +1679,293 @@
   "en": "With them on, the first part's undamped strings ring with what is played.",
   "t": "オンにすると、最初のパートの止音されていない弦が、演奏に共鳴して鳴ります。"
  },
- "drums/title": {
-  "en": "Drums",
+ "seq/title": {
+  "en": "Seq",
+  "t": "シーケンサー"
+ },
+ "seq/intro": {
+  "en": "A Euclidean sequencer: each lane strikes one drum on HITS of its STEPS, spread as evenly as they can be. Four hits in sixteen steps is the beat; three in eight is the tresillo; five in eight, seven in sixteen and many other rhythms from around the world come out the same way. Each lane has its own length, so lanes of 16, 12 and 7 steps drift against each other and meet again.",
+  "t": "ユークリッド・シーケンサー。各レーンは1つのドラムを、STEPS のうち HITS 回、できるだけ均等に散らして鳴らします。16ステップに4打なら4つ打ち、8に3ならトレシーロ。8に5、16に7など、世界の多くのリズムが同じ方法で生まれます。レーンごとに長さが違ってよいので、16、12、7ステップのレーンはずれながら、また重なります。"
+ },
+ "seq/terms/0/0": {
+  "en": "PLAY / STOP",
+  "t": "再生 / 停止"
+ },
+ "seq/terms/0/1": {
+  "en": "Runs the lanes on the drum part: the selected part if it is a drum kit, else the first that is. It keeps running while you use the other cards.",
+  "t": "ドラムのパートでレーンを鳴らします。選択中のパートがドラムキットならそれを、そうでなければ最初のドラムのパートを。ほかのカードを使っている間も鳴り続けます。"
+ },
+ "seq/terms/1/0": {
+  "en": "TEMPO",
+  "t": "テンポ"
+ },
+ "seq/terms/1/1": {
+  "en": "Beats a minute. It is the metronome's tempo too: change either and both follow, and the metronome clicks on the sequencer's beats while it runs.",
+  "t": "1分間の拍数。メトロノームのテンポでもあり、どちらを変えても両方が従います。シーケンサーが動いている間、メトロノームはその拍で鳴ります。"
+ },
+ "seq/terms/2/0": {
+  "en": "SWING",
+  "t": "スウィング"
+ },
+ "seq/terms/2/1": {
+  "en": "50% is straight. Higher delays every second step, to 66% (a triplet feel) and up to 75%.",
+  "t": "50% でまっすぐ。上げると2つ目ごとのステップが遅れ、66%(3連のノリ)から最大75%まで。"
+ },
+ "seq/terms/3/0": {
+  "en": "STEPS A BEAT",
+  "t": "1拍のステップ"
+ },
+ "seq/terms/3/1": {
+  "en": "How many steps make a beat: 4 for sixteenths, 3 for triplets, 2 for eighths.",
+  "t": "1拍を何ステップにするか。16分なら4、3連なら3、8分なら2。"
+ },
+ "seq/terms/4/0": {
+  "en": "DRUM",
   "t": "ドラム"
  },
- "drums/intro": {
-  "en": "The selected part's drum kit as pads, grouped by kind, across the whole card: a drum machine's buttons. The kits, and what each sound is, are on the KITS card.",
-  "t": "選択中のパートのドラムキットを、種類ごとのパッドとしてカード全体に並べます。ドラムマシンのボタンです。キットと各音の説明はキットのカードにあります。"
+ "seq/terms/4/1": {
+  "en": "The sound a lane strikes. Tap it to choose one from the kit, or none to rest the lane.",
+  "t": "レーンが鳴らす音。タップしてキットから選ぶか、「なし」でレーンを休ませます。"
  },
- "drums/terms/0/0": {
+ "seq/terms/5/0": {
+  "en": "STEPS AS STRUCK",
+  "t": "打つステップ"
+ },
+ "seq/terms/5/1": {
+  "en": "The lane's steps: lit where it strikes, the beats' steps a shade lighter, the step playing now framed. Drag sideways along them to rotate the pattern.",
+  "t": "レーンのステップ。打つところが点灯し、拍のステップは少し明るく、いま鳴っているステップは枠で示されます。横にドラッグするとパターンが回転します。"
+ },
+ "seq/terms/6/0": {
+  "en": "STEPS / HITS",
+  "t": "ステップ / 打数"
+ },
+ "seq/terms/6/1": {
+  "en": "The lane's length (1 to 32) and how many of its steps strike.",
+  "t": "レーンの長さ(1〜32)と、そのうち何ステップを打つか。"
+ },
+ "seq/terms/7/0": {
+  "en": "ROTATE",
+  "t": "回転"
+ },
+ "seq/terms/7/1": {
+  "en": "Starts the pattern later by this many steps: the same rhythm, from another place in it.",
+  "t": "パターンをこのステップ数だけ遅らせて始めます。同じリズムを別の場所から。"
+ },
+ "seq/terms/8/0": {
+  "en": "VEL",
+  "t": "VEL"
+ },
+ "seq/terms/8/1": {
+  "en": "How hard the lane strikes, 1 to 127.",
+  "t": "レーンが打つ強さ、1〜127。"
+ },
+ "seq/terms/9/0": {
+  "en": "NUDGE",
+  "t": "ずらし"
+ },
+ "seq/terms/9/1": {
+  "en": "Moves the lane's notes off its steps, by part of a step: minus is ahead of the beat (pushing), plus behind it (laid back). The lit steps are drawn where the notes fall.",
+  "t": "レーンの音をステップからステップの一部だけずらします。マイナスは拍より前(突っ込み)、プラスは後ろ(レイドバック)。点灯するステップは音が鳴る位置に描かれます。"
+ },
+ "seq/terms/10/0": {
+  "en": "DRIFT",
+  "t": "ドリフト"
+ },
+ "seq/terms/10/1": {
+  "en": "Runs the lane a little faster (plus) or slower (minus) than the tempo, up to 5%, so it slides against the other lanes, as in Steve Reich's phase pieces: give two lanes the same drum and pattern and drift one by 0.5%. Set it back to 0 and the lane stays where it has slid; SYNC puts it back on the beat.",
+  "t": "レーンをテンポより少し速く(プラス)または遅く(マイナス)、最大5%で走らせ、ほかのレーンに対してずれていきます。スティーヴ・ライヒのフェイズ作品のように、2つのレーンに同じドラムとパターンを与え、片方を0.5%ずらしてみてください。0に戻すとレーンはずれた位置のまま。「同期」で拍に戻ります。"
+ },
+ "seq/terms/11/0": {
+  "en": "ACCENT",
+  "t": "アクセント"
+ },
+ "seq/terms/11/1": {
+  "en": "Every nth hit of the lane 20 harder (/2: every other one). A dash: none.",
+  "t": "レーンの n 打ごとに20強く(/2 なら1つおき)。ダッシュはなし。"
+ },
+ "seq/terms/12/0": {
+  "en": "SYNC",
+  "t": "同期"
+ },
+ "seq/terms/12/1": {
+  "en": "Puts every lane back on the beat at the next step, wherever drift has taken it.",
+  "t": "ドリフトでどこにずれていても、次のステップで全レーンを拍に戻します。"
+ },
+ "seq/terms/13/0": {
+  "en": "PATTERN / TIMING",
+  "t": "パターン / タイミング"
+ },
+ "seq/terms/13/1": {
+  "en": "On the iPad and phone: which of the lane's numbers show, its pattern's (STEPS, HITS, ROTATE) or its timing's (NUDGE, DRIFT, ACCENT). VEL shows on both.",
+  "t": "iPad と電話で、レーンのどの数値を表示するか。パターン(ステップ、打数、回転)かタイミング(ずらし、ドリフト、アクセント)か。VEL は両方に出ます。"
+ },
+ "seq/terms/14/0": {
+  "en": "MUTE (M)",
+  "t": "ミュート (M)"
+ },
+ "seq/terms/14/1": {
+  "en": "Silences the lane, keeping its pattern.",
+  "t": "パターンを残したままレーンを消音します。"
+ },
+ "seq/terms/15/0": {
+  "en": "Kept",
+  "t": "保存"
+ },
+ "seq/terms/15/1": {
+  "en": "The lanes, tempo and swing are kept in the session. It starts stopped.",
+  "t": "レーン、テンポ、スウィングはセッションに保存されます。開いたときは停止しています。"
+ },
+ "seq/terms/16/0": {
+  "en": "SAVE MIDI",
+  "t": "MIDI 保存"
+ },
+ "seq/terms/16/1": {
+  "en": "Writes the pattern as a MIDI file: BARS bars of BEATS A BAR beats, every lane from the start, with the tempo, the kit, and a user set's settings. It goes in the Sequences folder, on the FILES card, to play, render or take into another program. Swing, NUDGE and ACCENT are written as they play; a drifting lane is written as it drifts.",
+  "t": "パターンを MIDI ファイルに書き出します。「1小節の拍」×「小節」分、全レーンを頭から、テンポ、キット、ユーザーセットの設定も一緒に。Sequences フォルダ(ファイルのカード)に入り、再生やレンダー、ほかのソフトへの持ち出しに使えます。スウィング、ずらし、アクセントは鳴るとおりに、ドリフトするレーンはずれたまま書かれます。"
+ },
+ "play/title": {
+  "en": "Play",
+  "t": "演奏"
+ },
+ "play/intro": {
+  "en": "The parts played by touch, without a keyboard plugged in: a keyboard for the selected part, or the kit's pads, grouped by kind, for the drum part. Choosing a part turns the card to its kind; KEYS and PADS turn it by hand. Choose the sound itself on the LIBRARY card.",
+  "t": "キーボードをつながずに、タッチでパートを演奏します。選んだパートには鍵盤、ドラムパートには種類ごとに並んだキットのパッド。パートを選ぶとその種類に切り替わり、KEYSとPADSで手動でも切り替えられます。音色そのものはLIBRARYカードで選びます。"
+ },
+ "play/terms/0/0": {
+  "en": "A key",
+  "t": "鍵"
+ },
+ "play/terms/0/1": {
+  "en": "Plays while it is held, as hard as VEL says: by position, nearer its front edge is harder. Every finger plays its own key, so chords work. A held key is lit brighter the harder it was struck.",
+  "t": "押している間鳴ります。強さは VEL の設定どおりで、位置なら鍵盤の手前ほど強くなります。指ごとに別の鍵盤が鳴るので和音も弾けます。押さえた鍵盤は強く弾くほど明るく光ります。"
+ },
+ "play/terms/1/0": {
+  "en": "◀ OCTAVE / OCTAVE ▶",
+  "t": "◀ オクターブ / オクターブ ▶"
+ },
+ "play/terms/1/1": {
+  "en": "Moves the keyboard down or up an octave. Its range is shown between them.",
+  "t": "鍵盤を1オクターブ下げる・上げるボタンです。その間に音域が表示されます。"
+ },
+ "play/terms/2/0": {
+  "en": "SUSTAIN",
+  "t": "サステイン"
+ },
+ "play/terms/2/1": {
+  "en": "The part's sustain pedal: lit, what the keys play rings on. Leaving the card lets it go.",
+  "t": "パートのサステインペダルです。点灯中は弾いた音が伸び続けます。カードを離れると解除されます。"
+ },
+ "play/terms/3/0": {
+  "en": "How many keys",
+  "t": "鍵の数"
+ },
+ "play/terms/3/1": {
+  "en": "Four octaves on a computer, three on the iPad, two on the phone.",
+  "t": "コンピューターでは4オクターブ、iPadでは3オクターブ、iPhoneでは2オクターブです。"
+ },
+ "play/terms/4/0": {
+  "en": "A finger drawn along a held key",
+  "t": "押さえた鍵盤で指を動かす"
+ },
+ "play/terms/4/1": {
+  "en": "Chosen under VEL. GLISSANDO: each key it crosses plays in turn. BEND: drawn sideways it bends the part's pitch, a key's width a semitone, up to the bend range on the Setup card; the latest finger bends, and lifting it lets the pitch back. AFTERTOUCH: drawn toward the front edge it presses the key harder (the channel's aftertouch, the deepest finger's), for the sounds that answer it.",
+  "t": "VEL の中で選びます。グリッサンド：通った鍵盤が順に鳴ります。ベンド：横に動かすとパートの音程が曲がり、鍵盤1つ分で半音、設定カードのベンド幅までです。最後に置いた指が曲げ、離すと音程が戻ります。アフタータッチ：手前に動かすと鍵盤を強く押したことになります（チャンネルのアフタータッチ、いちばん深い指の値）。それに応える音色で効きます。"
+ },
+ "play/terms/5/0": {
+  "en": "PADS ▸ / KEYS ▸",
+  "t": "パッド ▸ / 鍵盤 ▸"
+ },
+ "play/terms/5/1": {
+  "en": "The other view. PADS plays the drum part: the selected part if it is a kit, otherwise the first part that is, as the SEQ card does. KEYS plays the selected part on the keyboard.",
+  "t": "もう一方の表示に切り替えます。PADSはドラムパートを鳴らします。選んだパートがキットならそのパート、そうでなければキットの最初のパートです(SEQカードと同じ)。KEYSは選んだパートを鍵盤で鳴らします。"
+ },
+ "play/terms/6/0": {
   "en": "A pad",
   "t": "パッド"
  },
- "drums/terms/0/1": {
+ "play/terms/6/1": {
   "en": "Strikes its sound, as hard as VEL says: by position, higher up the pad is harder. Several fingers can play at once. Pads light as the keyboard, a file or the sequencer plays them.",
   "t": "VEL の設定どおりの強さで音を鳴らします。位置で決める場合、パッドの上ほど強くなります。複数の指で同時に叩けます。鍵盤やファイル、シーケンサーが鳴らすとパッドが光ります。"
  },
- "drums/terms/1/0": {
+ "play/terms/7/0": {
   "en": "The strip (right)",
   "t": "右のつまみ"
  },
- "drums/terms/1/1": {
+ "play/terms/7/1": {
   "en": "Drag along it to scroll the pads without striking one. A finger drawn up or down the pads scrolls them too, but the pad it landed on sounds first.",
   "t": "なぞるとパッドを鳴らさずにスクロールします。パッドの上を指で上下になぞってもスクロールしますが、最初に触れたパッドは鳴ります。"
  },
- "drums/terms/3/0": {
-  "en": "KITS ▸",
-  "t": "キット ▸"
+ "play/terms/8/1": {
+  "en": "The pad struck last: what its sound is, and the kit it borrows from when it does. On a user set, where its sound comes from and its own pitch, level, pan and mute. KEY again to play.",
+  "t": "最後に叩いたパッドについて、その音が何か、別のキットから借りている場合はどのキットかを表示します。ユーザーセットでは、音の出どころと、そのキー独自のピッチ、レベル、パン、ミュートを設定できます。もう一度KEYで演奏に戻ります。"
  },
- "drums/terms/3/1": {
-  "en": "The KITS card: choose a kit, see what each sound is, build a user set.",
-  "t": "キットのカードへ。キットを選び、各音を調べ、ユーザーセットを作ります。"
+ "play/terms/9/0": {
+  "en": "VEL",
+  "t": "VEL"
  },
- "drums/terms/4/0": {
-  "en": "The key",
-  "t": "キー名"
+ "play/terms/9/1": {
+  "en": "How hard a touch plays the keys and the pads. See Touch.",
+  "t": "タッチが鍵盤とパッドをどれだけ強く鳴らすか。「タッチ」を参照。"
  },
- "drums/terms/4/1": {
-  "en": "Each pad's key name.",
-  "t": "各パッドのキー名。"
+ "play/terms/10/0": {
+  "en": "User Set 1 / 2",
+  "t": "ユーザーセット 1 / 2"
+ },
+ "play/terms/10/1": {
+  "en": "Kits you build yourself: each key takes its sound from any key of any kit, with its own pitch, level and pan. Choose a key, then its sound.",
+  "t": "自分で作るキット。各キーはどのキットのどのキーの音でも使え、ピッチ、レベル、パンを個別に設定できます。キーを選び、次に音を選びます。"
+ },
+ "play:touch/title": {
+  "en": "Touch",
+  "t": "タッチ"
+ },
+ "play:touch/intro": {
+  "en": "How hard a finger plays the PLAY card's keys and pads, under its VEL. People like it different ways, so there is a choice. Kept in the session.",
+  "t": "PLAYカードの鍵盤とパッドを指でどれだけ強く鳴らすか。VELの中にあります。好みは人それぞれなので選べます。セッションに保存されます。"
+ },
+ "play:touch/terms/0/1": {
+  "en": "The keys and the pads play by the same settings.",
+  "t": "鍵盤とパッドが同じ設定で鳴ります。"
+ },
+ "play:touch/terms/1/0": {
+  "en": "THESE KEYS (PADS) THEIR OWN WAY",
+  "t": "この鍵盤(パッド)だけの設定"
+ },
+ "play:touch/terms/1/1": {
+  "en": "The keys, or the pads, keep settings of their own, starting from the shared ones.",
+  "t": "鍵盤またはパッドが、共通の設定をもとにした独自の設定を持ちます。"
+ },
+ "play:touch/terms/2/1": {
+  "en": "Every note plays at one velocity, VELOCITY (1 to 127), wherever it is touched.",
+  "t": "どこを触っても、すべての音が一つのベロシティ（VELOCITY、1〜127）で鳴ります。"
+ },
+ "play:touch/terms/3/1": {
+  "en": "Where the finger lands: a key's front edge and a pad's top play hardest.",
+  "t": "指が触れた位置で決まります。鍵盤は手前、パッドは上端が最も強く鳴ります。"
+ },
+ "play:touch/terms/4/0": {
+  "en": "SOFT END / HARD END",
+  "t": "弱い端 / 強い端"
+ },
+ "play:touch/terms/4/1": {
+  "en": "The velocities at the two ends. Drag up or down to change them; hold to type one.",
+  "t": "両端のベロシティです。上下にドラッグして変え、長押しで数値を入力します。"
+ },
+ "play:touch/terms/5/0": {
+  "en": "SOFT / LINEAR / HARD",
+  "t": "ソフト / リニア / ハード"
+ },
+ "play:touch/terms/5/1": {
+  "en": "The curve between them. SOFT keeps most of the touch quiet and saves the loud notes for the hard end; HARD plays loud sooner; LINEAR is even.",
+  "t": "両端の間のカーブです。ソフトはほとんどを静かに保ち、大きな音を強い端に取っておきます。ハードは早く大きくなり、リニアは均等です。"
+ },
+ "play:touch/terms/6/1": {
+  "en": "Swaps the ends: the back of a key, or the foot of a pad, plays hardest.",
+  "t": "両端を入れ替えます。鍵盤の奥、パッドの下端が最も強く鳴ります。"
  },
  "drums:user/title": {
-  "en": "A user set's key",
-  "t": "ユーザーセットのキー"
+  "en": "A user set's key (PLAY, KEY)",
+  "t": "ユーザーセットのキー(PLAY、KEY)"
  },
  "drums:user/intro": {
   "en": "Where the chosen key gets its sound, and how it plays it.",
@@ -1578,6 +1986,46 @@
  "drums:user/terms/1/1": {
   "en": "Up or down from the sound as recorded, in semitones (GS: the play note).",
   "t": "録音された音から上下に半音単位で(GS: プレイノート)。"
+ },
+ "drums:user/terms/2/0": {
+  "en": "LEVEL",
+  "t": "レベル"
+ },
+ "drums:user/terms/2/1": {
+  "en": "The key's own level, 0 to 127. A dash: the kit's own.",
+  "t": "キー独自のレベル、0〜127。ダッシュはキットのまま。"
+ },
+ "drums:user/terms/3/0": {
+  "en": "PAN",
+  "t": "パン"
+ },
+ "drums:user/terms/3/1": {
+  "en": "Left to right; \"random\" moves each hit somewhere new. A dash: the kit's own.",
+  "t": "左から右へ。「ランダム」は打つたびに位置が変わります。ダッシュはキットのまま。"
+ },
+ "drums:user/terms/4/0": {
+  "en": "MUTE",
+  "t": "ミュート"
+ },
+ "drums:user/terms/4/1": {
+  "en": "Lit, the key does not play (GS: Rx note on, off).",
+  "t": "点灯中はそのキーが鳴りません(GS: Rx ノートオン オフ)。"
+ },
+ "drums:user/terms/5/0": {
+  "en": "Drag or hold",
+  "t": "ドラッグか長押し"
+ },
+ "drums:user/terms/5/1": {
+  "en": "Drag a value up or down; hold it to type one. The key plays when you let go.",
+  "t": "値を上下にドラッグ、長押しで数値入力。離すとキーが鳴ります。"
+ },
+ "drums:user/terms/6/0": {
+  "en": "Kept",
+  "t": "保存"
+ },
+ "drums:user/terms/6/1": {
+  "en": "User sets are kept in the session, as a GS module keeps them.",
+  "t": "ユーザーセットは、GS音源と同じようにセッションに保存されます。"
  },
  "effects/title": {
   "en": "Effects",
@@ -2047,6 +2495,30 @@
   "en": "Lit is playing now; blinking is being built.",
   "t": "点灯は現在使用中、点滅は構築中です。"
  },
+ "tuning/terms/6/1": {
+  "en": "Every part: the tiles set the rig's tuning. This part: they set the selected part's own, kept until its program changes.",
+  "t": "全パート：タイルでリグの調律を設定します。このパート：選んだパート自身の調律を設定し、プログラムが変わるまで保たれます。"
+ },
+ "tuning/terms/7/1": {
+  "en": "On: an instrument with a tuning of its own plays it, at the rig's A. Off: every voice in the rig's tuning.",
+  "t": "オン：固有の調律を持つ楽器はそれを、リグのAで演奏します。オフ：全ボイスがリグの調律です。"
+ },
+ "tuning/terms/8/1": {
+  "en": "As the instrument: its own tuning, or the rig's where it has none. The rig's: the rig's tuning, whatever the instrument. Or any tuning below, at the rig's A.",
+  "t": "楽器どおり：楽器固有の調律、なければリグの調律。リグの：楽器にかかわらずリグの調律。または下の任意の調律を、リグのAで。"
+ },
+ "tuning/terms/9/1": {
+  "en": "The Pleyel: the French aural tuning of the 1840s (Cordier's reconstruction), worked out on that piano's strings.",
+  "t": "プレイエル：1840年代フランスの聴覚調律（コルディエの復元）を、そのピアノの弦で計算したもの。"
+ },
+ "tuning/terms/10/0": {
+  "en": "A4 for every tuning",
+  "t": "全調律のA4"
+ },
+ "tuning/terms/10/1": {
+  "en": "Concert pitch: one A for every tuning, the rig's and each part's own, in place of each tuning's own A (a baroque tuning's 415, a modern one's 440). Every patch is built again at it.",
+  "t": "コンサートピッチ：リグの調律にも各パート固有の調律にも、各調律自身のA（バロックは415、現代は440）の代わりに一つのAを使います。すべての音色がそのAで作り直されます。"
+ },
  "tn:shape/title": {
   "en": "The tuning's shape",
   "t": "音律の形"
@@ -2078,6 +2550,78 @@
  "tn:shape/terms/2/1": {
   "en": "The pitch of the A above middle C.",
   "t": "中央 C の上の A のピッチです。"
+ },
+ "tn:key/title": {
+  "en": "Clavitone variants",
+  "t": "Clavitoneの変種"
+ },
+ "tn:key/intro": {
+  "en": "Two chains of pure fifths, joined by one third, the bridge: the model behind every Clavitone tuning. Each variant has a name and its parameters, and you can change any of them: the key, the bridge, the octaves and, on stretched octaves, the route between the chains. Under Every part every part plays it; under This part, the selected part.",
+  "t": "純正5度の二つの鎖を一つの3度（橋）でつないだもの。すべてのClavitone調律の元になるモデルです。各変種には名前とパラメーターがあり、どれでも変えられます：調、橋、オクターブ、そして伸ばしたオクターブでは鎖の間の経路。全パートでは全パートが、このパートでは選んだパートがこれで鳴ります。"
+ },
+ "tn:key/terms/0/0": {
+  "en": "Variants",
+  "t": "変種"
+ },
+ "tn:key/terms/0/1": {
+  "en": "Baroque (pure bridge, G, a piano's octaves); Romantic Meantone (mean bridge, E-flat); Stretched Helmholtz (A, its chains joined by octaves alone); and the two for pipes. A changed parameter makes it your own variant.",
+  "t": "バロック（純正の橋、ト、ピアノのオクターブ）、ロマン派ミーントーン（中間の橋、変ホ）、伸ばしたヘルムホルツ（イ、鎖をオクターブだけでつなぐ）、そしてパイプ用の二つ。パラメーターを変えるとあなた独自の変種になります。"
+ },
+ "tn:key/terms/1/0": {
+  "en": "The keys",
+  "t": "調"
+ },
+ "tn:key/terms/1/1": {
+  "en": "The key the music centres on. Its I, IV, V, iii and vi chords stand on pure fifths, and all six of its chords have the bridge as their major third; only ii's fifth is narrow.",
+  "t": "音楽の中心となる調。そのI・IV・V・iii・viの和音は純正5度の上にあり、六つの和音すべての長3度が橋の3度です。狭いのはiiの5度だけです。"
+ },
+ "tn:key/terms/2/0": {
+  "en": "Under each key",
+  "t": "各調の下"
+ },
+ "tn:key/terms/2/1": {
+  "en": "Its major third, then its fifth, in cents from pure (5:4 and 3:2). On pure octaves, the model's, exact; on stretched ones, read from C4 to C5. Brightest: pure; lit: within half a syntonic comma.",
+  "t": "その長3度、次に5度。純正（5:4と3:2）からのセント。純正オクターブではモデルの値（正確）、伸ばしたオクターブではC4〜C5で読み取り。最も明るい：純正、点灯：シントニック・コンマの半分以内。"
+ },
+ "tn:key/terms/3/0": {
+  "en": "BRIDGE THIRD",
+  "t": "橋の3度"
+ },
+ "tn:key/terms/3/1": {
+  "en": "The third that joins the chains, from Helmholtz's schismatic third up to Even. Pure: your key's I, IV and V are just, its ii's fifth a whole comma narrow. Toward Even your key gives up purity and the key a tritone away gains the same; Mean is the hybrid mean's.",
+  "t": "鎖をつなぐ3度。ヘルムホルツのスキスマ的3度から均等まで。純正：あなたの調のI・IV・Vは純正、そのiiの5度はコンマ一つぶん狭い。均等に近づくほどあなたの調は純正さを手放し、三全音離れた調が同じだけ得ます。中間はハイブリッド・ミーンのものです。"
+ },
+ "tn:key/terms/4/0": {
+  "en": "OCTAVES",
+  "t": "オクターブ"
+ },
+ "tn:key/terms/4/1": {
+  "en": "Pure, 2:1, for pipes and harpsichords. A piano's: each octave on the lower note's 2nd partial, by the fitted grand. A piano's middle octave repeated by 2:1. Or each instrument's own: every piano part on its own strings' stiffness; the rest pure.",
+  "t": "純正 2:1：パイプとチェンバロ向け。ピアノの：各オクターブを下の音の第2部分音に、合わせ込んだグランドで。ピアノの中央オクターブを2:1で繰り返す。または各楽器自身の：各ピアノパートは自身の弦の硬さで、ほかは純正。"
+ },
+ "tn:key/terms/5/0": {
+  "en": "ROUTE",
+  "t": "経路"
+ },
+ "tn:key/terms/5/1": {
+  "en": "On stretched octaves, how chain two is reached: the bridge then a fifth up and two octaves down; the bridge then an octave down and a fourth; or three octaves and no bridge third. Each sends a different share of the comma into the octaves.",
+  "t": "伸ばしたオクターブで第二の鎖に至る道：橋のあと5度上と2オクターブ下、橋のあと1オクターブ下と4度、または3オクターブで橋なし。それぞれコンマの違う分をオクターブに送ります。"
+ },
+ "tn:key/terms/6/0": {
+  "en": "Two keys",
+  "t": "二つの調"
+ },
+ "tn:key/terms/6/1": {
+  "en": "Every such tuning serves two keys a tritone apart: yours, and the one shown under it. From Mean to Even both are good: eight good thirds in all.",
+  "t": "このような調律はどれも、三全音離れた二つの調に合います：あなたの調と、その下に示す調。中間から均等までは両方がよく、良い3度は合計八つです。"
+ },
+ "tn:key/terms/7/0": {
+  "en": "The counts",
+  "t": "数"
+ },
+ "tn:key/terms/7/1": {
+  "en": "However a tuning is made, at most 4 of its 12 thirds can be pure and at most 8 within half a comma (proved for pure octaves with no fifth wider than pure).",
+  "t": "どう作った調律でも、12の3度のうち純正にできるのは最大4、半コンマ以内は最大8（純正オクターブで、純正より広い5度がない場合に証明済み）。"
  },
  "tn:east/title": {
   "en": "Eastern tuning",
@@ -2278,6 +2822,54 @@
  "ct:new/terms/6/1": {
   "en": "What it becomes.",
   "t": "何に変えるか。"
+ },
+ "ct:new/terms/7/1": {
+  "en": "One of the selected part's VOICE knobs. The controller's travel spans the knob's range, and the voice is built again once the controller rests (0.15 s): a sweep is one rebuild, not many.",
+  "t": "選択中のパートのVOICEノブのひとつ。コントローラーの可動域がノブの範囲全体に対応し、コントローラーが止まると（0.15秒）音が作り直されます。一度のスイープで作り直しは一回だけです。"
+ },
+ "ct:new/terms/8": {
+  "en": "HOW",
+  "t": "方法"
+ },
+ "ct:new/terms/9/0": {
+  "en": "KEEP THE ORIGINAL TOO",
+  "t": "元の働きも残す"
+ },
+ "ct:new/terms/9/1": {
+  "en": "The original still does its own job as well.",
+  "t": "元のコントロールも本来の働きを続けます。"
+ },
+ "ct:new/terms/10/0": {
+  "en": "LATCH (PRESS ON, PRESS OFF)",
+  "t": "ラッチ（押してオン、押してオフ）"
+ },
+ "ct:new/terms/10/1": {
+  "en": "For a switch: one press turns it on, the next off.",
+  "t": "スイッチ用：1回押すとオン、次に押すとオフ。"
+ },
+ "ct:new/terms/11/0": {
+  "en": "PUSH INTO IT TO DAMP",
+  "t": "押し込んで止音"
+ },
+ "ct:new/terms/11/1": {
+  "en": "For a key as the sustain: pressing into it lowers the dampers.",
+  "t": "鍵盤をサステインにする場合：押し込むとダンパーが下がります。"
+ },
+ "ct:new/terms/12/0": {
+  "en": "EVERY CHANNEL / CHANNEL n",
+  "t": "全チャンネル / チャンネル n"
+ },
+ "ct:new/terms/12/1": {
+  "en": "Every part, or only the selected part's channel.",
+  "t": "全パート、または選択中のパートのチャンネルだけ。"
+ },
+ "ct:new/terms/13/0": {
+  "en": "ADD THE ROUTE",
+  "t": "ルートを追加"
+ },
+ "ct:new/terms/13/1": {
+  "en": "Adds it. The line beside it says what it will do.",
+  "t": "ルートを追加します。横の行に、その働きが表示されます。"
  },
  "scenes/title": {
   "en": "Scenes",
@@ -2831,83 +3423,103 @@
   "en": "From how many voices the graphics chip helps render the sound; the display counts the voices sounding. A few voices are quicker on the processor, many on the graphics chip, and where the two cross differs from device to device. OFF: never. 1: from the first note. To find it, hold many notes and try the numbers: keep the one where CPU on the display reads lowest.",
   "t": "グラフィックチップが何ボイスから音の計算を手伝うかです。ディスプレイには鳴っているボイス数が表示されます。少ないボイスはプロセッサのほうが速く、多いボイスはグラフィックチップのほうが速く、その境目はデバイスごとに違います。オフ: 使いません。1: 最初の音から。探し方: たくさんの音を押さえたまま数値を試し、ディスプレイのCPUがいちばん低くなる値を選んでください。"
  },
- "su:device/terms/4/0": {
+ "su:device/terms/4/1": {
+  "en": "EXACT: the graphics chip computes exactly what the processor would, noise and all. FAST: its noise and a pipe's chiff drawn from a 32-bit hash instead of a 64-bit one, and its sines from the chip's own quick functions; phones' graphics chips (Adreno, Mali, Samsung's) do 64-bit sums slowly. The noise is as random but not the same draw, and a pure tone may carry a faint error. From the next start.",
+  "t": "正確: グラフィックチップがノイズも含めてプロセッサと全く同じ計算をします。高速: ノイズとパイプのチフを64ビットではなく32ビットのハッシュから作り、正弦波をチップの高速関数で計算します。スマートフォンのグラフィックチップ(Adreno、Mali、Samsung)は64ビットの計算が遅いためです。ノイズのランダムさは同じですが同じ値ではなく、純音にわずかな誤差が乗ることがあります。次回起動から有効です。"
+ },
+ "su:device/terms/5/1": {
+  "en": "A synth note is built with every oscillator's harmonics, including those turned off, so a knob can bring them in. DROP: the ones that make no sound are let go as the note starts, which can save most of its voices (Sine Lead: about 350 to under 30). An oscillator turned up while a note is held is then heard from the next note. KEEP: every harmonic stays, as before.",
+  "t": "シンセの音は、ノブで後から加えられるよう、オフのものも含めて全オシレーターの倍音で作られます。省く: 鳴らない倍音を発音時に解放し、1音のボイスの大半を節約できます(Sine Lead: 約350から30未満)。音を押さえたままオシレーターを上げた場合は、次の音から聞こえます。残す: これまで通り全倍音を残します。"
+ },
+ "su:device/terms/6/1": {
+  "en": "The most voices that may sound at once: the same count as VOICES on the display. A weaker device, or its graphics chip, can take only so many; past the limit a new note does not sound, and Notes with no room counts it. AUTO: no limit.",
+  "t": "同時に鳴らせるボイス数の上限です。ディスプレイのボイス数と同じ数え方です。性能の低いデバイスやそのグラフィックチップが扱える数には限りがあります。上限を超えると新しい音は鳴らず、「入りきらなかった音」に数えられます。AUTO: 制限なし。"
+ },
+ "su:device/terms/7/0": {
   "en": "THIN THE SOUND UNDER LOAD",
   "t": "負荷時に音を間引く"
  },
- "su:device/terms/4/1": {
+ "su:device/terms/7/1": {
   "en": "When blocks of sound take too long, the quietest upper partials are let go so the rest plays on. AUTO: thinning starts once blocks take all of their time. 70%, 85%: sooner, at about that share of it. NEVER: nothing is thinned, and an overload is heard as clicks or borrowed time.",
   "t": "音のブロックの計算に時間がかかりすぎるとき、いちばん小さい高次倍音を省いて残りを鳴らし続けます。AUTO: ブロックが持ち時間をすべて使うと間引きが始まります。70%、85%: それより早く、その割合ほどで始まります。しない: 何も間引かず、過負荷はクリックや借りた時間として聞こえます。"
  },
  "su:device/terms/8/0": {
-  "en": "Underruns",
-  "t": "音切れ"
- },
- "su:device/terms/8/1": {
-  "en": "Times the device ran out of sound: a click or a gap. Counted from your last change here.",
-  "t": "デバイスの音が足りなくなった回数です(クリックや途切れ)。ここでの最後の変更から数えます。"
- },
- "su:device/terms/9/0": {
-  "en": "Blocks late",
-  "t": "遅れたブロック"
- },
- "su:device/terms/9/1": {
-  "en": "The share of blocks that took longer than their time.",
-  "t": "持ち時間より長くかかったブロックの割合です。"
- },
- "su:device/terms/10/0": {
-  "en": "Partials thinned",
-  "t": "間引いた倍音"
- },
- "su:device/terms/10/1": {
-  "en": "How many partials were let go under load.",
-  "t": "負荷時に省いた倍音の数です。"
- },
- "su:device/terms/11/0": {
-  "en": "Least left as the device asked",
-  "t": "要求時の最小残量"
- },
- "su:device/terms/11/1": {
-  "en": "The least sound still ready when the device asked for more. Near zero is close to a dropout.",
-  "t": "デバイスが次の音を求めたときに残っていた音の最小量です。ゼロに近いと音切れ寸前です。"
- },
- "su:device/terms/12/0": {
-  "en": "The device's own underruns",
-  "t": "デバイス側の音切れ"
- },
- "su:device/terms/12/1": {
-  "en": "Android's own count of dropouts after the app has handed the sound over.",
-  "t": "アプリが音を渡した後の音切れを、Android自身が数えたものです。"
- },
- "su:device/terms/5/0": {
   "en": "KEEP THE PROCESSOR BUSY",
   "t": "プロセッサを動かし続ける"
  },
- "su:device/terms/5/1": {
+ "su:device/terms/8/1": {
   "en": "Android only. On battery a phone lets its processor's speed fall the moment the music's thread looks idle, and the next chord is made slowly. This keeps the thread busy for that share of its time while notes sound and for 20 seconds after, never at rest. More: steadier under sudden load, and more battery used. AUTO is 50% where Android gave the thread its priority; without that priority it does harm, so AUTO is then off.",
   "t": "Androidのみ。バッテリー駆動中、スマートフォンは音楽のスレッドが暇に見えたとたんにプロセッサの速度を落とし、次の和音の計算が遅くなります。この設定は、音が鳴っている間とその後20秒間、スレッドをその割合だけ動かし続けます。何も鳴っていないときは働きません。大きくすると急な負荷に強くなりますが、バッテリーの消費が増えます。AUTOは、Androidがスレッドに優先度を与えた場合は50%です。優先度がないと逆効果になるため、その場合AUTOはオフになります。"
  },
- "su:device/terms/6/0": {
+ "su:device/terms/9/0": {
   "en": "PERFORMANCE HINTS",
   "t": "パフォーマンスヒント"
  },
- "su:device/terms/6/1": {
+ "su:device/terms/9/1": {
   "en": "Android 13 and later. The app tells Android which thread makes the music and how long a block may take, and Android raises the processor's speed when blocks run late. Not every phone listens.",
   "t": "Android 13以降。どのスレッドが音楽を作り、1ブロックにどれだけ時間をかけてよいかをアプリがAndroidに伝え、ブロックが遅れるとAndroidがプロセッサの速度を上げます。対応していないスマートフォンもあります。"
  },
- "su:device/terms/7/0": {
+ "su:device/terms/10/0": {
   "en": "FAST CORES ONLY",
   "t": "高速コアのみ"
  },
- "su:device/terms/7/1": {
+ "su:device/terms/10/1": {
   "en": "Keeps the music's thread off the phone's slowest cores. The figure shows the cores and their top speeds. Try it if blocks run late while CPU on the display is low.",
   "t": "音楽のスレッドを、スマートフォンのいちばん遅いコアで動かさないようにします。数値はコアとその最高速度を示します。ディスプレイのCPUが低いのにブロックが遅れる場合に試してください。"
  },
+ "su:device/terms/11/0": {
+  "en": "Underruns",
+  "t": "音切れ"
+ },
+ "su:device/terms/11/1": {
+  "en": "Times the device ran out of sound: a click or a gap. Counted from your last change here.",
+  "t": "デバイスの音が足りなくなった回数です(クリックや途切れ)。ここでの最後の変更から数えます。"
+ },
+ "su:device/terms/12/0": {
+  "en": "Blocks late",
+  "t": "遅れたブロック"
+ },
+ "su:device/terms/12/1": {
+  "en": "The share of blocks that took longer than their time.",
+  "t": "持ち時間より長くかかったブロックの割合です。"
+ },
  "su:device/terms/13/0": {
+  "en": "Partials thinned",
+  "t": "間引いた倍音"
+ },
+ "su:device/terms/13/1": {
+  "en": "How many partials were let go under load.",
+  "t": "負荷時に省いた倍音の数です。"
+ },
+ "su:device/terms/14/1": {
+  "en": "Notes that did not sound because MOST VOICES was reached.",
+  "t": "最大ボイス数に達したため鳴らなかった音の数です。"
+ },
+ "su:device/terms/15/1": {
+  "en": "How many silent harmonics were let go as their notes started.",
+  "t": "発音時に解放した無音の倍音の数です。"
+ },
+ "su:device/terms/16/0": {
+  "en": "Least left as the device asked",
+  "t": "要求時の最小残量"
+ },
+ "su:device/terms/16/1": {
+  "en": "The least sound still ready when the device asked for more. Near zero is close to a dropout.",
+  "t": "デバイスが次の音を求めたときに残っていた音の最小量です。ゼロに近いと音切れ寸前です。"
+ },
+ "su:device/terms/17/0": {
+  "en": "The device's own underruns",
+  "t": "デバイス側の音切れ"
+ },
+ "su:device/terms/17/1": {
+  "en": "Android's own count of dropouts after the app has handed the sound over.",
+  "t": "アプリが音を渡した後の音切れを、Android自身が数えたものです。"
+ },
+ "su:device/terms/18/0": {
   "en": "Battery saver",
   "t": "バッテリーセーバー"
  },
- "su:device/terms/13/1": {
+ "su:device/terms/18/1": {
   "en": "Android's battery saver holds the processor back, and switches itself off on the charger. If the app plays well only when plugged in, turn battery saver off while playing.",
   "t": "Androidのバッテリーセーバーはプロセッサを抑え、充電中は自動でオフになります。充電中しかうまく演奏できない場合は、演奏中バッテリーセーバーをオフにしてください。"
  },
@@ -3351,9 +3963,17 @@
   "en": "Piano",
   "t": "ピアノ"
  },
- "toc/drums": {
-  "en": "Drums",
-  "t": "ドラム"
+ "toc/voice": {
+  "en": "Voice",
+  "t": "音色"
+ },
+ "toc/seq": {
+  "en": "Seq",
+  "t": "シーケンサー"
+ },
+ "toc/play": {
+  "en": "Play",
+  "t": "演奏"
  },
  "toc/effects": {
   "en": "Effects",
@@ -3382,669 +4002,5 @@
  "toc/credits": {
   "en": "About",
   "t": "情報"
- },
- "keys/title": {
-  "en": "Keys",
-  "t": "鍵盤"
- },
- "keys/intro": {
-  "en": "A keyboard to touch, playing the selected part: for trying a sound, or showing it, without a keyboard plugged in.",
-  "t": "選択中のパートを鳴らす、タッチで弾く鍵盤です。キーボードをつながずに音色を試したり、聴かせたりできます。"
- },
- "keys/terms/0/0": {
-  "en": "A key",
-  "t": "鍵"
- },
- "keys/terms/0/1": {
-  "en": "Plays while it is held, as hard as VEL says: by position, nearer its front edge is harder. Every finger plays its own key, so chords work. A held key is lit brighter the harder it was struck.",
-  "t": "押している間鳴ります。強さは VEL の設定どおりで、位置なら鍵盤の手前ほど強くなります。指ごとに別の鍵盤が鳴るので和音も弾けます。押さえた鍵盤は強く弾くほど明るく光ります。"
- },
- "keys/terms/2/0": {
-  "en": "◀ OCTAVE / OCTAVE ▶",
-  "t": "◀ オクターブ / オクターブ ▶"
- },
- "keys/terms/2/1": {
-  "en": "Moves the keyboard down or up an octave. Its range is shown between them.",
-  "t": "鍵盤を1オクターブ下げる・上げるボタンです。その間に音域が表示されます。"
- },
- "keys/terms/3/0": {
-  "en": "SUSTAIN",
-  "t": "サステイン"
- },
- "keys/terms/3/1": {
-  "en": "The part's sustain pedal: lit, what the keys play rings on. Leaving the card lets it go.",
-  "t": "パートのサステインペダルです。点灯中は弾いた音が伸び続けます。カードを離れると解除されます。"
- },
- "keys/terms/4/0": {
-  "en": "How many keys",
-  "t": "鍵の数"
- },
- "keys/terms/4/1": {
-  "en": "Four octaves on a computer, three on the iPad, two on the phone.",
-  "t": "コンピューターでは4オクターブ、iPadでは3オクターブ、iPhoneでは2オクターブです。"
- },
- "toc/keys": {
-  "en": "Keys",
-  "t": "鍵盤"
- },
- "drums/terms/2/0": {
-  "en": "VEL",
-  "t": "VEL"
- },
- "drums/terms/2/1": {
-  "en": "How hard a touch plays the pads: as Setup says, or their own way. See Touch.",
-  "t": "タッチでパッドを鳴らす強さ。セットアップのとおりか、パッド独自の設定か。「タッチ」を参照。"
- },
- "keys/terms/1/0": {
-  "en": "VEL",
-  "t": "VEL"
- },
- "keys/terms/1/1": {
-  "en": "How hard a touch plays the keys: as Setup says, or their own way. See Touch.",
-  "t": "鍵盤をタッチする強さ：設定どおり、または鍵盤独自の設定。「タッチ」を参照。"
- },
- "su:touch/title": {
-  "en": "Touch",
-  "t": "タッチ"
- },
- "su:touch/intro": {
-  "en": "How hard a finger plays the Keys card and the Drums pads. People like it different ways, so there is a choice. Setup sets it for both; either card can keep its own instead, from its VEL. Kept in the session.",
-  "t": "Keys カードの鍵盤と Drums カードのパッドを指で弾く強さです。好みは人それぞれなので選べます。設定で両方に決められ、各カードの VEL で独自の設定にもできます。セッションに保存されます。"
- },
- "su:touch/terms/0/1": {
-  "en": "Every note plays at one velocity, VELOCITY (1 to 127), wherever it is touched.",
-  "t": "どこを触っても、すべての音が一つのベロシティ（VELOCITY、1〜127）で鳴ります。"
- },
- "su:touch/terms/1/1": {
-  "en": "Where the finger lands: a key's front edge and a pad's top play hardest.",
-  "t": "指が触れた位置で決まります。鍵盤は手前、パッドは上端が最も強く鳴ります。"
- },
- "su:touch/terms/2/0": {
-  "en": "SOFT END / HARD END",
-  "t": "弱い端 / 強い端"
- },
- "su:touch/terms/2/1": {
-  "en": "The velocities at the two ends. Drag up or down to change them; hold to type one.",
-  "t": "両端のベロシティです。上下にドラッグして変え、長押しで数値を入力します。"
- },
- "su:touch/terms/3/0": {
-  "en": "SOFT / LINEAR / HARD",
-  "t": "ソフト / リニア / ハード"
- },
- "su:touch/terms/3/1": {
-  "en": "The curve between them. SOFT keeps most of the touch quiet and saves the loud notes for the hard end; HARD plays loud sooner; LINEAR is even.",
-  "t": "両端の間のカーブです。ソフトはほとんどを静かに保ち、大きな音を強い端に取っておきます。ハードは早く大きくなり、リニアは均等です。"
- },
- "su:touch/terms/4/1": {
-  "en": "Swaps the ends: the back of a key, or the foot of a pad, plays hardest.",
-  "t": "両端を入れ替えます。鍵盤の奥、パッドの下端が最も強く鳴ります。"
- },
- "su:touch/terms/5/1": {
-  "en": "Touch the strip to see the velocity a touch there would play: its foot is the hard end.",
-  "t": "帯に触れると、そこを触ったときのベロシティが表示されます。下端が強い端です。"
- },
- "su:touch/terms/6/1": {
-  "en": "On a card's VEL: the card plays as Setup says. FIXED or POSITION there gives the card its own.",
-  "t": "カードの VEL で選ぶと、カードは設定どおりに鳴ります。そこで固定か位置を選ぶと、カード独自の設定になります。"
- },
- "keys/terms/5/0": {
-  "en": "A finger drawn along a held key",
-  "t": "押さえた鍵盤で指を動かす"
- },
- "keys/terms/5/1": {
-  "en": "Chosen under VEL. GLISSANDO: each key it crosses plays in turn. BEND: drawn sideways it bends the part's pitch, a key's width a semitone, up to the bend range on the Setup card; the latest finger bends, and lifting it lets the pitch back. AFTERTOUCH: drawn toward the front edge it presses the key harder (the channel's aftertouch, the deepest finger's), for the sounds that answer it.",
-  "t": "VEL の中で選びます。グリッサンド：通った鍵盤が順に鳴ります。ベンド：横に動かすとパートの音程が曲がり、鍵盤1つ分で半音、設定カードのベンド幅までです。最後に置いた指が曲げ、離すと音程が戻ります。アフタータッチ：手前に動かすと鍵盤を強く押したことになります（チャンネルのアフタータッチ、いちばん深い指の値）。それに応える音色で効きます。"
- },
- "kits/title": {
-  "en": "Kits",
-  "t": "キット"
- },
- "kits/intro": {
-  "en": "The drum library: the kits, the keys of the selected part's kit, and what each key is.",
-  "t": "ドラムのライブラリ。キットの一覧、選択中のパートのキットのキー、そして各キーの説明。"
- },
- "kits/terms/0/0": {
-  "en": "Kits (left)",
-  "t": "キット(左)"
- },
- "kits/terms/0/1": {
-  "en": "Tap a kit to put it on the selected part.",
-  "t": "タップすると選択中のパートにそのキットを設定します。"
- },
- "kits/terms/1/0": {
-  "en": "Keys (middle)",
-  "t": "キー(中央)"
- },
- "kits/terms/1/1": {
-  "en": "The kit's keys: note, MIDI number and name. Tap one to hear it and read about it.",
-  "t": "キットのキー:音名、MIDI番号、名前。タップすると鳴り、説明が出ます。"
- },
- "kits/terms/2/0": {
-  "en": "The key (right)",
-  "t": "キー(右)"
- },
- "kits/terms/2/1": {
-  "en": "What the sound is, and the kit it borrows from when it does.",
-  "t": "その音が何か、そして別のキットから借りている場合はそのキット。"
- },
- "kits/terms/3/0": {
-  "en": "User Set 1 / 2",
-  "t": "ユーザーセット 1 / 2"
- },
- "kits/terms/3/1": {
-  "en": "Kits you build yourself: each key takes its sound from any key of any kit, with its own pitch, level and pan. Choose a key, then its sound.",
-  "t": "自分で作るキット。各キーはどのキットのどのキーの音でも使え、ピッチ、レベル、パンを個別に設定できます。キーを選び、次に音を選びます。"
- },
- "kits/terms/4/0": {
-  "en": "DRUMS ▸",
-  "t": "ドラム ▸"
- },
- "kits/terms/4/1": {
-  "en": "Back to the pads.",
-  "t": "パッドに戻ります。"
- },
- "drums:user/terms/2/0": {
-  "en": "LEVEL",
-  "t": "レベル"
- },
- "drums:user/terms/2/1": {
-  "en": "The key's own level, 0 to 127. A dash: the kit's own.",
-  "t": "キー独自のレベル、0〜127。ダッシュはキットのまま。"
- },
- "drums:user/terms/3/0": {
-  "en": "PAN",
-  "t": "パン"
- },
- "drums:user/terms/3/1": {
-  "en": "Left to right; \"random\" moves each hit somewhere new. A dash: the kit's own.",
-  "t": "左から右へ。「ランダム」は打つたびに位置が変わります。ダッシュはキットのまま。"
- },
- "drums:user/terms/4/0": {
-  "en": "MUTE",
-  "t": "ミュート"
- },
- "drums:user/terms/4/1": {
-  "en": "Lit, the key does not play (GS: Rx note on, off).",
-  "t": "点灯中はそのキーが鳴りません(GS: Rx ノートオン オフ)。"
- },
- "drums:user/terms/5/0": {
-  "en": "Drag or hold",
-  "t": "ドラッグか長押し"
- },
- "drums:user/terms/5/1": {
-  "en": "Drag a value up or down; hold it to type one. The key plays when you let go.",
-  "t": "値を上下にドラッグ、長押しで数値入力。離すとキーが鳴ります。"
- },
- "drums:user/terms/6/0": {
-  "en": "Kept",
-  "t": "保存"
- },
- "drums:user/terms/6/1": {
-  "en": "User sets are kept in the session, as a GS module keeps them.",
-  "t": "ユーザーセットは、GS音源と同じようにセッションに保存されます。"
- },
- "toc/kits": {
-  "en": "Kits",
-  "t": "キット"
- },
- "seq/title": {
-  "en": "Seq",
-  "t": "シーケンサー"
- },
- "seq/intro": {
-  "en": "A Euclidean sequencer: each lane strikes one drum on HITS of its STEPS, spread as evenly as they can be. Four hits in sixteen steps is the beat; three in eight is the tresillo; five in eight, seven in sixteen and many other rhythms from around the world come out the same way. Each lane has its own length, so lanes of 16, 12 and 7 steps drift against each other and meet again.",
-  "t": "ユークリッド・シーケンサー。各レーンは1つのドラムを、STEPS のうち HITS 回、できるだけ均等に散らして鳴らします。16ステップに4打なら4つ打ち、8に3ならトレシーロ。8に5、16に7など、世界の多くのリズムが同じ方法で生まれます。レーンごとに長さが違ってよいので、16、12、7ステップのレーンはずれながら、また重なります。"
- },
- "seq/terms/0/0": {
-  "en": "PLAY / STOP",
-  "t": "再生 / 停止"
- },
- "seq/terms/0/1": {
-  "en": "Runs the lanes on the drum part: the selected part if it is a drum kit, else the first that is. It keeps running while you use the other cards.",
-  "t": "ドラムのパートでレーンを鳴らします。選択中のパートがドラムキットならそれを、そうでなければ最初のドラムのパートを。ほかのカードを使っている間も鳴り続けます。"
- },
- "seq/terms/1/0": {
-  "en": "TEMPO",
-  "t": "テンポ"
- },
- "seq/terms/1/1": {
-  "en": "Beats a minute. It is the metronome's tempo too: change either and both follow, and the metronome clicks on the sequencer's beats while it runs.",
-  "t": "1分間の拍数。メトロノームのテンポでもあり、どちらを変えても両方が従います。シーケンサーが動いている間、メトロノームはその拍で鳴ります。"
- },
- "seq/terms/2/0": {
-  "en": "SWING",
-  "t": "スウィング"
- },
- "seq/terms/2/1": {
-  "en": "50% is straight. Higher delays every second step, to 66% (a triplet feel) and up to 75%.",
-  "t": "50% でまっすぐ。上げると2つ目ごとのステップが遅れ、66%(3連のノリ)から最大75%まで。"
- },
- "seq/terms/3/0": {
-  "en": "STEPS A BEAT",
-  "t": "1拍のステップ"
- },
- "seq/terms/3/1": {
-  "en": "How many steps make a beat: 4 for sixteenths, 3 for triplets, 2 for eighths.",
-  "t": "1拍を何ステップにするか。16分なら4、3連なら3、8分なら2。"
- },
- "seq/terms/4/0": {
-  "en": "DRUM",
-  "t": "ドラム"
- },
- "seq/terms/4/1": {
-  "en": "The sound a lane strikes. Tap it to choose one from the kit, or none to rest the lane.",
-  "t": "レーンが鳴らす音。タップしてキットから選ぶか、「なし」でレーンを休ませます。"
- },
- "seq/terms/5/0": {
-  "en": "STEPS AS STRUCK",
-  "t": "打つステップ"
- },
- "seq/terms/5/1": {
-  "en": "The lane's steps: lit where it strikes, the beats' steps a shade lighter, the step playing now framed. Drag sideways along them to rotate the pattern.",
-  "t": "レーンのステップ。打つところが点灯し、拍のステップは少し明るく、いま鳴っているステップは枠で示されます。横にドラッグするとパターンが回転します。"
- },
- "seq/terms/6/0": {
-  "en": "STEPS / HITS",
-  "t": "ステップ / 打数"
- },
- "seq/terms/6/1": {
-  "en": "The lane's length (1 to 32) and how many of its steps strike.",
-  "t": "レーンの長さ(1〜32)と、そのうち何ステップを打つか。"
- },
- "seq/terms/7/0": {
-  "en": "ROTATE",
-  "t": "回転"
- },
- "seq/terms/7/1": {
-  "en": "Starts the pattern later by this many steps: the same rhythm, from another place in it.",
-  "t": "パターンをこのステップ数だけ遅らせて始めます。同じリズムを別の場所から。"
- },
- "seq/terms/8/0": {
-  "en": "VEL",
-  "t": "VEL"
- },
- "seq/terms/8/1": {
-  "en": "How hard the lane strikes, 1 to 127.",
-  "t": "レーンが打つ強さ、1〜127。"
- },
- "seq/terms/9/0": {
-  "en": "NUDGE",
-  "t": "ずらし"
- },
- "seq/terms/9/1": {
-  "en": "Moves the lane's notes off its steps, by part of a step: minus is ahead of the beat (pushing), plus behind it (laid back). The lit steps are drawn where the notes fall.",
-  "t": "レーンの音をステップからステップの一部だけずらします。マイナスは拍より前(突っ込み)、プラスは後ろ(レイドバック)。点灯するステップは音が鳴る位置に描かれます。"
- },
- "seq/terms/10/0": {
-  "en": "DRIFT",
-  "t": "ドリフト"
- },
- "seq/terms/10/1": {
-  "en": "Runs the lane a little faster (plus) or slower (minus) than the tempo, up to 5%, so it slides against the other lanes, as in Steve Reich's phase pieces: give two lanes the same drum and pattern and drift one by 0.5%. Set it back to 0 and the lane stays where it has slid; SYNC puts it back on the beat.",
-  "t": "レーンをテンポより少し速く(プラス)または遅く(マイナス)、最大5%で走らせ、ほかのレーンに対してずれていきます。スティーヴ・ライヒのフェイズ作品のように、2つのレーンに同じドラムとパターンを与え、片方を0.5%ずらしてみてください。0に戻すとレーンはずれた位置のまま。「同期」で拍に戻ります。"
- },
- "toc/seq": {
-  "en": "Seq",
-  "t": "シーケンサー"
- },
- "seq/terms/11/0": {
-  "en": "ACCENT",
-  "t": "アクセント"
- },
- "seq/terms/11/1": {
-  "en": "Every nth hit of the lane 20 harder (/2: every other one). A dash: none.",
-  "t": "レーンの n 打ごとに20強く(/2 なら1つおき)。ダッシュはなし。"
- },
- "seq/terms/12/0": {
-  "en": "SYNC",
-  "t": "同期"
- },
- "seq/terms/12/1": {
-  "en": "Puts every lane back on the beat at the next step, wherever drift has taken it.",
-  "t": "ドリフトでどこにずれていても、次のステップで全レーンを拍に戻します。"
- },
- "seq/terms/13/0": {
-  "en": "PATTERN / TIMING",
-  "t": "パターン / タイミング"
- },
- "seq/terms/13/1": {
-  "en": "On the iPad and phone: which of the lane's numbers show, its pattern's (STEPS, HITS, ROTATE) or its timing's (NUDGE, DRIFT, ACCENT). VEL shows on both.",
-  "t": "iPad と電話で、レーンのどの数値を表示するか。パターン(ステップ、打数、回転)かタイミング(ずらし、ドリフト、アクセント)か。VEL は両方に出ます。"
- },
- "seq/terms/14/0": {
-  "en": "MUTE (M)",
-  "t": "ミュート (M)"
- },
- "seq/terms/14/1": {
-  "en": "Silences the lane, keeping its pattern.",
-  "t": "パターンを残したままレーンを消音します。"
- },
- "seq/terms/15/0": {
-  "en": "Kept",
-  "t": "保存"
- },
- "seq/terms/15/1": {
-  "en": "The lanes, tempo and swing are kept in the session. It starts stopped.",
-  "t": "レーン、テンポ、スウィングはセッションに保存されます。開いたときは停止しています。"
- },
- "seq/terms/16/0": {
-  "en": "SAVE MIDI",
-  "t": "MIDI 保存"
- },
- "seq/terms/16/1": {
-  "en": "Writes the pattern as a MIDI file: BARS bars of BEATS A BAR beats, every lane from the start, with the tempo, the kit, and a user set's settings. It goes in the Sequences folder, on the FILES card, to play, render or take into another program. Swing, NUDGE and ACCENT are written as they play; a drifting lane is written as it drifts.",
-  "t": "パターンを MIDI ファイルに書き出します。「1小節の拍」×「小節」分、全レーンを頭から、テンポ、キット、ユーザーセットの設定も一緒に。Sequences フォルダ(ファイルのカード)に入り、再生やレンダー、ほかのソフトへの持ち出しに使えます。スウィング、ずらし、アクセントは鳴るとおりに、ドリフトするレーンはずれたまま書かれます。"
- },
- "voice/title": {
-  "en": "Voice",
-  "t": "音色"
- },
- "toc/voice": {
-  "en": "Voice",
-  "t": "音色"
- },
- "voice/intro": {
-  "en": "The selected part's instrument as the physics it is modelled by: each knob a physical part of it, in its own units. Each starts at the voice's own value. Turn one and the part's sound is built again through it, which takes a second or two; the notes after that have it. Double-tap a knob to put it back. A new program puts every knob back. Pianos, electric pianos, acoustic and electric guitars, basses, harpsichords, the bowed strings, the brass, the saxophones and the flutes have knobs first.",
-  "t": "選んだパートの楽器を、そのモデルの物理として表示します。各ノブは楽器の物理的な一部で、それぞれの単位で示します。どれも音色本来の値から始まります。ノブを回すとパートの音がそれで作り直され、1〜2秒かかります。その後の音から反映されます。ノブをダブルタップで元に戻します。新しいプログラムではすべてのノブが戻ります。まずピアノ、エレクトリックピアノ、アコースティックギターとエレキギター、ベース、チェンバロ、弓奏弦楽器、金管楽器、サクソフォン、フルートにノブが付きます。"
- },
- "voice/terms/0/1": {
-  "en": "The hammer felt's stiffness, against the program's own (x1). Harder felt is brighter; softer is darker.",
-  "t": "ハンマーフェルトの硬さ（プログラム本来を x1 として）。硬いほど明るく、柔らかいほど暗い。"
- },
- "voice/terms/1/1": {
-  "en": "How much soft felt is left over a worn hammer's hard layer, in millimetres. Thin, a hard blow presses through to it and the note rings bright; then even a softer felt brightens, as it lets the blow reach the layer. Thick, a fresh hammer that never does.",
-  "t": "すり減ったハンマーの硬い層の上に残る柔らかいフェルトの厚さ（mm）。薄いと強い打鍵がそこまで届き、明るく鳴ります。このとき、柔らかいフェルトほど打鍵が層に届くため、かえって明るくなります。厚ければ新品のハンマーで、層には届きません。"
- },
- "voice/terms/2/1": {
-  "en": "Where the hammer meets the string, as a share of its length (1/7.4: a 7.4th of the way along). The partials with a node there are not struck.",
-  "t": "ハンマーが弦を打つ位置（弦長に対する割合。1/7.4 は 7.4 分の 1 の位置）。そこに節を持つ倍音は鳴りません。"
- },
- "voice/terms/3/1": {
-  "en": "How far apart a note's strings are tuned, in cents. 0 is perfectly in tune.",
-  "t": "1音の弦どうしの調律のずれ（セント）。0 で完全に一致。"
- },
- "voice/terms/4/1": {
-  "en": "The grand's lid, as a lift of the treble: shut is darker, open is brighter.",
-  "t": "グランドピアノの屋根（高音の持ち上げ）。閉じると暗く、開けると明るい。"
- },
- "voice/terms/5/1": {
-  "en": "The highest frequency the soundboard radiates well. Lower is darker.",
-  "t": "響板がよく放射する最高周波数。低いほど暗い。"
- },
- "voice/terms/6/1": {
-  "en": "The electric grand's piezo pickup: the top of its range. Lower is darker.",
-  "t": "エレクトリック・グランドのピエゾピックアップの上限。低いほど暗い。"
- },
- "voice/terms/7/1": {
-  "en": "Where the Rhodes tine rests against its pickup, as a share of the pickup's half-width (0% centred). Centred, the tone is thin and bell-like; off centre, it is warm and barks when played hard. A technician's main voicing adjustment.",
-  "t": "ローズのトーンがピックアップに対して静止する位置。ピックアップの半幅に対する割合（0%で中心）。中心では細くベルのような音、ずらすと温かく、強く弾くと唸ります。技術者の主な調整です。"
- },
- "voice/terms/8/1": {
-  "en": "Where the Wurlitzer reed rests against the slot in its pickup plate, as a share of the slot's width. Further off, the tone has more bark at every touch.",
-  "t": "ウーリッツァーのリードがピックアッププレートのスロットに対して静止する位置。スロット幅に対する割合。離すほど、どのタッチでも唸りが増します。"
- },
- "voice/terms/9/1": {
-  "en": "The distance from the Rhodes tine to its pickup, in millimetres. Closer is louder and barks at a softer touch.",
-  "t": "ローズのトーンからピックアップまでの距離（ミリ）。近いほど音が大きく、弱いタッチでも唸ります。"
- },
- "voice/terms/10/1": {
-  "en": "How far the hammer throws the tine or reed at full velocity, against the program's own (x1). Wider swings bark and buzz; the Rhodes bass buzzes hardest.",
-  "t": "最大ベロシティでハンマーがトーンやリードを振る幅。プログラム本来の値（x1）に対して。広いほど唸りビリつき、ローズの低音が最も強くビリつきます。"
- },
- "voice/terms/11/1": {
-  "en": "The Rhodes tone bar's ring in the attack, the bell, in dB against the program's own.",
-  "t": "アタックでのローズのトーンバーの響き（ベル）。プログラム本来の値に対するdB。"
- },
- "tuning/terms/6/1": {
-  "en": "Every part: the tiles set the rig's tuning. This part: they set the selected part's own, kept until its program changes.",
-  "t": "全パート：タイルでリグの調律を設定します。このパート：選んだパート自身の調律を設定し、プログラムが変わるまで保たれます。"
- },
- "tuning/terms/7/1": {
-  "en": "On: an instrument with a tuning of its own plays it, at the rig's A. Off: every voice in the rig's tuning.",
-  "t": "オン：固有の調律を持つ楽器はそれを、リグのAで演奏します。オフ：全ボイスがリグの調律です。"
- },
- "tuning/terms/8/1": {
-  "en": "As the instrument: its own tuning, or the rig's where it has none. The rig's: the rig's tuning, whatever the instrument. Or any tuning below, at the rig's A.",
-  "t": "楽器どおり：楽器固有の調律、なければリグの調律。リグの：楽器にかかわらずリグの調律。または下の任意の調律を、リグのAで。"
- },
- "tuning/terms/9/1": {
-  "en": "The Pleyel: the French aural tuning of the 1840s (Cordier's reconstruction), worked out on that piano's strings.",
-  "t": "プレイエル：1840年代フランスの聴覚調律（コルディエの復元）を、そのピアノの弦で計算したもの。"
- },
- "voice/terms/12/1": {
-  "en": "Where the pick strikes the string, as a share of its length from the bridge at the open string (1/5.5: a 5.5th of the way along); a fretted note's moves with its fret. Near the bridge is bright and thin, toward the neck round and full. The partials with a node there are not plucked.",
-  "t": "ピックが弦を弾く位置。開放弦でのブリッジからの弦長の割合（1/5.5：5.5分の1の位置）。押さえた音ではフレットとともに動きます。ブリッジ寄りは明るく細く、ネック寄りは丸く豊か。そこに節をもつ倍音は弾かれません。"
- },
- "voice/terms/13/1": {
-  "en": "How fast the strings lose their highs, against the program's own (x1): the string's own loss, the part that grows with frequency. Below x1, fresh strings that ring bright; above, old strings going dead. On the basses it is the winding's loss, where grime and wear sit.",
-  "t": "弦が高音を失う速さ。プログラム本来の値（x1）に対する比率で、周波数とともに増える弦自身の損失です。x1未満は明るく響く新しい弦、x1より上は死んでいく古い弦。ベースでは汚れと摩耗がたまる巻線の損失です。"
- },
- "voice/terms/14/1": {
-  "en": "The guitar's tone pot, as its dial reads: 10 full up, the coil as the program has it; turned down, the pot lets the 22 nF capacitor across the pickup, which joins the cable's and lowers the pickup's resonance -- the highs go, and at 0 a honk is left near 0.7 kHz (on a bass a little higher). Worked out from each guitar's coil.",
-  "t": "ギターのトーンポット（ダイヤルの目盛りどおり）。10は全開で、プログラムどおりのコイル。絞ると22 nFのコンデンサーがピックアップにかかり、ケーブルの容量に加わってピックアップの共振を下げます。高音が消え、0では0.7 kHz付近の鼻にかかった音が残ります（ベースではやや高め）。各ギターのコイルから計算しています。"
- },
- "voice/terms/15/1": {
-  "en": "Where the harpsichord's quills pluck the strings, as a share of the string's length from its end (1/8.7: an 8.7th of the way along), the lower 8''s shown; every register's jacks move by the same ratio, so the 4' and the nasal upper 8' keep their places against it. Near the end is nasal and bright, further along round and full. The partials with a node there are not plucked. On an acoustic guitar, where the finger or pick takes the string, from 1/20 by the bridge to 1/3 over the neck, in whole shares: bright and thin by the bridge, round and hollow toward the neck.",
-  "t": "チェンバロの爪が弦をはじく位置。弦の端からの弦長の割合（1/8.7：8.7分の1の位置）で、下段8'の値を表示します。各レジスターのジャックは同じ比率で動くので、4'と鼻にかかった上段8'はそれに対する位置を保ちます。端に近いと鼻にかかって明るく、内側ほど丸く豊か。そこに節をもつ倍音ははじかれません。 アコースティックギターでは、指やピックが弦をはじく位置。ブリッジ寄りの1/20からネック上の1/3まで、整数分の一刻み。ブリッジ寄りは明るく細く、ネック寄りは丸くうつろに。"
- },
- "tuning/terms/10/0": {
-  "en": "A4 for every tuning",
-  "t": "全調律のA4"
- },
- "tuning/terms/10/1": {
-  "en": "Concert pitch: one A for every tuning, the rig's and each part's own, in place of each tuning's own A (a baroque tuning's 415, a modern one's 440). Every patch is built again at it.",
-  "t": "コンサートピッチ：リグの調律にも各パート固有の調律にも、各調律自身のA（バロックは415、現代は440）の代わりに一つのAを使います。すべての音色がそのAで作り直されます。"
- },
- "tn:key/title": {
-  "en": "Clavitone variants",
-  "t": "Clavitoneの変種"
- },
- "tn:key/intro": {
-  "en": "Two chains of pure fifths, joined by one third, the bridge: the model behind every Clavitone tuning. Each variant has a name and its parameters, and you can change any of them: the key, the bridge, the octaves and, on stretched octaves, the route between the chains. Under Every part every part plays it; under This part, the selected part.",
-  "t": "純正5度の二つの鎖を一つの3度（橋）でつないだもの。すべてのClavitone調律の元になるモデルです。各変種には名前とパラメーターがあり、どれでも変えられます：調、橋、オクターブ、そして伸ばしたオクターブでは鎖の間の経路。全パートでは全パートが、このパートでは選んだパートがこれで鳴ります。"
- },
- "tn:key/terms/0/0": {
-  "en": "Variants",
-  "t": "変種"
- },
- "tn:key/terms/0/1": {
-  "en": "Baroque (pure bridge, G, a piano's octaves); Romantic Meantone (mean bridge, E-flat); Stretched Helmholtz (A, its chains joined by octaves alone); and the two for pipes. A changed parameter makes it your own variant.",
-  "t": "バロック（純正の橋、ト、ピアノのオクターブ）、ロマン派ミーントーン（中間の橋、変ホ）、伸ばしたヘルムホルツ（イ、鎖をオクターブだけでつなぐ）、そしてパイプ用の二つ。パラメーターを変えるとあなた独自の変種になります。"
- },
- "tn:key/terms/1/0": {
-  "en": "The keys",
-  "t": "調"
- },
- "tn:key/terms/1/1": {
-  "en": "The key the music centres on. Its I, IV, V, iii and vi chords stand on pure fifths, and all six of its chords have the bridge as their major third; only ii's fifth is narrow.",
-  "t": "音楽の中心となる調。そのI・IV・V・iii・viの和音は純正5度の上にあり、六つの和音すべての長3度が橋の3度です。狭いのはiiの5度だけです。"
- },
- "tn:key/terms/2/0": {
-  "en": "Under each key",
-  "t": "各調の下"
- },
- "tn:key/terms/2/1": {
-  "en": "Its major third, then its fifth, in cents from pure (5:4 and 3:2). On pure octaves, the model's, exact; on stretched ones, read from C4 to C5. Brightest: pure; lit: within half a syntonic comma.",
-  "t": "その長3度、次に5度。純正（5:4と3:2）からのセント。純正オクターブではモデルの値（正確）、伸ばしたオクターブではC4〜C5で読み取り。最も明るい：純正、点灯：シントニック・コンマの半分以内。"
- },
- "tn:key/terms/3/0": {
-  "en": "BRIDGE THIRD",
-  "t": "橋の3度"
- },
- "tn:key/terms/3/1": {
-  "en": "The third that joins the chains, from Helmholtz's schismatic third up to Even. Pure: your key's I, IV and V are just, its ii's fifth a whole comma narrow. Toward Even your key gives up purity and the key a tritone away gains the same; Mean is the hybrid mean's.",
-  "t": "鎖をつなぐ3度。ヘルムホルツのスキスマ的3度から均等まで。純正：あなたの調のI・IV・Vは純正、そのiiの5度はコンマ一つぶん狭い。均等に近づくほどあなたの調は純正さを手放し、三全音離れた調が同じだけ得ます。中間はハイブリッド・ミーンのものです。"
- },
- "tn:key/terms/4/0": {
-  "en": "OCTAVES",
-  "t": "オクターブ"
- },
- "tn:key/terms/4/1": {
-  "en": "Pure, 2:1, for pipes and harpsichords. A piano's: each octave on the lower note's 2nd partial, by the fitted grand. A piano's middle octave repeated by 2:1. Or each instrument's own: every piano part on its own strings' stiffness; the rest pure.",
-  "t": "純正 2:1：パイプとチェンバロ向け。ピアノの：各オクターブを下の音の第2部分音に、合わせ込んだグランドで。ピアノの中央オクターブを2:1で繰り返す。または各楽器自身の：各ピアノパートは自身の弦の硬さで、ほかは純正。"
- },
- "tn:key/terms/5/0": {
-  "en": "ROUTE",
-  "t": "経路"
- },
- "tn:key/terms/5/1": {
-  "en": "On stretched octaves, how chain two is reached: the bridge then a fifth up and two octaves down; the bridge then an octave down and a fourth; or three octaves and no bridge third. Each sends a different share of the comma into the octaves.",
-  "t": "伸ばしたオクターブで第二の鎖に至る道：橋のあと5度上と2オクターブ下、橋のあと1オクターブ下と4度、または3オクターブで橋なし。それぞれコンマの違う分をオクターブに送ります。"
- },
- "tn:key/terms/6/0": {
-  "en": "Two keys",
-  "t": "二つの調"
- },
- "tn:key/terms/6/1": {
-  "en": "Every such tuning serves two keys a tritone apart: yours, and the one shown under it. From Mean to Even both are good: eight good thirds in all.",
-  "t": "このような調律はどれも、三全音離れた二つの調に合います：あなたの調と、その下に示す調。中間から均等までは両方がよく、良い3度は合計八つです。"
- },
- "tn:key/terms/7/0": {
-  "en": "The counts",
-  "t": "数"
- },
- "tn:key/terms/7/1": {
-  "en": "However a tuning is made, at most 4 of its 12 thirds can be pure and at most 8 within half a comma (proved for pure octaves with no fifth wider than pure).",
-  "t": "どう作った調律でも、12の3度のうち純正にできるのは最大4、半コンマ以内は最大8（純正オクターブで、純正より広い5度がない場合に証明済み）。"
- },
- "voice/terms/17/1": {
-  "en": "How long the felts on the jacks take to stop a string when the key comes up, every register's: the time to take the first 20 dB. Four real harpsichords measured 19 to 68 ms; a worn or loose felt is slower, and the note rings on after the key.",
-  "t": "鍵盤が戻ったとき、ジャックのフェルトが弦を止めるまでの時間（全レジスター）。最初の20 dBまでの時間です。実際のチェンバロ4台で19〜68 msでした。すり減ったり緩んだフェルトは遅く、鍵盤を離したあとも音が残ります。"
- },
- "voice/terms/16/1": {
-  "en": "An acoustic guitar's body, by its lowest resonance in Hz: every resonance of the box and the air coupling under it move together. Lower is a bigger box, boomier and slower to speak; higher, a smaller one, tighter and brighter. On a violin, viola, cello or bass the same, shown by its first resonance: a violin's is its bridge hill.",
-  "t": "アコースティックギターのボディ。最も低い共鳴（Hz）で表示します。箱のすべての共鳴とその下の空気との結合が一緒に動きます。低いほど大きな箱で、豊かに響き立ち上がりが遅く、高いほど小さな箱で、締まって明るくなります。ヴァイオリン、ヴィオラ、チェロ、コントラバスでも同じで、最初の共鳴で表示します（ヴァイオリンでは駒の山）。"
- },
- "voice/terms/18/1": {
-  "en": "The bow on the string, as the slope of the string's own spectrum in dB an octave. Pressed close to the bridge, the corner the bow makes in the string is sharp and the upper partials stand up: bright and edgy. Light over the fingerboard it rounds, and they fall away: sweet and veiled.",
-  "t": "弦に当たる弓。弦のスペクトルの傾き（dB/オクターブ）で表示します。駒の近くで強く押すと、弓が弦に作る角が鋭くなり、高い倍音が立ちます。明るく鋭い音です。指板の上で軽く弾くと角が丸まり、倍音が落ちます。甘くくぐもった音です。"
- },
- "voice/terms/19/1": {
-  "en": "How many players the part has: 1 a soloist, the program's own a section, up to 16. A section's players are a few cents apart, each with a vibrato, an entry and a desk of their own. The section stays as loud whatever the count: players add in power.",
-  "t": "パートの奏者の数。1はソリスト、プログラム本来の値はセクションで、最大16。セクションの奏者は互いに数セントずれ、それぞれ自分のヴィブラート、入り、譜面台を持ちます。人数を変えてもセクションの音量は変わりません。奏者はパワーで加算されます。"
- },
- "voice/terms/20/1": {
-  "en": "How far apart the players are in tune, in cents either way. 0 all in tune with each other; wider is a bigger, looser section, its beating faster. With one player it does nothing.",
-  "t": "奏者どうしの音程のずれ（上下のセント）。0は全員がそろい、広いほど大きくゆるいセクションになり、うなりが速くなります。奏者が1人なら効果はありません。"
- },
- "voice/terms/21/1": {
-  "en": "The depth of each player's own vibrato at rest, in cents either way; each plays at a rate of their own. The mod wheel adds to it.",
-  "t": "各奏者自身のヴィブラートの静止時の深さ（上下のセント）。速さは奏者ごとに異なります。モジュレーションホイールがこれに加わります。"
- },
- "voice/terms/22/1": {
-  "en": "The brass player's lips, as the slope of their buzz's spectrum in dB an octave, before the horn shapes it. Tight, firm lips buzz rich and bright; relaxed ones, round and warm. The note stays as loud.",
-  "t": "金管奏者の唇。楽器が形づくる前の、唇の振動のスペクトルの傾き（dB/オクターブ）で表します。引き締まった唇は豊かで明るく、ゆるめた唇は丸く温かく鳴ります。音量は変わりません。"
- },
- "voice/terms/23/1": {
-  "en": "The mouthpiece cup's depth, in millimetres. The cup and its throat are a resonator between the lips and the horn: a deeper cup holds more air and pops lower, darker and fuller; a shallower one higher, brighter and easier up high. The note stays as loud.",
-  "t": "マウスピースのカップの深さ（mm）。カップとスロートは唇と楽器の間の共鳴器です。深いカップは空気を多く含んで低く共鳴し、暗く豊かに、浅いカップは高く共鳴し、明るく高音が楽になります。音量は変わりません。"
- },
- "voice/terms/24/1": {
-  "en": "The bell's diameter, in inches; the notches under it are the sizes makers build. Below its cutoff the flare sends the sound back down the tube rather than out, and the cutoff goes as one over the bell's size: a bigger bell radiates more of the low partials, fuller and rounder; a smaller one is thinner and more direct. The note stays as loud.",
-  "t": "ベルの直径（インチ）。下の目盛りはメーカーが作るサイズです。遮断周波数より下では、ベルの広がりが音を外へ放たず管の中へ返します。遮断周波数はベルの大きさに反比例し、大きいベルは低い倍音をより多く放って豊かで丸く、小さいベルは細く直接的になります。音量は変わりません。"
- },
- "voice/terms/25/1": {
-  "en": "The bore, in inches -- the tubing's inside diameter, the size makers name (a trumpet's M .453, ML .459, L .462). A narrower bore brightens more as the player pushes: the wave steepens more in a narrower tube (a quarter narrower acts as a tenth more brassiness, Myers et al.); a larger bore stays broader and opens up. Played live, the push is aftertouch: leaning on the key opens the note.",
-  "t": "ボア（インチ）。管の内径で、メーカーが呼ぶサイズです（トランペットならM .453、ML .459、L .462）。細いボアほど、奏者が息を強めたときに明るくなります。細い管では波がより切り立つためです（4分の1細いと金属的な響きが1割増す、Myersら）。太いボアは広く開いたままです。ライブ演奏では、息の強まりはアフタータッチです。鍵盤に体重をかけると音が開きます。"
- },
- "voice/terms/26/1": {
-  "en": "The mouthpiece cup's diameter across the rim's inside, in millimetres. Wider holds more air -- bigger and darker -- and leaves more lip free to vibrate; narrower is brighter and tighter, the lead players' choice.",
-  "t": "リムの内側で測ったマウスピースのカップの直径（mm）。広いと空気を多く含んで大きく暗く、唇もより多く振動できます。狭いと明るく引き締まり、リードトランペット奏者が選ぶサイズです。"
- },
- "voice/terms/27/1": {
-  "en": "The mouthpiece's throat, the narrowest place in it, in millimetres (a #27 drill is 3.66 mm). The throat is the resonator's neck: open, it pops higher, freer and broader to blow; tight, more resistance, and the tone gathers under the popping note. On a saxophone, the throat into the neck, 6 to 8 mm: measured on 27 mouthpieces (Ozdemir et al. 2021), 7 mm is the brightest and an open 8 mm throat much darker.",
-  "t": "マウスピースのスロート（最も細い部分、mm。27番ドリルは3.66mm）。共鳴器の首にあたり、広いと共鳴が高くなって自由で広く吹け、狭いと抵抗が増し、音色が共鳴音の下にまとまります。サクソフォンでは、ネックへ向かうスロート（6〜8mm）。27本のマウスピースでの測定（Ozdemirら2021）では、7mmが最も明るく、開いた8mmのスロートはずっと暗くなります。"
- },
- "voice/terms/28/1": {
-  "en": "The cup's shape, from a bowl to a V. A bowl meets its throat at an edge and rings, a focused, brilliant peak; a V funnels into it, damped and broad -- a flugelhorn's and a horn's. A V holds less air for its depth, so it also pops higher.",
-  "t": "カップの形（ボウルからVまで）。ボウルは角でスロートにつながって鳴り、集中した輝かしいピークになります。Vは漏斗状に流れ込み、減衰して幅広く、フリューゲルホルンやホルンの形です。Vは同じ深さでも空気が少ないため、共鳴も高くなります。"
- },
- "voice/terms/29/1": {
-  "en": "The saxophone mouthpiece's lay, the length of the facing the reed closes against, 18 to 24 mm. Measured on 27 mouthpieces blown by an artificial mouth (Ozdemir et al., Acta Acustica 2021), it moves brightness the most of anything in a mouthpiece: a longer lay is brighter, and blows more freely.",
-  "t": "サクソフォンのマウスピースのレイ（リードが閉じる面の長さ、18〜24mm）。人工の口で吹いた27本のマウスピースでの測定（Ozdemirら、Acta Acustica 2021）では、マウスピースの中で最も明るさを動かします。長いレイほど明るく、息が楽に通ります。"
- },
- "voice/terms/30/1": {
-  "en": "The saxophone mouthpiece's baffle, its height over the reed just inside the tip, 0 (flat) to 5 mm. Measured in the same study: a high baffle is the brightest and most cutting, the rock and funk mouthpiece; flat to medium is round. The tip opening and the chamber, measured too, did not change the brightness, so they are not here.",
-  "t": "サクソフォンのマウスピースのバッフル（先端のすぐ内側でのリード上の高さ、0（平ら）〜5mm）。同じ研究での測定では、高いバッフルが最も明るく鋭く、ロックやファンクのマウスピースです。平らから中くらいは丸く響きます。ティップオープニングとチャンバーも測定されましたが明るさは変わらなかったため、ここにはありません。"
- },
- "ct:new/terms/9/0": {
-  "en": "KEEP THE ORIGINAL TOO",
-  "t": "元の働きも残す"
- },
- "ct:new/terms/9/1": {
-  "en": "The original still does its own job as well.",
-  "t": "元のコントロールも本来の働きを続けます。"
- },
- "ct:new/terms/10/0": {
-  "en": "LATCH (PRESS ON, PRESS OFF)",
-  "t": "ラッチ（押してオン、押してオフ）"
- },
- "ct:new/terms/10/1": {
-  "en": "For a switch: one press turns it on, the next off.",
-  "t": "スイッチ用：1回押すとオン、次に押すとオフ。"
- },
- "ct:new/terms/11/0": {
-  "en": "PUSH INTO IT TO DAMP",
-  "t": "押し込んで止音"
- },
- "ct:new/terms/11/1": {
-  "en": "For a key as the sustain: pressing into it lowers the dampers.",
-  "t": "鍵盤をサステインにする場合：押し込むとダンパーが下がります。"
- },
- "ct:new/terms/12/0": {
-  "en": "EVERY CHANNEL / CHANNEL n",
-  "t": "全チャンネル / チャンネル n"
- },
- "ct:new/terms/12/1": {
-  "en": "Every part, or only the selected part's channel.",
-  "t": "全パート、または選択中のパートのチャンネルだけ。"
- },
- "ct:new/terms/13/0": {
-  "en": "ADD THE ROUTE",
-  "t": "ルートを追加"
- },
- "ct:new/terms/13/1": {
-  "en": "Adds it. The line beside it says what it will do.",
-  "t": "ルートを追加します。横の行に、その働きが表示されます。"
- },
- "ct:new/terms/7/1": {
-  "en": "One of the selected part's VOICE knobs. The controller's travel spans the knob's range, and the voice is built again once the controller rests (0.15 s): a sweep is one rebuild, not many.",
-  "t": "選択中のパートのVOICEノブのひとつ。コントローラーの可動域がノブの範囲全体に対応し、コントローラーが止まると（0.15秒）音が作り直されます。一度のスイープで作り直しは一回だけです。"
- },
- "ct:new/terms/8": {
-  "en": "HOW",
-  "t": "方法"
- },
- "voice/terms/31/1": {
-  "en": "A flute's air jet against the edge of the embouchure hole (a recorder's against its labium), as the edge's offset from the jet's centre, in the jet's half-widths. From Fletcher & Douglas's jet model (JASA 1980), confirmed on an adjustable organ pipe: centred (0), the jet blows equally in and out and the even harmonics vanish -- hollow, the voicing of a modern recorder; off centre they come back and the odd ones move, the 3rd dipping near 1. Players shape a flute's colour this way with the lips. The voice's own is 0.5.",
-  "t": "フルートの息の流れ（ジェット）が歌口のエッジに当たる位置（リコーダーではラビウム）。エッジがジェットの中心面からどれだけずれているかを、ジェットの半幅単位で表します。Fletcher & Douglas のジェットモデル（JASA 1980、可変オルガンパイプで確認）によれば、中心（0）ではジェットが内と外に等しく吹き込み、偶数倍音が消えます。現代のリコーダーのような中空の音です。中心からずれると偶数倍音が戻り、奇数倍音も動き、第3倍音は1付近で弱まります。奏者は唇でこうしてフルートの音色を作ります。この音色の本来の値は0.5です。"
- },
- "voice/terms/34/1": {
-  "en": "Under a brass instrument's knobs, chips for the sizes makers build -- each family's mouthpieces (from the makers' published dimensions), bores and bells -- and setups that set them together as known players had them, each described only as based on public knowledge of the setup that player has played -- never as their signature model. A chip lights where the knobs stand at it; turn a knob and you are between sizes.",
-  "t": "金管楽器のノブの下には、メーカーが作るサイズのチップがあります。各ファミリーのマウスピース（メーカーが公表している寸法による）、ボア、ベル、そして著名な奏者が使っていた組み合わせをまとめて設定するセットアップです。セットアップは、その奏者が使ってきたセットアップについて公に知られている情報に基づくものとしてのみ説明し、シグネチャーモデルとは呼びません。ノブがその値にあるとチップが点灯し、ノブを回すとサイズの中間になります。"
- },
- "voice/terms/35/1": {
-  "en": "Puts every knob back to the voice's own value.",
-  "t": "すべてのノブを音色本来の値に戻します。"
- },
- "voice/terms/33/1": {
-  "en": "Any knob can follow a controller: on the CONTROL card, a new route's VOICE row puts a knob, slider or pedal on one of the selected part's knobs, its travel across the knob's range. For a sequencer, every knob also answers the VOICE NRPN: NRPN MSB 48 (hex 30), LSB the knob's number, then the data entry's coarse and fine bytes (14 bits) across the knob's range. Either way the voice is built again once the controller has rested for 0.15 s -- a sweep is one rebuild, not many, and the notes after it have it. The numbers: FELT 0, FELT LEFT 1, STRIKE POINT 2, UNISON 3, LID 4, SOUNDBOARD 5, PICKUP 6, TINE OFFSET 7, PICKUP GAP 8, HAMMER SWING 9, TONE BAR 10, REED OFFSET 11, PICK 12, STRING AGE 13, TONE 14, PLUCK 15, DAMPER 16, BODY 17, BOW 18, PLAYERS 19, SPREAD 20, VIBRATO 21, BUZZ 22, CUP DEPTH 23, BELL 24, BORE 25, CUP WIDTH 26, THROAT 27, CUP SHAPE 28, LAY 29, BAFFLE 30, JET OFFSET 31, AIR 32.",
-  "t": "どのノブもコントローラーに追従できます。CONTROLカードで新しいルートのVOICE行を使うと、つまみ・スライダー・ペダルを選択中のパートのノブに割り当て、その可動域がノブの範囲全体に対応します。シーケンサーからは、各ノブがVOICE NRPNにも応答します。NRPN MSB 48（16進30）、LSBにノブ番号、続いてデータエントリーの粗・細バイト（14ビット）でノブの範囲を指定します。いずれの場合も、コントローラーが0.15秒止まった時点で音が作り直されます。一度のスイープで作り直しは一回だけで、その後の音から反映されます。番号：FELT 0, FELT LEFT 1, STRIKE POINT 2, UNISON 3, LID 4, SOUNDBOARD 5, PICKUP 6, TINE OFFSET 7, PICKUP GAP 8, HAMMER SWING 9, TONE BAR 10, REED OFFSET 11, PICK 12, STRING AGE 13, TONE 14, PLUCK 15, DAMPER 16, BODY 17, BOW 18, PLAYERS 19, SPREAD 20, VIBRATO 21, BUZZ 22, CUP DEPTH 23, BELL 24, BORE 25, CUP WIDTH 26, THROAT 27, CUP SHAPE 28, LAY 29, BAFFLE 30, JET OFFSET 31, AIR 32。"
- },
- "voice/terms/33/0": {
-  "en": "FROM MIDI",
-  "t": "MIDIから"
- },
- "voice/terms/32/1": {
-  "en": "The breath heard with the tone, in dB against the voice's own. Each flute here was fitted with its breath: the concert flute's sustained wash to Iowa's flute (the spectrum between its harmonics, 65 dB under the first), the recorder's, pan flute's, shakuhachi's, whistle's, ocarina's and bottle's breath tables to their own recordings. AIR raises or lowers that breath as it was fitted, every band alike: up, an airy, breathy player; down toward a pure tone.",
-  "t": "音と一緒に聞こえる息の量。この音色本来の値に対するdBで表します。ここのフルート類はそれぞれ息も含めて合わせてあります。コンサートフルートの持続する息はアイオワのフルート（倍音の間のスペクトル、第1倍音の65dB下）に、リコーダー・パンフルート・尺八・ホイッスル・オカリナ・ボトルの息のテーブルはそれぞれの録音に合わせました。エアーはその息を合わせたとおりの形のまま、全帯域を同じだけ上げ下げします。上げると息の多い奏者に、下げると純粋な音に近づきます。"
- },
- "voice/terms/36/0": {
-  "en": "NATURAL VOICE · PANEL",
-  "t": "ナチュラル音色 · パネル"
- },
- "voice/terms/36/1": {
-  "en": "On a synth part the card has two pages. NATURAL VOICE gives the synth the knobs of the instrument it imitates, by that instrument's names: a saw is a bowed string (BOW, PLAYERS, SPREAD), a square a clarinet (REED, TONE HOLES, and BORE, which narrows the square to a pulse as a cone adds the even harmonics), synth brass the brass (BUZZ, BELL, CUP DEPTH), a synth bass the bass (PICK, STRING AGE, TONE). Each moves several of the synth's own knobs at once, from the patch's settings; the middle is the patch as it is, and it is heard at once, without a rebuild. A knob you have set yourself on the PANEL stays as you set it. PANEL is the synth's own knobs. A synth with no natural instrument (a sweep, an effect) opens on its PANEL.",
-  "t": "シンセのパートでは、カードは2ページになります。ナチュラル音色は、そのシンセがまねる楽器のノブを、その楽器の名前のまま与えます。ノコギリ波は擦弦（弓、奏者、広がり）、矩形波はクラリネット（リード、トーンホール、そして円錐管が偶数倍音を足すように矩形をパルスへ狭めるボア）、シンセ・ブラスは金管（唇、ベル、カップ深さ）、シンセ・ベースはベース（ピッキング位置、弦の古さ、トーン）です。どのノブもパッチの設定からシンセのノブをいくつも同時に動かします。中央がパッチそのままで、作り直しなしにすぐ聞こえます。パネルで自分で設定したノブは、そのまま残ります。パネルはシンセ自身のノブです。まねる楽器のないシンセ（スイープや効果音）はパネルで開きます。"
  }
 }

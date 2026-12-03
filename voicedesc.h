@@ -27,22 +27,37 @@
 typedef ulong u64; typedef int i32; typedef long i64;
 #define VGLOBAL device
 #define VPRIV thread
+#ifdef VFAST32
+#define VCOS(x) metal::fast::cos(v_red(x))
+#define VSIN(x) metal::fast::sin(v_red(x))
+#else
 #define VCOS metal::precise::cos
 #define VSIN metal::precise::sin
+#endif
 #define VEXP metal::precise::exp
 #define VLOG metal::precise::log
 #define VFLOOR metal::floor
 static inline u64 v_mulhi(u64 a, u64 b){ return metal::mulhi(a, b); }
+static inline uint v_mulhi32(uint a, uint b){ return metal::mulhi(a, b); }
+#define VRINT metal::rint
 #elif defined(__OPENCL_VERSION__)
 typedef ulong u64; typedef int i32; typedef long i64;
 #define VGLOBAL __global
 #define VPRIV
+#ifdef VFAST32
+#define VCOS(x) native_cos(v_red(x))
+#define VSIN(x) native_sin(v_red(x))
+#define VEXP native_exp             /* (a decay's: its argument a few units at most) */
+#else
 #define VCOS cos
 #define VSIN sin
 #define VEXP exp
+#endif
 #define VLOG log
 #define VFLOOR floor
 static inline u64 v_mulhi(u64 a, u64 b){ return mul_hi(a, b); }
+static inline uint v_mulhi32(uint a, uint b){ return mul_hi(a, b); }
+#define VRINT rint
 #else
 #include <stdint.h>
 #include <math.h>
@@ -55,6 +70,22 @@ typedef uint64_t u64; typedef int32_t i32; typedef int64_t i64;
 #define VLOG logf
 #define VFLOOR floorf
 static inline u64 v_mulhi(u64 a, u64 b){ return (u64)(((unsigned __int128)a * b) >> 64); }
+#endif
+
+// GPU MATH: FAST (VFAST32 -- the Setup card's THIS DEVICE; Ben 2026-12-02: "Samsung OpenCL seems to
+// emulate 64-bit precision", "adreno is much faster with native_sin() and manual range reduction").
+// A phone's GPU has no 64-bit integer multiply (two or four 32-bit ones each) and its sin/cos do
+// a full range reduction in software: FAST draws the noise bands' and the chiff's values from a
+// 32-bit hash -- as random, not the CPU's sequence -- and turns the phasors with the native sin
+// and cos after reducing the angle to (-pi, pi] here (a native sin is accurate only near 0).
+// EXACT (the default, and always the C reference): bit for bit the CPU's draws, the precise trig.
+#ifdef VFAST32
+static inline float v_red(float a){ return a - 6.2831853f*VRINT(a*0.15915494f); }
+#define V_IDX(n, hi, lo) ((u64)((uint)(n)*(uint)(hi) + v_mulhi32((uint)(n), (uint)((lo) >> 32))))
+#define V_FRAC(n, lo) ((float)((uint)(n)*(uint)((lo) >> 32))*(1.0f/4294967296.0f))
+#else
+#define V_IDX(n, hi, lo) ((n)*(hi) + v_mulhi((n), (lo)))
+#define V_FRAC(n, lo) ((float)((n)*(lo))*(1.0f/18446744073709551616.0f))
 #endif
 
 // what a partial's block carries beyond its sinusoid
@@ -126,6 +157,17 @@ static inline float v_sstep(float x){ if(x<=0.f) return 0.f; if(x>=1.f) return 1
 
 // synthkernel.c's hash01, in integers and a float: the 53-bit value rounds to
 // a float exactly as (float)hash01 does
+#ifdef VFAST32
+// (FAST: lowbias32, Wellons' -- 24 bits of a float's)
+static inline uint v_h32(uint x){ x ^= x >> 16; x *= 0x7feb352dU; x ^= x >> 15; x *= 0x846ca68bU; x ^= x >> 16; return x; }
+static inline float v_hash01(u64 x){ return (float)(v_h32((uint)x) >> 8)*(1.0f/16777216.0f); }
+static inline float v_noise_phase(u64 seed, u64 ui, float uf){
+    uint s=(uint)seed+(uint)ui;
+    float h0=(float)(v_h32(s) >> 8)*(1.0f/16777216.0f), h1=(float)(v_h32(s+1U) >> 8)*(1.0f/16777216.0f), d=h1-h0;
+    d -= VRINT(d);                      // (the short way round)
+    return h0 + d*uf;
+}
+#else
 static inline float v_hash01(u64 x){
     x += 0x9E3779B97F4A7C15UL;
     x = (x ^ (x >> 30)) * 0xBF58476D1CE4E5B9UL;
@@ -152,6 +194,7 @@ static inline float v_noise_phase(u64 seed, u64 ui, float uf){
     if(d >= H) d -= F; else if(d < -H) d += F;
     return (float)a*(1.0f/9007199254740992.0f) + (float)d*(1.0f/9007199254740992.0f)*uf;
 }
+#endif
 
 // a phasor z0 turned k steps of w: z0 e^{i k w}
 #define V_TURN(r, i, z0r, z0i, k, w) { float a_=(float)(k)*(w), c_=VCOS(a_), s_=VSIN(a_); \
@@ -203,8 +246,8 @@ static inline void voice_sample(const VGLOBAL vdesc* d, const VGLOBAL vcell* C, 
         sL=zrL; sR=zrR;
         if(d->flags & VD_NOISE){
             // an ordinary noise band (voice_noise.inc), as the Moog's below
-            u64 ui=n*d->nk_hi+v_mulhi(n, d->nk_lo);
-            float uf=(float)(n*d->nk_lo)*(1.0f/18446744073709551616.0f);
+            u64 ui=V_IDX(n, d->nk_hi, d->nk_lo);
+            float uf=V_FRAC(n, d->nk_lo);
             float jn=6.2831853f*v_noise_phase(d->nseed, ui, uf), cn=VCOS(jn), sn=VSIN(jn);
             sL=zrL*cn-ziL*sn; sR=zrR*cn-ziR*sn;
         }
@@ -220,8 +263,8 @@ static inline void voice_sample(const VGLOBAL vdesc* d, const VGLOBAL vcell* C, 
         sL=zrL; sR=zrR;
         if(fl & VD_NOISE){
             // the draw index floor(n * nrate / SRATE) and its fraction, exactly
-            u64 ui=n*d->nk_hi+v_mulhi(n, d->nk_lo);
-            float uf=(float)(n*d->nk_lo)*(1.0f/18446744073709551616.0f);
+            u64 ui=V_IDX(n, d->nk_hi, d->nk_lo);
+            float uf=V_FRAC(n, d->nk_lo);
             float jn=6.2831853f*v_noise_phase(d->nseed, ui, uf), cn=VCOS(jn), sn=VSIN(jn);
             sL=zrL*cn-ziL*sn; sR=zrR*cn-ziR*sn;
         }
@@ -256,7 +299,7 @@ static inline void voice_sample(const VGLOBAL vdesc* d, const VGLOBAL vcell* C, 
         }
     }
     if(d->jfa>0.f){
-        u64 idx=n*d->chk_hi+v_mulhi(n, d->chk_lo);          // chiff_index, exactly
+        u64 idx=V_IDX(n, d->chk_hi, d->chk_lo);          // chiff_index, exactly
         float jit=6.2831853f*v_hash01(idx)*d->cc, cj=VCOS(jit), sj=VSIN(jit);
         sL+=(zrL*cj-ziL*sj)*d->jfa;
         sR+=(zrR*cj-ziR*sj)*d->jfa;
@@ -269,7 +312,7 @@ static inline void voice_sample(const VGLOBAL vdesc* d, const VGLOBAL vcell* C, 
             // the output Re(z S) = x Sr - y Si, the chiff's jitter on both
             float gi=d->li[j]+(d->li[j+1]-d->li[j])*((float)(k-j*mg)*invg), yL=ziL, yR=ziR;
             if(d->jfa>0.f){
-                u64 idx=n*d->chk_hi+v_mulhi(n, d->chk_lo);
+                u64 idx=V_IDX(n, d->chk_hi, d->chk_lo);
                 float jit=6.2831853f*v_hash01(idx)*d->cc, cj=VCOS(jit), sj=VSIN(jit);
                 yL+=(zrL*sj+ziL*cj)*d->jfa;
                 yR+=(zrR*sj+ziR*cj)*d->jfa;
@@ -317,8 +360,8 @@ static inline void voice_sample_ext(const VGLOBAL vdesc* d, const VGLOBAL vcell*
         }
         float sL=zrL, sR=zrR;
         if(fl & VD_NOISE){
-            u64 ui=n*d->nk_hi+v_mulhi(n, d->nk_lo);
-            float uf=(float)(n*d->nk_lo)*(1.0f/18446744073709551616.0f);
+            u64 ui=V_IDX(n, d->nk_hi, d->nk_lo);
+            float uf=V_FRAC(n, d->nk_lo);
             float jn=6.2831853f*v_noise_phase(d->nseed, ui, uf), cn=VCOS(jn), sn=VSIN(jn);
             sL=zrL*cn-ziL*sn; sR=zrR*cn-ziR*sn;
         }
@@ -351,7 +394,7 @@ static inline void voice_sample_ext(const VGLOBAL vdesc* d, const VGLOBAL vcell*
             sL=v->cRe1*czL-v->cIm1*sgL; sR=v->cRe1*czR-v->cIm1*sgR;
         }
         if(d->jfa>0.f){
-            u64 idx=n*d->chk_hi+v_mulhi(n, d->chk_lo);
+            u64 idx=V_IDX(n, d->chk_hi, d->chk_lo);
             float jit=6.2831853f*v_hash01(idx)*d->cc, cj=VCOS(jit), sj=VSIN(jit);
             sL+=(zrL*cj-ziL*sj)*d->jfa;
             sR+=(zrR*cj-ziR*sj)*d->jfa;
@@ -375,13 +418,13 @@ static inline void voice_sample_ext(const VGLOBAL vdesc* d, const VGLOBAL vcell*
     }
     float sL=zrL, sR=zrR;
     if(d->flags & VD_NOISE){
-        u64 ui=n*d->nk_hi+v_mulhi(n, d->nk_lo);
-        float uf=(float)(n*d->nk_lo)*(1.0f/18446744073709551616.0f);
+        u64 ui=V_IDX(n, d->nk_hi, d->nk_lo);
+        float uf=V_FRAC(n, d->nk_lo);
         float jn=6.2831853f*v_noise_phase(d->nseed, ui, uf), cn=VCOS(jn), sn=VSIN(jn);
         sL=zrL*cn-ziL*sn; sR=zrR*cn-ziR*sn;
     }
     if(d->jfa>0.f){
-        u64 idx=n*d->chk_hi+v_mulhi(n, d->chk_lo);
+        u64 idx=V_IDX(n, d->chk_hi, d->chk_lo);
         float jit=6.2831853f*v_hash01(idx)*d->cc, cj=VCOS(jit), sj=VSIN(jit);
         sL+=(zrL*cj-ziL*sj)*d->jfa;
         sR+=(zrR*cj-ziR*sj)*d->jfa;
@@ -389,7 +432,7 @@ static inline void voice_sample_ext(const VGLOBAL vdesc* d, const VGLOBAL vcell*
     if(d->flags & VD_CONE){                 // (a Spectra-Tone's gain held at the block's end)
         float g=d->lg[VD_LG-1], gi=d->li[VD_LG-1], yL=ziL, yR=ziR;
         if(d->jfa>0.f){
-            u64 idx=n*d->chk_hi+v_mulhi(n, d->chk_lo);
+            u64 idx=V_IDX(n, d->chk_hi, d->chk_lo);
             float jit=6.2831853f*v_hash01(idx)*d->cc, cj=VCOS(jit), sj=VSIN(jit);
             yL+=(zrL*sj+ziL*cj)*d->jfa;
             yR+=(zrR*sj+ziR*cj)*d->jfa;

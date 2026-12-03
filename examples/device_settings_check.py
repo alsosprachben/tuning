@@ -23,6 +23,8 @@ their replies read from the log.
   4 the guard two starts that did not finish: every setting AUTO again, said
   5 the GPU   its number of voices (the voices sounding from which it is used) from
               the file, set while running, and back to what AUTO is here
+  7 most voices  a live cap on the voices (slots) sounding at once: a chord past it
+              loses the notes with no room, counted; no limit; kept; honoured
   6 the processor kept up (Android's rows, shown here by --android-rows): kept
               busy, performance hints, the fast cores -- set, read back, kept,
               honoured at the next start (what they do: cpu_hold_check.py)
@@ -113,7 +115,7 @@ def main(argv):
         s0 = dev(rp[0])
         gpu_have = bool(s0.get("gpu_have"))
         want(s0.get("set") == dict(buffer_ms="auto", device_bursts="auto", memory_mb="auto", gpu="auto", thin="auto", cpu_hold="auto",
-                                   perf_hints="auto", fast_cores="auto"),
+                                   perf_hints="auto", fast_cores="auto", voices="auto", cull="auto", gpu_math="auto"),
              "every setting AUTO at first: %s" % json.dumps(s0.get("set")))
         want(s0.get("auto", {}).get("buffer_ms") == 10 and s0.get("auto", {}).get("thin") == 100,
              "what AUTO is here: %s" % json.dumps(s0.get("auto")))
@@ -162,7 +164,7 @@ def main(argv):
     if len(rp) >= 2:
         s = dev(rp[0])
         want(s.get("set") == dict(buffer_ms=40, device_bursts="auto", memory_mb=64, gpu="off", thin="never", cpu_hold="auto",
-                                  perf_hints="auto", fast_cores="auto"),
+                                  perf_hints="auto", fast_cores="auto", voices="auto", cull="auto", gpu_math="auto"),
              "the card's state as kept: %s" % json.dumps(s.get("set")))
         want(s.get("now", {}).get("buffer_ms") == 40 and s.get("now", {}).get("thin") == 0 and s.get("now", {}).get("memory_mb") == 64
              and s.get("now", {}).get("gpu") in ("off", "none"), "in force: %s" % json.dumps(s.get("now")))
@@ -237,6 +239,64 @@ def main(argv):
          "in force, and the rows not shown here without the test's switch")
     last = json.load(open(dj))
     want(last.get("cpu_hold") == "auto" and last.get("perf_hints") == "auto" and last.get("fast_cores") == "auto", "device.json AUTO again")
+    # ---- 7. MOST VOICES: a live cap on the slots sounding at once
+    print("7 most voices")
+    with open(dj, "w") as f:
+        json.dump(dict(last, starts_unfinished=0), f)
+    note = lambda k, v: 'call {"call":"drum_hit","free":1,"row":0,"key":%d,"v":%d}' % (k, v)
+    lead = 'call {"call":"part_pick","row":0,"pick":%d}' % T.pick_for(ps, dict(program=81, variation=0))
+    steps = ["wait 3000", lead, "wait 3000", call("voices", 500), note(60, 100), note(64, 100), note(67, 100), "wait 800",
+             'call {"call":"setup"}', note(60, 0), note(64, 0), note(67, 0), "wait 3000", call("voices", "none"),
+             note(60, 100), note(64, 100), note(67, 100), "wait 800", 'call {"call":"setup"}', note(60, 0), note(64, 0), note(67, 0),
+             call("voices", 32), call("voices", 2000)]
+    rc, text, rp = run(nvx, d, "run8", steps)
+    # (a reply for each call step: the pick, 500, three notes, setup, three releases, none, three notes,
+    #  setup, three releases, 32, 2000)
+    if len(rp) >= 19:
+        a0 = dev(rp[1])
+        d1, d2 = dev(rp[5]).get("read", {}).get("dropped", -1), dev(rp[13]).get("read", {}).get("dropped", -1)
+        want(a0.get("now", {}).get("voices") == 500 and a0.get("set", {}).get("voices") == 500, "set to 500, in force")
+        want(d1 >= 1, "a three-note chord of a 300-partial lead under 500: the notes past it did not sound (%s)" % d1)
+        want(dev(rp[9]).get("set", {}).get("voices") == "none" and dev(rp[9]).get("now", {}).get("voices") == 0 and d2 == d1,
+             "no limit: the same chord sounds whole (no more with no room: %s -> %s)" % (d1, d2))
+        want(refused(rp[17]) and dev(rp[18]).get("now", {}).get("voices") == 2000, "under 64 refused; 2000 taken")
+    else:
+        want(False, "the run (rc %d, %d replies)" % (rc, len(rp)))
+    kept = json.load(open(dj))
+    want(kept.get("voices") == 2000, "device.json: %s" % kept.get("voices"))
+    with open(dj, "w") as f:
+        json.dump(dict(kept, starts_unfinished=0), f)
+    rc, text, rp = run(nvx, d, "run9", ["wait 3000", 'call {"call":"setup"}', call("voices", "auto")])
+    m = re.search(r"this device's settings from [^\n]*", text)
+    want(m is not None and "--voice-max=2000" in m.group(0) and "at most 2000 voices sounding at once" in text,
+         "honoured at the next start: %s" % (m.group(0)[-30:] if m else "none"))
+    want(json.load(open(dj)).get("voices") == "auto", "device.json AUTO again")
+    # ---- 8. SILENT PARTIALS and GPU MATH
+    print("8 silent partials, GPU maths")
+    prev = json.load(open(dj))
+    with open(dj, "w") as f:
+        json.dump(dict(prev, starts_unfinished=0), f)
+    rc, text, rp = run(nvx, d, "run10", ["wait 3000", call("cull", "keep"), call("cull", "drop"), call("gpu_math", "fast"),
+                                         call("cull", "maybe"), call("gpu_math", 1)])
+    if len(rp) >= 5:
+        want(dev(rp[0]).get("now", {}).get("cull") == "keep" and dev(rp[1]).get("now", {}).get("cull") == "drop", "silent partials kept, then dropped, at once")
+        g = dev(rp[2])
+        want(g.get("set", {}).get("gpu_math") == "fast" and g.get("now", {}).get("gpu_math") == "exact", "GPU maths fast: set, from the next start")
+        want(refused(rp[3]) and refused(rp[4]), "wrong values refused")
+    else:
+        want(False, "the run (rc %d, %d replies)" % (rc, len(rp)))
+    kept = json.load(open(dj))
+    want(kept.get("cull") == "drop" and kept.get("gpu_math") == "fast", "device.json: %s, %s" % (kept.get("cull"), kept.get("gpu_math")))
+    with open(dj, "w") as f:
+        json.dump(dict(kept, cull="keep", starts_unfinished=0), f)
+    rc, text, rp = run(nvx, d, "run11", ["wait 3000", 'call {"call":"setup"}', call("cull", "auto"), call("gpu_math", "auto")])
+    m = re.search(r"this device's settings from [^\n]*", text)
+    want(m is not None and "--cull=0" in m.group(0) and "--gpu-math=fast" in m.group(0), "the file's at the next start: %s" % (m.group(0)[-40:] if m else "none"))
+    if len(rp) >= 1 and dev(rp[0]).get("gpu_have"):
+        want("GPU maths FAST" in text and dev(rp[0]).get("now", {}).get("gpu_math") == "fast", "the GPU opened with fast maths")
+    want(len(rp) >= 1 and dev(rp[0]).get("now", {}).get("cull") == "keep", "silent partials kept from the start")
+    last = json.load(open(dj))
+    want(last.get("cull") == "auto" and last.get("gpu_math") == "auto", "device.json AUTO again")
     print("this device's settings: %d wrong" % len(bad))
     return 1 if bad else 0
 

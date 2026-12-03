@@ -45,6 +45,7 @@
 #include "piano.h"
 #include "drums.h"
 #include "kits.h"
+#include "play.h"
 #include "seq.h"
 #include "keys.h"
 #include "effects.h"
@@ -79,13 +80,13 @@ std::string lang_system()
 // (SCENES after PARTS: a setup's parts arranged, then saved and brought back -- Ben 2026-11-25)
 static const char *CARDS[][2] = {{"parts", N_("PARTS")}, {"scenes", N_("SCENES")}, {"library", N_("LIBRARY")},
                                  {"stops", N_("STOPS")}, {"piano", N_("PEDALS")},
-                                 {"voice", N_("VOICE")}, {"drums", N_("DRUMS")}, {"kits", N_("KITS")}, {"seq", N_("SEQ")}, {"keys", N_("KEYS")}, {"amp", N_("AMP")}, {"effects", N_("EFFECTS")},
+                                 {"voice", N_("VOICE")}, {"play", N_("PLAY")}, {"seq", N_("SEQ")}, {"amp", N_("AMP")}, {"effects", N_("EFFECTS")},
                                  {"matrix", N_("MATRIX")}, {"tuning", N_("TUNING")}, {"control", N_("CONTROL")},
                                  {"files", N_("FILES")}, {"setup", N_("SETUP")}};
 // (each card's name on its tab, where a language may need a short form: the catalogue's "tab|..." texts)
 [[maybe_unused]] static const char *TAB_NAMES[] = {
     NC_("tab", "PARTS"), NC_("tab", "SCENES"), NC_("tab", "LIBRARY"), NC_("tab", "STOPS"),
-    NC_("tab", "PEDALS"), NC_("tab", "VOICE"), NC_("tab", "DRUMS"),  NC_("tab", "KITS"),    NC_("tab", "SEQ"),     NC_("tab", "KEYS"),    NC_("tab", "AMP"),     NC_("tab", "EFFECTS"),
+    NC_("tab", "PEDALS"), NC_("tab", "VOICE"), NC_("tab", "PLAY"),    NC_("tab", "SEQ"),     NC_("tab", "AMP"),     NC_("tab", "EFFECTS"),
     NC_("tab", "MATRIX"), NC_("tab", "TUNING"), NC_("tab", "CONTROL"), NC_("tab", "FILES"), NC_("tab", "SETUP")};
 
 
@@ -241,11 +242,12 @@ static void draw(App &a)
     voice_card(a, a.card == "voice");   // (...and the part's knobs)
     if (a.card != "amp")
         amp_open(a, false);             // (...and the amp's only while its card is)
-    drums_card(a, a.card == "drums" || a.card == "kits" || a.card == "seq");   // (...and the kit and its hits)
+    // (the cards' names before PLAY: the keyboard, the pads and the kits -- a test's, a tour's -- are PLAY's)
+    if (a.card == "keys" || a.card == "drums" || a.card == "kits")
+        a.card = "play";
+    drums_card(a, a.card == "play" || a.card == "seq");   // (...and the kit and its hits)
     seq_card(a, a.card == "seq");       // (...and the sequencer's step)
-    if (a.card != "drums" && !g_drums.F.held.empty())
-        drums_release(a);               // (the pads left: what they held let go)
-    keys_card(a, a.card == "keys");     // (shut: what it held let go)
+    play_card(a, a.card == "play");     // (the keyboard or the pads: what the other held let go)
     effects_card(a, a.card == "effects");
     matrix_card(a, a.card == "matrix");
     tuning_card(a, a.card == "tuning");
@@ -254,10 +256,10 @@ static void draw(App &a)
     files_card(a, a.card == "files");
     setup_card(a, a.card == "setup");
     // (on the iPad, a card not yet laid out for it says so)
-    static const std::set<std::string> TAB_READY = {"parts", "library", "synth", "stops", "piano", "voice", "drums", "kits", "seq", "keys", "amp", "effects", "matrix", "tuning", "control", "scenes", "files", "setup"};
+    static const std::set<std::string> TAB_READY = {"parts", "library", "synth", "stops", "piano", "voice", "play", "seq", "amp", "effects", "matrix", "tuning", "control", "scenes", "files", "setup"};
     // (on the phone, a card not laid out for its height: the iPad's height, the
     //  phone's width, scrolled -- a drag on the card's empty ground, or the wheel)
-    static const std::set<std::string> PHONE_READY = {"parts", "library", "synth", "stops", "amp", "piano", "voice", "matrix", "tuning", "keys", "drums", "kits", "seq", "setup", "effects", "control", "files", "scenes"};
+    static const std::set<std::string> PHONE_READY = {"parts", "library", "synth", "stops", "amp", "piano", "voice", "matrix", "tuning", "play", "seq", "setup", "effects", "control", "files", "scenes"};
     static std::map<std::string, float> card_scroll, card_foot;     // (the foot: as drawn last frame, in iPad units)
     const bool virt = a.ph && !PHONE_READY.count(a.card);
     const ImVec2 org0 = a.org;
@@ -298,14 +300,10 @@ static void draw(App &a)
         draw_piano(a);
     } else if (a.card == "voice") {
         draw_voice(a);
-    } else if (a.card == "drums") {
-        draw_drums(a);
-    } else if (a.card == "kits") {
-        draw_kits(a);
+    } else if (a.card == "play") {
+        draw_play(a);
     } else if (a.card == "seq") {
         draw_seq(a);
-    } else if (a.card == "keys") {
-        draw_keys_card(a);
     } else if (a.card == "amp") {
         draw_amp(a);                    // (amp_open: the engine pushes the card's state while it is up)
     } else if (a.card == "effects") {
@@ -349,12 +347,8 @@ static void draw(App &a)
             draw_matrix(a);
         else if (a.card == "tuning")
             draw_tuning(a);
-        else if (a.card == "keys")
-            draw_keys_card(a);
-        else if (a.card == "drums")
-            draw_drums(a);
-        else if (a.card == "kits")
-            draw_kits(a);
+        else if (a.card == "play")
+            draw_play(a);
         else if (a.card == "seq")
             draw_seq(a);
         else if (a.card == "setup")

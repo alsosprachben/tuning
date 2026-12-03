@@ -25,7 +25,7 @@ import sys
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, HERE)
 
-CARDS = ["parts", "scenes", "library", "stops", "piano", "voice", "drums", "kits", "seq", "keys", "amp", "effects", "matrix",
+CARDS = ["parts", "scenes", "library", "stops", "piano", "voice", "play", "seq", "amp", "effects", "matrix",
          "tuning", "control", "files", "setup"]
 # (each state: the patch put on part 1, and the cards whose look it changes -- every card for the first)
 STATES = [
@@ -70,8 +70,8 @@ STATES = [
     ("altosax", dict(program=65, variation=0), ["voice"]),
     ("flute", dict(program=73, variation=0), ["voice"]),
     ("clarinet", dict(program=71, variation=0), ["voice"]),
-    ("kit", dict(program=0, drums=True), ["drums", "kits", "seq", "piano", "parts", "voice"]),
-    ("userkit", dict(program=64, drums=True), ["drums", "kits"]),
+    ("kit", dict(program=0, drums=True), ["play", "seq", "piano", "parts", "voice", "library"]),
+    ("userkit", dict(program=64, drums=True), ["play"]),
     ("mt32", dict(family="MT-32"), ["library", "parts"]),
 ]
 
@@ -84,14 +84,13 @@ EXTRA = {
     ("ipad", "voice", "lead"): [("page2", [(617, 235)])],      # (a synth with no natural voice: its PANEL)
     ("laptop", "voice", "moogbass"): [("panel", [(368, 364)])],   # (NATURAL VOICE, then PANEL)
     ("ipad", "voice", "moogbass"): [("panel", [(227, 238)])],
-    ("ipad", "setup", "lead"): [("touch", [(787, 238)]), ("device", [(983, 238)])],     # (its TOUCH page, then THIS DEVICE)
+    ("ipad", "setup", "lead"): [("device", [(787, 238)])],         # (THIS DEVICE: its third page)
+    ("laptop", "play", "lead"): [("vel", [(1184, 364)])],          # (VEL: how hard a touch plays, the keys and pads alike or not)
+    ("laptop", "play", "kit"): [("vel", [(1656, 364)]), ("key", [(1656, 364), "press 110 470 200", (1824, 364)])],   # (VEL; VEL shut, a pad struck, then KEY)
+    ("laptop", "play", "userkit"): [("key", ["press 110 480 200", (1824, 364)])],
     ("laptop", "setup", "lead"): [("device", [(1606, 419)])],          # (the right column's DEVICE key)
-    ("ipad", "kits", "kit"): [("key", [(400, 284)])],
     ("ipad", "seq", "kit"): [("play", [(90, 285)]), ("stopped", [(90, 285)])],
     ("laptop", "seq", "kit"): [("play", [(119, 430)]), ("stopped", [(119, 430)])],
-    ("laptop", "kits", "kit"): [("key", [(560, 424)])],
-    ("ipad", "kits", "userkit"): [("key", [(400, 284), (700, 373), (960, 373)])],
-    ("laptop", "kits", "userkit"): [("key", [(560, 424), (1000, 507), (1546, 507)])],
     ("laptop", "effects", "lead"): [("series", [(138, 542)]), ("multi", [(320, 542)]), ("parallel", [(518, 542)]),
                                     ("delay", [(330, 510)])],
 }
@@ -171,7 +170,7 @@ def tour(nvx, out, layout, session, ps, keep_ppm):
             for extra, taps in EXTRA.get((layout, c, name), []):
                 ppm = os.path.join(d, "%s_%s_%s.ppm" % (name, c, extra))
                 for t in taps:
-                    steps += ["tap %.0f %.0f" % t, "wait 400"]
+                    steps += [t if isinstance(t, str) else "tap %.0f %.0f" % t, "wait 400"]   # (a step as it is: "press X Y MS")
                 steps += ["shot " + ppm]
                 shots.append(ppm)
     x, y = help_xy(layout)

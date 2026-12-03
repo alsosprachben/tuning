@@ -26,6 +26,8 @@
 
 namespace {
 
+extern "C" int nv_gpu_fast_on;          // (gpu.cpp: GPU MATH: FAST, set before the GPU opens)
+
 struct VArgs {                  // gpukernel.metal's vargs
     int nd, per, frames, mg;
     unsigned long long n0;
@@ -158,11 +160,13 @@ struct MetalGpu {
                 return false;
             }
             src.replace(at, inc.size(), hdr);
+            if (nv_gpu_fast_on)         // (GPU MATH: FAST -- voicedesc.h's VFAST32, Metal's fast maths)
+                src = "#define VFAST32 1\n" + src;
             MTLCompileOptions *o = [MTLCompileOptions new];
             if (@available(macOS 15.0, iOS 18.0, *))
-                o.mathMode = MTLMathModeSafe;
+                o.mathMode = nv_gpu_fast_on ? MTLMathModeFast : MTLMathModeSafe;
             else
-                o.fastMathEnabled = NO;
+                o.fastMathEnabled = nv_gpu_fast_on ? YES : NO;
             NSError *e = nil;
             id<MTLLibrary> lib = [dev newLibraryWithSource:[NSString stringWithUTF8String:src.c_str()]
                                                    options:o
