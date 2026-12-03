@@ -604,6 +604,10 @@ extern "C" char **environ;
 // thread starts (the GPU setup's OpenMP team) are not real-time; the
 // register's worker is started before it is promoted, and is not either.
 namespace rt {
+// (Android: what rtkit() says when the thread got the most an app may have -- not an error,
+//  and the render thread reads it to know it was raised: see rub_loop's keeping busy. Here,
+//  before the systems part ways: host.cpp names it on each)
+inline const char *const ANDROID_NICE_OK = "no real-time for an app on Android: this thread at nice -19";
 const int PRIO = 18;                            // rtsched.PRIO
 const long RTTIME_SOFT_US = 100000, RTTIME_HARD_US = 200000;
 const int GUARD_MS = 25, STUCK_MS = 60;
@@ -695,10 +699,6 @@ inline void demote()
 }
 
 inline void on_xcpu(int) { demote(); }
-
-// (Android: what rtkit() says when the thread got the most an app may have -- not an error,
-//  and the render thread reads it to know it was raised: see rub_loop's keeping busy)
-inline const char *const ANDROID_NICE_OK = "no real-time for an app on Android: this thread at nice -19";
 
 // rtsched.rtkit_promote: busctl, naming the pid, so it works from any process
 inline std::string rtkit(long pid, long t, int prio)
