@@ -190,7 +190,7 @@ inline void draw_setup(App &a)
             return h;
         };
         {                                       // AUDIO BUFFER: how much sound is kept ready ahead of the device
-            static const double MS[6] = {5, 10, 20, 40, 80, 160};
+            static const double MS[9] = {5, 10, 20, 40, 80, 160, 240, 320, 480};    // (the long ones: a phone that plays files on a deep queue)
             const double setv = is_auto("buffer_ms") ? -1.0 : num(set, "buffer_ms"), nowv = num(now, "buffer_ms"),
                          autov = num(au, "buffer_ms");
             std::vector<std::string> words = {TF("AUTO: {0}", {TF("{0} ms", {n1(autov)})})};
@@ -307,7 +307,7 @@ inline void draw_setup(App &a)
                 do_key = "cull", do_val = h == 0 ? "\"auto\"" : h == 1 ? "\"drop\"" : "\"keep\"";
         }
         {                                       // MOST VOICES: the voices -- partials -- that may sound at once (the display's VOICES)
-            static const long VN[6] = {500, 1000, 2000, 4000, 8000, 16000};
+            static const long VN[7] = {500, 1000, 2000, 3000, 4000, 8000, 16000};
             const J *sv = set ? set->get("voices") : nullptr;
             const bool s_auto = is_auto("voices"), s_none = sv && sv->is(J::STR) && sv->s == "none";
             const long setn = s_auto || s_none ? 0 : (long)num(set, "voices"), nown = (long)num(now, "voices"), autov = (long)num(au, "voices");
