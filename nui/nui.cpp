@@ -633,6 +633,13 @@ extern "C" __attribute__((weak)) int nui_pick_wants_files(void) { return 0; }
 // shell's; none on Linux, where the desktop pairs): whether there is one, open it
 extern "C" __attribute__((weak)) int nui_bt_midi_available(void) { return 0; }
 extern "C" __attribute__((weak)) void nui_bt_midi_pair(void) {}
+// (the system's battery saver: 1 on, 0 off, under 0 not told -- Android's shell asks its PowerManager;
+//  NUI_POWER_SAVE=0|1 a test's, to see the Setup card's line)
+extern "C" __attribute__((weak)) int nui_power_save(void)
+{
+    const char *e = getenv("NUI_POWER_SAVE");
+    return e ? atoi(e) : -1;
+}
 
 // THE WINDOW, on the calling thread until it closes: 0, or why it could not open
 // (stopped: the host's own stop -- Ctrl-C, the engine ending -- asked each turn)

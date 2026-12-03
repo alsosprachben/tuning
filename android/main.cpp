@@ -98,6 +98,30 @@ extern "C" JNIEXPORT void JNICALL Java_com_clavitone_app_ClavitoneActivity_nativ
     androidio::midi_removed((int)id);
     fprintf(stderr, "clavitone: MIDI device %d gone\n", (int)id);
 }
+// ...THE SYSTEM's BATTERY SAVER (the Setup card's THIS DEVICE says when it is on: Android holds
+// the processor back then, and lets go on the charger -- ClavitoneActivity.powerSave). Asked
+// of Java once a second at most: the card asks every frame
+extern "C" int nui_power_save(void)
+{
+    static Uint64 last = 0;
+    static int val = -1;
+    const Uint64 now = SDL_GetTicks();
+    if (val >= 0 && now - last < 1000)
+        return val;
+    JNIEnv *env = (JNIEnv *)SDL_GetAndroidJNIEnv();
+    jobject act = (jobject)SDL_GetAndroidActivity();
+    if (!env || !act)
+        return val;
+    jclass cls = env->GetObjectClass(act);
+    if (jmethodID m = env->GetMethodID(cls, "powerSave", "()Z"))
+        val = env->CallBooleanMethod(act, m) ? 1 : 0;
+    if (env->ExceptionCheck())
+        env->ExceptionClear();
+    env->DeleteLocalRef(cls);
+    env->DeleteLocalRef(act);
+    last = now;
+    return val;
+}
 // ...and THE SETUP CARD's BLUETOOTH MIDI: the Java side's scan and pairing
 extern "C" int nui_bt_midi_available(void) { return 1; }
 extern "C" void nui_bt_midi_pair(void)
@@ -349,6 +373,14 @@ int main(int argc, char *argv[])
     //  most a player may choose: half the phone's memory)
     if (budget_mb > 0)
         a.push_back("--auto-patch-budget-mb=" + std::to_string(budget_mb));
+    // (KEPT BUSY half the time while notes sound, where Android gave the render thread its
+    //  priority: on battery a phone lets a core's speed fall the moment the thread looks idle --
+    //  "much better when plugged in" (Ben's brother's). The card's to change)
+    a.push_back("--auto-cpu-hold=50");
+    {
+        const int ps = nui_power_save();
+        fprintf(stderr, "clavitone: battery saver %s\n", ps > 0 ? "ON: Android holds the processor back" : ps == 0 ? "off" : "not told");
+    }
     {
         const long long total = mem_line("MemTotal");
         if (total > 0)

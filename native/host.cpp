@@ -2567,7 +2567,7 @@ int nv_host::open(int argc, char **argv)
     power_rows = true;
 #endif
     for (int i = 1; i < argc; i++)
-        power_rows = power_rows || !strcmp(argv[i], "--power-rows");
+        power_rows = power_rows || !strcmp(argv[i], "--android-rows");
     if (power_rows || hold_pc.load() > 0) {
         const nv::perf::Cores &pc = nv::perf::cores();
         fprintf(stderr, "nvlive: the cores: %s; the render thread kept busy %d%% while notes sound, performance hints %s, %s\n",
@@ -4063,6 +4063,16 @@ sess::J nv_host::device_state()
         st = out_stats;
         has = out_has;
     }
+#ifndef __ANDROID__
+    if (!has && power_rows) {
+        // (--android-rows, a TEST's: the card drawn as an Android shows it on a system whose
+        //  output tells nothing of itself -- the emulator's figures, so the tour and the phone
+        //  shots can see every row and line of it in each layout and language)
+        st.rate = 48000, st.burst = 960, st.device_frames = 4360, st.capacity = 4360, st.callback_max = 960;
+        st.fill = 5320, st.low = 4240, st.xruns = 0, st.floor = 0;
+        has = true;
+    }
+#endif
     if (has) {
         audio.o["rate"] = sess::integer((long)st.rate);
         audio.o["burst"] = sess::integer(st.burst);

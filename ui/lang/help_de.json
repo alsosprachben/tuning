@@ -2839,45 +2839,77 @@
   "en": "When blocks of sound take too long, the quietest upper partials are let go so the rest plays on. AUTO: thinning starts once blocks take all of their time. 70%, 85%: sooner, at about that share of it. NEVER: nothing is thinned, and an overload is heard as clicks or borrowed time.",
   "t": "Wenn Klangblöcke zu lange brauchen, werden die leisesten oberen Teiltöne weggelassen, damit der Rest weiterspielt. AUTO: Das Ausdünnen beginnt, sobald Blöcke ihre ganze Zeit brauchen. 70%, 85%: früher, bei etwa diesem Anteil davon. NIE: Nichts wird ausgedünnt, und eine Überlast ist als Knacken oder geliehene Zeit zu hören."
  },
- "su:device/terms/5/0": {
+ "su:device/terms/8/0": {
   "en": "Underruns",
   "t": "Aussetzer"
  },
- "su:device/terms/5/1": {
+ "su:device/terms/8/1": {
   "en": "Times the device ran out of sound: a click or a gap. Counted from your last change here.",
   "t": "Wie oft dem Gerät der Klang ausging: ein Knacken oder eine Lücke. Gezählt ab Ihrer letzten Änderung hier."
  },
- "su:device/terms/6/0": {
+ "su:device/terms/9/0": {
   "en": "Blocks late",
   "t": "Verspätete Blöcke"
  },
- "su:device/terms/6/1": {
+ "su:device/terms/9/1": {
   "en": "The share of blocks that took longer than their time.",
   "t": "Der Anteil der Blöcke, die länger als ihre Zeit brauchten."
  },
- "su:device/terms/7/0": {
+ "su:device/terms/10/0": {
   "en": "Partials thinned",
   "t": "Ausgedünnte Teiltöne"
  },
- "su:device/terms/7/1": {
+ "su:device/terms/10/1": {
   "en": "How many partials were let go under load.",
   "t": "Wie viele Teiltöne unter Last weggelassen wurden."
  },
- "su:device/terms/8/0": {
+ "su:device/terms/11/0": {
   "en": "Least left as the device asked",
   "t": "Kleinster Rest bei Abruf"
  },
- "su:device/terms/8/1": {
+ "su:device/terms/11/1": {
   "en": "The least sound still ready when the device asked for more. Near zero is close to a dropout.",
   "t": "Der kleinste Rest an bereitem Klang, als das Gerät mehr verlangte. Nahe null ist kurz vor einem Aussetzer."
  },
- "su:device/terms/9/0": {
+ "su:device/terms/12/0": {
   "en": "The device's own underruns",
   "t": "Aussetzer des Geräts selbst"
  },
- "su:device/terms/9/1": {
+ "su:device/terms/12/1": {
   "en": "Android's own count of dropouts after the app has handed the sound over.",
   "t": "Androids eigene Zählung von Aussetzern, nachdem die App den Klang übergeben hat."
+ },
+ "su:device/terms/5/0": {
+  "en": "KEEP THE PROCESSOR BUSY",
+  "t": "PROZESSOR BESCHÄFTIGT HALTEN"
+ },
+ "su:device/terms/5/1": {
+  "en": "Android only. On battery a phone lets its processor's speed fall the moment the music's thread looks idle, and the next chord is made slowly. This keeps the thread busy for that share of its time while notes sound and for 20 seconds after, never at rest. More: steadier under sudden load, and more battery used. AUTO is 50% where Android gave the thread its priority; without that priority it does harm, so AUTO is then off.",
+  "t": "Nur Android. Im Akkubetrieb lässt ein Telefon die Prozessorgeschwindigkeit fallen, sobald der Thread der Musik untätig wirkt, und der nächste Akkord wird langsam berechnet. Dies hält den Thread für diesen Anteil seiner Zeit beschäftigt, solange Noten klingen und 20 Sekunden danach, nie in Ruhe. Mehr: stabiler bei plötzlicher Last, und mehr Akkuverbrauch. AUTO ist 50%, wo Android dem Thread seine Priorität gegeben hat; ohne diese Priorität schadet es, dann ist AUTO aus."
+ },
+ "su:device/terms/6/0": {
+  "en": "PERFORMANCE HINTS",
+  "t": "LEISTUNGSHINWEISE"
+ },
+ "su:device/terms/6/1": {
+  "en": "Android 13 and later. The app tells Android which thread makes the music and how long a block may take, and Android raises the processor's speed when blocks run late. Not every phone listens.",
+  "t": "Android 13 und neuer. Die App teilt Android mit, welcher Thread die Musik berechnet und wie lange ein Block dauern darf, und Android erhöht die Prozessorgeschwindigkeit, wenn Blöcke zu spät kommen. Nicht jedes Telefon beachtet das."
+ },
+ "su:device/terms/7/0": {
+  "en": "FAST CORES ONLY",
+  "t": "NUR SCHNELLE KERNE"
+ },
+ "su:device/terms/7/1": {
+  "en": "Keeps the music's thread off the phone's slowest cores. The figure shows the cores and their top speeds. Try it if blocks run late while CPU on the display is low.",
+  "t": "Hält den Thread der Musik von den langsamsten Kernen des Telefons fern. Die Zahl zeigt die Kerne und ihre Höchstgeschwindigkeiten. Probieren Sie es, wenn Blöcke zu spät kommen, obwohl CPU auf dem Display niedrig ist."
+ },
+ "su:device/terms/13/0": {
+  "en": "Battery saver",
+  "t": "Energiesparmodus"
+ },
+ "su:device/terms/13/1": {
+  "en": "Android's battery saver holds the processor back, and switches itself off on the charger. If the app plays well only when plugged in, turn battery saver off while playing.",
+  "t": "Androids Energiesparmodus bremst den Prozessor und schaltet sich am Ladegerät von selbst aus. Wenn die App nur am Ladegerät gut spielt, schalten Sie den Energiesparmodus beim Spielen aus."
  },
  "files/title": {
   "en": "Files",

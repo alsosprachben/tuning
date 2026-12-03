@@ -75,7 +75,7 @@ def main(argv):
 
     print("1 what it does")
     off = run(nvx, out, "off", mid, ["--cpu-hold=0"])
-    half = run(nvx, out, "half", mid, ["--cpu-hold=50", "--fast-cores=1", "--perf-hints=1", "--power-rows"])
+    half = run(nvx, out, "half", mid, ["--cpu-hold=50", "--fast-cores=1", "--perf-hints=1", "--android-rows"])
     at_rest = run(nvx, out, "at_rest", rest, ["--cpu-hold=50"])
     wavs += [off["wav"], half["wav"], at_rest["wav"]]
     want(off["rc"] == 0 and half["rc"] == 0 and at_rest["rc"] == 0, "the three runs (rc %d %d %d)" % (off["rc"], half["rc"], at_rest["rc"]))

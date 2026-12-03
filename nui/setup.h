@@ -11,6 +11,7 @@
 #include "touchvel.h"
 
 extern "C" int nui_bt_midi_available(void);     // (nui.cpp's weak defaults; an app shell's own)
+extern "C" int nui_power_save(void);            // (the system's battery saver: 1 on, 0 off, under 0 not told)
 extern "C" void nui_bt_midi_pair(void);
 
 namespace nui {
@@ -126,8 +127,11 @@ inline void draw_setup(App &a)
             look::tray(a, b.first, Y0, b.second, Y1 - Y0, 9);
         }
     // (the phone's pages of buttons alone: their body scrolls, under the keys)
-    PhoneBodyScope body(a, PH && (ppage == 0 || ppage == 1 || ppage == 3 || ppage == 4 || ppage == 6), "su" + std::to_string(ppage),
-                        X0 + 2, Y0 + 2, X1 - 2, Y1 - 2);
+    // (...and THIS DEVICE's on the tablet: buttons alone as well, and an Android's rows are more than fit)
+    const bool scroll_ip = IP && show_this;
+    PhoneBodyScope body(a, (PH && (ppage == 0 || ppage == 1 || ppage == 3 || ppage == 4 || ppage == 6)) || scroll_ip,
+                        scroll_ip ? std::string("sudev") : "su" + std::to_string(ppage), scroll_ip ? AX + 2 : X0 + 2, Y0 + 2,
+                        scroll_ip ? AX + AW - 2 : X1 - 2, Y1 - 2);
     auto head = [&](float x, float &y, const char *h, const char *sub, const char *key) {
         const float hx = heading(a, x + 12, y, h, key);
         if (sub)
@@ -279,11 +283,66 @@ inline void draw_setup(App &a)
             if (h >= 0)
                 do_key = "thin", do_val = h == 0 ? "\"auto\"" : h == 1 ? "\"never\"" : jnum(PC[h - 2]);
         }
+        // KEEPING THE PROCESSOR UP TO THE MUSIC (Android: cpuperf.h, host.cpp's rub_loop) -- on battery
+        // a phone lets its cores' speed fall the moment the music's thread looks idle
+        const J *cpu = dv->get("cpu");
+        if (cpu && flag(cpu, "rows")) {
+            {                                   // KEEP THE PROCESSOR BUSY: that share of its time, while notes sound
+                static const int HP[3] = {25, 50, 75};
+                const J *sv = set ? set->get("cpu_hold") : nullptr;
+                const bool s_auto = is_auto("cpu_hold"), s_off = sv && sv->is(J::STR) && sv->s == "off";
+                const int setn = s_auto || s_off ? 0 : (int)num(set, "cpu_hold"), nown = (int)num(now, "cpu_hold"),
+                          autov = (int)num(au, "cpu_hold");
+                const std::string fig = !flag(cpu, "rubato") ? std::string(T("needs BORROW TIME WHEN LATE"))
+                                        : nown > 0 ? TF("{0} while notes sound", {std::to_string(nown) + "%"})
+                                        : s_auto && autov > 0 && !flag(cpu, "prio") ? std::string(T("off: the thread was refused its priority"))
+                                        : std::string(T("OFF"));
+                std::vector<std::string> words = {TF("AUTO: {0}", {autov > 0 ? std::to_string(autov) + "%" : std::string(T("OFF"))}), T("OFF")};
+                std::vector<bool> lit = {s_auto, s_off};
+                for (int v : HP) {
+                    words.push_back(std::to_string(v) + "%");
+                    lit.push_back(setn == v);
+                }
+                const int h = row(T("KEEP THE PROCESSOR BUSY"), fig, false, "sudhold", words, lit);
+                if (h >= 0)
+                    do_key = "cpu_hold", do_val = h == 0 ? "\"auto\"" : h == 1 ? "\"off\"" : std::to_string(HP[h - 2]);
+            }
+            {                                   // PERFORMANCE HINTS: the thread and its deadline told to Android
+                const std::string nw = str(now, "perf_hints"), sv = set ? str(set, "perf_hints") : std::string();
+                const std::string fig = nw == "on" ? T("ON") : nw != "none" ? T("OFF")
+                                        : flag(cpu, "hints_have") ? T("this device gives none") : T("needs Android 13");
+                const int h = row(T("PERFORMANCE HINTS"), fig, false, "sudhint", {TF("AUTO: {0}", {T("ON")}), T("OFF")},
+                                  {sv != "off", sv == "off"});
+                if (h >= 0)
+                    do_key = "perf_hints", do_val = h == 0 ? "\"auto\"" : "\"off\"";
+            }
+            {                                   // FAST CORES ONLY: the music's thread kept off the slowest kind
+                const std::string nw = str(now, "fast_cores"), sv = set ? str(set, "fast_cores") : std::string(), cs = str(cpu, "cores");
+                if (!flag(cpu, "kinds")) {
+                    row(T("FAST CORES ONLY"), cs.empty() ? T("the cores' speeds are not told") : T("the cores are all alike"), false, "sudcore",
+                        {}, {});
+                } else {
+                    const int h = row(T("FAST CORES ONLY"), cs, nw == "refused", "sudcore", {TF("AUTO: {0}", {T("OFF")}), T("ON")},   // i18n-skip
+                                      {sv != "on", sv == "on"});
+                    if (h >= 0)
+                        do_key = "fast_cores", do_val = h == 0 ? "\"auto\"" : "\"on\"";
+                }
+            }
+        }
         // the figures to tune by
         y += 2;
-        auto line = [&](const std::string &l, const std::string &v, bool bad_) {
+        auto line = [&](const std::string &l, const std::string &v0, bool bad_) {
             text(a, a.font, 14, x + 12, y, SILK_DIM, l);
-            text(a, a.font, 14, x + w - 12 - text_w(a, a.font, 14, v), y, bad_ ? BAD : LCD, v);
+            // (the value under its label where the two do not fit one line, and over as many lines
+            //  as it needs: the laptop's column, a language's longer words)
+            const auto vs = wrap(a, a.font, 14, v0, w - 24);
+            if (!vs.empty() && (vs.size() > 1 || text_w(a, a.font, 14, l) + text_w(a, a.font, 14, vs[0]) + 12 > w - 24))
+                y += LH;
+            for (size_t i = 0; i < vs.size(); i++) {
+                text(a, a.font, 14, x + w - 12 - text_w(a, a.font, 14, vs[i]), y, bad_ ? BAD : LCD, vs[i]);
+                if (i + 1 < vs.size())
+                    y += LH;
+            }
             y += IP ? LH + 6 : 24;
         };
         {
@@ -301,6 +360,10 @@ inline void draw_setup(App &a)
                 const double xr = num(rd, "xruns") - std::max(0.0, base("xruns"));
                 line(T("The device's own underruns"), n0(xr), xr > 0.0);
             }
+            // (Android's battery saver holds the processor back, and switches itself off on the charger:
+            //  "much better when plugged in" may be nothing else)
+            if (const int ps = nui_power_save(); ps >= 0)
+                line(T("Battery saver"), ps ? T("ON: the processor is held back") : T("off"), ps > 0);
             if (aud)
                 line(T("Audio device"),
                      TF("{0} Hz, burst {1}, {2}",
@@ -575,6 +638,8 @@ inline void draw_setup(App &a)
             cpage = h;
         y += 8;
         if (cpage == 1) {
+            // (under its two keys the column scrolls -- buttons alone: an Android's rows are more than fit)
+            PhoneBodyScope dbody(a, true, "sudev", CX + 2, y - 2, CX + CW - 2, Y1 - 2);
             draw_device(CX, CW, y);
             return;
         }

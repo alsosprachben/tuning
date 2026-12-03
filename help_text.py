@@ -805,13 +805,27 @@ HELP = {
                  'When blocks of sound take too long, the quietest upper partials are let go so the rest plays on. AUTO: '
                  'thinning starts once blocks take all of their time. 70%, 85%: sooner, at about that share of it. NEVER: '
                  'nothing is thinned, and an overload is heard as clicks or borrowed time.'],
+                ['KEEP THE PROCESSOR BUSY',
+                 "Android only. On battery a phone lets its processor's speed fall the moment the music's thread looks idle, and the "
+                 'next chord is made slowly. This keeps the thread busy for that share of its time while notes sound and for 20 '
+                 'seconds after, never at rest. More: steadier under sudden load, and more battery used. AUTO is 50% where Android '
+                 'gave the thread its priority; without that priority it does harm, so AUTO is then off.'],
+                ['PERFORMANCE HINTS',
+                 'Android 13 and later. The app tells Android which thread makes the music and how long a block may take, and '
+                 "Android raises the processor's speed when blocks run late. Not every phone listens."],
+                ['FAST CORES ONLY',
+                 "Keeps the music's thread off the phone's slowest cores. The figure shows the cores and their top speeds. Try it if "
+                 'blocks run late while CPU on the display is low.'],
                 ['Underruns', 'Times the device ran out of sound: a click or a gap. Counted from your last change here.'],
                 ['Blocks late', 'The share of blocks that took longer than their time.'],
                 ['Partials thinned', 'How many partials were let go under load.'],
                 ['Least left as the device asked',
                  'The least sound still ready when the device asked for more. Near zero is close to a dropout.'],
                 ["The device's own underruns",
-                 "Android's own count of dropouts after the app has handed the sound over."]]},
+                 "Android's own count of dropouts after the app has handed the sound over."],
+                ['Battery saver',
+                 "Android's battery saver holds the processor back, and switches itself off on the charger. If the app plays well "
+                 'only when plugged in, turn battery saver off while playing.']]},
     'files': {'title': 'Files',
      'intro': 'A MIDI file on this machine, played live through the engine or rendered offline to a WAV.',
      'terms': [['Folders', 'Find the file.'],

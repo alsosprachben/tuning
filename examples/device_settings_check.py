@@ -23,6 +23,9 @@ their replies read from the log.
   4 the guard two starts that did not finish: every setting AUTO again, said
   5 the GPU   its number of voices (the voices sounding from which it is used) from
               the file, set while running, and back to what AUTO is here
+  6 the processor kept up (Android's rows, shown here by --android-rows): kept
+              busy, performance hints, the fast cores -- set, read back, kept,
+              honoured at the next start (what they do: cpu_hold_check.py)
 
 Exit 1 if anything is off.
 """
@@ -109,7 +112,8 @@ def main(argv):
     if len(rp) >= 17:
         s0 = dev(rp[0])
         gpu_have = bool(s0.get("gpu_have"))
-        want(s0.get("set") == dict(buffer_ms="auto", device_bursts="auto", memory_mb="auto", gpu="auto", thin="auto"),
+        want(s0.get("set") == dict(buffer_ms="auto", device_bursts="auto", memory_mb="auto", gpu="auto", thin="auto", cpu_hold="auto",
+                                   perf_hints="auto", fast_cores="auto"),
              "every setting AUTO at first: %s" % json.dumps(s0.get("set")))
         want(s0.get("auto", {}).get("buffer_ms") == 10 and s0.get("auto", {}).get("thin") == 100,
              "what AUTO is here: %s" % json.dumps(s0.get("auto")))
@@ -157,7 +161,8 @@ def main(argv):
     want("the patches' budget, 64 MB" in text, "the memory limit at the start")
     if len(rp) >= 2:
         s = dev(rp[0])
-        want(s.get("set") == dict(buffer_ms=40, device_bursts="auto", memory_mb=64, gpu="off", thin="never"),
+        want(s.get("set") == dict(buffer_ms=40, device_bursts="auto", memory_mb=64, gpu="off", thin="never", cpu_hold="auto",
+                                  perf_hints="auto", fast_cores="auto"),
              "the card's state as kept: %s" % json.dumps(s.get("set")))
         want(s.get("now", {}).get("buffer_ms") == 40 and s.get("now", {}).get("thin") == 0 and s.get("now", {}).get("memory_mb") == 64
              and s.get("now", {}).get("gpu") in ("off", "none"), "in force: %s" % json.dumps(s.get("now")))
@@ -199,6 +204,39 @@ def main(argv):
     else:
         want(len(rp) >= 3 and dev(rp[0]).get("set", {}).get("gpu") == 50, "no GPU here: the number kept")
     want(json.load(open(dj)).get("gpu") == "auto", "device.json AUTO again")
+
+    # ---- 6. keeping the processor up (Android's rows: cpu_hold, perf_hints, fast_cores)
+    print("6 keeping the processor up")
+    rc, text, rp = run(nvx, d, "run6", ["wait 3000", 'call {"call":"setup"}', call("cpu_hold", 50), call("cpu_hold", "off"), call("cpu_hold", 75),
+                                        call("perf_hints", "off"), call("fast_cores", "on"), call("cpu_hold", 0), call("fast_cores", 1)],
+                       extra=["--android-rows"])
+    if len(rp) >= 8:
+        s0 = dev(rp[0])
+        want(s0.get("cpu", {}).get("rows") is True and s0.get("set", {}).get("cpu_hold") == "auto" and s0.get("auto", {}).get("cpu_hold") == 0
+             and s0.get("now", {}).get("cpu_hold") == 0, "the rows shown (a test's switch here), keeping busy AUTO: off on this system")
+        want(dev(rp[1]).get("set", {}).get("cpu_hold") == 50 and dev(rp[1]).get("now", {}).get("cpu_hold") == 50, "kept busy 50% by hand: in force whatever the priority")
+        want(dev(rp[2]).get("set", {}).get("cpu_hold") == "off" and dev(rp[2]).get("now", {}).get("cpu_hold") == 0, "off")
+        want(dev(rp[3]).get("now", {}).get("cpu_hold") == 75, "75%")
+        want(dev(rp[4]).get("set", {}).get("perf_hints") == "off" and dev(rp[4]).get("now", {}).get("perf_hints") in ("off", "none"), "performance hints off")
+        want(dev(rp[5]).get("set", {}).get("fast_cores") == "on", "the fast cores asked (in force: %s)" % dev(rp[5]).get("now", {}).get("fast_cores"))
+        want(refused(rp[6]) and refused(rp[7]), "wrong values (kept busy 0%, the fast cores 1) refused")
+    else:
+        want(False, "the run (rc %d, %d replies)" % (rc, len(rp)))
+    kept = json.load(open(dj))
+    want(kept.get("cpu_hold") == 75 and kept.get("perf_hints") == "off" and kept.get("fast_cores") == "on",
+         "device.json as set: %s" % json.dumps({k: kept.get(k) for k in ("cpu_hold", "perf_hints", "fast_cores")}))
+    with open(dj, "w") as f:            # (these short runs are starts that did not finish: the guard's count put back)
+        json.dump(dict(kept, starts_unfinished=0), f)
+    rc, text, rp = run(nvx, d, "run7", ["wait 3000", 'call {"call":"setup"}', call("cpu_hold", "auto"), call("perf_hints", "auto"),
+                                        call("fast_cores", "auto")])
+    m = re.search(r"this device's settings from [^\n]*", text)
+    want(m is not None and all(x in m.group(0) for x in ("--cpu-hold=75", "--perf-hints=0", "--fast-cores=1")),
+         "the file's options at the next start: %s" % (m.group(0)[-48:] if m else "none"))
+    want("kept busy 75% while notes sound, performance hints off, the fast cores only" in text, "said at the start")
+    want(len(rp) >= 4 and dev(rp[0]).get("cpu", {}).get("rows") is False and dev(rp[0]).get("now", {}).get("cpu_hold") == 75,
+         "in force, and the rows not shown here without the test's switch")
+    last = json.load(open(dj))
+    want(last.get("cpu_hold") == "auto" and last.get("perf_hints") == "auto" and last.get("fast_cores") == "auto", "device.json AUTO again")
     print("this device's settings: %d wrong" % len(bad))
     return 1 if bad else 0
 

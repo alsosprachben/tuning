@@ -181,6 +181,14 @@ public class ClavitoneActivity extends SDLActivity {
         }, ui);
     }
 
+    // ---- THE BATTERY SAVER (the Setup card's THIS DEVICE, android/main.cpp's nui_power_save):
+    // while it is on Android holds the processor back -- and it lets go on the charger ----
+
+    public boolean powerSave() {
+        android.os.PowerManager pm = (android.os.PowerManager) getSystemService(POWER_SERVICE);
+        return pm != null && pm.isPowerSaveMode();
+    }
+
     // ---- BLUETOOTH MIDI: the Setup card's button (android/main.cpp) ----
 
     public void bluetoothMidi() {
