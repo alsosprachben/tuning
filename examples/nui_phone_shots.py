@@ -102,6 +102,7 @@ env = dict(os.environ, NUI_LAYOUT='phone', SDL_VIDEODRIVER='offscreen', NUI_SIZE
            NUI_SAFE=os.environ.get('SAFE', '186,0,2496,1257'),
            NUI_SCRIPT=sc, NUI_TEXT_AUDIT=os.path.join(out, 'audit%d.txt' % foot))
 if foot: env['NUI_CARD_SCROLL'] = '1'
+if os.path.exists(env['NUI_TEXT_AUDIT']): os.remove(env['NUI_TEXT_AUDIT'])   # (the app adds to it: a run's own faults only)
 subprocess.run([os.path.join(S, 'wt_panel', 'nvlive'), nvx, '--session=' + sess, '--app-windowed', '--midi=/dev/null',
                 '--device=null'] + os.environ.get('ARGS', '').split(), env=env, stdout=open(os.path.join(out, 'run%d.log' % foot), 'w'), stderr=subprocess.STDOUT, timeout=1200)
 from PIL import Image
