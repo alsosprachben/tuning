@@ -15,6 +15,7 @@
 // contact's, grain's or stroke's offsets, a catch's own end, the taps, the
 // Moog's rows, Leslie, filters and the damper tracks.
 
+#include <unordered_map>
 #include <algorithm>
 #include <thread>
 #include <mutex>
@@ -692,8 +693,8 @@ struct Slab {
         // (MOST VOICES -- the Setup card's THIS DEVICE: no more slots sounding at once than the
         //  player allows, so a weaker device's GPU is never asked for more rows than it can take;
         //  a note that would pass it does not sound, counted as the slab's own full is)
-        if (busy_max > 0 && cap - (long)free.size() + n > busy_max)
-            return false;
+        // ((MOST VOICES is the part's now -- Part::cap_note after the note is stamped: its own silent
+        //  partials dropped first, then the quietest sounding let go for it)
         // each player's entry, drawn for this press (t["pl"]: the row's player)
         std::vector<double> &offs = st_offs;
         offs.clear();
@@ -6847,6 +6848,7 @@ struct Part {
             //  panel_for(...) or t["panel"]: a layered tone's Moog layer)
             const MoogLayer *pa = moog_panel(patches[cur], ch, La);
             S.moog_stamp(*T, pid, ch, 0, pa ? pa : T->moog_own, rate);
+            lslots[0] = S.last_slots;       // (its silent partials dropped -- moog_cull: their slots free again)
             // A LAYERED MOOG (moog.layers_of): the same knob-neutral template
             // again for its second Messenger, under the same key -- so all
             // below, and the key-up, act on both -- each stamp's rows reading
@@ -6857,8 +6859,8 @@ struct Part {
                 for (long s : S.last_slots)
                     lo = std::min(lo, (double)S.i8[0][s] - (double)S.f4[F4_rdl][s]);
                 if (S.stamp_t(*T, key, (long long)lo, scale, ch, rate, 0.0)) {
-                    lslots[1] = S.last_slots;
                     S.moog_stamp(*T, pid, ch, 1, moog_panel(patches[cur], ch, La, 1), rate);
+                    lslots[1] = S.last_slots;
                 } else
                     dropped++;
             }
@@ -7058,6 +7060,10 @@ struct Part {
             if (b != 1.0 || v2 != 0.0 || r2 != 1.0)
                 retune_v(slots, n0, b != 1.0, b, v2 != 0.0, v2, r2 != 1.0, r2);
             b_left = b;
+        }
+        if (S.busy_max > 0 && S.cap - (long)S.free.size() > S.busy_max && !cap_note(n0)) {
+            dropped++;                      // (no room even so: the note let go, as the slab full would)
+            return;
         }
         if (reg_on && cur_reg && reg_note[note] && !lslots[0].empty())
             reg_strike(ch, note, n0, *T, lslots[0]);
@@ -13460,6 +13466,8 @@ struct Part {
         if (!pipeline || !gp.cl) {
             render_now(n0, frames, L, R, SL, SR, sv, sx, sd, blk, master_gain);
             shed_tick(n0 + frames);
+            if ((++press_blocks & 3) == 0)
+                pressure_tick(n0 + frames);
             return;
         }
         GpuPend &cur = gring[(ghead + gcount) % 4];
@@ -13560,6 +13568,8 @@ struct Part {
             ms_samples = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t1).count();
         }
         shed_tick(n0 + frames);
+        if ((++press_blocks & 3) == 0)
+            pressure_tick(n0 + frames);
     }
 
     // RENDER_NOW'S SCRATCH, kept from block to block: the busy rows sorted
@@ -14370,6 +14380,195 @@ struct Part {
     // live.Slab.shed_tick: the shed Moog rows whose fade has run, out of the
     // render (their slots go with their notes, as every shed slot)
     std::vector<std::pair<long long, std::vector<long>>> shed_mo;
+
+    // ---- VOICE PRESSURE (Ben 2026-12-02, his brother at MOST VOICES: "Can we not do quietest? Try to
+    // preserve notes, but increase the drop threshold. Have the dB threshold be configurable and
+    // dynamic against the voice pressure"). A note past the cap no longer goes unheard: the QUIETEST
+    // partials sounding are let go to make its room -- by their level now, decay and release counted
+    // (sustain_level, as the stand-in's measure) -- each note keeping its two loudest, so notes go on;
+    // only where that cannot make room is the note refused. And from 80% of the cap partials more
+    // than drop_db under the loudest sounding are faded out and freed, the threshold rising from
+    // 120 dB at 80% to drop_db at the cap (THIS DEVICE's DROP PARTIALS BELOW)
+    double drop_db = 60.0;
+    long room_freed = 0;
+    unsigned press_blocks = 0;                        // (partials let go for room or under pressure: the card's figure)
+    std::vector<std::pair<long long, std::vector<std::pair<long, long long>>>> thin_pend;   // (faded: freed at the time, if still their owner's)
+    double level_now(long s, long long n) const
+    {
+        double a = 0.5 * ((double)S.aL0[s] + (double)S.aR0[s]);
+        if (a <= 0.0)
+            return 0.0;
+        const double t = std::max(0.0, (double)n - (double)S.i8[0][s]) / rate;
+        const double sl = (double)S.f4[F4_sus][s], af = (double)S.f4[F4_aft][s];
+        const double dc = sl + (1.0 - sl) * ((1.0 - af) * exp(-t * (double)S.f4[F4_logr][s]) + af * exp(-t * (double)S.f4[F4_logrA][s]));
+        double rx = ((double)n - (double)S.i8[1][s]) / std::max((double)S.f4[F4_re][s], 1.0);
+        rx = rx < 0.0 ? 0.0 : (rx > 1.0 ? 1.0 : rx);
+        return a * dc * (1.0 - rx * rx * (3.0 - 2.0 * rx));
+    }
+    // (slots that must stay: 1 -> 2 FM's pairs, SYNC's OSC 1 fundamental)
+    bool pinned(long s) const
+    {
+        if (S.i4[I4_mk][s] == 4096 + 1)
+            return true;
+        const int r = S.i4[I4_fx][s];
+        if (r < 0)
+            return false;
+        auto fm = S.fm_map.find(r);
+        return fm != S.fm_map.end() && (std::find(fm->second.first.begin(), fm->second.first.end(), s) != fm->second.first.end()
+                                        || std::find(fm->second.second.begin(), fm->second.second.end(), s) != fm->second.second.end());
+    }
+    // the candidates: sounding slots not pinned and not one of their note's two loudest, with their levels
+    void thin_candidates(long long n, std::vector<std::pair<double, long>> &out, double &loudest)
+    {
+        out.clear();
+        loudest = 0.0;
+        std::unordered_map<long long, std::pair<long, long>> top;     // owner -> its two loudest (slots)
+        std::vector<double> lv((size_t)S.cap, -1.0);
+        for (long q = 0; q < S.cap; q++) {
+            if (!S.busy[q] || S.i8[0][q] == IDLE)
+                continue;
+            const double l = S.i8[0][q] > n ? 0.5 * ((double)S.aL0[q] + (double)S.aR0[q]) : level_now(q, n);   // (not begun: its full level)
+            lv[(size_t)q] = l;
+            loudest = std::max(loudest, l);
+            auto &t = top.try_emplace(S.owner[q], std::make_pair(-1L, -1L)).first->second;
+            if (t.first < 0 || l > lv[(size_t)t.first]) {
+                t.second = t.first;
+                t.first = q;
+            } else if (t.second < 0 || l > lv[(size_t)t.second])
+                t.second = q;
+        }
+        for (long q = 0; q < S.cap; q++) {
+            if (lv[(size_t)q] < 0.0 || pinned(q))
+                continue;
+            auto it = top.find(S.owner[q]);
+            if (it != top.end() && (it->second.first == q || it->second.second == q))
+                continue;
+            out.emplace_back(lv[(size_t)q], q);
+        }
+    }
+    // slots freed now: as a reap frees them, and off every list that names them
+    void free_now(const std::vector<long> &v)
+    {
+        if (v.empty())
+            return;
+        for (long s : v) {
+            S.i8[0][s] = IDLE;
+            S.tp[s] = -1;
+            if (S.busy[s]) {
+                S.busy[s] = 0;
+                S.free.push_back(s);
+            }
+        }
+        S.disown(v);
+        std::vector<int> rows;
+        for (long s : v)
+            if (S.i4[I4_fx][s] >= 0) {
+                S.ft_cnt[S.i4[I4_fx][s]]--;
+                rows.push_back(S.i4[I4_fx][s]);
+                S.i4[I4_fx][s] = -1;
+                S.f8[F8_fmw][s] = 0.0;
+            }
+        std::sort(rows.begin(), rows.end());
+        rows.erase(std::unique(rows.begin(), rows.end()), rows.end());
+        for (int q : rows)
+            if (S.ft_cnt[q] <= 0) {
+                S.ft_cnt[q] = 0;
+                S.mp_on[q] = 0;
+                S.ms_on[q] = 0;
+                S.fm_map.erase(q);
+                S.ft_free.push_back(q);
+            }
+        S.marked(v, 1);
+        auto gone = [&](long s) { return S.mark[s] != 0; };
+        for (auto &r : S.retiring)
+            r.first.erase(std::remove_if(r.first.begin(), r.first.end(), gone), r.first.end());
+        for (auto &e : shed_mo)
+            e.second.erase(std::remove_if(e.second.begin(), e.second.end(), gone), e.second.end());
+        S.last_slots.erase(std::remove_if(S.last_slots.begin(), S.last_slots.end(), gone), S.last_slots.end());
+        S.marked(v, 0);
+        room_freed += (long)v.size();
+    }
+    // a new note's room: the quietest let go until `need` slots are free past the cap; false if they cannot be
+    bool make_room(long need, long long n)
+    {
+        if (need <= 0)
+            return true;
+        std::vector<std::pair<double, long>> c;
+        double loud;
+        thin_candidates(n, c, loud);
+        if ((long)c.size() < need)
+            return false;
+        std::partial_sort(c.begin(), c.begin() + need, c.end());
+        std::vector<long> v;
+        for (long i = 0; i < need; i++)
+            v.push_back(c[(size_t)i].second);
+        free_now(v);
+        return true;
+    }
+    // a note just stamped past the cap: the quietest sounding (its own among them, its two loudest kept)
+    // let go to bring the slab back under it; false where they cannot -- the note's own slots then freed
+    bool cap_note(long long n)
+    {
+        const std::vector<long> mine = S.last_slots;
+        if (make_room(S.cap - (long)S.free.size() - S.busy_max, n))
+            return true;
+        std::vector<long> v;
+        for (long s : mine)
+            if (S.busy[s])
+                v.push_back(s);
+        free_now(v);
+        room_freed -= (long)v.size();     // (not partials let go for room: the note itself)
+        return false;
+    }
+    // under pressure (every few blocks): the faded ones freed, and those under the threshold faded
+    void pressure_tick(long long n)
+    {
+        if (!thin_pend.empty()) {
+            std::vector<long> v;
+            std::vector<std::pair<long long, std::vector<std::pair<long, long long>>>> keep;
+            for (auto &e : thin_pend) {
+                if (e.first > n) {
+                    keep.push_back(std::move(e));
+                    continue;
+                }
+                for (auto &so : e.second)
+                    if (S.busy[so.first] && S.owner[so.first] == so.second)
+                        v.push_back(so.first);
+            }
+            thin_pend.swap(keep);
+            free_now(v);
+        }
+        if (S.busy_max <= 0)
+            return;
+        const double p = (double)(S.cap - (long)S.free.size()) / (double)S.busy_max;
+        if (p < 0.8)
+            return;
+        const double d = 120.0 + (drop_db - 120.0) * std::min(1.0, (p - 0.8) / 0.2);
+        std::vector<std::pair<double, long>> c;
+        double loud;
+        thin_candidates(n, c, loud);
+        if (loud <= 0.0)
+            return;
+        const double thr = loud * pow(10.0, -d / 20.0);
+        const float fade = (float)(SHED_FADE * rate);
+        std::vector<std::pair<long, long long>> fl;
+        for (auto &e : c) {
+            if (e.first >= thr)
+                continue;
+            const long q = e.second;
+            if (S.i4[I4_fx][q] >= 0) {          // (a Moog row: its level to zero, the kernel ramping it over a block)
+                S.aL0[q] = S.aR0[q] = 0.0f;
+                S.f4[F4_aL][q] = S.f4[F4_aR][q] = 0.0f;
+            } else {
+                S.i8[1][q] = std::min(S.i8[1][q], n);
+                S.f4[F4_re][q] = std::min(S.f4[F4_re][q], fade);
+            }
+            fl.emplace_back(q, S.owner[q]);
+        }
+        if (!fl.empty())
+            thin_pend.emplace_back(n + (long long)(SHED_FADE * rate) + 2 * 128, std::move(fl));
+    }
+
     void shed_tick(long long n)
     {
         if (shed_mo.empty() || shed_mo[0].first > n)
@@ -15913,6 +16112,8 @@ void nv_part_gpu(void *h, void *vb, void *vbd, void *vds, void *vs, void *vz, vo
 // two blocks, as every switch
 void nv_part_voice_max(void *h, long n) { ((nv::slab::Part *)h)->S.busy_max = n > 0 ? n : 0; }
 void nv_part_cull(void *h, int on) { ((nv::slab::Part *)h)->S.cull_silent = on != 0; }
+void nv_part_drop_db(void *h, double db) { ((nv::slab::Part *)h)->drop_db = db < 20.0 ? 20.0 : db > 120.0 ? 120.0 : db; }
+long nv_part_room_freed(void *h) { return ((nv::slab::Part *)h)->room_freed; }
 long nv_part_culled(void *h) { return ((nv::slab::Part *)h)->S.culled; }
 void nv_part_gpu_min(void *h, long gpu_min) { ((nv::slab::Part *)h)->gp.gpu_min = gpu_min > 1 ? gpu_min : 1; }
 

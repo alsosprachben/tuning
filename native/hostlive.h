@@ -272,7 +272,9 @@ int nv_rt_feed(void *h, int type, int ch, int a, int b, int *out, int cap);
 void nv_part_gpu(void *h, void *vb, void *vbd, void *vds, void *vs, void *vz, void *cl, long gpu_min, int nthr);
 void nv_part_gpu_min(void *h, long gpu_min);
 void nv_part_voice_max(void *h, long n);
-void nv_part_cull(void *h, int on);         // (THIS DEVICE's SILENT PARTIALS: a Moog note's silent slots freed)
+void nv_part_cull(void *h, int on);
+void nv_part_drop_db(void *h, double db);   // (THIS DEVICE's DROP PARTIALS BELOW: dB under the loudest, at the voice cap)
+long nv_part_room_freed(void *h);         // (THIS DEVICE's SILENT PARTIALS: a Moog note's silent slots freed)
 long nv_part_culled(void *h);
 void nv_gpu_fast(int on);                   // (gpu.cpp: GPU MATH FAST -- before the GPU is opened)
 void nv_gpu_spl(int n);                     // (gpu.cpp: GPU SAMPLES PER THREAD, OpenCL's -- before the GPU is opened)     // (THIS DEVICE's MOST VOICES: 0 no limit)
@@ -1503,6 +1505,7 @@ struct nv_host {
         int cull = -1;                  // (-1 auto (drop), 0 keep every slot, 1 drop a Moog note's silent ones)
         int math = -1;                  // (-1 auto (exact), 0 exact, 1 fast: the GPU's 32-bit draws and native trig)
         int spl = -1;                   // (-1 auto (1), else 1, 2, 4 or 8: the samples each GPU work-item makes)
+        double drop = -1.0;             // (-1 auto (60), else dB under the loudest partial: dropped at the voice cap)
     };
     DevSet dev_set;                     // (dev_mu)
     std::mutex dev_mu;
@@ -1542,7 +1545,8 @@ struct nv_host {
     long auto_voices = 0, voices_now = 0;
     std::atomic<bool> cull_now{true};           // (SILENT PARTIALS in force)
     bool math_fast = false;                     // (GPU MATH as the GPU was opened: fast or exact -- a restart's to change)
-    int spl_now = 1;                            // (GPU SAMPLES PER THREAD as the GPU was opened)       // (MOST VOICES: what AUTO is here -- --auto-voice-max, 0 no limit -- and in force)
+    int spl_now = 1;
+    std::atomic<double> drop_now{60.0};         // (DROP PARTIALS BELOW in force)                            // (GPU SAMPLES PER THREAD as the GPU was opened)       // (MOST VOICES: what AUTO is here -- --auto-voice-max, 0 no limit -- and in force)
     std::atomic<int> hold_pc{0};
     // (AUTO only where the render thread was given its raised priority: kept busy at an ordinary
     //  one, the scheduler takes it for a hog and wakes it late -- cpu_hold_check.py's finding. A

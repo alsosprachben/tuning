@@ -3436,94 +3436,102 @@
   "t": "Una nota de sintetizador se construye con los armónicos de cada oscilador, también los apagados, para que un mando pueda traerlos. DESCARTAR: los que no suenan se sueltan al empezar la nota, lo que puede ahorrar la mayoría de sus voces (Sine Lead: de unas 350 a menos de 30). Un oscilador subido con una nota mantenida se oye entonces desde la nota siguiente. CONSERVAR: se quedan todos los armónicos, como antes."
  },
  "su:device/terms/7/1": {
-  "en": "The most voices that may sound at once: the same count as VOICES on the display. A weaker device, or its graphics chip, can take only so many; past the limit a new note does not sound, and Notes with no room counts it. AUTO: no limit.",
-  "t": "Las voces que pueden sonar a la vez como máximo: la misma cuenta que VOCES en la pantalla. Un aparato más débil, o su chip gráfico, solo admite tantas; pasado el límite una nota nueva no suena, y Notas sin sitio la cuenta. AUTO: sin límite."
+  "en": "The most voices that may sound at once: the same count as VOICES on the display. A weaker device, or its graphics chip, can take only so many. Past the limit the quietest partials sounding are let go to make room, each note keeping its two loudest, so notes go on; only where even that cannot make room does a new note not sound (Notes with no room). AUTO: no limit.",
+  "t": "Las voces que pueden sonar a la vez como máximo: la misma cuenta que VOCES en la pantalla. Un aparato más débil, o su chip gráfico, solo admite tantas. Pasado el límite se sueltan los parciales más débiles que suenan para hacer sitio, y cada nota conserva sus dos más fuertes, así que las notas siguen; solo donde ni eso hace sitio una nota nueva no suena (Notas sin sitio). AUTO: sin límite."
  },
- "su:device/terms/8/0": {
+ "su:device/terms/8/1": {
+  "en": "As the voices near MOST VOICES, partials this far under the loudest one sounding fade out and are let go: none at 80% of the limit, this threshold at the limit. Lower keeps more detail; higher thins sooner and frees more.",
+  "t": "Cuando las voces se acercan a VOCES COMO MÁXIMO, los parciales que están tanto por debajo del más fuerte se desvanecen y se sueltan: ninguno al 80 % del límite, este umbral en el límite. Más bajo conserva más detalle; más alto aligera antes y libera más."
+ },
+ "su:device/terms/9/0": {
   "en": "THIN THE SOUND UNDER LOAD",
   "t": "ALIGERAR EL SONIDO BAJO CARGA"
  },
- "su:device/terms/8/1": {
+ "su:device/terms/9/1": {
   "en": "When blocks of sound take too long, the quietest upper partials are let go so the rest plays on. AUTO: thinning starts once blocks take all of their time. 70%, 85%: sooner, at about that share of it. NEVER: nothing is thinned, and an overload is heard as clicks or borrowed time.",
   "t": "Cuando los bloques de sonido tardan demasiado, se sueltan los parciales agudos más débiles para que el resto siga sonando. AUTO: se empieza a aligerar cuando los bloques ocupan todo su tiempo. 70%, 85%: antes, más o menos a esa parte de él. NUNCA: no se aligera nada, y una sobrecarga se oye como chasquidos o tiempo prestado."
  },
- "su:device/terms/9/0": {
+ "su:device/terms/10/0": {
   "en": "KEEP THE PROCESSOR BUSY",
   "t": "MANTENER OCUPADO EL PROCESADOR"
  },
- "su:device/terms/9/1": {
+ "su:device/terms/10/1": {
   "en": "Android only. On battery a phone lets its processor's speed fall the moment the music's thread looks idle, and the next chord is made slowly. This keeps the thread busy for that share of its time while notes sound and for 20 seconds after, never at rest. More: steadier under sudden load, and more battery used. AUTO is 50% where Android gave the thread its priority; without that priority it does harm, so AUTO is then off.",
   "t": "Solo Android. Con batería, un teléfono deja caer la velocidad del procesador en cuanto el hilo de la música parece inactivo, y el siguiente acorde se calcula despacio. Esto mantiene ocupado el hilo durante esa parte de su tiempo mientras suenan notas y 20 segundos después, nunca en reposo. Más: más estable ante cargas repentinas, y más consumo de batería. AUTO es 50% donde Android dio al hilo su prioridad; sin esa prioridad perjudica, y entonces AUTO queda desactivado."
  },
- "su:device/terms/10/0": {
+ "su:device/terms/11/0": {
   "en": "PERFORMANCE HINTS",
   "t": "INDICACIONES DE RENDIMIENTO"
  },
- "su:device/terms/10/1": {
+ "su:device/terms/11/1": {
   "en": "Android 13 and later. The app tells Android which thread makes the music and how long a block may take, and Android raises the processor's speed when blocks run late. Not every phone listens.",
   "t": "Android 13 y posteriores. La app indica a Android qué hilo hace la música y cuánto puede tardar un bloque, y Android sube la velocidad del procesador cuando los bloques se retrasan. No todos los teléfonos lo atienden."
  },
- "su:device/terms/11/0": {
+ "su:device/terms/12/0": {
   "en": "FAST CORES ONLY",
   "t": "SOLO NÚCLEOS RÁPIDOS"
  },
- "su:device/terms/11/1": {
+ "su:device/terms/12/1": {
   "en": "Keeps the music's thread off the phone's slowest cores. The figure shows the cores and their top speeds. Try it if blocks run late while CPU on the display is low.",
   "t": "Mantiene el hilo de la música fuera de los núcleos más lentos del teléfono. La cifra muestra los núcleos y sus velocidades máximas. Pruébelo si los bloques se retrasan mientras la CPU de la pantalla está baja."
  },
- "su:device/terms/12/0": {
+ "su:device/terms/13/0": {
   "en": "Underruns",
   "t": "Cortes"
  },
- "su:device/terms/12/1": {
+ "su:device/terms/13/1": {
   "en": "Times the device ran out of sound: a click or a gap. Counted from your last change here.",
   "t": "Veces que el aparato se quedó sin sonido: un chasquido o un hueco. Contadas desde su último cambio aquí."
  },
- "su:device/terms/13/0": {
+ "su:device/terms/14/0": {
   "en": "Blocks late",
   "t": "Bloques tardíos"
  },
- "su:device/terms/13/1": {
+ "su:device/terms/14/1": {
   "en": "The share of blocks that took longer than their time.",
   "t": "La proporción de bloques que tardaron más que su tiempo."
  },
- "su:device/terms/14/0": {
+ "su:device/terms/15/0": {
   "en": "Partials thinned",
   "t": "Parciales aligerados"
  },
- "su:device/terms/14/1": {
+ "su:device/terms/15/1": {
   "en": "How many partials were let go under load.",
   "t": "Cuántos parciales se soltaron bajo carga."
  },
- "su:device/terms/15/1": {
+ "su:device/terms/16/1": {
   "en": "Notes that did not sound because MOST VOICES was reached.",
   "t": "Notas que no sonaron porque se alcanzó VOCES COMO MÁXIMO."
  },
- "su:device/terms/16/1": {
+ "su:device/terms/17/1": {
+  "en": "How many quiet partials were let go to keep under MOST VOICES.",
+  "t": "Cuántos parciales débiles se soltaron para quedar bajo VOCES COMO MÁXIMO."
+ },
+ "su:device/terms/18/1": {
   "en": "How many silent harmonics were let go as their notes started.",
   "t": "Cuántos armónicos mudos se soltaron al empezar sus notas."
  },
- "su:device/terms/17/0": {
+ "su:device/terms/19/0": {
   "en": "Least left as the device asked",
   "t": "Mínimo restante al pedir"
  },
- "su:device/terms/17/1": {
+ "su:device/terms/19/1": {
   "en": "The least sound still ready when the device asked for more. Near zero is close to a dropout.",
   "t": "El mínimo de sonido aún listo cuando el aparato pidió más. Cerca de cero está a punto de un corte."
  },
- "su:device/terms/18/0": {
+ "su:device/terms/20/0": {
   "en": "The device's own underruns",
   "t": "Cortes del propio aparato"
  },
- "su:device/terms/18/1": {
+ "su:device/terms/20/1": {
   "en": "Android's own count of dropouts after the app has handed the sound over.",
   "t": "La cuenta propia de Android de cortes después de que la app entregó el sonido."
  },
- "su:device/terms/19/0": {
+ "su:device/terms/21/0": {
   "en": "Battery saver",
   "t": "Ahorro de batería"
  },
- "su:device/terms/19/1": {
+ "su:device/terms/21/1": {
   "en": "Android's battery saver holds the processor back, and switches itself off on the charger. If the app plays well only when plugged in, turn battery saver off while playing.",
   "t": "El ahorro de batería de Android limita el procesador y se desactiva solo al cargar. Si la app solo suena bien enchufada, desactive el ahorro de batería mientras toca."
  },

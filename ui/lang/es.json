@@ -959,5 +959,9 @@
  "DROPPED": "DESCARTADOS",
  "KEPT": "CONSERVADOS",
  "Silent partials dropped": "Parciales mudos descartados",
- "SAMPLES PER GPU THREAD": "MUESTRAS POR HILO DE GPU"
+ "SAMPLES PER GPU THREAD": "MUESTRAS POR HILO DE GPU",
+ "DROP PARTIALS BELOW": "DESCARTAR PARCIALES BAJO",
+ "{0} dB": "{0} dB",
+ "{0} dB under the loudest": "{0} dB bajo el más fuerte",
+ "Partials let go for room": "Parciales soltados para hacer sitio"
 }

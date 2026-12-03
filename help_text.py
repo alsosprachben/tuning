@@ -815,8 +815,13 @@ HELP = {
                  'heard from the next note. KEEP: every harmonic stays, as before.'],
                 ['MOST VOICES',
                  'The most voices that may sound at once: the same count as VOICES on the display. A weaker device, or '
-                 'its graphics chip, can take only so many; past the limit a new note does not sound, and Notes with no '
-                 'room counts it. AUTO: no limit.'],
+                 'its graphics chip, can take only so many. Past the limit the quietest partials sounding are let go to '
+                 'make room, each note keeping its two loudest, so notes go on; only where even that cannot make room '
+                 'does a new note not sound (Notes with no room). AUTO: no limit.'],
+                ['DROP PARTIALS BELOW',
+                 'As the voices near MOST VOICES, partials this far under the loudest one sounding fade out and are let '
+                 'go: none at 80% of the limit, this threshold at the limit. Lower keeps more detail; higher thins sooner '
+                 'and frees more.'],
                 ['THIN THE SOUND UNDER LOAD',
                  'When blocks of sound take too long, the quietest upper partials are let go so the rest plays on. AUTO: '
                  'thinning starts once blocks take all of their time. 70%, 85%: sooner, at about that share of it. NEVER: '
@@ -837,6 +842,7 @@ HELP = {
                 ['Blocks late', 'The share of blocks that took longer than their time.'],
                 ['Partials thinned', 'How many partials were let go under load.'],
                 ['Notes with no room', 'Notes that did not sound because MOST VOICES was reached.'],
+                ['Partials let go for room', 'How many quiet partials were let go to keep under MOST VOICES.'],
                 ['Silent partials dropped', 'How many silent harmonics were let go as their notes started.'],
                 ['Least left as the device asked',
                  'The least sound still ready when the device asked for more. Near zero is close to a dropout.'],

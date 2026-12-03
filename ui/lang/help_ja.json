@@ -3436,94 +3436,102 @@
   "t": "シンセの音は、ノブで後から加えられるよう、オフのものも含めて全オシレーターの倍音で作られます。省く: 鳴らない倍音を発音時に解放し、1音のボイスの大半を節約できます(Sine Lead: 約350から30未満)。音を押さえたままオシレーターを上げた場合は、次の音から聞こえます。残す: これまで通り全倍音を残します。"
  },
  "su:device/terms/7/1": {
-  "en": "The most voices that may sound at once: the same count as VOICES on the display. A weaker device, or its graphics chip, can take only so many; past the limit a new note does not sound, and Notes with no room counts it. AUTO: no limit.",
-  "t": "同時に鳴らせるボイス数の上限です。ディスプレイのボイス数と同じ数え方です。性能の低いデバイスやそのグラフィックチップが扱える数には限りがあります。上限を超えると新しい音は鳴らず、「入りきらなかった音」に数えられます。AUTO: 制限なし。"
+  "en": "The most voices that may sound at once: the same count as VOICES on the display. A weaker device, or its graphics chip, can take only so many. Past the limit the quietest partials sounding are let go to make room, each note keeping its two loudest, so notes go on; only where even that cannot make room does a new note not sound (Notes with no room). AUTO: no limit.",
+  "t": "同時に鳴らせるボイス数の上限です。ディスプレイのボイス数と同じ数え方です。性能の低いデバイスやそのグラフィックチップが扱える数には限りがあります。上限を超えると、鳴っている倍音のうち最も小さいものから解放して場所を作ります。各音は最も大きい2つの倍音を残すので、音は鳴り続けます。それでも場所が作れない場合だけ新しい音が鳴りません(入りきらなかった音)。AUTO: 制限なし。"
  },
- "su:device/terms/8/0": {
+ "su:device/terms/8/1": {
+  "en": "As the voices near MOST VOICES, partials this far under the loudest one sounding fade out and are let go: none at 80% of the limit, this threshold at the limit. Lower keeps more detail; higher thins sooner and frees more.",
+  "t": "ボイス数が最大ボイス数に近づくと、鳴っている最も大きい倍音よりこの分だけ小さい倍音をフェードアウトして解放します。上限の80%では何もせず、上限でこのしきい値になります。低くすると細部を多く残し、高くすると早めに間引いて多く解放します。"
+ },
+ "su:device/terms/9/0": {
   "en": "THIN THE SOUND UNDER LOAD",
   "t": "負荷時に音を間引く"
  },
- "su:device/terms/8/1": {
+ "su:device/terms/9/1": {
   "en": "When blocks of sound take too long, the quietest upper partials are let go so the rest plays on. AUTO: thinning starts once blocks take all of their time. 70%, 85%: sooner, at about that share of it. NEVER: nothing is thinned, and an overload is heard as clicks or borrowed time.",
   "t": "音のブロックの計算に時間がかかりすぎるとき、いちばん小さい高次倍音を省いて残りを鳴らし続けます。AUTO: ブロックが持ち時間をすべて使うと間引きが始まります。70%、85%: それより早く、その割合ほどで始まります。しない: 何も間引かず、過負荷はクリックや借りた時間として聞こえます。"
  },
- "su:device/terms/9/0": {
+ "su:device/terms/10/0": {
   "en": "KEEP THE PROCESSOR BUSY",
   "t": "プロセッサを動かし続ける"
  },
- "su:device/terms/9/1": {
+ "su:device/terms/10/1": {
   "en": "Android only. On battery a phone lets its processor's speed fall the moment the music's thread looks idle, and the next chord is made slowly. This keeps the thread busy for that share of its time while notes sound and for 20 seconds after, never at rest. More: steadier under sudden load, and more battery used. AUTO is 50% where Android gave the thread its priority; without that priority it does harm, so AUTO is then off.",
   "t": "Androidのみ。バッテリー駆動中、スマートフォンは音楽のスレッドが暇に見えたとたんにプロセッサの速度を落とし、次の和音の計算が遅くなります。この設定は、音が鳴っている間とその後20秒間、スレッドをその割合だけ動かし続けます。何も鳴っていないときは働きません。大きくすると急な負荷に強くなりますが、バッテリーの消費が増えます。AUTOは、Androidがスレッドに優先度を与えた場合は50%です。優先度がないと逆効果になるため、その場合AUTOはオフになります。"
  },
- "su:device/terms/10/0": {
+ "su:device/terms/11/0": {
   "en": "PERFORMANCE HINTS",
   "t": "パフォーマンスヒント"
  },
- "su:device/terms/10/1": {
+ "su:device/terms/11/1": {
   "en": "Android 13 and later. The app tells Android which thread makes the music and how long a block may take, and Android raises the processor's speed when blocks run late. Not every phone listens.",
   "t": "Android 13以降。どのスレッドが音楽を作り、1ブロックにどれだけ時間をかけてよいかをアプリがAndroidに伝え、ブロックが遅れるとAndroidがプロセッサの速度を上げます。対応していないスマートフォンもあります。"
  },
- "su:device/terms/11/0": {
+ "su:device/terms/12/0": {
   "en": "FAST CORES ONLY",
   "t": "高速コアのみ"
  },
- "su:device/terms/11/1": {
+ "su:device/terms/12/1": {
   "en": "Keeps the music's thread off the phone's slowest cores. The figure shows the cores and their top speeds. Try it if blocks run late while CPU on the display is low.",
   "t": "音楽のスレッドを、スマートフォンのいちばん遅いコアで動かさないようにします。数値はコアとその最高速度を示します。ディスプレイのCPUが低いのにブロックが遅れる場合に試してください。"
  },
- "su:device/terms/12/0": {
+ "su:device/terms/13/0": {
   "en": "Underruns",
   "t": "音切れ"
  },
- "su:device/terms/12/1": {
+ "su:device/terms/13/1": {
   "en": "Times the device ran out of sound: a click or a gap. Counted from your last change here.",
   "t": "デバイスの音が足りなくなった回数です(クリックや途切れ)。ここでの最後の変更から数えます。"
  },
- "su:device/terms/13/0": {
+ "su:device/terms/14/0": {
   "en": "Blocks late",
   "t": "遅れたブロック"
  },
- "su:device/terms/13/1": {
+ "su:device/terms/14/1": {
   "en": "The share of blocks that took longer than their time.",
   "t": "持ち時間より長くかかったブロックの割合です。"
  },
- "su:device/terms/14/0": {
+ "su:device/terms/15/0": {
   "en": "Partials thinned",
   "t": "間引いた倍音"
  },
- "su:device/terms/14/1": {
+ "su:device/terms/15/1": {
   "en": "How many partials were let go under load.",
   "t": "負荷時に省いた倍音の数です。"
  },
- "su:device/terms/15/1": {
+ "su:device/terms/16/1": {
   "en": "Notes that did not sound because MOST VOICES was reached.",
   "t": "最大ボイス数に達したため鳴らなかった音の数です。"
  },
- "su:device/terms/16/1": {
+ "su:device/terms/17/1": {
+  "en": "How many quiet partials were let go to keep under MOST VOICES.",
+  "t": "最大ボイス数に収めるために解放した小さい倍音の数です。"
+ },
+ "su:device/terms/18/1": {
   "en": "How many silent harmonics were let go as their notes started.",
   "t": "発音時に解放した無音の倍音の数です。"
  },
- "su:device/terms/17/0": {
+ "su:device/terms/19/0": {
   "en": "Least left as the device asked",
   "t": "要求時の最小残量"
  },
- "su:device/terms/17/1": {
+ "su:device/terms/19/1": {
   "en": "The least sound still ready when the device asked for more. Near zero is close to a dropout.",
   "t": "デバイスが次の音を求めたときに残っていた音の最小量です。ゼロに近いと音切れ寸前です。"
  },
- "su:device/terms/18/0": {
+ "su:device/terms/20/0": {
   "en": "The device's own underruns",
   "t": "デバイス側の音切れ"
  },
- "su:device/terms/18/1": {
+ "su:device/terms/20/1": {
   "en": "Android's own count of dropouts after the app has handed the sound over.",
   "t": "アプリが音を渡した後の音切れを、Android自身が数えたものです。"
  },
- "su:device/terms/19/0": {
+ "su:device/terms/21/0": {
   "en": "Battery saver",
   "t": "バッテリーセーバー"
  },
- "su:device/terms/19/1": {
+ "su:device/terms/21/1": {
   "en": "Android's battery saver holds the processor back, and switches itself off on the charger. If the app plays well only when plugged in, turn battery saver off while playing.",
   "t": "Androidのバッテリーセーバーはプロセッサを抑え、充電中は自動でオフになります。充電中しかうまく演奏できない場合は、演奏中バッテリーセーバーをオフにしてください。"
  },

@@ -323,6 +323,19 @@ inline void draw_setup(App &a)
             if (h >= 0)
                 do_key = "voices", do_val = h == 0 ? "\"auto\"" : h == 1 ? "\"none\"" : std::to_string(VN[h - 2]);
         }
+        {                                       // DROP PARTIALS BELOW: at the voice cap, those this far under the loudest let go
+            static const double DB[5] = {40, 50, 60, 70, 80};
+            const double setv = is_auto("drop_db") ? -1.0 : num(set, "drop_db"), nowv = num(now, "drop_db");
+            std::vector<std::string> words = {TF("AUTO: {0}", {TF("{0} dB", {"60"})})};
+            std::vector<bool> lit = {setv < 0.0};
+            for (double v : DB) {
+                words.push_back(TF("{0} dB", {n0(v)}));
+                lit.push_back(setv == v);
+            }
+            const int h = row(T("DROP PARTIALS BELOW"), TF("{0} dB under the loudest", {n0(nowv)}), false, "suddrop", words, lit);
+            if (h >= 0)
+                do_key = "drop_db", do_val = h == 0 ? "\"auto\"" : jnum(DB[h - 1]);
+        }
         {                                       // THIN THE SOUND UNDER LOAD: when the governor starts letting partials go
             static const double PC[2] = {70, 85};       // (no 100% of its own: that is what AUTO is, everywhere)
             const J *tv = set ? set->get("thin") : nullptr;
@@ -410,6 +423,7 @@ inline void draw_setup(App &a)
                 const double dr = num(rd, "dropped") - base("dropped");
                 line(T("Notes with no room"), n0(dr), dr > 0.0);    // (MOST VOICES reached: those notes did not sound)
                 line(T("Silent partials dropped"), n0(num(rd, "culled") - base("culled")), false);
+                line(T("Partials let go for room"), n0(num(rd, "room_freed") - base("room_freed")), false);
             }
             if (low >= 0.0)
                 line(T("Least left as the device asked"), TF("{0} ms", {n1(low)}), low < 1.0);

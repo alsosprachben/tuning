@@ -1038,6 +1038,10 @@ int nv_host::open(int argc, char **argv)
     // (MOST VOICES: --voice-max, device.json's through nvlive.cpp; --auto-voice-max what AUTO is here)
     auto_voices = std::max(0L, atol(opt(argc, argv, "auto-voice-max", "0").c_str()));
     voices_now = std::max(0L, atol(opt(argc, argv, "voice-max", std::to_string(auto_voices).c_str()).c_str()));
+    {                                           // (DROP PARTIALS BELOW: --drop-db, dB under the loudest at the voice cap)
+        drop_now = std::max(20.0, std::min(120.0, atof(opt(argc, argv, "drop-db", "60").c_str())));
+        nv_part_drop_db(part, drop_now.load());
+    }
     {                                           // (SILENT PARTIALS: --cull=0 keeps every slot of a Moog note)
         cull_now = atoi(opt(argc, argv, "cull", "1").c_str()) != 0;
         nv_part_cull(part, cull_now ? 1 : 0);
@@ -3991,6 +3995,15 @@ bool nv_host::device_set(const std::string &key, const sess::J &v, std::string &
             post([this, on](long long) { nv_part_cull(part, on ? 1 : 0); });
         } else
             dev_set.math = w;           // (the kernel is built as the GPU opens: from the next start)
+    } else if (key == "drop_db") {
+        if (!au && !(isnum && v.d() >= 20.0 && v.d() <= 120.0)) {
+            err = "drop_db: \"auto\" or dB under the loudest partial, 20 to 120";
+            return false;
+        }
+        dev_set.drop = au ? -1.0 : v.d();
+        const double db = au ? 60.0 : v.d();
+        drop_now = db;
+        post([this, db](long long) { nv_part_drop_db(part, db); });
     } else if (key == "gpu_spl") {
         const long n = isnum ? (long)v.d() : 0;
         if (!au && !(n == 1 || n == 2 || n == 4 || n == 8)) {
@@ -4037,7 +4050,7 @@ void nv_host::device_save()
         return;
     const DevSet &d = dev_set;
     const bool any = d.buffer_ms >= 0.0 || d.bursts > 0 || d.memory_mb >= 0.0 || d.gpu >= 0 || d.thin >= 0.0 || d.hold >= 0 || d.voices >= 0
-                     || d.cull >= 0 || d.math >= 0 || d.spl >= 0
+                     || d.cull >= 0 || d.math >= 0 || d.spl >= 0 || d.drop >= 0.0
                      || d.hints >= 0 || d.cores >= 0 || dev_starts > 0;
     if (!any && access(dev_path.c_str(), F_OK) != 0)
         return;
@@ -4056,6 +4069,7 @@ void nv_host::device_save()
     o.o["cull"] = sess::str(d.cull < 0 ? "auto" : d.cull ? "drop" : "keep");
     o.o["gpu_math"] = sess::str(d.math < 0 ? "auto" : d.math ? "fast" : "exact");
     o.o["gpu_spl"] = d.spl < 0 ? sess::str("auto") : sess::integer(d.spl);
+    o.o["drop_db"] = d.drop < 0.0 ? sess::str("auto") : numj(d.drop);
     o.o["perf_hints"] = onoff(d.hints);
     o.o["fast_cores"] = onoff(d.cores);
     o.o["starts_unfinished"] = sess::integer(dev_starts);
@@ -4116,6 +4130,9 @@ sess::J nv_host::device_state()
     set.o["gpu_spl"] = d.spl < 0 ? sess::str("auto") : sess::integer(d.spl);
     au.o["gpu_spl"] = sess::integer(1);
     now.o["gpu_spl"] = sess::integer(spl_now);
+    set.o["drop_db"] = d.drop < 0.0 ? sess::str("auto") : sess::real(d.drop);
+    au.o["drop_db"] = sess::real(60.0);
+    now.o["drop_db"] = sess::real(drop_now.load());
     set.o["perf_hints"] = onoff(d.hints);
     set.o["fast_cores"] = onoff(d.cores);
     au.o["cpu_hold"] = sess::integer(auto_hold);
@@ -4197,7 +4214,8 @@ sess::J nv_host::device_state()
     read.o["over"] = sess::integer(over);
     read.o["shed"] = sess::integer(part ? nv_part_partials_shed(part) : 0);
     read.o["dropped"] = sess::integer(part ? nv_part_dropped(part) : 0);
-    read.o["culled"] = sess::integer(part ? nv_part_culled(part) : 0);      // (silent partials freed at their notes' stamps)     // (notes with no room: MOST VOICES', or the slab's)
+    read.o["culled"] = sess::integer(part ? nv_part_culled(part) : 0);
+    read.o["room_freed"] = sess::integer(part ? nv_part_room_freed(part) : 0);     // (partials let go at the voice cap)      // (silent partials freed at their notes' stamps)     // (notes with no room: MOST VOICES', or the slab's)
     read.o["held_mb"] = sess::real(std::round(held / 1048576.0));
     o.o["read"] = read;
     return o;

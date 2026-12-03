@@ -959,5 +959,9 @@
  "DROPPED": "ÉCARTÉS",
  "KEPT": "GARDÉS",
  "Silent partials dropped": "Partiels muets écartés",
- "SAMPLES PER GPU THREAD": "ÉCHANTILLONS PAR THREAD GPU"
+ "SAMPLES PER GPU THREAD": "ÉCHANTILLONS PAR THREAD GPU",
+ "DROP PARTIALS BELOW": "ÉCARTER LES PARTIELS SOUS",
+ "{0} dB": "{0} dB",
+ "{0} dB under the loudest": "{0} dB sous le plus fort",
+ "Partials let go for room": "Partiels libérés pour la place"
 }

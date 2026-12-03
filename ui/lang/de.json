@@ -959,5 +959,9 @@
  "DROPPED": "WEGGELASSEN",
  "KEPT": "BEHALTEN",
  "Silent partials dropped": "Weggelassene stumme Teiltöne",
- "SAMPLES PER GPU THREAD": "SAMPLES PRO GPU-THREAD"
+ "SAMPLES PER GPU THREAD": "SAMPLES PRO GPU-THREAD",
+ "DROP PARTIALS BELOW": "TEILTÖNE WEGLASSEN UNTER",
+ "{0} dB": "{0} dB",
+ "{0} dB under the loudest": "{0} dB unter dem lautesten",
+ "Partials let go for room": "Für Platz freigegebene Teiltöne"
 }

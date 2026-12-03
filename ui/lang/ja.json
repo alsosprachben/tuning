@@ -959,5 +959,9 @@
  "DROPPED": "省いています",
  "KEPT": "残しています",
  "Silent partials dropped": "省いた無音の倍音",
- "SAMPLES PER GPU THREAD": "GPUスレッドあたりのサンプル数"
+ "SAMPLES PER GPU THREAD": "GPUスレッドあたりのサンプル数",
+ "DROP PARTIALS BELOW": "倍音を省くしきい値",
+ "{0} dB": "{0} dB",
+ "{0} dB under the loudest": "最大から {0} dB 下",
+ "Partials let go for room": "場所のために解放した倍音"
 }
