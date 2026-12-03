@@ -1771,6 +1771,10 @@ static int live_main(int argc, char **argv, bool own)
                     ds.spl = spn == 1 || spn == 2 || spn == 4 || spn == 8 ? spn : -1;
                     ds.drop = numv("drop_db", 20.0, 120.0, -1.0);
                     ds.threads = (int)numv("cpu_threads", 1.0, 16.0, -1.0);
+                    {
+                        const int t = (int)numv("gpu_trip", 1.0, 8.0, -1.0);
+                        ds.trip = t == 1 || t == 2 || t == 4 || t == 8 ? t : -1;
+                    }
                 }
                 const sess::J *vx = d.get("voices");
                 ds.voices = vx && vx->is(sess::J::STR) && vx->s == "none" ? 0 : (long)numv("voices", 64.0, 1e7, -1.0);
@@ -1810,6 +1814,8 @@ static int live_main(int argc, char **argv, bool own)
                     snprintf(b, sizeof b, "--drop-db=%g", ds.drop);
                     extra.push_back(b);
                 }
+                if (ds.trip >= 1)
+                    extra.push_back("--gpu-trip=" + std::to_string(ds.trip));
                 if (ds.threads >= 1)
                     extra.push_back("--cpu-threads=" + std::to_string(ds.threads));
                 if (ds.hints >= 0)

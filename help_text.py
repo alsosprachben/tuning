@@ -815,6 +815,12 @@ HELP = {
                  "OpenCL only (Android, Linux). How many samples each of the graphics chip's threads makes: more turns "
                  "each partial's wave by a multiply from one sample to the next instead of a sine each time, and reads "
                  'its description once for them. 1 is as before. From the next start.'],
+                ['BLOCKS PER GPU TRIP',
+                 "How many blocks of sound the graphics chip makes at a time. Each trip to the chip costs the same "
+                 "however much it makes, and on phones that cost, not the sound itself, is what limits the voices: "
+                 "4 makes four blocks (11 ms) for one trip's cost. Notes and knob moves then take effect at the next "
+                 "trip, up to that much later, which a larger AUDIO BUFFER hides; moving sounds such as a synth's "
+                 "LFO step in larger steps. Needs BORROW TIME WHEN LATE. From the next start."],
                 ['SILENT PARTIALS',
                  "A synth note is built with every oscillator's harmonics, including those turned off, so a knob can "
                  'bring them in. DROP: the ones that make no sound are let go as the note starts, which can save most of '

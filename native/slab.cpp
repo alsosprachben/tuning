@@ -13316,6 +13316,7 @@ struct Part {
     // entry's buffers kept for the next block it holds: none allocated)
     GpuPend gring[4];
     int ghead = 0, gcount = 0;
+    long pipe_frames = 0;               // (the frames of the blocks in flight: a GPU trip's several)
     bool on_gpu = false;                // did the last block go to the GPU
     bool gpu_off = false;               // the panel's: the CPU for every block
     bool gpu_failed_said = false;
@@ -13470,6 +13471,10 @@ struct Part {
                 pressure_tick(n0 + frames);
             return;
         }
+        if (frames != pipe_frames) {            // (GPU TRIPS: the blocks' length changed -- the ones in flight are another length: let go)
+            ghead = gcount = 0;
+            pipe_frames = frames;
+        }
         GpuPend &cur = gring[(ghead + gcount) % 4];
         cur.kind = 0;
         cur.slot = 0;
@@ -13480,24 +13485,26 @@ struct Part {
                 hi = q;
                 act++;
             }
-        bool g = hi >= 0 && gp.vb && !gpu_off && act >= gp.gpu_min && frames == blk && n0 % frames == 0 && !busp;
+        // (a GPU TRIP -- the host's --gpu-trip: several blocks in one, frames a whole number of them,
+        //  set up once over all of them and launched once)
+        bool g = hi >= 0 && gp.vb && !gpu_off && act >= gp.gpu_min && frames % blk == 0 && n0 % frames == 0 && !busp;
         if (g) {
             // set up in this turn's tables and launched, not waited for
             Table &D = turn == 2 ? gp.D3 : turn ? gp.D2 : gp.D, &C = turn == 2 ? gp.C3 : turn ? gp.C2 : gp.C,
                   &SB = turn == 2 ? gp.SB3 : turn ? gp.SB2 : gp.SB;
             long mg = 0;
             // (how far it may ring on: a Moog partial from its last cell)
-            long span = gpu_span > blk ? gpu_span : blk;
+            long span = gpu_span > frames ? gpu_span : frames;
             SlotRec &sr = srec[turn];
             sr.span.store(0, std::memory_order_release);
             while (sr.busy.load(std::memory_order_acquire))
                 std::this_thread::yield();  // (an extend still reading this slot's tables: a fraction of a ms)
-            long nact = setup_gpu(n0, blk, D, C, SB, cur.snd, mg);
+            long nact = setup_gpu(n0, frames, D, C, SB, cur.snd, mg);
             last_master_gain = master_gain;
             if (nv_cl_launch_span(gp.cl, turn, D.p, D.bytes(), C.p, C.bytes(), SB.p, SB.bytes(), (int)nact, n0,
                                   (int)frames, cur.snd ? 1 : 0, (int)mg, (int)span) == 0) {
                 sr.n0.store(n0, std::memory_order_relaxed);
-                sr.span.store(span > blk ? span : 0, std::memory_order_release);
+                sr.span.store(span > frames ? span : 0, std::memory_order_release);
                 cur.kind = 2;
                 cur.slot = turn;
                 turn = (turn + 1) % (gpu_depth + 1);
@@ -14043,8 +14050,13 @@ struct Part {
             oA.resize(frames);
             oB.resize(frames);
             const float xf = (float)room_xf, xn = (float)room_xf_n;
+            // (the room takes its own block -- 128 frames -- at a time: a GPU trip's several, one by one)
+            auto room_run = [&](Room *rm) {
+                for (long o = 0; o + rm->B <= frames; o += rm->B)
+                    rm->process(sl + o, sr + o, oA.data() + o, oB.data() + o);
+            };
             if (room) {
-                room->process(sl, sr, oA.data(), oB.data());
+                room_run(room.get());
                 if (room_xf > 0)
                     for (long k = 0; k < frames; k++) {
                         const float g = 1.0f - (xf - (float)k / (float)frames) / xn;
@@ -14057,7 +14069,7 @@ struct Part {
                 }
             }
             if (room_prev) {
-                room_prev->process(sl, sr, oA.data(), oB.data());
+                room_run(room_prev.get());
                 for (long k = 0; k < frames; k++) {
                     const float g = (xf - (float)k / (float)frames) / xn;
                     oWL[k] = oWL[k] + oA[k] * g;

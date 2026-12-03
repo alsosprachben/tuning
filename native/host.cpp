@@ -1344,6 +1344,11 @@ int nv_host::open(int argc, char **argv)
         // (GPU MATH: --gpu-math=fast -- device.json's through nvlive.cpp -- before the kernel is built)
         math_fast = opt(argc, argv, "gpu-math", "exact") == "fast";
         nv_gpu_fast(math_fast ? 1 : 0);
+        {                                       // (BLOCKS PER GPU TRIP: --gpu-trip, device.json's through nvlive.cpp)
+            const int t = atoi(opt(argc, argv, "gpu-trip", "1").c_str());
+            gpu_trip = t == 2 || t == 4 || t == 8 ? t : 1;
+            trip_buf.assign(2 * (size_t)(gpu_trip * BLK), 0.0f);
+        }
         spl_now = atoi(opt(argc, argv, "gpu-spl", "1").c_str());
         spl_now = spl_now == 2 || spl_now == 4 || spl_now == 8 ? spl_now : 1;
         nv_gpu_spl(spl_now);
@@ -1416,6 +1421,9 @@ int nv_host::open(int argc, char **argv)
             nv_part_gpu_span(part, atol(opt(argc, argv, "gpu-span", test_ ? "0" : "2048").c_str()));
             if (math_fast)
                 fprintf(stderr, "nvlive: GPU maths FAST: 32-bit noise draws, native sin and cos, relaxed maths\n");
+            if (gpu_trip > 1)
+                fprintf(stderr, "nvlive: GPU trips of %d blocks (%lld frames), where the blocks are made ahead\n", gpu_trip,
+                        (long long)gpu_trip * BLK);
             if (spl_now > 1)
                 fprintf(stderr, "nvlive: the GPU makes %d samples a work-item%s\n", spl_now, cl && !strcmp(nv_cl_api(cl), "Metal") ? " (OpenCL's: Metal makes one)" : "");
             fprintf(stderr, "nvlive: the GPU (%s), from %ld busy slots%s\n", cl ? nv_cl_api(cl) : "the C reference", gmin,
@@ -2649,6 +2657,17 @@ void nv_host::render_block(long long n0, float *buf, bool step)
     // to a worker that slept, a coupled harpsichord's chord ran 10-25 ms a
     // block -- and the GPU setup's team is the engine's own, team.h, its
     // members in the audio workgroup themselves.)
+    // A GPU TRIP's later blocks: made already, handed out (what was queued meanwhile waits for the next)
+    if (trip_len > 0 && n0 > trip_n0 && n0 < trip_n0 + trip_len) {
+        std::memcpy(buf, trip_buf.data() + 2 * (size_t)(n0 - trip_n0), sizeof(float) * 2 * (size_t)BLK);
+        blocks++;
+        return;
+    }
+    trip_len = 0;
+    // ...or a trip begun: N blocks at once, where the GPU is open and the blocks are made ahead
+    const long long TB = gpu_trip > 1 && gpu_have.load(std::memory_order_relaxed) && (rub_on || !soft_locks)
+                         && n0 % ((long long)gpu_trip * BLK) == 0 ? (long long)gpu_trip * BLK : BLK;
+    const int TK = (int)(TB / BLK);
     double cu0 = 0.0, cs0 = 0.0;
     if (soft_locks)
         thread_cpu_ms(&cu0, &cs0);
@@ -2953,7 +2972,7 @@ void nv_host::render_block(long long n0, float *buf, bool step)
     }
     const long long t_blk = rt::now_ns();
     nv_part_late(part, !step || late_test);    // (a note with no template held for it: live's, --late's)
-    nv_part_block(part, n0, BLK);
+    nv_part_block(part, n0, TB);
     {                                   // (the templates its held notes asked: to the builder, below)
         void *ac[256];
         int ap[256], ad[256], an[256], ab[256], ax[256];
@@ -3059,9 +3078,9 @@ void nv_host::render_block(long long n0, float *buf, bool step)
         }
     }
     long long t1 = rt::now_ns();
-    nv_part_output(part, n0, (long)BLK, L, R, fn[0], fn[1], fn[2], BLK, master_now);
+    nv_part_output(part, n0, (long)TB, L, R, fn[0], fn[1], fn[2], BLK, master_now);
     if (void *ap = aplay.load(std::memory_order_acquire))     // (the Files card's audio, beside what is played)
-        nv_aplay_mix(ap, L, R, (long)BLK);
+        nv_aplay_mix(ap, L, R, (long)TB);
     last_step_ms = (t1 - t0) / 1e6;
     last_out_ms = (rt::now_ns() - t1) / 1e6;
     if (part && nv_part_on_gpu(part)) {         // (the GPU's blocks: their setup and sample pass, for the phones' ten-second line)
@@ -3074,18 +3093,30 @@ void nv_host::render_block(long long n0, float *buf, bool step)
     }
     if (!rub_on)
         rt::busy_since = 0;
-    double ms = (rt::now_ns() - t0) / 1e6;
+    // (a trip's time is its blocks': each counted at its share -- the governor given all of theirs)
+    double ms = (rt::now_ns() - t0) / 1e6 / TK;
     if (govern)
-        nv_part_govern(part, ms, budget * govern_at, n0 + BLK);
+        nv_part_govern(part, ms * TK, budget * TK * govern_at, n0 + TB);
     blocks++;
-    over += ms > budget;
+    over += ms > budget ? TK : 0;
     worst = ms > worst ? ms : worst;
     float pk[2] = {0.0f, 0.0f};
-    for (long long k = 0; k < BLK; k++) {
-        buf[2 * k] = L[k];
-        buf[2 * k + 1] = R[k];
+    for (long long k = 0; k < TB; k++) {
+        if (k < BLK) {
+            buf[2 * k] = L[k];
+            buf[2 * k + 1] = R[k];
+        }
         pk[0] = std::max(pk[0], fabsf(L[k]));
         pk[1] = std::max(pk[1], fabsf(R[k]));
+    }
+    if (TK > 1) {                       // (the trip's later blocks kept for the calls that hand them out)
+        for (long long k = BLK; k < TB; k++) {
+            trip_buf[2 * (size_t)k] = L[k];
+            trip_buf[2 * (size_t)k + 1] = R[k];
+        }
+        trip_n0 = n0;
+        trip_len = TB;
+        trips_made.fetch_add(1, std::memory_order_relaxed);
     }
     if (recording && (blocks % 24 == 0 || ms > budget)) {
         double st[15];
@@ -4023,6 +4054,13 @@ bool nv_host::device_set(const std::string &key, const sess::J &v, std::string &
         const int t = au ? auto_threads : (int)n;
         threads_now = t;
         post([this, t](long long) { nv_part_cpu_threads(part, t); });
+    } else if (key == "gpu_trip") {
+        const long n = isnum ? (long)v.d() : 0;
+        if (!au && !(isnum && (n == 1 || n == 2 || n == 4 || n == 8) && (double)n == v.d())) {
+            err = "gpu_trip: \"auto\", 1, 2, 4 or 8";
+            return false;
+        }
+        dev_set.trip = au ? -1 : (int)n;   // (from the next start: the trip's buffers and the pipeline are made then)
     } else if (key == "gpu_spl") {
         const long n = isnum ? (long)v.d() : 0;
         if (!au && !(n == 1 || n == 2 || n == 4 || n == 8)) {
@@ -4069,7 +4107,7 @@ void nv_host::device_save()
         return;
     const DevSet &d = dev_set;
     const bool any = d.buffer_ms >= 0.0 || d.bursts > 0 || d.memory_mb >= 0.0 || d.gpu >= 0 || d.thin >= 0.0 || d.hold >= 0 || d.voices >= 0
-                     || d.cull >= 0 || d.math >= 0 || d.spl >= 0 || d.drop >= 0.0 || d.threads >= 0
+                     || d.cull >= 0 || d.math >= 0 || d.spl >= 0 || d.drop >= 0.0 || d.threads >= 0 || d.trip >= 0
                      || d.hints >= 0 || d.cores >= 0 || dev_starts > 0;
     if (!any && access(dev_path.c_str(), F_OK) != 0)
         return;
@@ -4090,6 +4128,7 @@ void nv_host::device_save()
     o.o["gpu_spl"] = d.spl < 0 ? sess::str("auto") : sess::integer(d.spl);
     o.o["drop_db"] = d.drop < 0.0 ? sess::str("auto") : numj(d.drop);
     o.o["cpu_threads"] = d.threads < 0 ? sess::str("auto") : sess::integer(d.threads);
+    o.o["gpu_trip"] = d.trip < 0 ? sess::str("auto") : sess::integer(d.trip);
     o.o["perf_hints"] = onoff(d.hints);
     o.o["fast_cores"] = onoff(d.cores);
     o.o["starts_unfinished"] = sess::integer(dev_starts);
@@ -4156,6 +4195,9 @@ sess::J nv_host::device_state()
     set.o["cpu_threads"] = d.threads < 0 ? sess::str("auto") : sess::integer(d.threads);
     au.o["cpu_threads"] = sess::integer(auto_threads);
     now.o["cpu_threads"] = sess::integer(threads_now.load());
+    set.o["gpu_trip"] = d.trip < 0 ? sess::str("auto") : sess::integer(d.trip);
+    au.o["gpu_trip"] = sess::integer(1);
+    now.o["gpu_trip"] = sess::integer(gpu_trip);
     set.o["perf_hints"] = onoff(d.hints);
     set.o["fast_cores"] = onoff(d.cores);
     au.o["cpu_hold"] = sess::integer(auto_hold);
@@ -4239,6 +4281,7 @@ sess::J nv_host::device_state()
     read.o["over"] = sess::integer(over);
     read.o["shed"] = sess::integer(part ? nv_part_partials_shed(part) : 0);
     read.o["dropped"] = sess::integer(part ? nv_part_dropped(part) : 0);
+    read.o["trips"] = sess::integer(trips_made.load());        // (GPU trips made: blocks made several at once)
     read.o["split"] = sess::integer(part ? nv_part_cpu_split(part) : 0);       // (blocks made on more than one thread)
     read.o["culled"] = sess::integer(part ? nv_part_culled(part) : 0);
     read.o["room_freed"] = sess::integer(part ? nv_part_room_freed(part) : 0);     // (partials let go at the voice cap)      // (silent partials freed at their notes' stamps)     // (notes with no room: MOST VOICES', or the slab's)

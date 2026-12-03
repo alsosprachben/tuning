@@ -967,5 +967,6 @@
  "CPU THREADS": "HILOS DE CPU",
  "{0} of {1} cores": "{0} de {1} núcleos",
  "{0} FAST": "{0} RÁPIDOS",
- "{0} of {1} cores, {2} fast": "{0} de {1} núcleos, {2} rápidos"
+ "{0} of {1} cores, {2} fast": "{0} de {1} núcleos, {2} rápidos",
+ "BLOCKS PER GPU TRIP": "BLOQUES POR VIAJE A LA GPU"
 }

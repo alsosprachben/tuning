@@ -116,7 +116,7 @@ def main(argv):
         s0 = dev(rp[0])
         gpu_have = bool(s0.get("gpu_have"))
         want(s0.get("set") == dict(buffer_ms="auto", device_bursts="auto", memory_mb="auto", gpu="auto", thin="auto", cpu_hold="auto",
-                                   perf_hints="auto", fast_cores="auto", voices="auto", cull="auto", gpu_math="auto", gpu_spl="auto", drop_db="auto", cpu_threads="auto"),
+                                   perf_hints="auto", fast_cores="auto", voices="auto", cull="auto", gpu_math="auto", gpu_spl="auto", drop_db="auto", cpu_threads="auto", gpu_trip="auto"),
              "every setting AUTO at first: %s" % json.dumps(s0.get("set")))
         want(s0.get("auto", {}).get("buffer_ms") == 10 and s0.get("auto", {}).get("thin") == 100,
              "what AUTO is here: %s" % json.dumps(s0.get("auto")))
@@ -165,7 +165,7 @@ def main(argv):
     if len(rp) >= 2:
         s = dev(rp[0])
         want(s.get("set") == dict(buffer_ms=40, device_bursts="auto", memory_mb=64, gpu="off", thin="never", cpu_hold="auto",
-                                  perf_hints="auto", fast_cores="auto", voices="auto", cull="auto", gpu_math="auto", gpu_spl="auto", drop_db="auto", cpu_threads="auto"),
+                                  perf_hints="auto", fast_cores="auto", voices="auto", cull="auto", gpu_math="auto", gpu_spl="auto", drop_db="auto", cpu_threads="auto", gpu_trip="auto"),
              "the card's state as kept: %s" % json.dumps(s.get("set")))
         want(s.get("now", {}).get("buffer_ms") == 40 and s.get("now", {}).get("thin") == 0 and s.get("now", {}).get("memory_mb") == 64
              and s.get("now", {}).get("gpu") in ("off", "none"), "in force: %s" % json.dumps(s.get("now")))
@@ -339,6 +339,23 @@ def main(argv):
          "honoured at the next start")
     want(len(rp) >= 2 and dev(rp[1]).get("now", {}).get("cpu_threads") == 1 and json.load(open(dj)).get("cpu_threads") == "auto",
          "AUTO again: 1")
+    # ---- 11. BLOCKS PER GPU TRIP: kept, from the next start
+    print("11 GPU trips")
+    prev = json.load(open(dj))
+    with open(dj, "w") as f:
+        json.dump(dict(prev, starts_unfinished=0), f)
+    rc, text, rp = run(nvx, d, "run16", ["wait 3000", call("gpu_trip", 4), call("gpu_trip", 3)])
+    if len(rp) >= 2:
+        want(dev(rp[0]).get("set", {}).get("gpu_trip") == 4 and dev(rp[0]).get("now", {}).get("gpu_trip") == 1, "4 set, from the next start")
+        want(refused(rp[1]), "3 refused")
+    prev = json.load(open(dj))
+    with open(dj, "w") as f:
+        json.dump(dict(prev, starts_unfinished=0), f)
+    rc, text, rp = run(nvx, d, "run17", ["wait 3000", 'call {"call":"setup"}', call("gpu_trip", "auto")])
+    if len(rp) >= 1 and dev(rp[0]).get("gpu_have"):
+        want("--gpu-trip=4" in text and "GPU trips of 4 blocks" in text and dev(rp[0]).get("now", {}).get("gpu_trip") == 4,
+             "honoured at the next start")
+    want(json.load(open(dj)).get("gpu_trip") == "auto", "AUTO again")
     print("this device's settings: %d wrong" % len(bad))
     return 1 if bad else 0
 

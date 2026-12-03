@@ -1510,6 +1510,7 @@ struct nv_host {
         int spl = -1;                   // (-1 auto (1), else 1, 2, 4 or 8: the samples each GPU work-item makes)
         double drop = -1.0;             // (-1 auto (60), else dB under the loudest partial: dropped at the voice cap)
         int threads = -1;               // (-1 auto, else 1 to 16: the threads the processor's partials are made on)
+        int trip = -1;                  // (-1 auto (1), else 1, 2, 4 or 8: blocks per GPU trip)
     };
     DevSet dev_set;                     // (dev_mu)
     std::mutex dev_mu;
@@ -2075,6 +2076,15 @@ struct nv_host {
     std::shared_ptr<std::atomic<bool>> quit = std::make_shared<std::atomic<bool>>(false);
     bool stopping() const { return g_stop.load() || quit->load(); }
     long long BLK;                          // (the export's block)
+    // GPU TRIPS (--gpu-trip=N; the Setup card's BLOCKS PER GPU TRIP, from the next start): N blocks
+    // stepped and made at once -- the GPU set up and launched once for them -- and handed out one
+    // by one; what arrives meanwhile waits for the next trip. Only where blocks are made ahead of
+    // the device (the rubato's render thread, or a test's): a callback that must answer each block
+    // in its own time could not carry N at once
+    int gpu_trip = 1;                       // (asked: 1, 2, 4 or 8)
+    long long trip_n0 = -1, trip_len = 0;   // (the trip being handed out: its first frame, its frames)
+    std::vector<float> trip_buf;            // (its samples, interleaved)
+    std::atomic<long> trips_made{0};
     const Export::Reg *rg0;                 // (the start's register)
     int open(int argc, char **argv);        // (-1: opened, else the exit code)
     void start();                           // the workers and the builder, for playing

@@ -326,6 +326,24 @@ inline void draw_setup(App &a)
             if (h >= 0)
                 do_key = "gpu_spl", do_val = h == 0 ? "\"auto\"" : std::to_string(SP[h - 1]);
         }
+        if (flag(dv, "gpu_have")) {             // BLOCKS PER GPU TRIP: several blocks set up and launched at once
+            static const int TP[4] = {1, 2, 4, 8};
+            const bool s_auto = is_auto("gpu_trip");
+            const int setn = s_auto ? 0 : (int)num(set, "gpu_trip"), nown = (int)num(now, "gpu_trip"), want = s_auto ? 1 : setn;
+            const J *cpu = dv->get("cpu");
+            std::string fig = want != nown ? TF("{0} now, {1} on restart", {std::to_string(nown), std::to_string(want)}) : std::to_string(nown);
+            if (nown > 1 && cpu && !flag(cpu, "rubato"))
+                fig = T("needs BORROW TIME WHEN LATE");
+            std::vector<std::string> words = {TF("AUTO: {0}", {"1"})};   // i18n-skip
+            std::vector<bool> lit = {s_auto};
+            for (int n : TP) {
+                words.push_back(std::to_string(n));
+                lit.push_back(setn == n);
+            }
+            const int h = row(T("BLOCKS PER GPU TRIP"), fig, false, "sudtrip", words, lit);
+            if (h >= 0)
+                do_key = "gpu_trip", do_val = h == 0 ? "\"auto\"" : std::to_string(TP[h - 1]);
+        }
         {                                       // SILENT PARTIALS: a synth note's slots of no weight dropped at its start, or kept
             const std::string sv = set ? str(set, "cull") : std::string(), nw = str(now, "cull");
             const int h = row(T("SILENT PARTIALS"), nw == "keep" ? T("KEPT") : T("DROPPED"), false, "sudcull",
