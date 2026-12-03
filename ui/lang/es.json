@@ -963,5 +963,7 @@
  "DROP PARTIALS BELOW": "DESCARTAR PARCIALES BAJO",
  "{0} dB": "{0} dB",
  "{0} dB under the loudest": "{0} dB bajo el más fuerte",
- "Partials let go for room": "Parciales soltados para hacer sitio"
+ "Partials let go for room": "Parciales soltados para hacer sitio",
+ "CPU THREADS": "HILOS DE CPU",
+ "{0} of {1} cores": "{0} de {1} núcleos"
 }

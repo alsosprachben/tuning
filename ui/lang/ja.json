@@ -963,5 +963,7 @@
  "DROP PARTIALS BELOW": "倍音を省くしきい値",
  "{0} dB": "{0} dB",
  "{0} dB under the loudest": "最大から {0} dB 下",
- "Partials let go for room": "場所のために解放した倍音"
+ "Partials let go for room": "場所のために解放した倍音",
+ "CPU THREADS": "CPUスレッド",
+ "{0} of {1} cores": "{1}コア中 {0}"
 }

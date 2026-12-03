@@ -963,5 +963,7 @@
  "DROP PARTIALS BELOW": "ÉCARTER LES PARTIELS SOUS",
  "{0} dB": "{0} dB",
  "{0} dB under the loudest": "{0} dB sous le plus fort",
- "Partials let go for room": "Partiels libérés pour la place"
+ "Partials let go for room": "Partiels libérés pour la place",
+ "CPU THREADS": "THREADS CPU",
+ "{0} of {1} cores": "{0} sur {1} cœurs"
 }

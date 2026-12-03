@@ -273,6 +273,8 @@ void nv_part_gpu(void *h, void *vb, void *vbd, void *vds, void *vs, void *vz, vo
 void nv_part_gpu_min(void *h, long gpu_min);
 void nv_part_voice_max(void *h, long n);
 void nv_part_cull(void *h, int on);
+void nv_part_cpu_threads(void *h, int n);      // (THIS DEVICE's CPU THREADS: 1 to 16)
+long nv_part_cpu_split(void *h);               // (blocks made on more than one thread)
 void nv_part_drop_db(void *h, double db);   // (THIS DEVICE's DROP PARTIALS BELOW: dB under the loudest, at the voice cap)
 long nv_part_room_freed(void *h);         // (THIS DEVICE's SILENT PARTIALS: a Moog note's silent slots freed)
 long nv_part_culled(void *h);
@@ -1506,6 +1508,7 @@ struct nv_host {
         int math = -1;                  // (-1 auto (exact), 0 exact, 1 fast: the GPU's 32-bit draws and native trig)
         int spl = -1;                   // (-1 auto (1), else 1, 2, 4 or 8: the samples each GPU work-item makes)
         double drop = -1.0;             // (-1 auto (60), else dB under the loudest partial: dropped at the voice cap)
+        int threads = -1;               // (-1 auto, else 1 to 16: the threads the processor's partials are made on)
     };
     DevSet dev_set;                     // (dev_mu)
     std::mutex dev_mu;
@@ -1546,6 +1549,8 @@ struct nv_host {
     std::atomic<bool> cull_now{true};           // (SILENT PARTIALS in force)
     bool math_fast = false;                     // (GPU MATH as the GPU was opened: fast or exact -- a restart's to change)
     int spl_now = 1;
+    int auto_threads = 1;                       // (CPU THREADS: what AUTO is here -- --auto-cpu-threads -- and in force)
+    std::atomic<int> threads_now{1};
     std::atomic<double> drop_now{60.0};         // (DROP PARTIALS BELOW in force)                            // (GPU SAMPLES PER THREAD as the GPU was opened)       // (MOST VOICES: what AUTO is here -- --auto-voice-max, 0 no limit -- and in force)
     std::atomic<int> hold_pc{0};
     // (AUTO only where the render thread was given its raised priority: kept busy at an ordinary

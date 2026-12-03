@@ -249,6 +249,26 @@ inline void draw_setup(App &a)
             if (h >= 0)
                 do_key = "memory_mb", do_val = h == 0 ? "\"auto\"" : jnum(vals[(size_t)h - 1]);
         }
+        {                                       // CPU THREADS: the processor's partials split over this many of its cores
+            static const int TN[6] = {1, 2, 3, 4, 6, 8};
+            const J *cpu = dv->get("cpu");
+            const long cores = cpu ? (long)num(cpu, "n") : 0;
+            const bool s_auto = is_auto("cpu_threads");
+            const int setn = s_auto ? 0 : (int)num(set, "cpu_threads"), nown = (int)num(now, "cpu_threads");
+            std::vector<std::string> words = {TF("AUTO: {0}", {n0(num(au, "cpu_threads"))})};
+            std::vector<bool> lit = {s_auto};
+            std::vector<int> vals;
+            for (int n : TN)
+                if (cores <= 0 || n <= cores) {         // (none past the cores there are)
+                    words.push_back(std::to_string(n));
+                    lit.push_back(setn == n);
+                    vals.push_back(n);
+                }
+            const std::string fig = cores > 0 ? TF("{0} of {1} cores", {std::to_string(nown), std::to_string(cores)}) : std::to_string(nown);
+            const int h = row(T("CPU THREADS"), fig, false, "sudthr", words, lit);
+            if (h >= 0)
+                do_key = "cpu_threads", do_val = h == 0 ? "\"auto\"" : std::to_string(vals[(size_t)h - 1]);
+        }
         {                                       // THE GPU: never, or from how many voices sounding (the display's VOICES)
             static const long GN[7] = {1, 25, 50, 100, 200, 400, 800};
             if (!flag(dv, "gpu_have")) {

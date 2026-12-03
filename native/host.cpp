@@ -1046,6 +1046,15 @@ int nv_host::open(int argc, char **argv)
         cull_now = atoi(opt(argc, argv, "cull", "1").c_str()) != 0;
         nv_part_cull(part, cull_now ? 1 : 0);
     }
+    {                                           // (CPU THREADS: --cpu-threads; --auto-cpu-threads what AUTO is here)
+        auto clampt = [](int n) { return n < 1 ? 1 : n > 16 ? 16 : n; };
+        auto_threads = clampt(atoi(opt(argc, argv, "auto-cpu-threads", "1").c_str()));
+        threads_now = clampt(atoi(opt(argc, argv, "cpu-threads", std::to_string(auto_threads).c_str()).c_str()));
+        nv_part_cpu_threads(part, threads_now.load());
+        if (threads_now.load() > 1)
+            fprintf(stderr, "nvlive: the processor's partials made on %d threads (%u cores)\n", threads_now.load(),
+                    std::thread::hardware_concurrency());
+    }
     if (voices_now > 0) {
         nv_part_voice_max(part, voices_now);
         fprintf(stderr, "nvlive: at most %ld voices sounding at once\n", voices_now);
@@ -4004,6 +4013,16 @@ bool nv_host::device_set(const std::string &key, const sess::J &v, std::string &
         const double db = au ? 60.0 : v.d();
         drop_now = db;
         post([this, db](long long) { nv_part_drop_db(part, db); });
+    } else if (key == "cpu_threads") {
+        const long n = isnum ? (long)v.d() : 0;
+        if (!au && !(isnum && n >= 1 && n <= 16 && (double)n == v.d())) {
+            err = "cpu_threads: \"auto\" or 1 to 16";
+            return false;
+        }
+        dev_set.threads = au ? -1 : (int)n;
+        const int t = au ? auto_threads : (int)n;
+        threads_now = t;
+        post([this, t](long long) { nv_part_cpu_threads(part, t); });
     } else if (key == "gpu_spl") {
         const long n = isnum ? (long)v.d() : 0;
         if (!au && !(n == 1 || n == 2 || n == 4 || n == 8)) {
@@ -4050,7 +4069,7 @@ void nv_host::device_save()
         return;
     const DevSet &d = dev_set;
     const bool any = d.buffer_ms >= 0.0 || d.bursts > 0 || d.memory_mb >= 0.0 || d.gpu >= 0 || d.thin >= 0.0 || d.hold >= 0 || d.voices >= 0
-                     || d.cull >= 0 || d.math >= 0 || d.spl >= 0 || d.drop >= 0.0
+                     || d.cull >= 0 || d.math >= 0 || d.spl >= 0 || d.drop >= 0.0 || d.threads >= 0
                      || d.hints >= 0 || d.cores >= 0 || dev_starts > 0;
     if (!any && access(dev_path.c_str(), F_OK) != 0)
         return;
@@ -4070,6 +4089,7 @@ void nv_host::device_save()
     o.o["gpu_math"] = sess::str(d.math < 0 ? "auto" : d.math ? "fast" : "exact");
     o.o["gpu_spl"] = d.spl < 0 ? sess::str("auto") : sess::integer(d.spl);
     o.o["drop_db"] = d.drop < 0.0 ? sess::str("auto") : numj(d.drop);
+    o.o["cpu_threads"] = d.threads < 0 ? sess::str("auto") : sess::integer(d.threads);
     o.o["perf_hints"] = onoff(d.hints);
     o.o["fast_cores"] = onoff(d.cores);
     o.o["starts_unfinished"] = sess::integer(dev_starts);
@@ -4133,6 +4153,9 @@ sess::J nv_host::device_state()
     set.o["drop_db"] = d.drop < 0.0 ? sess::str("auto") : sess::real(d.drop);
     au.o["drop_db"] = sess::real(60.0);
     now.o["drop_db"] = sess::real(drop_now.load());
+    set.o["cpu_threads"] = d.threads < 0 ? sess::str("auto") : sess::integer(d.threads);
+    au.o["cpu_threads"] = sess::integer(auto_threads);
+    now.o["cpu_threads"] = sess::integer(threads_now.load());
     set.o["perf_hints"] = onoff(d.hints);
     set.o["fast_cores"] = onoff(d.cores);
     au.o["cpu_hold"] = sess::integer(auto_hold);
@@ -4147,6 +4170,7 @@ sess::J nv_host::device_state()
         sess::J cpu = sess::obj();
         cpu.o["rows"] = sess::boolean(power_rows);
         cpu.o["cores"] = sess::str(pc.say);
+        cpu.o["n"] = sess::integer((long)std::thread::hardware_concurrency());
         cpu.o["kinds"] = sess::boolean(!pc.fast.empty());
         cpu.o["hints_have"] = sess::boolean(nv::perf::hint_api().ok);
         cpu.o["rubato"] = sess::boolean(rub_on);        // (the keeping busy is the render thread's: none without it)
@@ -4214,6 +4238,7 @@ sess::J nv_host::device_state()
     read.o["over"] = sess::integer(over);
     read.o["shed"] = sess::integer(part ? nv_part_partials_shed(part) : 0);
     read.o["dropped"] = sess::integer(part ? nv_part_dropped(part) : 0);
+    read.o["split"] = sess::integer(part ? nv_part_cpu_split(part) : 0);       // (blocks made on more than one thread)
     read.o["culled"] = sess::integer(part ? nv_part_culled(part) : 0);
     read.o["room_freed"] = sess::integer(part ? nv_part_room_freed(part) : 0);     // (partials let go at the voice cap)      // (silent partials freed at their notes' stamps)     // (notes with no room: MOST VOICES', or the slab's)
     read.o["held_mb"] = sess::real(std::round(held / 1048576.0));

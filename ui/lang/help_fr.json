@@ -2941,7 +2941,7 @@
  },
  "sc:presets/terms/3/1": {
   "en": "Takes it away.",
-  "t": "Le supprime."
+  "t": "La supprime."
  },
  "sc:presets/terms/4/0": {
   "en": "AS MIDI",
@@ -3415,123 +3415,123 @@
   "en": "The most memory the sounds may take. AUTO: half of what the system had free at the start. Larger: big sounds are built whole. Smaller: safer where the system closes the app. A sound too big is built from its middle octaves out, the rest as played. Sounds no part plays are let go first.",
   "t": "La mémoire maximale que les sons peuvent occuper. AUTO : la moitié de ce que le système avait de libre au démarrage. Plus grand : les grands sons sont construits en entier. Plus petit : plus sûr là où le système ferme l'app. Un son trop grand est construit à partir de ses octaves médianes, le reste en jouant. Les sons qu'aucune partie ne joue sont libérés d'abord."
  },
- "su:device/terms/3/0": {
+ "su:device/terms/4/0": {
   "en": "THE GPU",
   "t": "LE GPU"
  },
- "su:device/terms/3/1": {
+ "su:device/terms/4/1": {
   "en": "From how many voices the graphics chip helps render the sound; the display counts the voices sounding. A few voices are quicker on the processor, many on the graphics chip, and where the two cross differs from device to device. OFF: never. 1: from the first note. To find it, hold many notes and try the numbers: keep the one where CPU on the display reads lowest. On Android AUTO is OFF: a phone's graphics chip, asked every few milliseconds, often manages far fewer voices than its processor.",
   "t": "À partir de combien de voix la puce graphique aide à calculer le son ; l'afficheur compte les voix qui sonnent. Peu de voix vont plus vite sur le processeur, beaucoup sur la puce graphique, et le point où les deux se croisent varie d'un appareil à l'autre. OFF : jamais. 1 : dès la première note. Pour le trouver : tenez beaucoup de notes et essayez les nombres ; gardez celui où le CPU de l'afficheur est le plus bas. Sur Android, AUTO vaut OFF : la puce graphique d'un téléphone, sollicitée toutes les quelques millisecondes, gère souvent bien moins de voix que son processeur."
  },
- "su:device/terms/4/1": {
+ "su:device/terms/5/1": {
   "en": "EXACT: the graphics chip computes exactly what the processor would, noise and all. FAST: its noise and a pipe's chiff drawn from a 32-bit hash instead of a 64-bit one, and its sines from the chip's own quick functions; phones' graphics chips (Adreno, Mali, Samsung's) do 64-bit sums slowly. The noise is as random but not the same draw, and a pure tone may carry a faint error. From the next start.",
   "t": "EXACT : la puce graphique calcule exactement ce que calculerait le processeur, bruit compris. RAPIDE : son bruit et le chiff d'un tuyau tirés d'un hachage de 32 bits au lieu de 64, et ses sinus des fonctions rapides de la puce ; les puces graphiques des téléphones (Adreno, Mali, Samsung) font lentement les calculs sur 64 bits. Le bruit est aussi aléatoire mais pas le même tirage, et un son pur peut porter une légère erreur. Au prochain démarrage."
  },
- "su:device/terms/5/1": {
+ "su:device/terms/6/1": {
   "en": "OpenCL only (Android, Linux). How many samples each of the graphics chip's threads makes: more turns each partial's wave by a multiply from one sample to the next instead of a sine each time, and reads its description once for them. 1 is as before. From the next start.",
   "t": "OpenCL seulement (Android, Linux). Combien d'échantillons calcule chaque thread de la puce graphique : plus fait tourner l'onde de chaque partiel d'un échantillon au suivant par une multiplication au lieu d'un sinus à chaque fois, et lit sa description une seule fois pour tous. 1 : comme avant. Au prochain démarrage."
  },
- "su:device/terms/6/1": {
+ "su:device/terms/7/1": {
   "en": "A synth note is built with every oscillator's harmonics, including those turned off, so a knob can bring them in. DROP: the ones that make no sound are let go as the note starts, which can save most of its voices (Sine Lead: about 350 to under 30). An oscillator turned up while a note is held is then heard from the next note. KEEP: every harmonic stays, as before.",
   "t": "Une note de synthé est construite avec les harmoniques de chaque oscillateur, même éteint, pour qu'un bouton puisse les faire entrer. ÉCARTER : celles qui ne sonnent pas sont libérées au début de la note, ce qui peut économiser la plupart de ses voix (Sine Lead : d'environ 350 à moins de 30). Un oscillateur monté pendant une note tenue s'entend alors dès la note suivante. GARDER : toutes les harmoniques restent, comme avant."
  },
- "su:device/terms/7/1": {
+ "su:device/terms/8/1": {
   "en": "The most voices that may sound at once: the same count as VOICES on the display. A weaker device, or its graphics chip, can take only so many. Past the limit the quietest partials sounding are let go to make room, each note keeping its two loudest, so notes go on; only where even that cannot make room does a new note not sound (Notes with no room). AUTO: no limit.",
   "t": "Le plus de voix qui peuvent sonner à la fois : le même compte que VOIX sur l'afficheur. Un appareil plus faible, ou sa puce graphique, n'en supporte qu'un certain nombre. Au-delà, les partiels les plus faibles qui sonnent sont libérés pour faire de la place, chaque note gardant ses deux plus forts, si bien que les notes continuent ; seulement là où même cela ne suffit pas, une nouvelle note ne sonne pas (Notes sans place). AUTO : sans limite."
  },
- "su:device/terms/8/1": {
+ "su:device/terms/9/1": {
   "en": "As the voices near MOST VOICES, partials this far under the loudest one sounding fade out and are let go: none at 80% of the limit, this threshold at the limit. Lower keeps more detail; higher thins sooner and frees more.",
   "t": "Quand les voix approchent VOIX AU PLUS, les partiels autant sous le plus fort qui sonne s'estompent et sont libérés : aucun à 80 % de la limite, ce seuil à la limite. Plus bas garde plus de détail ; plus haut allège plus tôt et libère davantage."
  },
- "su:device/terms/9/0": {
+ "su:device/terms/10/0": {
   "en": "THIN THE SOUND UNDER LOAD",
   "t": "ALLÉGER LE SON SOUS CHARGE"
  },
- "su:device/terms/9/1": {
+ "su:device/terms/10/1": {
   "en": "When blocks of sound take too long, the quietest upper partials are let go so the rest plays on. AUTO: thinning starts once blocks take all of their time. 70%, 85%: sooner, at about that share of it. NEVER: nothing is thinned, and an overload is heard as clicks or borrowed time.",
   "t": "Quand les blocs de son prennent trop de temps, les partiels aigus les plus faibles sont abandonnés pour que le reste continue. AUTO : l'allègement commence quand les blocs prennent tout leur temps. 70%, 85% : plus tôt, à environ cette part de celui-ci. JAMAIS : rien n'est allégé, et une surcharge s'entend comme des clics ou du temps emprunté."
  },
- "su:device/terms/10/0": {
+ "su:device/terms/11/0": {
   "en": "KEEP THE PROCESSOR BUSY",
   "t": "GARDER LE PROCESSEUR OCCUPÉ"
  },
- "su:device/terms/10/1": {
+ "su:device/terms/11/1": {
   "en": "Android only. On battery a phone lets its processor's speed fall the moment the music's thread looks idle, and the next chord is made slowly. This keeps the thread busy for that share of its time while notes sound and for 20 seconds after, never at rest. More: steadier under sudden load, and more battery used. AUTO is 50% where Android gave the thread its priority; without that priority it does harm, so AUTO is then off.",
   "t": "Android seulement. Sur batterie, un téléphone laisse tomber la vitesse du processeur dès que le thread de la musique semble inactif, et l'accord suivant est calculé lentement. Ceci garde le thread occupé pendant cette part de son temps tant que des notes sonnent et 20 secondes après, jamais au repos. Plus : plus stable sous une charge soudaine, et plus de batterie consommée. AUTO vaut 50% là où Android a donné sa priorité au thread ; sans cette priorité cela nuit, et AUTO est alors désactivé."
  },
- "su:device/terms/11/0": {
+ "su:device/terms/12/0": {
   "en": "PERFORMANCE HINTS",
   "t": "INDICATIONS DE PERFORMANCE"
  },
- "su:device/terms/11/1": {
+ "su:device/terms/12/1": {
   "en": "Android 13 and later. The app tells Android which thread makes the music and how long a block may take, and Android raises the processor's speed when blocks run late. Not every phone listens.",
   "t": "Android 13 et suivants. L'app indique à Android quel thread fait la musique et combien de temps un bloc peut prendre, et Android augmente la vitesse du processeur quand les blocs sont en retard. Tous les téléphones n'en tiennent pas compte."
  },
- "su:device/terms/12/0": {
+ "su:device/terms/13/0": {
   "en": "FAST CORES ONLY",
   "t": "CŒURS RAPIDES SEULEMENT"
  },
- "su:device/terms/12/1": {
+ "su:device/terms/13/1": {
   "en": "Keeps the music's thread off the phone's slowest cores. The figure shows the cores and their top speeds. Try it if blocks run late while CPU on the display is low.",
   "t": "Tient le thread de la musique à l'écart des cœurs les plus lents du téléphone. Le chiffre montre les cœurs et leurs vitesses maximales. Essayez-le si des blocs sont en retard alors que le CPU de l'afficheur est bas."
  },
- "su:device/terms/13/0": {
+ "su:device/terms/14/0": {
   "en": "Underruns",
   "t": "Décrochages"
  },
- "su:device/terms/13/1": {
+ "su:device/terms/14/1": {
   "en": "Times the device ran out of sound: a click or a gap. Counted from your last change here.",
   "t": "Nombre de fois où l'appareil a manqué de son : un clic ou un trou. Compté depuis votre dernier changement ici."
  },
- "su:device/terms/14/0": {
+ "su:device/terms/15/0": {
   "en": "Blocks late",
   "t": "Blocs en retard"
  },
- "su:device/terms/14/1": {
+ "su:device/terms/15/1": {
   "en": "The share of blocks that took longer than their time.",
   "t": "La part des blocs qui ont pris plus que leur temps."
  },
- "su:device/terms/15/0": {
+ "su:device/terms/16/0": {
   "en": "Partials thinned",
   "t": "Partiels allégés"
  },
- "su:device/terms/15/1": {
+ "su:device/terms/16/1": {
   "en": "How many partials were let go under load.",
   "t": "Combien de partiels ont été abandonnés sous charge."
  },
- "su:device/terms/16/1": {
+ "su:device/terms/17/1": {
   "en": "Notes that did not sound because MOST VOICES was reached.",
   "t": "Notes qui n'ont pas sonné parce que VOIX AU PLUS était atteint."
  },
- "su:device/terms/17/1": {
+ "su:device/terms/18/1": {
   "en": "How many quiet partials were let go to keep under MOST VOICES.",
   "t": "Combien de partiels faibles ont été libérés pour rester sous VOIX AU PLUS."
  },
- "su:device/terms/18/1": {
+ "su:device/terms/19/1": {
   "en": "How many silent harmonics were let go as their notes started.",
   "t": "Combien d'harmoniques muettes ont été libérées au début de leurs notes."
  },
- "su:device/terms/19/0": {
+ "su:device/terms/20/0": {
   "en": "Least left as the device asked",
   "t": "Reste minimal à la demande"
  },
- "su:device/terms/19/1": {
+ "su:device/terms/20/1": {
   "en": "The least sound still ready when the device asked for more. Near zero is close to a dropout.",
   "t": "Le minimum de son encore prêt quand l'appareil en a redemandé. Près de zéro, un décrochage est proche."
  },
- "su:device/terms/20/0": {
+ "su:device/terms/21/0": {
   "en": "The device's own underruns",
   "t": "Décrochages de l'appareil lui-même"
  },
- "su:device/terms/20/1": {
+ "su:device/terms/21/1": {
   "en": "Android's own count of dropouts after the app has handed the sound over.",
   "t": "Le compte propre à Android des décrochages après que l'app a remis le son."
  },
- "su:device/terms/21/0": {
+ "su:device/terms/22/0": {
   "en": "Battery saver",
   "t": "Économiseur de batterie"
  },
- "su:device/terms/21/1": {
+ "su:device/terms/22/1": {
   "en": "Android's battery saver holds the processor back, and switches itself off on the charger. If the app plays well only when plugged in, turn battery saver off while playing.",
   "t": "L'économiseur de batterie d'Android bride le processeur et se désactive de lui-même sur le chargeur. Si l'app ne joue bien que branchée, désactivez l'économiseur de batterie pendant que vous jouez."
  },
@@ -4014,5 +4014,9 @@
  "toc/credits": {
   "en": "About",
   "t": "À propos"
+ },
+ "su:device/terms/3/1": {
+  "en": "How many of the processor's cores share the work of making the sound. 1 is as before: one core makes every voice. More: each block of sound is split between them, so more voices play before blocks come late; phones with many cores gain most. The figure says how many the device has. If Blocks late counts up with more, choose fewer: a busy phone may slow its other cores. The sound is the same to a hair.",
+  "t": "Combien de cœurs du processeur se partagent le travail du son. 1 : comme avant, un cœur fait chaque voix. Plus : chaque bloc de son est réparti entre eux, de sorte que plus de voix jouent avant que les blocs n'arrivent en retard ; les téléphones à nombreux cœurs y gagnent le plus. Le chiffre dit combien l'appareil en a. Si Blocs en retard augmente avec plus, choisissez moins : un téléphone chargé peut ralentir ses autres cœurs. Le son reste le même à un cheveu près."
  }
 }

@@ -13584,6 +13584,45 @@ struct Part {
         std::vector<int> i[8];
         std::vector<float> BL, BR, BSL, BSR, oL, oR;
     } rn;
+    // CPU THREADS (nv_part_cpu_threads; the Setup card's THIS DEVICE): the busy rows of a block on
+    // the processor split into cpu_threads PIECES -- each kernel's rows cut evenly, in slot order --
+    // each piece gathered into its own columns and summed into its own buffers by whichever member
+    // of the team takes it, and the pieces added into the block IN THEIR ORDER: the same samples
+    // however the work fell, a hair (float addition's order) from one thread's. The team is made on
+    // the render thread at the first block that wants it (its priority, its cores, as the GPU's)
+    struct Piece {
+        std::vector<double> d[6];
+        std::vector<float> f[40];
+        std::vector<long> l[2];
+        std::vector<int> i[8];
+        std::vector<float> L, R, SL, SR;
+    };
+    std::atomic<int> cpu_threads{1};        // (asked: set by any thread, taken up at a block)
+    int ct_n = 0;                           // (the pieces and team made for: the render thread's)
+    std::vector<Piece> pieces;
+    std::unique_ptr<nv::Team> cteam;
+    long long cpu_split_blocks = 0;         // (blocks made in pieces: the log's, the card's)
+    void cpu_pieces(int T, long frames)
+    {
+        if (T == ct_n)
+            return;
+        cteam.reset();
+        pieces.clear();
+        if (T > 1) {
+            pieces.resize((size_t)T);
+            const size_t n = (size_t)S.cap / (size_t)T + 64;
+            for (Piece &pc : pieces) {
+                for (auto &v : pc.d) v.reserve(n);
+                for (auto &v : pc.f) v.reserve(n);
+                for (auto &v : pc.l) v.reserve(n);
+                for (auto &v : pc.i) v.reserve(n);
+                for (auto *v : {&pc.L, &pc.R, &pc.SL, &pc.SR})
+                    v->reserve((size_t)std::max(frames, 4096L));
+            }
+            cteam.reset(new nv::Team(T, 300000, true));
+        }
+        ct_n = T;
+    }
     void rt_prepare(long frames)
     {
         size_t n = (size_t)S.cap + 4096;      // (~20 MB at 65536 slots: every column a block can gather)
@@ -13682,14 +13721,16 @@ struct Part {
         // no moving filter -- as live's slab hands blockrender.synth_partials
         // its LANG (lobe_fn's cone library)
         void *svk = cone_on ? scone : sv;
-        auto call = [&](void *fn, const long *rows, long n, bool whole, bool damp) {
+        // (pc: a piece's own columns and buffers -- CPU THREADS -- or NULL, render_now's)
+        auto call_in = [&](void *fn, const long *rows, long n, bool whole, bool damp, Piece *pc, float *L, float *R,
+                           float *SL, float *SR) {
             if (!n)
                 return;
             // columns gathered (a set of rows), or the slab's own (the whole range)
-            std::vector<double> *d = rn.d;
-            std::vector<float> *f = rn.f;
-            std::vector<long> *l = rn.l;
-            std::vector<int> *i = rn.i;
+            std::vector<double> *d = pc ? pc->d : rn.d;
+            std::vector<float> *f = pc ? pc->f : rn.f;
+            std::vector<long> *l = pc ? pc->l : rn.l;
+            std::vector<int> *i = pc ? pc->i : rn.i;
             auto gd = [&](const std::vector<double> &c, int k) {
                 if (whole) return c.data();
                 d[k].resize(n); for (long q = 0; q < n; q++) d[k][q] = c[rows[q]]; return (const double *)d[k].data();
@@ -13743,7 +13784,52 @@ struct Part {
                 ((nv_voice_fn)fn)(VOICE_ARGS);
             }
         };
-        if (!mxr.empty()) {
+        auto call = [&](void *fn, const long *rows, long n, bool whole, bool damp) {
+            call_in(fn, rows, n, whole, damp, nullptr, L, R, SL, SR);
+        };
+        const int T = std::max(1, std::min(16, cpu_threads.load(std::memory_order_relaxed)));
+        if (T != ct_n)
+            cpu_pieces(T, frames);
+        const long nrows = (long)(keep.size() + xr.size() + dm.size() + mxr.size());
+        if (T > 1 && nrows >= 32L * T) {
+            // CPU THREADS: each kernel's rows cut into T pieces, a piece's share of every kernel in
+            // its own buffers, taken by the team's members; then added in the pieces' order
+            struct Grp { void *fn; const std::vector<long> *v; bool damp; } grp[4] = {
+                {svk, &keep, false}, {sx, &xr, false}, {sd, &dm, true}, {smx, &mxr, true}};
+            std::atomic<int> next{0};
+            cteam->run([&](int) {
+                for (int k; (k = next.fetch_add(1)) < T;) {
+                    Piece &pc = pieces[(size_t)k];
+                    float *pS = nullptr, *pR2 = nullptr;
+                    pc.L.assign((size_t)frames, 0.0f);
+                    pc.R.assign((size_t)frames, 0.0f);
+                    if (SL) {
+                        pc.SL.assign((size_t)frames, 0.0f);
+                        pc.SR.assign((size_t)frames, 0.0f);
+                        pS = pc.SL.data();
+                        pR2 = pc.SR.data();
+                    }
+                    for (const Grp &g : grp) {
+                        const long m = (long)g.v->size(), lo = m * k / T, hi2 = m * (k + 1) / T;
+                        if (hi2 > lo)
+                            call_in(g.fn, g.v->data() + lo, hi2 - lo, false, g.damp, &pc, pc.L.data(), pc.R.data(), pS, pR2);
+                    }
+                }
+            });
+            for (int k = 0; k < T; k++) {
+                const Piece &pc = pieces[(size_t)k];
+                for (long j = 0; j < frames; j++) {
+                    L[j] += pc.L[(size_t)j];
+                    R[j] += pc.R[(size_t)j];
+                }
+                if (SL)
+                    for (long j = 0; j < frames; j++) {
+                        SL[j] += pc.SL[(size_t)j];
+                        SR[j] += pc.SR[(size_t)j];
+                    }
+            }
+            cpu_split_blocks++;
+        } else if (!mxr.empty()) {
             call(svk, keep.data(), (long)keep.size(), false, false);
             call(sx, xr.data(), (long)xr.size(), false, false);
             call(sd, dm.data(), (long)dm.size(), false, true);
@@ -16111,6 +16197,8 @@ void nv_part_gpu(void *h, void *vb, void *vbd, void *vds, void *vs, void *vz, vo
 // ...its threshold moved while playing (the Setup card's THE GPU: WHEN BUSY, ALWAYS) -- between
 // two blocks, as every switch
 void nv_part_voice_max(void *h, long n) { ((nv::slab::Part *)h)->S.busy_max = n > 0 ? n : 0; }
+void nv_part_cpu_threads(void *h, int n) { ((nv::slab::Part *)h)->cpu_threads = n < 1 ? 1 : n > 16 ? 16 : n; }
+long nv_part_cpu_split(void *h) { return (long)((nv::slab::Part *)h)->cpu_split_blocks; }
 void nv_part_cull(void *h, int on) { ((nv::slab::Part *)h)->S.cull_silent = on != 0; }
 void nv_part_drop_db(void *h, double db) { ((nv::slab::Part *)h)->drop_db = db < 20.0 ? 20.0 : db > 120.0 ? 120.0 : db; }
 long nv_part_room_freed(void *h) { return ((nv::slab::Part *)h)->room_freed; }

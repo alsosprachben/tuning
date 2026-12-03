@@ -793,6 +793,11 @@ HELP = {
                  'The most memory the sounds may take. AUTO: half of what the system had free at the start. Larger: big '
                  'sounds are built whole. Smaller: safer where the system closes the app. A sound too big is built from '
                  'its middle octaves out, the rest as played. Sounds no part plays are let go first.'],
+                ['CPU THREADS',
+                 "How many of the processor's cores share the work of making the sound. 1 is as before: one core makes "
+                 'every voice. More: each block of sound is split between them, so more voices play before blocks come '
+                 "late; phones with many cores gain most. The figure says how many the device has. If Blocks late counts "
+                 'up with more, choose fewer: a busy phone may slow its other cores. The sound is the same to a hair.'],
                 ['THE GPU',
                  'From how many voices the graphics chip helps render the sound; the display counts the voices sounding. '
                  'A few voices are quicker on the processor, many on the graphics chip, and where the two cross differs '

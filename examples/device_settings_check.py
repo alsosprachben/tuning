@@ -116,7 +116,7 @@ def main(argv):
         s0 = dev(rp[0])
         gpu_have = bool(s0.get("gpu_have"))
         want(s0.get("set") == dict(buffer_ms="auto", device_bursts="auto", memory_mb="auto", gpu="auto", thin="auto", cpu_hold="auto",
-                                   perf_hints="auto", fast_cores="auto", voices="auto", cull="auto", gpu_math="auto", gpu_spl="auto", drop_db="auto"),
+                                   perf_hints="auto", fast_cores="auto", voices="auto", cull="auto", gpu_math="auto", gpu_spl="auto", drop_db="auto", cpu_threads="auto"),
              "every setting AUTO at first: %s" % json.dumps(s0.get("set")))
         want(s0.get("auto", {}).get("buffer_ms") == 10 and s0.get("auto", {}).get("thin") == 100,
              "what AUTO is here: %s" % json.dumps(s0.get("auto")))
@@ -165,7 +165,7 @@ def main(argv):
     if len(rp) >= 2:
         s = dev(rp[0])
         want(s.get("set") == dict(buffer_ms=40, device_bursts="auto", memory_mb=64, gpu="off", thin="never", cpu_hold="auto",
-                                  perf_hints="auto", fast_cores="auto", voices="auto", cull="auto", gpu_math="auto", gpu_spl="auto", drop_db="auto"),
+                                  perf_hints="auto", fast_cores="auto", voices="auto", cull="auto", gpu_math="auto", gpu_spl="auto", drop_db="auto", cpu_threads="auto"),
              "the card's state as kept: %s" % json.dumps(s.get("set")))
         want(s.get("now", {}).get("buffer_ms") == 40 and s.get("now", {}).get("thin") == 0 and s.get("now", {}).get("memory_mb") == 64
              and s.get("now", {}).get("gpu") in ("off", "none"), "in force: %s" % json.dumps(s.get("now")))
@@ -317,6 +317,28 @@ def main(argv):
         s0 = dev(rp[0])
         want("--gpu-spl=4" in text and "4 samples a work-item" in text and s0.get("now", {}).get("gpu_spl") == 4, "honoured at the next start")
         want(s0.get("auto", {}).get("gpu") == "off" and s0.get("now", {}).get("gpu") == "off", "AUTO OFF here (Android's): %s, %s" % (s0.get("auto", {}).get("gpu"), s0.get("now", {}).get("gpu")))
+    # ---- 10. CPU THREADS: in force at once, kept, honoured at the next start
+    print("10 CPU threads")
+    prev = json.load(open(dj))
+    with open(dj, "w") as f:
+        json.dump(dict(prev, starts_unfinished=0), f)
+    rc, text, rp = run(nvx, d, "run14", ["wait 3000", call("cpu_threads", 4), call("cpu_threads", 0), call("cpu_threads", 17),
+                                         call("cpu_threads", 2.5), call("cpu_threads", "many")])
+    if len(rp) >= 5:
+        s0 = dev(rp[0])
+        want(s0.get("set", {}).get("cpu_threads") == 4 and s0.get("now", {}).get("cpu_threads") == 4 and s0.get("auto", {}).get("cpu_threads") == 1,
+             "4 set, in force at once (AUTO 1)")
+        want(s0.get("cpu", {}).get("n", 0) >= 1, "the cores counted: %s" % s0.get("cpu", {}).get("n"))
+        want(all(refused(r) for r in rp[1:5]), "0, 17, 2.5 and \"many\" refused")
+    want(json.load(open(dj)).get("cpu_threads") == 4, "device.json: 4")
+    prev = json.load(open(dj))
+    with open(dj, "w") as f:
+        json.dump(dict(prev, starts_unfinished=0), f)
+    rc, text, rp = run(nvx, d, "run15", ["wait 3000", 'call {"call":"setup"}', call("cpu_threads", "auto")])
+    want("--cpu-threads=4" in text and "made on 4 threads" in text and len(rp) >= 2 and dev(rp[0]).get("now", {}).get("cpu_threads") == 4,
+         "honoured at the next start")
+    want(len(rp) >= 2 and dev(rp[1]).get("now", {}).get("cpu_threads") == 1 and json.load(open(dj)).get("cpu_threads") == "auto",
+         "AUTO again: 1")
     print("this device's settings: %d wrong" % len(bad))
     return 1 if bad else 0
 

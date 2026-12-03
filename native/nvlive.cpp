@@ -1770,6 +1770,7 @@ static int live_main(int argc, char **argv, bool own)
                     const int spn = sp && sp->is(sess::J::NUM) ? (int)sp->d() : -1;
                     ds.spl = spn == 1 || spn == 2 || spn == 4 || spn == 8 ? spn : -1;
                     ds.drop = numv("drop_db", 20.0, 120.0, -1.0);
+                    ds.threads = (int)numv("cpu_threads", 1.0, 16.0, -1.0);
                 }
                 const sess::J *vx = d.get("voices");
                 ds.voices = vx && vx->is(sess::J::STR) && vx->s == "none" ? 0 : (long)numv("voices", 64.0, 1e7, -1.0);
@@ -1809,6 +1810,8 @@ static int live_main(int argc, char **argv, bool own)
                     snprintf(b, sizeof b, "--drop-db=%g", ds.drop);
                     extra.push_back(b);
                 }
+                if (ds.threads >= 1)
+                    extra.push_back("--cpu-threads=" + std::to_string(ds.threads));
                 if (ds.hints >= 0)
                     extra.push_back("--perf-hints=" + std::to_string(ds.hints));
                 if (ds.cores >= 0)
@@ -1819,7 +1822,7 @@ static int live_main(int argc, char **argv, bool own)
                         || x.rfind("--gpu-", 0) == 0 || x.rfind("--no-governor", 0) == 0 || x.rfind("--govern-at", 0) == 0
                         || x.rfind("--cpu-hold", 0) == 0 || x.rfind("--perf-hints", 0) == 0 || x.rfind("--fast-cores", 0) == 0
                         || x.rfind("--voice-max", 0) == 0 || x.rfind("--cull", 0) == 0 || x.rfind("--gpu-math", 0) == 0
-                        || x.rfind("--drop-db", 0) == 0)
+                        || x.rfind("--drop-db", 0) == 0 || x.rfind("--cpu-threads", 0) == 0)
                         said += " " + x;
                 fprintf(stderr, "nvlive: this device's settings from %s:%s\n", h->dev_path.c_str(), said.empty() ? " all AUTO" : said.c_str());
             }
