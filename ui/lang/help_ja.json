@@ -2804,8 +2804,8 @@
   "t": "オーディオバッファ"
  },
  "su:device/terms/0/1": {
-  "en": "How much sound is kept ready ahead of the device. Smaller: the keys answer sooner. Larger: fewer dropouts. If Underruns counts up, choose the next larger. Where it cannot change while playing, it says it will from the next start.",
-  "t": "デバイスより先に用意しておく音の量です。小さくすると鍵盤の反応が速くなり、大きくすると音切れが減ります。音切れの数が増えるなら、ひとつ大きい値を選んでください。演奏中に変えられない場合は、次回起動から有効になると表示されます。"
+  "en": "How much sound is kept ready ahead of the device. Smaller: the keys answer sooner. Larger: fewer dropouts. If Underruns counts up, choose the next larger. Where it cannot change while playing, it says it will from the next start. On Android it is never less than the device buffer and one burst more: for less, lower the device buffer first.",
+  "t": "デバイスより先に用意しておく音の量です。小さくすると鍵盤の反応が速くなり、大きくすると音切れが減ります。音切れの数が増えるなら、ひとつ大きい値を選んでください。演奏中に変えられない場合は、次回起動から有効になると表示されます。Androidでは、デバイスのバッファにバースト1つ分を足した量より小さくはなりません。もっと小さくするには、先にデバイスのバッファを減らしてください。"
  },
  "su:device/terms/1/0": {
   "en": "DEVICE BUFFER, IN BURSTS",

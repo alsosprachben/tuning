@@ -2804,8 +2804,8 @@
   "t": "TAMPON AUDIO"
  },
  "su:device/terms/0/1": {
-  "en": "How much sound is kept ready ahead of the device. Smaller: the keys answer sooner. Larger: fewer dropouts. If Underruns counts up, choose the next larger. Where it cannot change while playing, it says it will from the next start.",
-  "t": "Combien de son est tenu prêt en avance sur l'appareil. Plus petit : les touches répondent plus vite. Plus grand : moins de décrochages. Si Décrochages augmente, choisissez la valeur supérieure. Là où il ne peut pas changer en jouant, il indique qu'il vaudra au prochain démarrage."
+  "en": "How much sound is kept ready ahead of the device. Smaller: the keys answer sooner. Larger: fewer dropouts. If Underruns counts up, choose the next larger. Where it cannot change while playing, it says it will from the next start. On Android it is never less than the device buffer and one burst more: for less, lower the device buffer first.",
+  "t": "Combien de son est tenu prêt en avance sur l'appareil. Plus petit : les touches répondent plus vite. Plus grand : moins de décrochages. Si Décrochages augmente, choisissez la valeur supérieure. Là où il ne peut pas changer en jouant, il indique qu'il vaudra au prochain démarrage. Sur Android, il n'est jamais inférieur au tampon de l'appareil plus une rafale : pour moins, réduisez d'abord le tampon de l'appareil."
  },
  "su:device/terms/1/0": {
   "en": "DEVICE BUFFER, IN BURSTS",

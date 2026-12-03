@@ -449,6 +449,7 @@ struct OutStats {
     int burst = 0, device_frames = 0, capacity = 0, callback_max = 0;
     bool low_latency = false;
     long long fill = 0;         // the queue's target now, frames
+    long long floor = 0;        // the least that target can be with the device's buffer as it is, frames (0: not told)
     long long low = -1;         // the least left as the device asked, this second and the last (frames; -1 none yet)
     long dry = 0;               // callbacks the queue could not fill
     long xruns = -1;            // the device's own underruns (under 0: not told)
@@ -548,6 +549,7 @@ struct Alsa {
         s.callback_max = au.q.max_n.load(std::memory_order_relaxed);
         s.low_latency = au.low_latency;
         s.fill = (long long)au.q.fill.load(std::memory_order_relaxed);
+        s.floor = (long long)au.floor_frames();
         s.low = au.q.low();
         s.dry = au.q.dry.load(std::memory_order_relaxed);
         s.xruns = au.xruns();

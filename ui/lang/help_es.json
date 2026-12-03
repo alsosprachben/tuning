@@ -2804,8 +2804,8 @@
   "t": "BÚFER DE AUDIO"
  },
  "su:device/terms/0/1": {
-  "en": "How much sound is kept ready ahead of the device. Smaller: the keys answer sooner. Larger: fewer dropouts. If Underruns counts up, choose the next larger. Where it cannot change while playing, it says it will from the next start.",
-  "t": "Cuánto sonido se mantiene listo por delante del aparato. Menor: las teclas responden antes. Mayor: menos cortes. Si Cortes sube, elija el siguiente valor mayor. Donde no puede cambiar mientras se toca, indica que valdrá desde el próximo arranque."
+  "en": "How much sound is kept ready ahead of the device. Smaller: the keys answer sooner. Larger: fewer dropouts. If Underruns counts up, choose the next larger. Where it cannot change while playing, it says it will from the next start. On Android it is never less than the device buffer and one burst more: for less, lower the device buffer first.",
+  "t": "Cuánto sonido se mantiene listo por delante del aparato. Menor: las teclas responden antes. Mayor: menos cortes. Si Cortes sube, elija el siguiente valor mayor. Donde no puede cambiar mientras se toca, indica que valdrá desde el próximo arranque. En Android nunca es menor que el búfer del aparato más una ráfaga: para menos, reduzca primero el búfer del aparato."
  },
  "su:device/terms/1/0": {
   "en": "DEVICE BUFFER, IN BURSTS",

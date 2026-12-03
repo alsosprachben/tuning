@@ -787,7 +787,8 @@ HELP = {
       'terms': [['AUDIO BUFFER',
                  'How much sound is kept ready ahead of the device. Smaller: the keys answer sooner. Larger: fewer '
                  'dropouts. If Underruns counts up, choose the next larger. Where it cannot change while playing, it says '
-                 'it will from the next start.'],
+                 'it will from the next start. On Android it is never less than the device buffer and one burst more: for '
+                 'less, lower the device buffer first.'],
                 ['DEVICE BUFFER, IN BURSTS',
                  "Android only. The device's own buffer, between the app and the speaker, counted in the bursts it plays "
                  "at a time. Fewer: less delay. If the device's own underruns count up, choose more."],

@@ -3928,12 +3928,15 @@ void nv_host::device_save()
     const bool any = d.buffer_ms >= 0.0 || d.bursts > 0 || d.memory_mb >= 0.0 || d.gpu >= 0 || d.thin >= 0.0 || dev_starts > 0;
     if (!any && access(dev_path.c_str(), F_OK) != 0)
         return;
+    // (a file a player may edit by hand: a whole number as it is -- 160, where sess::real's shortest
+    //  text that reads back the same is 1.6e+02)
+    auto numj = [](double v) { return v == std::floor(v) && std::fabs(v) < 1e9 ? sess::integer((long)v) : sess::real(v); };
     sess::J o = sess::obj();
-    o.o["buffer_ms"] = d.buffer_ms < 0.0 ? sess::str("auto") : sess::real(d.buffer_ms);
+    o.o["buffer_ms"] = d.buffer_ms < 0.0 ? sess::str("auto") : numj(d.buffer_ms);
     o.o["device_bursts"] = d.bursts <= 0 ? sess::str("auto") : sess::integer(d.bursts);
-    o.o["memory_mb"] = d.memory_mb < 0.0 ? sess::str("auto") : sess::real(d.memory_mb);
+    o.o["memory_mb"] = d.memory_mb < 0.0 ? sess::str("auto") : numj(d.memory_mb);
     o.o["gpu"] = d.gpu < 0 ? sess::str("auto") : d.gpu == 0 ? sess::str("off") : sess::integer(d.gpu);
-    o.o["thin"] = d.thin < 0.0 ? sess::str("auto") : d.thin == 0.0 ? sess::str("never") : sess::real(d.thin);
+    o.o["thin"] = d.thin < 0.0 ? sess::str("auto") : d.thin == 0.0 ? sess::str("never") : numj(d.thin);
     o.o["starts_unfinished"] = sess::integer(dev_starts);
     if (!sess::save(dev_path, o))
         fprintf(stderr, "nvlive: %s could not be written\n", dev_path.c_str());
@@ -3976,9 +3979,6 @@ sess::J nv_host::device_state()
     now.o["memory_mb"] = sess::real(std::round(budget_now.load() / 1048576.0));
     now.o["gpu"] = gword(gval[NV_G_GPU] > 0.5, gpu_min_now.load());
     now.o["thin"] = sess::real(thin_now.load());
-    o.o["set"] = set;
-    o.o["auto"] = au;
-    o.o["now"] = now;
     o.o["buffer_live"] = sess::boolean(buffer_live.load());
     o.o["gpu_have"] = sess::boolean(gh);
     o.o["gpu_api"] = sess::str(gpu_api_name);
@@ -3998,8 +3998,20 @@ sess::J nv_host::device_state()
         audio.o["capacity"] = sess::integer(st.capacity);
         audio.o["callback_max"] = sess::integer(st.callback_max);
         audio.o["low_latency"] = sess::boolean(st.low_latency);
+        // (THE LEAST THE BUFFER CAN BE with the device's own as it is -- Android's: its buffer and a
+        //  burst more. What AUTO is, is that where it is more than the 10 ms asked: the emulator's
+        //  card said "AUTO: 10 ms" beside 110.8 ms in force)
+        if (st.floor > 0 && st.rate > 0) {
+            const double fl = std::round(st.floor * 10000.0 / st.rate) / 10.0;
+            audio.o["floor_ms"] = sess::real(fl);
+            if (buffer_live.load())
+                au.o["buffer_ms"] = sess::real(std::max(auto_lat_us / 1000.0, fl));
+        }
         o.o["audio"] = audio;
     }
+    o.o["set"] = set;
+    o.o["auto"] = au;
+    o.o["now"] = now;
     long long held = 0;
     {
         std::lock_guard<std::mutex> lk(cmu);

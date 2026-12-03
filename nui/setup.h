@@ -195,10 +195,14 @@ inline void draw_setup(App &a)
                 words.push_back(TF("{0} ms", {n1(m)}));
                 lit.push_back(setv == m);
             }
-            const double target = setv < 0.0 ? autov : setv;
-            const std::string fig = !flag(dv, "buffer_live") && std::fabs(target - nowv) > 0.05
-                                        ? TF("{0} ms now, {1} ms on restart", {n1(nowv), n1(target)})
-                                        : TF("{0} ms", {n1(nowv)});
+            const double target = setv < 0.0 ? autov : setv, floorv = aud ? num(aud, "floor_ms") : 0.0;
+            const bool live = flag(dv, "buffer_live");
+            // (a choice under what the device's own buffer leaves room for -- Android's -- is said: the
+            //  figure stays where it is, and DEVICE BUFFER is the row that moves it)
+            const std::string fig = !live && std::fabs(target - nowv) > 0.05 ? TF("{0} ms now, {1} ms on restart", {n1(nowv), n1(target)})
+                                    : live && floorv > 0.0 && target < floorv - 0.05
+                                          ? TF("{0} ms, the least with this device buffer", {n1(nowv)})
+                                          : TF("{0} ms", {n1(nowv)});
             const int h = row(T("AUDIO BUFFER"), fig, false, "sudbuf", words, lit);
             if (h >= 0)
                 do_key = "buffer_ms", do_val = h == 0 ? "\"auto\"" : jnum(MS[h - 1]);
@@ -208,14 +212,16 @@ inline void draw_setup(App &a)
             const double setv = is_auto("device_bursts") ? 0.0 : num(set, "device_bursts");
             std::vector<std::string> words = {T("AUTO")};
             std::vector<bool> lit = {setv == 0.0};
-            for (int n = 1; n <= 4; n++) {
+            static const int BN[6] = {1, 2, 3, 4, 6, 8};        // (the device grants what it can: the figure says)
+            for (int n : BN) {
                 words.push_back(std::to_string(n));
                 lit.push_back(setv == n);
             }
-            const int h = row(T("DEVICE BUFFER, IN BURSTS"), TF("{0} frames, {1} bursts", {n0(fr), n1(fr / burst)}), false, "sudbur",
-                              words, lit);
+            // ("960 frames, 1 x 960": the bursts and a burst's frames -- no plural to get wrong at 1)
+            const int h = row(T("DEVICE BUFFER, IN BURSTS"), TF("{0} frames, {1} \xc3\x97 {2}", {n0(fr), n1(fr / burst), n0(burst)}), false,
+                              "sudbur", words, lit);
             if (h >= 0)
-                do_key = "device_bursts", do_val = h == 0 ? "\"auto\"" : std::to_string(h);
+                do_key = "device_bursts", do_val = h == 0 ? "\"auto\"" : std::to_string(BN[h - 1]);
         }
         {                                       // MEMORY FOR SOUNDS: the most the sounds may take
             static const double MB[6] = {256, 512, 1024, 1536, 2048, 3072};

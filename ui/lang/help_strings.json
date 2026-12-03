@@ -907,7 +907,7 @@
 "su:device/title": "This device",
 "su:device/intro": "How this device's audio output, memory and graphics chip are used. Devices differ, Android phones most of all. AUTO is what the app chooses by itself; the others let you find something better by ear and by the figures under them. The choices are kept on this device, not in the session or in presets.",
 "su:device/terms/0/0": "AUDIO BUFFER",
-"su:device/terms/0/1": "How much sound is kept ready ahead of the device. Smaller: the keys answer sooner. Larger: fewer dropouts. If Underruns counts up, choose the next larger. Where it cannot change while playing, it says it will from the next start.",
+"su:device/terms/0/1": "How much sound is kept ready ahead of the device. Smaller: the keys answer sooner. Larger: fewer dropouts. If Underruns counts up, choose the next larger. Where it cannot change while playing, it says it will from the next start. On Android it is never less than the device buffer and one burst more: for less, lower the device buffer first.",
 "su:device/terms/1/0": "DEVICE BUFFER, IN BURSTS",
 "su:device/terms/1/1": "Android only. The device's own buffer, between the app and the speaker, counted in the bursts it plays at a time. Fewer: less delay. If the device's own underruns count up, choose more.",
 "su:device/terms/2/0": "MEMORY FOR SOUNDS",
