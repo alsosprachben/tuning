@@ -13058,6 +13058,14 @@ FlueOrganProperties.swellbox_wall_kg_m2 = 20.0
 FlueOrganProperties.swellbox_band_hz = tuple(62.5 * 2.0 ** k for k in range(9))
 FlueOrganProperties.swellbox_band_edges = tuple(62.5 * 2.0 ** (k + 0.5) for k in range(8))
 FlueOrganProperties.swell_floor = 1.0
+# MORE THAN ONE BOX (Audsley's quintuple expression): swell_box_of names each
+# of swell_divisions' boxes (0 the first: the constants above), swell_box_ccs
+# each box's pedal (box 0's CC7), swellbox_more each further box's constants
+# where they differ ({'surface_m2': .., ...}). The NATIVE engine keeps the
+# boxes apart; Python's renderers hear every boxed division in box 0 on CC7.
+FlueOrganProperties.swell_box_of = None
+FlueOrganProperties.swell_box_ccs = (7,)
+FlueOrganProperties.swellbox_more = ()
 FlueOrganProperties.swell_hf_max = 0.0
 # THE CASE (Ben 2026-11-25: "there may be a cabinet effect"; organ_case_gain):
 # a pipe speaks a few tenths of a metre from the chest's top, the case's back

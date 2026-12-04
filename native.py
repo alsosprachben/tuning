@@ -34,7 +34,7 @@ LL = ctypes.c_longlong
 
 # an organ's ranks at most (native/nv.h NV_MAX_RANK: the divider organ's upper manual is 39 with its couplers' copies)
 NV_MAX_RANK = 64
-NV_MAX_PIPE, NV_MAX_WCC, NV_MAX_DIV = 48, 8, 8     # (nv.h's: an organ's pipes, stop-word CCs, divisions)
+NV_MAX_PIPE, NV_MAX_WCC, NV_MAX_DIV, NV_MAX_BOX = 48, 8, 8, 3     # (nv.h's: an organ's pipes, stop-word CCs, divisions, swell boxes)
 
 
 class VoiceSnap(ctypes.Structure):
@@ -363,7 +363,7 @@ class NoteIn(ctypes.Structure):
                    ('seat', C), ('held', C), ('rnd_draws', C * 4), ('stroke_tilt', C), ('stroke_mouth', C),
                    ('stroke_morph', C), ('snd_at', C), ('snd_rt', C), ('rank_gr', C * NV_MAX_RANK), ('rank_sp', C * NV_MAX_RANK),
                    ('rank_skip', I * NV_MAX_RANK), ('rank_rel1', I * NV_MAX_RANK), ('organ_cr', C), ('rank_br', C * NV_MAX_RANK),
-                   ('carry_radius', C), ('organ_hx', C), ('organ_perc', I), ('organ_box', C), ('organ_meta', I), ('organ_groove', C * NV_MAX_DIV), ('organ_sbox', C),
+                   ('carry_radius', C), ('organ_hx', C), ('organ_perc', I), ('organ_box', C), ('organ_meta', I), ('organ_groove', C * NV_MAX_DIV), ('organ_sbox', C * NV_MAX_BOX),
                    ('bbr_set', I), ('bbr', C),
                    ('rank_drawn_off', I * NV_MAX_RANK), ('snd_moog', I), ('snd_d', C * 8),
                    ('sung_hz', C), ('part', I), ('dist', C), ('gliss_lv', C),
@@ -3470,8 +3470,10 @@ class OrganSpec(ctypes.Structure):
                    ('draw_u', C * NV_MAX_RANK), ('draw_e', C * NV_MAX_RANK), ('groove_margin', C), ('touch_gentle', C), ('touch_sharp', C), ('touch_file_vel', I), ('n_div', I), ('rank_div', I * NV_MAX_RANK), ('trem_div_mask', I),
                    ('tvalve', I), ('v_w', C), ('v_zeta', C), ('v_gain', C), ('v_q0', C), ('v_tau', C), ('v_vent', C),
                    ('has_vra', I), ('v_ra', C),
-                   ('sbox_div', I), ('sb_surf', C), ('sb_alpha', C), ('sb_alpha_hz', C), ('sb_gap', C),
-                   ('sb_shutter', C), ('sb_wall', C), ('sb_fc', C * 9), ('sb_edge', C * 8),
+                   ('n_box', I), ('div_box1', I * NV_MAX_DIV), ('box_cc', I * NV_MAX_BOX),
+                   ('sb_surf', C * NV_MAX_BOX), ('sb_alpha', C * NV_MAX_BOX), ('sb_alpha_hz', C * NV_MAX_BOX),
+                   ('sb_gap', C * NV_MAX_BOX), ('sb_shutter', C * NV_MAX_BOX), ('sb_wall', C * NV_MAX_BOX),
+                   ('sb_fc', C * 9), ('sb_edge', C * 8),
                    ('has_case', I), ('case_db', (C * 156) * NV_MAX_DIV), ('has_caseq', I), ('caseq_db', (C * 156) * NV_MAX_DIV),
                    ('touch_cyc', C * NV_MAX_RANK), ('touch_att', C * NV_MAX_RANK), ('expr_rank', I), ('perc_rank', I), ('htrem_rank', I),
                    ('perc_attack_s', C), ('afm', C), ('pipe_radius', I), ('wheel_trem', C),
@@ -4098,13 +4100,25 @@ def organ(cls):
     o.hit = int(hit_voice(cls))                             # (its sections: the VOICE card's SEC knobs)
     o.n_order = len(order)
     o.order[:len(order)] = [keys.index(k) for k in order]
-    o.swells = int(wccs[0] == 11)
-    _sd = getattr(p, 'swell_divisions', None)              # (the Swell's box: tonelib.organ_box_t)
-    o.sbox_div = int(_sd[0]) if _sd else -1
+    o.swells = int(wccs[0] == 11 or 7 in tuple(getattr(p, "swell_box_ccs", ()))[:1] and bool(getattr(p, "swell_divisions", None)))   # (its CC7 its swell, not a level)
+    _sd = getattr(p, 'swell_divisions', None)              # (the swell boxes: tonelib.organ_box_t)
     if _sd:
-        (o.sb_surf, o.sb_alpha, o.sb_alpha_hz, o.sb_gap, o.sb_shutter, o.sb_wall) = (
-            p.swellbox_surface_m2, p.swellbox_alpha, p.swellbox_alpha_hz, p.swellbox_gap_m2,
-            p.swellbox_shutter_m2, p.swellbox_wall_kg_m2)
+        _bo = getattr(p, 'swell_box_of', None) or (0,) * len(_sd)
+        _bc = tuple(getattr(p, 'swell_box_ccs', (7,)))
+        o.n_box = max(_bo) + 1
+        if o.n_box > NV_MAX_BOX or len(_bc) < o.n_box or len(_bo) != len(_sd):
+            raise ValueError(f"{cls.__name__}: swell boxes {_bo} on {_bc}: at most {NV_MAX_BOX}, a pedal each")
+        for _dv, _b in zip(_sd, _bo):
+            o.div_box1[int(_dv)] = int(_b) + 1
+        _more = tuple(getattr(p, 'swellbox_more', ()))
+        _keys = ('surface_m2', 'alpha', 'alpha_hz', 'gap_m2', 'shutter_m2', 'wall_kg_m2')
+        for _b in range(o.n_box):
+            o.box_cc[_b] = int(_bc[_b])
+            _v = {k: getattr(p, 'swellbox_' + k) for k in _keys}
+            if _b and _b - 1 < len(_more):
+                _v.update(_more[_b - 1])
+            (o.sb_surf[_b], o.sb_alpha[_b], o.sb_alpha_hz[_b], o.sb_gap[_b], o.sb_shutter[_b],
+             o.sb_wall[_b]) = (_v[k] for k in _keys)
         o.sb_fc[:] = list(p.swellbox_band_hz)
         o.sb_edge[:] = list(p.swellbox_band_edges)
     _ct = T.organ_case_db(type(p))                          # (its case: tonelib.organ_case_gain)

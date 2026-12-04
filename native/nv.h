@@ -798,6 +798,7 @@ struct OrganPipe {
 #define NV_MAX_PIPE 48
 #define NV_MAX_WCC 8
 #define NV_MAX_DIV 8
+#define NV_MAX_BOX 3     /* swell boxes an organ may have (Audsley's quintuple expression: three) */
 
 /* A REGISTERED ORGAN: its pipes (pipe[0] the host's own), its ranks, the
    case's spiral (rank_position_x), the pipes' scale (pipe_radius), the mode
@@ -850,9 +851,13 @@ typedef struct OrganSpec {
     double v_w, v_zeta, v_gain, v_q0, v_tau, v_vent;
     int has_vra;            // (the regulator restoring its mean, a sub-step's coefficient)
     double v_ra;
-    // THE SWELL'S BOX (tonelib.organ_box_t): the division it encloses (-1 none), its constants
-    int sbox_div;
-    double sb_surf, sb_alpha, sb_alpha_hz, sb_gap, sb_shutter, sb_wall;
+    // THE SWELL BOXES (tonelib.organ_box_t): each division's box plus one (0 none:
+    // nv_obox_of), how many, each box's pedal (a controller) and constants
+    int n_box;
+    int div_box1[NV_MAX_DIV];
+    int box_cc[NV_MAX_BOX];
+    double sb_surf[NV_MAX_BOX], sb_alpha[NV_MAX_BOX], sb_alpha_hz[NV_MAX_BOX], sb_gap[NV_MAX_BOX],
+        sb_shutter[NV_MAX_BOX], sb_wall[NV_MAX_BOX];
     NV_OUT(double, sb_fc, 9, );
     NV_OUT(double, sb_edge, 8, );    // (its octave bands' centres and edges: organ_box_band)
     // THE CASE (tonelib.organ_case_db): each division's gain, dB, at 10 Hz x 2^(i/12)
@@ -1106,15 +1111,28 @@ static inline double nv_hbox_level(const OrganSpec *og, double o)
     return pow(nv_hbox_t(og, o, 0.0) / nv_hbox_t(og, 0.0, 0.0), 0.5);
 }
 /* the Swell's box (tonelib.organ_box_t, _open, _level, _tone), operation for operation */
-static inline double nv_obox_t(const OrganSpec *og, double o, double f)
+static inline double nv_obox_t(const OrganSpec *og, int b, double o, double f)
 {
-    double al = og->sb_alpha * (1.0 + pow(f / og->sb_alpha_hz, 2.0));
+    double al = og->sb_alpha[b] * (1.0 + pow(f / og->sb_alpha_hz[b], 2.0));
     al = al > 1.0 ? 1.0 : al;
     double ff = f > 1.0 ? f : 1.0;
-    double tw = pow(1.204 * 343.2 / (M_PI * ff * og->sb_wall), 2.0);
+    double tw = pow(1.204 * 343.2 / (M_PI * ff * og->sb_wall[b]), 2.0);
     tw = tw > 1.0 ? 1.0 : tw;
-    double a = og->sb_gap + o * og->sb_shutter + og->sb_surf * tw;
-    return a / (a + og->sb_surf * al);
+    double a = og->sb_gap[b] + o * og->sb_shutter[b] + og->sb_surf[b] * tw;
+    return a / (a + og->sb_surf[b] * al);
+}
+/* the box division dv speaks into, -1 none */
+static inline int nv_obox_of(const OrganSpec *og, int dv)
+{
+    return og->n_box > 0 && dv >= 0 && dv < NV_MAX_DIV ? og->div_box1[dv] - 1 : -1;
+}
+/* the box whose pedal is controller cc, -1 none */
+static inline int nv_obox_cc(const OrganSpec *og, int cc)
+{
+    for (int b = 0; b < og->n_box && b < NV_MAX_BOX; b++)
+        if (og->box_cc[b] == cc)
+            return b;
+    return -1;
 }
 static inline double nv_obox_open(double s)
 {
@@ -1123,11 +1141,11 @@ static inline double nv_obox_open(double s)
     s = s < 0.0 ? 0.0 : s;
     return 1.0 - cos(0.5 * M_PI * s);
 }
-static inline double nv_obox_gain(const OrganSpec *og, double f, double o)
+static inline double nv_obox_gain(const OrganSpec *og, int b, double f, double o)
 {
     if (o >= 1.0)
         return 1.0;
-    return pow(nv_obox_t(og, o, f) / nv_obox_t(og, 1.0, f), 0.5);
+    return pow(nv_obox_t(og, b, o, f) / nv_obox_t(og, b, 1.0, f), 0.5);
 }
 /* tonelib.organ_case_gain: a partial's gain at f from division dv's case,
    its table read linearly in dB along semitones from 10 Hz */
@@ -1983,7 +2001,7 @@ typedef struct {
     // ...and its key's groove at its onset (tonelib.groove_pressure): the
     // groove's pressure over the chest's, 0 / 1 none
     double organ_groove[NV_MAX_DIV];     // (one a division's chest: tonelib.groove_pressures)
-    double organ_sbox;          // (the Swell's shutters at its onset: 1 open)
+    double organ_sbox[NV_MAX_BOX];   // (each swell box's shutters at its onset: 1 open)
     // THE BREATH'S OWN ROW (bbr_set: the player's breath noise wobbling on
     // its own, bbrow_of's second); else the note's
     int bbr_set;

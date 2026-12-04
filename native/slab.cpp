@@ -4560,8 +4560,8 @@ struct Part {
         std::map<int, double> acc;
         int rank_row[NV_MAX_RANK] = {0};      // (each rank's: as many as an organ has, nv.h)
         NvHWind hw;                           // (a harmonium's chest: wind.HarmoniumWind)
-        bool has_box = false;                 // (the Swell's box: its pedal's travel, live's box_s)
-        double box_s = 1.0;
+        bool has_box = false;                 // (the swell boxes: each pedal's travel, live's box_s)
+        double box_s[NV_MAX_BOX] = {1.0, 1.0, 1.0};
         int chn = 0;
     };
     int knee_v[NV_NCH][2];                    // a harmonium's knee boards (CC21/22), as sent
@@ -4956,26 +4956,31 @@ struct Part {
         return false;
     }
 
-    // live._sbox7: is channel ch's CC7 a Swell box's pedal (a pipe organ part
-    // on it with a box), not a level?
-    bool sbox7(int ch) const
+    // live._sbox7: is channel ch's controller cc a swell box's pedal (a pipe
+    // organ part on it with a box on cc: CC7 the Swell's), not a level?
+    bool sbox_cc(int ch, int cc) const
     {
         for (const Patch &p : patches)
-            if (p.organ && p.organ->sbox_div >= 0 && !p.muted && !p.gone && (p.channel < 0 || p.channel == pc(ch)))
+            if (p.organ && nv_obox_cc(p.organ, cc) >= 0 && !p.muted && !p.gone && (p.channel < 0 || p.channel == pc(ch)))
                 return true;
         return false;
     }
-    // live._sbox_target: the Swell's pedal for a part (CC7 / 127; open until moved)
-    double sbox_target(int chn) const
+    // live._sbox_target: box b's pedal for a part (its controller / 127; open until moved)
+    double sbox_target(const OrganSpec *og, int b, int chn) const
     {
         const int c = chn < 0 ? 0 : chn;
-        return (vol_seen[c] ? vol[c] : 127) / 127.0;
+        const int cc = og->box_cc[b];
+        if (cc == 7)
+            return (vol_seen[c] ? vol[c] : 127) / 127.0;
+        if (cc == 11)
+            return expr[c] / 127.0;
+        return c < 16 && cc >= 0 && cc < 128 && ccv_set[c][cc] ? ccv[c][cc] / 127.0 : 1.0;
     }
 
     double chan_gain(int ch) const
     {
-        const int e = wind11(ch) ? 127 : expr[ch];
-        const int v = sbox7(ch) ? 127 : vol[ch];
+        const int e = wind11(ch) || sbox_cc(ch, 11) ? 127 : expr[ch];
+        const int v = sbox_cc(ch, 7) ? 127 : vol[ch];
         const double g = pow((v / 127.0) * (e / 127.0), 2.0);
         auto c = cmx_now.find(ch);              // (the matrix's amplitude)
         return c != cmx_now.end() && c->second[0] != 1.0 ? g * c->second[0] : g;
@@ -8813,9 +8818,10 @@ struct Part {
             wind_order.push_back(pid);
             st.og = og;
             st.chn = patches[cur].channel;
-            if (og->sbox_div >= 0) {            // (the Swell's box: its pedal's travel)
+            if (og->n_box > 0) {                // (the swell boxes: each pedal's travel)
                 st.has_box = true;
-                st.box_s = sbox_target(st.chn);
+                for (int b = 0; b < og->n_box && b < NV_MAX_BOX; b++)
+                    st.box_s[b] = sbox_target(og, b, st.chn);
             }
             // a chest a division (tonelib.divisions), the first keeping the part's seed
             const int nd = og->n_div > 1 ? og->n_div : 1;
@@ -8828,7 +8834,7 @@ struct Part {
                 std::pair<double, double> ab(og->fam_a[r], og->fam_b[r]);
                 const int dv = nd > 1 ? og->rank_div[r] : 0;
                 // (a Swell rank: a row an octave band, organ_box_band -- all nine or none)
-                const int nb = st.has_box && dv == og->sbox_div ? 9 : 0;
+                const int nb = st.has_box && nv_obox_of(og, dv) >= 0 ? 9 : 0;
                 std::vector<int> got;
                 bool short_ = false;
                 for (int k = 0; k < (nb ? nb : 1); k++) {
@@ -8991,18 +8997,19 @@ struct Part {
                 S.channel_gain_each(sl, std::vector<float>(sl.size(), (float)pow(gx, og->fam_b[ri])));
             }
         }
-        if (og->sbox_div >= 0 && (og->n_div > 1 ? og->rank_div[ri] : 0) == og->sbox_div) {
-            // ...and the Swell's box at its onset: each slot's colour from its
-            // band's centre (its row's) to its own frequency
+        const int sbx = nv_obox_of(og, og->n_div > 1 ? og->rank_div[ri] : 0);
+        if (sbx >= 0) {
+            // ...and its division's swell box at its onset: each slot's colour
+            // from its band's centre (its row's) to its own frequency
             auto wi = wind_st.find(pid);
-            double o = nv_obox_open(wi != wind_st.end() && wi->second.has_box ? wi->second.box_s
-                                                                               : sbox_target(patches[cur].channel));
+            double o = nv_obox_open(wi != wind_st.end() && wi->second.has_box ? wi->second.box_s[sbx]
+                                                                               : sbox_target(og, sbx, patches[cur].channel));
             if (o < 1.0 && !S.last_slots.empty()) {
                 const std::vector<long> sl = S.last_slots;
                 std::vector<float> g(sl.size());
                 for (size_t q = 0; q < sl.size(); q++) {
                     const double f = S.f8[F8_om][sl[q]] * (rate / (2.0 * M_PI));
-                    g[q] = (float)(nv_obox_gain(og, f, o) / nv_obox_gain(og, og->sb_fc[nv_obox_band(og, f)], o));
+                    g[q] = (float)(nv_obox_gain(og, sbx, f, o) / nv_obox_gain(og, sbx, og->sb_fc[nv_obox_band(og, f)], o));
                 }
                 S.channel_gain_each(sl, g);
             }
@@ -9452,14 +9459,15 @@ struct Part {
             bool on_all = og->trem_rank >= 0 && patches[pi].drawn[og->trem_rank];
             // THE SWELL'S BOX (organ_box_gain): the pedal through the fader's
             // one pole, its opening at the block's two edges
-            double bo0 = 1.0, bo1 = 1.0;
-            if (st.has_box) {
-                double tg = sbox_target(st.chn), s0 = st.box_s;
-                double s1 = tg + (s0 - tg) * exp(-(double)frames / (0.015 * (double)rate));
-                st.box_s = s1;
-                bo0 = nv_obox_open(s0);
-                bo1 = nv_obox_open(s1);
-            }
+            double bo0[NV_MAX_BOX] = {1.0, 1.0, 1.0}, bo1[NV_MAX_BOX] = {1.0, 1.0, 1.0};
+            if (st.has_box)
+                for (int bx = 0; bx < og->n_box && bx < NV_MAX_BOX; bx++) {
+                    double tg = sbox_target(og, bx, st.chn), s0 = st.box_s[bx];
+                    double s1 = tg + (s0 - tg) * exp(-(double)frames / (0.015 * (double)rate));
+                    st.box_s[bx] = s1;
+                    bo0[bx] = nv_obox_open(s0);
+                    bo1[bx] = nv_obox_open(s1);
+                }
             for (int dv = 0; dv < nd; dv++) {
             WindSt::WChest &c = st.cs[dv];
             double dem = demd[dv];
@@ -9548,10 +9556,11 @@ struct Part {
                     sum = sum + pow(p[j], a);
                 BRt[row] = (float)(sum / 8.0);
                 BCt[row] = st.acc[row];
-                if (st.row_band[q] >= 0) {      // (a Swell band's: the box's gain at its centre)
+                if (st.row_band[q] >= 0) {      // (a boxed band's: its box's gain at its centre)
                     const double fc = og->sb_fc[st.row_band[q]];
-                    BLt[2 * row] = (float)(pow(p[0], b) * nv_obox_gain(og, fc, bo0));
-                    BLt[2 * row + 1] = (float)(pow(p[8], b) * nv_obox_gain(og, fc, bo1));
+                    const int bx = nv_obox_of(og, dv);
+                    BLt[2 * row] = (float)(pow(p[0], b) * nv_obox_gain(og, bx, fc, bo0[bx]));
+                    BLt[2 * row + 1] = (float)(pow(p[8], b) * nv_obox_gain(og, bx, fc, bo1[bx]));
                 } else {
                     BLt[2 * row] = (float)pow(p[0], b);
                     BLt[2 * row + 1] = (float)pow(p[8], b);

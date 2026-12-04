@@ -389,12 +389,13 @@ int nv_organ_tone(const OrganSpec *og, const VoiceSnap *host, const ToneIn *t, c
                     gM *= gxl;
                 if (!isnan(n->organ_hx))                /* the Expression stop (harmonium_pressure_gain) */
                     gM *= nv_hpressure_gain(scp, m, hpw);
-                if (og->sbox_div >= 0 && n->rank_br[ri] >= 0.0
-                    && (og->n_div > 1 ? og->rank_div[ri] : 0) == og->sbox_div) {  /* the Swell's box: its band's row, its colour */
+                const int sbx = nv_obox_of(og, og->n_div > 1 ? og->rank_div[ri] : 0);
+                if (sbx >= 0 && n->rank_br[ri] >= 0.0) {  /* its division's swell box: its band's row, its colour */
                     int bk = nv_obox_band(og, hf);
+                    double ob = n->organ_sbox[sbx];
                     tr.br = n->rank_br[ri] + bk;
-                    if (n->organ_sbox < 1.0)
-                        gM *= nv_obox_gain(og, hf, n->organ_sbox) / nv_obox_gain(og, og->sb_fc[bk], n->organ_sbox);
+                    if (ob < 1.0)
+                        gM *= nv_obox_gain(og, sbx, hf, ob) / nv_obox_gain(og, sbx, og->sb_fc[bk], ob);
                 }
                 tr.case_q = 1.0;
                 if (og->has_case)                       /* its division's case (organ_case_gain) */

@@ -454,8 +454,9 @@ struct Song {
         std::vector<std::vector<std::pair<double, double>>> rank_ev;
         std::vector<std::pair<double, double>> swell_ev;
         std::vector<int> wrow;
-        std::vector<int> wband;     // (a Swell rank's rows: one an octave band from wrow, organ_box_band)
-        std::vector<float> box;     // (the Swell's pedal travel a block: its box's, the kernel's row left open)
+        std::vector<int> wband;     // (a boxed rank's rows: one an octave band from wrow, organ_box_band)
+        std::vector<std::pair<double, double>> box_ev[NV_MAX_BOX];     // (each swell box's pedal, as swell_ev)
+        std::vector<float> box[NV_MAX_BOX];     // (each box's pedal travel a block, the kernel's row left open)
         double box_sr = 0.0;
         int box_blk = 0;
     };
@@ -513,7 +514,7 @@ struct Song {
         int wb[NV_MAX_WCC];
         for (int i = 0; i < nw; i++)
             wb[i] = (spec->default_stops >> (7 * i)) & 0x7F;
-        double cres = 0.0, vol = 1.0;
+        double cres = 0.0, vol = 1.0, boxv[NV_MAX_BOX] = {1.0, 1.0, 1.0};
         int cpl = spec->cpl_default;                // (the coupler switches: COUPLER_CC's bits)
         auto emit = [&](double t) {
             long long mask = 0;
@@ -570,6 +571,8 @@ struct Song {
                         tg = pow(10.0, d / 20.0);
                 }
             o.swell_ev.push_back(std::make_pair(t, vol));
+            for (int b = 0; b < spec->n_box && b < NV_MAX_BOX; b++)
+                o.box_ev[b].push_back(std::make_pair(t, boxv[b]));
         };
         emit(0.0);
         struct Ce {
@@ -600,7 +603,11 @@ struct Song {
                 wb[wi] = e.v;
             else if (e.cc == 87 && spec->has_cpl)      // (tonelib.COUPLER_CC)
                 cpl = e.v;
-            else if (e.cc == 4)
+            else if (nv_obox_cc(spec, (int)e.cc) >= 0) {   // (a swell box's pedal; CC7 the swell's too)
+                boxv[nv_obox_cc(spec, (int)e.cc)] = e.v / 127.0;
+                if (e.cc == 7 && spec->swells)
+                    vol = e.v / 127.0;
+            } else if (e.cc == 4)
                 cres = e.v / 127.0;
             else if (e.cc == 7 && spec->swells)
                 vol = e.v / 127.0;
@@ -687,7 +694,7 @@ struct Song {
                     if (e.second >= 0.5)
                         trem = true;
             trem = trem && sp->trem_class_depth > 0.0;
-            if (!(sp->wsc != 0.0 || trem || sp->sbox_div >= 0))   // (the Swell's box rides these rows too)
+            if (!(sp->wsc != 0.0 || trem || sp->n_box > 0))   // (the swell boxes ride these rows too)
                 continue;
             std::vector<std::tuple<int, double, double>> fams;     // (division, a, b)
             std::vector<int> frow;
@@ -695,7 +702,7 @@ struct Song {
                 if (sp->rank[ri].n_ratio == 0)
                     continue;
                 const int dv = sp->n_div > 1 ? sp->rank_div[ri] : 0;
-                const bool boxed = sp->sbox_div >= 0 && dv == sp->sbox_div;
+                const bool boxed = nv_obox_of(sp, dv) >= 0;
                 // (a Swell family: a row an octave band, in order -- keyed apart from an open one's)
                 std::tuple<int, double, double> ab(boxed ? -1 - dv : dv, sp->fam_a[ri], sp->fam_b[ri]);
                 int f = -1;
@@ -2503,11 +2510,14 @@ int nv_song_organ_rows(void *s, long nblk, int blk, double sr, double tau, float
         for (int ri = 0; ri < o.spec->n_rank; ri++)
             nv::Song::onepole(o.rank_ev[ri], nblk, blk, sr, tau, G + (long)(o.g0 + ri) * nblk);
         nv::Song::onepole(o.swell_ev, nblk, blk, sr, tau, S + (long)o.cr * nblk);
-        if (o.spec->sbox_div >= 0) {
-            // THE SWELL'S BOX: the pedal's travel kept for it, the kernel's
-            // whole-organ shutter left open (ones, no law)
+        if (o.spec->n_box > 0) {
+            // THE SWELL BOXES: each pedal's travel kept for its box, the
+            // kernel's whole-organ shutter left open (ones, no law)
             float *row = S + (long)o.cr * nblk;
-            o.box.assign(row, row + nblk);
+            for (int b = 0; b < o.spec->n_box && b < NV_MAX_BOX; b++) {
+                o.box[b].assign((size_t)nblk, 1.0f);
+                nv::Song::onepole(o.box_ev[b], nblk, blk, sr, tau, o.box[b].data());
+            }
             o.box_sr = sr;
             o.box_blk = blk;
             for (long q = 0; q < nblk; q++)
@@ -2702,10 +2712,12 @@ void nv_song_harmonium_pre(void *s, long nblk, int blk, double sr, double tau)
     // from registration_blocks, before any note: _note_sbox reads it at each
     // onset): the swell row as nv_song_organ_rows makes it, kept for the box
     for (auto &o : Sg->organs) {
-        if (o.spec->sbox_div < 0)
+        if (o.spec->n_box <= 0)
             continue;
-        o.box.assign((size_t)nblk, 1.0f);
-        nv::Song::onepole(o.swell_ev, nblk, blk, sr, tau, o.box.data());
+        for (int b = 0; b < o.spec->n_box && b < NV_MAX_BOX; b++) {
+            o.box[b].assign((size_t)nblk, 1.0f);
+            nv::Song::onepole(o.box_ev[b], nblk, blk, sr, tau, o.box[b].data());
+        }
         o.box_sr = sr;
         o.box_blk = blk;
     }
@@ -2898,13 +2910,14 @@ void nv_song_organ_wind(void *s, long nblk, int blk, double sr, const float *G, 
             }
             L[nblk] = (float)pow(p[(size_t)(nblk - 1) * 9 + 8], ab.second);
             row++;
-            if (o.wband[ri] && !o.box.empty()) {
-                // THE SWELL'S BOX (organ_box_gain): a row an octave band, the
-                // first's ratio and phase, each edge its block's opening at the
-                // band's centre
+            const int sbx = nv_obox_of(sp, dv);
+            if (o.wband[ri] && sbx >= 0 && !o.box[sbx].empty()) {
+                // ITS DIVISION'S SWELL BOX (organ_box_gain): a row an octave
+                // band, the first's ratio and phase, each edge its block's
+                // opening at the band's centre
                 std::vector<double> op((size_t)nblk + 1);
                 for (long e = 0; e <= nblk; e++)
-                    op[(size_t)e] = nv_obox_open((double)o.box[std::min(e, nblk - 1)]);
+                    op[(size_t)e] = nv_obox_open((double)o.box[sbx][std::min(e, nblk - 1)]);
                 std::vector<float> L0(L, L + nblk + 1);
                 for (int k = 0; k < o.wband[ri]; k++) {
                     float *Rk = BR + (long)(row - 1 + k) * nblk;
@@ -2916,7 +2929,7 @@ void nv_song_organ_wind(void *s, long nblk, int blk, double sr, const float *G, 
                     }
                     for (long e = 0; e <= nblk; e++) {
                         double lv = pow(e < nblk ? p[(size_t)e * 9] : p[(size_t)(nblk - 1) * 9 + 8], ab.second);
-                        Lk[e] = (float)(lv * nv_obox_gain(sp, sp->sb_fc[k], op[(size_t)e]));
+                        Lk[e] = (float)(lv * nv_obox_gain(sp, sbx, sp->sb_fc[k], op[(size_t)e]));
                     }
                 }
                 row += o.wband[ri] - 1;
@@ -3007,11 +3020,13 @@ int nv_song_organ_note(void *s, int i, int family, NoteIn *n)
     // key's draw with every stop out; 1 / (1 + r^2)
     for (int dv = 0; dv < NV_MAX_DIV; dv++)
         n->organ_groove[dv] = 1.0;
-    n->organ_sbox = 1.0;            // (the Swell's shutters at its onset: _note_sbox)
-    if (o->spec->sbox_div >= 0 && !o->box.empty()) {
-        long b = std::min((long)o->box.size() - 1, (long)(e.on * o->box_sr / o->box_blk));
-        double ob = nv_obox_open((double)o->box[b]);
-        n->organ_sbox = ob < 1.0 ? ob : 1.0;
+    for (int bx = 0; bx < NV_MAX_BOX; bx++) {     // (each box's shutters at its onset: _note_sbox)
+        n->organ_sbox[bx] = 1.0;
+        if (bx < o->spec->n_box && !o->box[bx].empty()) {
+            long b = std::min((long)o->box[bx].size() - 1, (long)(e.on * o->box_sr / o->box_blk));
+            double ob = nv_obox_open((double)o->box[bx][b]);
+            n->organ_sbox[bx] = ob < 1.0 ? ob : 1.0;
+        }
     }
     if (o->spec->groove_margin > 0.0) {
         const OrganSpec *gs = o->spec;
