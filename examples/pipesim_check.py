@@ -153,6 +153,53 @@ def layers(L):
              % (len(stops), kind, moved, (": " + ", ".join(bad[:6])) if bad else ""))
 
 
+class PipeVoice(ctypes.Structure):
+    _fields_ = [("ok", ctypes.c_int), ("played_hz", ctypes.c_double), ("level_db", ctypes.c_double),
+                ("db", ctypes.c_double * 32), ("radius", ctypes.c_double), ("mouth_w", ctypes.c_double),
+                ("cutup_h", ctypes.c_double), ("flue_h", ctypes.c_double), ("foot_p", ctypes.c_double),
+                ("closed", ctypes.c_double), ("seconds", ctypes.c_double)]
+
+
+def construct(L):
+    """THE ORGAN BUILT IN ITS SEQUENCE, step 1 (the pipe at a key, from its layers): C's
+    voicing is organ_construct's -- built-in pipes of every form, and one drawn at its
+    own CC (Audsley's way) and carried."""
+    import fluepipe_sim as F
+    import organ_construct as OC
+    import pipe_layers as PL
+    print("the construction, step 1: a pipe voiced at a key (from its layers)")
+    lib = PL.library()
+    ref = flue_of(F.STOPS[OC.REF_PIPE])
+    drawn = dict(lib["octave"], pipe=dict(lib["octave"]["pipe"]))
+    drawn["pipe"]["d"] = 0.0884
+    drawn["pipe"]["at_hz"] = 2 * PL.REF_HZ                # Audsley's Major Octave: its CC pipe, 3.48 in
+    cases = [("principal", 60), ("gamba", 72), ("gedakt", 48), ("rohrflute", 72), ("waldflute", 60),
+             ("subbass16", 36), ("a_majorflute8", 60), ("a_orchflute4", 72), ("a_dulciana8", 60),
+             ("trumpet", 48), ("oboe", 72), ("voxhumana", 60), ("a_trombone16", 36), ("octave drawn at CC", 60)]
+    for name, key in cases:
+        lay = drawn if name == "octave drawn at CC" else lib[name]
+        f0 = 440.0 * 2 ** ((key - 69) / 12.0)
+        t = time.time()
+        py = OC.voice_pipe(lay, f0)
+        tp = time.time() - t
+        pipe, rank, pr = layers_of(lay)
+        o = PipeVoice()
+        if lay["kind"] == "flue":
+            L.nv_pb_voice_flue(ctypes.byref(pipe), ctypes.byref(rank), pr, f0, ctypes.byref(ref), ctypes.byref(o))
+            dims = all(abs(getattr(o, k) / py[k] - 1) < 1e-12 for k in ("radius", "mouth_w", "cutup_h", "flue_h",
+                                                                         "foot_p"))
+        else:
+            L.nv_pb_voice_reed(ctypes.byref(pipe), ctypes.byref(rank), pr, f0, ctypes.byref(o))
+            dims = abs(o.radius / py["radius"] - 1) < 1e-12 and abs(o.closed - py["closed"]) < 0.02
+        miss, at = db_close(np.array(o.db[:]), np.array(py["db"]))
+        tol = 1e-4 if lay["kind"] == "flue" else 1e-6
+        want(bool(o.ok) == py["ok"] and dims and abs(o.played_hz / py["played_hz"] - 1) < tol and miss <= 1
+             and abs(o.level_db - py["level_db"]) < 0.3,
+             "%s key %d: %s, %.2f Hz (py %.2f), level %.2f (py %.2f), dims %s, worst h%d at %.2f; %.2f s (py %.1f)"
+             % (name, key, "speaks" if o.ok else "silent", o.played_hz, py["played_hz"], o.level_db,
+                py["level_db"], "same" if dims else "DIFFER", at, miss, o.seconds, tp))
+
+
 def load(path):
     L = ctypes.CDLL(path)
     P = ctypes.c_void_p
@@ -166,6 +213,10 @@ def load(path):
     L.nv_ps_bake_reed.argtypes = [ctypes.POINTER(Reed), D, P, ctypes.c_int, ctypes.POINTER(Baked), P, P, P]
     L.nv_ps_compose_flue.argtypes = [ctypes.POINTER(FluePipe), ctypes.POINTER(RankScale), D, ctypes.POINTER(Flue)]
     L.nv_ps_compose_reed.argtypes = [ctypes.POINTER(ReedPipe), ctypes.POINTER(RankScale), D, ctypes.POINTER(Reed)]
+    L.nv_pb_voice_flue.argtypes = [ctypes.POINTER(FluePipe), ctypes.POINTER(RankScale), D, D, ctypes.POINTER(Flue),
+                                   ctypes.POINTER(PipeVoice)]
+    L.nv_pb_voice_reed.argtypes = [ctypes.POINTER(ReedPipe), ctypes.POINTER(RankScale), D, D,
+                                   ctypes.POINTER(PipeVoice)]
     return L
 
 
@@ -349,9 +400,12 @@ def main(argv):
         lib = N.lib()._name
     L = load(lib)
     rest = [a for a in argv[1:] if not a.startswith("--")]
-    if "--layers" in argv or "--bake" not in argv:
+    only = [a for a in ("--layers", "--construct", "--pieces", "--bake") if a in argv]
+    if "--layers" in argv or not only:
         layers(L)
-    if "--pieces" in argv or ("--bake" not in argv and "--layers" not in argv):
+    if "--construct" in argv or not only:
+        construct(L)
+    if "--pieces" in argv or not only:
         pieces(L)
     if "--bake" in argv:
         import organ_specs as OS

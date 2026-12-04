@@ -76,6 +76,20 @@ typedef struct {
 } NvRankScale;
 void nv_ps_compose_flue(const NvFluePipe *pipe, const NvRankScale *rank, double pressure, NvFlueStop *out);
 void nv_ps_compose_reed(const NvReedPipe *pipe, const NvRankScale *rank, double pressure, NvReedStop *out);
+// ---- THE ORGAN BUILT IN ITS SEQUENCE (examples/organ_construct.py) ----
+// STEP 1, THE PIPE: one pipe at sounding f0 on its chest's wind -- the voicer's bench. A
+// narrow pipe (morph) is reached from ref's solution (a principal; null: solved cold).
+typedef struct {
+    int ok;                     // it speaks its fundamental
+    double played_hz, level_db, db[32];     // the steady tone, harmonics dB re h1
+    double radius;              // a flue's body, a reed's resonator (its top or its bore), m
+    double mouth_w, cutup_h, flue_h, foot_p;   // (flue) at this key: the voicer's cut-up, the toe's pressure
+    double closed;              // (reed) the share of each cycle the tongue lies shut
+    double seconds;
+} NvPipeVoice;
+int nv_pb_voice_flue(const NvFluePipe *pipe, const NvRankScale *rank, double pressure, double f0,
+                     const NvFlueStop *ref, NvPipeVoice *out);
+int nv_pb_voice_reed(const NvReedPipe *pipe, const NvRankScale *rank, double pressure, double f0, NvPipeVoice *out);
 // ---- the pieces, for the check against Python ----
 // Z(f) of a chain of cylinders (L, a, loss each) from its driven end, the far
 // end 0 open, 1 closed, 2 a chimney (end_l, end_a); out: n complex (re, im)

@@ -1637,6 +1637,46 @@ void nv_ps_compose_reed(const NvReedPipe *p, const NvRankScale *r, double pressu
     o->untuned = p->untuned;
 }
 
+// STEP 1, THE PIPE (organ_construct.voice_pipe)
+int nv_pb_voice_flue(const NvFluePipe *p, const NvRankScale *r, double pressure, double f0, const NvFlueStop *ref,
+                     NvPipeVoice *o)
+{
+    auto t0 = std::chrono::steady_clock::now();
+    NvFlueStop s;
+    nv_ps_compose_flue(p, r, pressure, &s);
+    *o = NvPipeVoice{};
+    Geo g = geometry(s, f0);
+    vd guess;
+    if (s.morph && ref)
+        guess = flue_morph(s, *ref, f0);
+    Steady st = flue_steady(s, f0, 0, guess.empty() ? nullptr : &guess);
+    o->ok = st.sounding() && st.lvl > -100 ? 1 : 0;
+    o->played_hz = st.fr, o->level_db = st.lvl;
+    for (int k = 0; k < NH && k < 32; k++)
+        o->db[k] = k < (int)st.db.size() ? st.db[k] : -300.0;
+    o->radius = g.a, o->mouth_w = g.B, o->cutup_h = g.W, o->flue_h = g.h, o->foot_p = g.p;
+    o->seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
+    return o->ok;
+}
+
+int nv_pb_voice_reed(const NvReedPipe *p, const NvRankScale *r, double pressure, double f0, NvPipeVoice *o)
+{
+    auto t0 = std::chrono::steady_clock::now();
+    NvReedStop s;
+    nv_ps_compose_reed(p, r, pressure, &s);
+    *o = NvPipeVoice{};
+    ReedTone t = reed_tuned(s, f0, 0.8);
+    o->ok = t.lvl > -100 ? 1 : 0;
+    o->played_hz = t.fr, o->level_db = t.lvl, o->closed = t.closed;
+    for (int k = 0; k < NH && k < 32; k++)
+        o->db[k] = k < (int)t.db.size() ? t.db[k] : -300.0;
+    const double k = std::pow(0.5, 12 * std::log2(f0 / NV_PS_REF_HZ) / s.halve);
+    o->radius = (s.form == NV_PS_CONE ? s.a_top_c : s.a_cyl_c) * k;
+    o->foot_p = s.pressure;
+    o->seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
+    return o->ok;
+}
+
 void nv_ps_impedance(const double *f, int n, const double *secs, int nsec, int end, double end_l, double end_a,
                      double *out)
 {

@@ -859,7 +859,8 @@ def morph(stop_to, f0, stop_from="principal", steps=12):
     cold start (a narrow string pulled to its octave) is reached from the
     principal's solution at f0, its dimensions moved to the stop's a step at a
     time, each solve started from the last. Returns the solution vector."""
-    a, b = STOPS[stop_from], STOPS[stop_to]
+    a = STOPS[stop_from] if isinstance(stop_from, str) else stop_from     # (or a user's pipe: its flat stop)
+    b = STOPS[stop_to] if isinstance(stop_to, str) else stop_to
     x = None
     for k in range(steps + 1):
         t = k / steps
