@@ -35,7 +35,8 @@ class Flue(ctypes.Structure):
                 ("cutup", ctypes.c_double), ("flue", ctypes.c_double), ("pressure", ctypes.c_double),
                 ("end", ctypes.c_int), ("chim_l", ctypes.c_double), ("chim_r", ctypes.c_double),
                 ("taper", ctypes.c_double), ("wood", ctypes.c_int), ("offset", ctypes.c_double),
-                ("sat", ctypes.c_double), ("voice_lower", ctypes.c_int), ("morph", ctypes.c_int)]
+                ("sat", ctypes.c_double), ("voice_lower", ctypes.c_int), ("morph", ctypes.c_int),
+                ("harmonic_from", ctypes.c_double), ("mouths", ctypes.c_double), ("vent", ctypes.c_double)]
 
 
 class Reed(ctypes.Structure):
@@ -65,7 +66,8 @@ def flue_of(d):
     return Flue(d_c=d["d_c"], halve=d["halve"], mouth=d["mouth"], cutup=d["cutup"], flue=d["flue"],
                 pressure=d["pressure"], end=ENDS[d["end"]], chim_l=cl, chim_r=cr, taper=d.get("taper", 0.0),
                 wood=int(bool(d.get("wood", False))), offset=d.get("offset", 0.1),
-                sat=d.get("sat", -1.0), voice_lower=int(d.get("voice_lower", True)), morph=int(bool(d.get("morph"))))
+                sat=d.get("sat", -1.0), voice_lower=int(d.get("voice_lower", True)), morph=int(bool(d.get("morph"))),
+                harmonic_from=d.get("harmonic_from", 0.0), mouths=d.get("mouths", 0.0), vent=d.get("vent", 0.0))
 
 
 def reed_of(d):
@@ -128,10 +130,13 @@ def pieces(L):
     for secs, end, name in (([PI.cylinder(2.3, 0.074)], ("open",), "open cylinder"),
                             ([PI.cylinder(1.1, 0.05, wood=True)], ("closed",), "stopped wood"),
                             ([PI.cylinder(0.9, 0.04)], ("chimney", 0.3, 0.012), "chimney"),
-                            ([PI.cone(1.5, 0.004, 0.06)], ("open",), "cone")):
+                            ([PI.cone(1.5, 0.004, 0.06)], ("open",), "cone"),
+                            ([PI.cone(1.2, 0.03, 0.038)], ("open",), "inverted cone"),
+                            ([PI.cylinder(0.6, 0.02), PI.hole(0.0025, 0.002), PI.cylinder(0.75, 0.02)], ("open",),
+                             "vented (harmonic)")):
         z = PI.input_impedance(f, secs, end)
         flat = PI._flat(secs)
-        s = np.array([[L_, a, loss] for _, L_, a, loss in flat], float).ravel()
+        s = np.array([[L_, a, -1.0 if k_ == "hole" else loss] for k_, L_, a, loss in flat], float).ravel()
         out = np.zeros(2 * len(f))
         e = {"open": 0, "closed": 1, "chimney": 2}[end[0]]
         L.nv_ps_impedance(ptr(f), len(f), ptr(s), len(flat), e, end[1] if len(end) > 1 else 0.0,
@@ -140,14 +145,20 @@ def pieces(L):
         rel = float(np.max(np.abs(zc - z) / np.abs(z)))
         want(rel < 1e-9, "%s: largest relative miss %.1e" % (name, rel))
     print("a flue's steady tone (harmonic balance, a cold start)")
-    for stop, key in (("principal", 60), ("principal", 48), ("principal", 36), ("gedakt", 48), ("gedakt", 60), ("rohrflute", 72), ("waldflute", 60)):
+    forms = {"principal harmonic": dict(F.STOPS["principal"], harmonic_from=200.0),
+             "waldflute harmonic": dict(F.STOPS["waldflute"], harmonic_from=200.0),
+             "waldflute two mouths": dict(F.STOPS["waldflute"], mouths=2),
+             "dolce inverted": dict(F.STOPS["principal"], end="conical", taper=1.26)}
+    for stop, key in (("principal", 60), ("principal", 48), ("principal", 36), ("gedakt", 48), ("gedakt", 60),
+                      ("rohrflute", 72), ("waldflute", 60), ("principal harmonic", 72), ("waldflute harmonic", 60),
+                      ("waldflute two mouths", 60), ("dolce inverted", 60)):
         f0 = 440.0 * 2 ** ((key - 69) / 12)
         t = time.time()
-        fr, db, lvl, info = F.steady(stop, f0)
+        fr, db, lvl, info = F.steady(forms.get(stop, stop), f0)
         tp = time.time() - t
         o = {k: np.zeros(n) for k, n in (("fr", 1), ("cost", 1), ("lvl", 1), ("db", 32), ("sol", 64), ("L", 1))}
         t = time.time()
-        L.nv_ps_flue_steady(flue_of(F.STOPS[stop]), f0, 0.0, None, *(ptr(o[k]) for k in ("fr", "cost", "lvl", "db",
+        L.nv_ps_flue_steady(flue_of(forms.get(stop) or F.STOPS[stop]), f0, 0.0, None, *(ptr(o[k]) for k in ("fr", "cost", "lvl", "db",
                                                                                           "sol", "L")))
         tc = time.time() - t
         miss, at = db_close(o["db"], db)

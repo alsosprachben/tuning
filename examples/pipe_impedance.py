@@ -62,6 +62,18 @@ def cone(L, a_in, a_out, wood=False, steps=None):
     return [("cyl", L / n, a_in + (a_out - a_in) * (k + 0.5) / n, WOOD_LOSS if wood else 1.0) for k in range(n)]
 
 
+def hole(t, a):
+    """A side hole through the wall (a harmonic pipe's vent): a short tube of
+    radius a and effective length t (the wall plus its inner end correction),
+    open to the room, in shunt across the bore."""
+    return ("hole", t, a, 1.0)
+
+
+def hole_impedance(f, t, a):
+    """Z(f) of a side hole looking out: its little tube, lossy, then the room."""
+    return input_impedance(f, [cylinder(t, a)], ("open",))
+
+
 def radiation(w, a):
     """An unflanged open end's impedance. At low ka Levine & Schwinger's
     resistance (ka)^2/4 and the end correction delta (Norris & Sheng's fit,
@@ -99,7 +111,11 @@ def input_impedance(f, sections, end=("open",)):
         Z = input_impedance(f, [cylinder(end[1], end[2])], ("open",))
     else:
         raise ValueError(kind)
-    for _, L, a, loss in reversed(secs):
+    for kind_, L, a, loss in reversed(secs):
+        if kind_ == "hole":             # (a side hole: its own impedance in shunt)
+            Zh = hole_impedance(f, L, a)
+            Z = Z * Zh / (Z + Zh)
+            continue
         zc, g = keefe(w, a, loss)
         ch, sh = np.cosh(g * L), np.sinh(g * L)
         Z = (ch * Z + zc * sh) / (sh * Z / zc + ch)

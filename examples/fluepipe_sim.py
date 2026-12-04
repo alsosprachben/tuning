@@ -66,6 +66,15 @@ MAX_HZ = 16000.0              # the highest mode kept
 JET_PHASE_MAX = 1.9           # the jet's transit at most this many radians of the period (the voicer's cut)
 VOICE_REF_HZ = 261.63          # where a stop's own cut-up ratio holds; above it the jet keeps its timing
 MIN_Q = 4.0                   # a resonance, not the radiation's slope
+# A HARMONIC PIPE (Audsley, OTC 1919, ch. on forms of metal pipes: Cavaillé-Coll's
+# Flûte harmonique): its body twice the length its note wants, the octave its
+# speech, a vent "made as small as possible, being just sufficient to prevent
+# the pipes from speaking their ground tone" -- at 4/9 of the body above the
+# languid (the authorities' rule he gives), its diameter ~1/10 of the pipe's
+# (his g2 pipe 2.37 in, a hole of ~1/4 in; the f4 pipe 1/16 in)
+VENT_AT = 4.0 / 9.0
+VENT_DIAMETER = 0.10
+VENT_WALL_M = 0.001           # the wall the vent is drilled through (metal); + its inner end correction 0.82 a
 # THE VOICER'S TOE (2026-12-03): under VOICE_REF_HZ a pipe's foot pressure is throttled -- its toe
 # hole closed down -- wherever its ISING NUMBER, I = sqrt(2 P h / (rho W^3)) / f (Ising 1971; the
 # voicers' rule: 2-3 speaks, past ~3 it overblows), would exceed its stop's at VOICE_REF_HZ.
@@ -256,7 +265,10 @@ def geometry(stop, f0, toe=True):
         i0 = math.sqrt(2 * p * h / (RHO * W ** 3)) / f0
         if i0 > i_ref:
             p = p * (i_ref / i0) ** 2
-    return dict(a=a, B=B, W=W, h=h, p=p, end=s["end"], s=s)
+    # (two mouths, a Doppelflöte's: twice the jet, each mouth its own cut-up)
+    B = B * s.get("mouths", 1)
+    harm = bool(s.get("harmonic_from", 0.0)) and f0 >= s["harmonic_from"] and s["end"] == "open"
+    return dict(a=a, B=B, W=W, h=h, p=p, end=s["end"], s=s, harm=harm)
 
 
 def _sections(g, L):
@@ -269,6 +281,10 @@ def _sections(g, L):
     if end == "chimney":
         cl, cr = g["s"].get("chimney", (0.3, 0.3))
         return [PI.cylinder(L, g["a"], wood=wood)], ("chimney", cl * L, cr * g["a"])
+    if g.get("harm"):                   # a harmonic pipe: its vent at VENT_AT of the body
+        av = 0.5 * g["s"].get("vent", VENT_DIAMETER) * 2 * g["a"]
+        return [PI.cylinder(VENT_AT * L, g["a"], wood=wood), PI.hole(VENT_WALL_M + 0.82 * av, av),
+                PI.cylinder((1 - VENT_AT) * L, g["a"], wood=wood)], ("open",)
     return [PI.cylinder(L, g["a"], wood=wood)], ("open",)
 
 
@@ -295,7 +311,10 @@ def end_ratio(secs, end, f):
         a_end = PI._flat(secs)[-1][2]
         Zt = PI.radiation(w, a_end)
     p, U = Zt.astype(complex), np.ones(len(f), complex)
-    for _, Ls, a, loss in reversed(PI._flat(secs)):
+    for kind_, Ls, a, loss in reversed(PI._flat(secs)):
+        if kind_ == "hole":             # (the vent takes its share: the pressure the same either side)
+            U = U + p / PI.hole_impedance(f, Ls, a)
+            continue
         zc, gm = PI.keefe(w, a, loss)
         ch, sh = np.cosh(gm * Ls), np.sinh(gm * Ls)
         p, U = ch * p + zc * sh * U, sh / zc * p + ch * U
@@ -309,7 +328,7 @@ def end_ratio(secs, end, f):
 
 def tuned_length(g, f0):
     """The body length whose first loop mode sits at f0."""
-    L = C / (2 * f0) * (0.5 if g["end"] in ("stopped", "chimney") else 1.0)
+    L = C / (2 * f0) * (0.5 if g["end"] in ("stopped", "chimney") else 1.0) * (2.0 if g.get("harm") else 1.0)
     for _ in range(6):
         f = np.linspace(0.7 * f0, 1.3 * f0, 3000)
         md = PI.modes(f, loop_admittance(g, L, f)[0], nmax=1)

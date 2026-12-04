@@ -93,6 +93,11 @@ cx impedance(double f, const std::vector<Sec> &secs, const End &end)
         Z = impedance(f, cylinder(end.L, end.a, false), End{0, 0, 0});
     for (int i = (int)secs.size() - 1; i >= 0; i--) {
         cx zc, g;
+        if (secs[i].loss < 0) {         // (a side hole, PI.hole: its own impedance in shunt)
+            cx Zh = impedance(f, cylinder(secs[i].L, secs[i].a, false), End{0, 0, 0});
+            Z = Z * Zh / (Z + Zh);
+            continue;
+        }
         keefe(w, secs[i].a, secs[i].loss, zc, g);
         cx ch = std::cosh(g * secs[i].L), sh = std::sinh(g * secs[i].L);
         Z = (ch * Z + zc * sh) / (sh * Z / zc + ch);
@@ -614,7 +619,10 @@ const double PRESSURES[5] = {0.75, 0.875, 1.0, 1.125, 1.25};
 struct Geo {
     double a, B, W, h, p;
     NvFlueStop s;
+    bool harm;          // a harmonic pipe at this pitch (fluepipe_sim's g["harm"])
 };
+// fluepipe_sim's VENT_*: a harmonic pipe's vent, at 4/9 of the body, ~1/10 its diameter
+const double VENT_AT = 4.0 / 9.0, VENT_DIAMETER = 0.10, VENT_WALL_M = 0.001;
 
 double sat_of(const NvFlueStop &s)
 {
@@ -648,7 +656,9 @@ Geo geometry(const NvFlueStop &s, double f0, bool voice_lower, bool toe)
         if (i0 > i_ref)
             p = p * (i_ref / i0) * (i_ref / i0);
     }
-    return Geo{a, B, W, h, p, s};
+    B = B * (s.mouths > 0 ? s.mouths : 1.0);       // (two mouths: twice the jet, each its own cut-up)
+    const bool harm = s.harmonic_from > 0 && f0 >= s.harmonic_from && s.end == NV_PS_OPEN;
+    return Geo{a, B, W, h, p, s, harm};
 }
 
 Geo geometry(const NvFlueStop &s, double f0)
@@ -675,7 +685,15 @@ void sections(const Geo &g, double L, std::vector<Sec> &secs, End &end)
         return;
     }
     default:
-        secs = cylinder(L, g.a, wood);
+        if (g.harm) {                   // a harmonic pipe: its vent at VENT_AT of the body
+            const double av = 0.5 * (g.s.vent > 0 ? g.s.vent : VENT_DIAMETER) * 2 * g.a;
+            secs = cylinder(VENT_AT * L, g.a, wood);
+            secs.push_back(Sec{VENT_WALL_M + 0.82 * av, av, -1.0});
+            auto rest = cylinder((1 - VENT_AT) * L, g.a, wood);
+            secs.insert(secs.end(), rest.begin(), rest.end());
+        } else {
+            secs = cylinder(L, g.a, wood);
+        }
         end = End{0, 0, 0};
     }
 }
@@ -712,6 +730,10 @@ cx end_ratio(const std::vector<Sec> &secs, const End &end, double f)
     cx p = Zt, U = 1.0;
     for (int i = (int)secs.size() - 1; i >= 0; i--) {
         cx zc, gm;
+        if (secs[i].loss < 0) {         // (the vent takes its share, the pressure the same either side)
+            U = U + p / impedance(f, cylinder(secs[i].L, secs[i].a, false), End{0, 0, 0});
+            continue;
+        }
         keefe(w, secs[i].a, secs[i].loss, zc, gm);
         cx ch = std::cosh(gm * secs[i].L), sh = std::sinh(gm * secs[i].L);
         cx p2 = ch * p + zc * sh * U, U2 = sh / zc * p + ch * U;
@@ -730,7 +752,7 @@ cx end_ratio(const std::vector<Sec> &secs, const End &end, double f)
 double tuned_length(const Geo &g, double f0)
 {
     bool closed = g.s.end == NV_PS_STOPPED || g.s.end == NV_PS_CHIMNEY;
-    double L = C / (2 * f0) * (closed ? 0.5 : 1.0);
+    double L = C / (2 * f0) * (closed ? 0.5 : 1.0) * (g.harm ? 2.0 : 1.0);
     for (int it = 0; it < 6; it++) {
         vd f = linspace(0.7 * f0, 1.3 * f0, 3000);
         auto md = modes(f, loop_admittance(g, L, f), 1);

@@ -27,6 +27,9 @@ typedef struct {
     double sat;                 // <0: ETA_SAT; 0: none
     int voice_lower;            // 1 as fluepipe_sim's default
     int morph;
+    double harmonic_from;       // a harmonic pipe from this sounding Hz up (0: none): double length, a vent
+    double mouths;              // mouths (0: 1; 2 a Doppelflöte's)
+    double vent;                // the vent's diameter over the pipe's (0: VENT_DIAMETER)
 } NvFlueStop;
 
 // A reed stop's resonator and tongue (reedpipe_sim.STOPS): an inverted cone
