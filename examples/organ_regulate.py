@@ -106,6 +106,7 @@ def render_note(rank, key):
     names = [r[0] for r in host.stop_ranks]
     keep = host.default_stops
     host.default_stops = 1 << names.index(rank)
+    keep_con, B.CONSOLE_OFF = B.CONSOLE_OFF, True      # (a console's rank from channel 0: organ_bake.render_level)
     try:
         m = mido.MidiFile(type=1, ticks_per_beat=480)
         t = mido.MidiTrack()
@@ -118,6 +119,7 @@ def render_note(rank, key):
         L, R = B.render(m)[:2]
     finally:
         host.default_stops = keep
+        B.CONSOLE_OFF = keep_con
     x = 0.5 * (np.asarray(L, float) + np.asarray(R, float))
     return bands_db(x[int(1.0 * B.SR):int(1.9 * B.SR)], B.SR)
 

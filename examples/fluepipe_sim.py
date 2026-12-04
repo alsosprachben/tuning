@@ -226,6 +226,146 @@ STOPS = {
 }
 
 
+# ---- AUDSLEY'S HOBOKEN ORGAN (The Organ of the Twentieth Century, 1919, ch.
+# XVII: the specification he wrote for it; examples/audsley_hoboken.json, read
+# from the text, each figure checked against its scale's rule). Its stops on
+# their divisions' winds -- First Organ 4 in, Second 3, Third 4 1/2, Pedal 5
+# (inches of water). His scales are printed at the stop's lowest pipe (CC; the
+# Pedal's CCC): d_c is worked back to the 65.4 Hz pipe by the stop's halving.
+# He writes cut-ups as a share of the pipe's DIAMETER ("not more than 1/4"):
+# here over the mouth's width (mouth x pi). Where he leaves a dimension to the
+# voicer it is named, as GM 19's were: a metal flue's windway 0.015 D, a cut-up
+# 1/4 of the width for strings and dulcianas, 1/3 for open wood, 0.6 for his
+# stopped wood (a Lieblichgedeckt's sweeter than a Bourdon's 0.7). His narrow
+# 2/9 mouths (the Dulcianas, the Dolce) are held to their ground tone as the
+# Gamba is, reached from the principal (morph): from a cold start the solver
+# finds them overblown, as an unvoiced pipe would be.
+_IN = 0.0254                 # m
+_INWG = 249.09               # Pa an inch of water
+A_FIRST, A_SECOND, A_THIRD, A_PEDAL = 4.0 * _INWG, 3.0 * _INWG, 4.5 * _INWG, 5.0 * _INWG
+
+
+def _a_dc(d_in, footage, halve, semis=0.0):
+    """d_c (m) from a pipe of d_in inches, the stop's lowest (or `semis` up) at
+    `footage` feet."""
+    f = 65.406 * (8.0 / footage) * 2 ** (semis / 12.0)
+    return d_in * _IN * 2 ** (12 * math.log2(f / 65.406) / halve)
+
+
+def _a_wood(w_in, d_in, footage, halve, semis=0.0):
+    """A wood pipe's (d_c, mouth): the circle of its inside area, its mouth the
+    whole of its narrower side over that circle's round."""
+    d = 2 * math.sqrt(w_in * d_in / math.pi)
+    return _a_dc(d, footage, halve, semis), w_in / (math.pi * d)
+
+
+def _a_cut(mouth, of_diameter):
+    """A cut-up given as a share of the diameter, over the mouth's width."""
+    return of_diameter / (mouth * math.pi)
+
+
+def _a_flue(d_c, halve, mouth, cutup, pressure, end="open", **kw):
+    return dict(d_c=d_c, halve=halve, mouth=mouth, cutup=cutup, flue=0.015, pressure=pressure, end=end,
+                offset=1.0, **kw)
+
+
+_AW = {k: _a_wood(*v) for k, v in {
+    "majorflute": (3.34, 4.26, 8, 17), "minorflute": (2.22, 2.84, 4, 17),
+    "lgedeckt16": (4.10, 4.62, 16, 17), "lgedeckt8": (2.20, 3.21, 8, 20),
+    "flautodamore": (2.05, 2.58, 8, 18),
+    # (the Orchestral Flute: only its tenor F, the first harmonic pipe, is printed -- 1.13 x
+    #  1.39 in, 17 semitones up the 4' rank (349 Hz); his usual 1:2.66 taken)
+    "orchflute": (1.13, 1.39, 4, 17, 17.0),
+    "dprincipal32": (11.40, 14.52, 32, 17), "gprincipal16": (10.08, 12.84, 16, 17),
+    "contrabasso16": (5.70, 7.26, 16, 17), "bourdon16": (7.26, 9.25, 16, 17),
+}.items()}
+
+STOPS.update({
+    # FIRST ORGAN, FIRST SUBDIVISION (open; 4 in). The Double Principal 16: CC 10.04 in,
+    # 1:2.66, mouths 2/7, cut up "not more than one-fourth the diameter"
+    "a_dprincipal16": _a_flue(_a_dc(10.04, 16, 17), 17, 2 / 7, _a_cut(2 / 7, 0.25), A_FIRST),
+    # Grand Principal 8: CC 6.68 in, mouths 5/14, "not to greatly exceed 1/4 D"
+    "a_gprincipal8": _a_flue(_a_dc(6.68, 8, 17), 17, 5 / 14, _a_cut(5 / 14, 0.25), A_FIRST),
+    # Major Principal 8: CC 6.16 in, 2/7, 1/4 D (the organ's reference stop)
+    "a_mprincipal8": _a_flue(_a_dc(6.16, 8, 17), 17, 2 / 7, _a_cut(2 / 7, 0.25), A_FIRST),
+    # Grand Viol 8: CC 4.26 in, mouths 1/4, harmonic-bridges (reached from the principal: morph)
+    "a_grandviol8": _a_flue(_a_dc(4.26, 8, 17), 17, 0.25, 0.25, A_FIRST, morph=True),
+    # Major Octave 4: CC 3.48 in, 2/7, 1/4 D
+    "a_moctave4": _a_flue(_a_dc(3.48, 4, 17), 17, 2 / 7, _a_cut(2 / 7, 0.25), A_FIRST),
+    # FIRST ORGAN, SECOND SUBDIVISION (swell-box 1; 4 in). Major Flute 8, open wood: CC
+    # 3.34 x 4.26 in, 1:2.66, DOUBLE MOUTHS from tenor F# (185 Hz)
+    "a_majorflute8": _a_flue(_AW["majorflute"][0], 17, _AW["majorflute"][1], 1 / 3, A_FIRST, wood=True,
+                             mouths=2, mouths_from=185.0 * 2 ** (-0.5 / 12)),
+    # Minor Flute 4, open wood: CC 2.22 x 2.84 in, 1:2.66
+    "a_minorflute4": _a_flue(_AW["minorflute"][0], 17, _AW["minorflute"][1], 1 / 3, A_FIRST, wood=True),
+    # Octave Quint 2 2/3: CC 2.41 in, 1:2.66, mouths 1/4
+    "a_oquint": _a_flue(_a_dc(2.41, 8 / 3, 17), 17, 0.25, 0.32, A_FIRST),
+    # Super-Octave 2: CC 1.91 in, 1:2.3 (halving on the 21st), mouths 1/4
+    "a_soctave2": _a_flue(_a_dc(1.91, 2, 20), 17 + 3, 0.25, 0.32, A_FIRST),
+    # Grand Cornet V (4, 2 2/3, 2, 1 3/5, 1 1/3): its scales "medium" to "Dulciana" --
+    # one pipe for its five ranks (a compound rank's), the Twelfth's medium scale
+    "a_gcornet": _a_flue(_a_dc(2.41, 8 / 3, 17), 17, 0.25, 0.32, A_FIRST),
+    # SECOND ORGAN, FIRST SUBDIVISION (swell-box 2; 3 in). Lieblichgedeckt 16, stopped
+    # wood: CC 4.10 x 4.62 in, 1:2.66
+    "a_lgedeckt16": _a_flue(_AW["lgedeckt16"][0], 17, _AW["lgedeckt16"][1], 0.6, A_SECOND, "stopped", wood=True),
+    # Geigenprincipal 8: CC 4.62 in, 1:2.66, 2/7 (Diapason and Viol blended: cut a
+    # little higher than the Principals', 0.30 of the width)
+    "a_geigen8": _a_flue(_a_dc(4.62, 8, 17), 17, 2 / 7, 0.30, A_SECOND),
+    # Lieblichgedeckt 8, stopped wood: CC 2.20 x 3.21 in, 1:2.3
+    "a_lgedeckt8": _a_flue(_AW["lgedeckt8"][0], 20, _AW["lgedeckt8"][1], 0.6, A_SECOND, "stopped", wood=True),
+    # Lieblichflote 4, metal: CC 2.05 in, 1:2.66 (its form unstated: a Lieblich's, stopped)
+    "a_lflote4": _a_flue(_a_dc(2.05, 4, 17), 17, 0.25, 0.5, A_SECOND, "stopped"),
+    # Dolce Cornet V: "five ranks of pipes of Dulciana scale" (its composition lost in the scan)
+    "a_dcornet": _a_flue(_a_dc(3.51, 8, 18), 18, 2 / 9, 0.35, A_SECOND, morph=True),
+    # SECOND ORGAN, SECOND SUBDIVISION (swell-box 3; 3 in). Dulciana 8: CC 3.51 in, 1:2.519,
+    # mouths 2/9, "kept as low as the proper voicing will permit" -- for "pure singing
+    # organ-tone ... absolutely free of string tone": in the model that is 0.35 of the
+    # width (h2-h4 -2/-7/-11 dB at C4; at the string's 0.25 it IS the Gamba, +2/0/-3)
+    "a_dulciana8": _a_flue(_a_dc(3.51, 8, 18), 18, 2 / 9, 0.35, A_SECOND, morph=True),
+    # Viola da Gamba 8, tin: the same scale and mouths, with harmonic-bridges
+    "a_gamba8": _a_flue(_a_dc(3.51, 8, 18), 18, 2 / 9, 0.25, A_SECOND, morph=True),
+    # Viola d'Amore 8: conical, "diameters at top one-half of those at the mouth" (tuned
+    # a few beats sharp: its rank's ratio)
+    "a_vdamore8": _a_flue(_a_dc(3.51, 8, 18), 18, 2 / 9, 0.25, A_SECOND, "conical", taper=0.5, morph=True),
+    # THIRD ORGAN, FIRST SUBDIVISION (swell-box 2; 4 1/2 in). Dolce 8: INVERTED conical,
+    # mouth CC 2.90 in, top 3.65, 1:2.519, mouths 2/9, "cut low"
+    "a_dolce8": _a_flue(_a_dc(2.90, 8, 18), 18, 2 / 9, 0.25, A_THIRD, "conical", taper=3.65 / 2.90, morph=True),
+    # Flauto d'Amore 8: wood, "half-covered, having pierced stoppers": CC 2.05 x 2.58 in,
+    # 1:2.519 -- the stopper's hole a short chimney (its length the stopper's, ~1/16 of
+    # the body; its bore 0.3 of the pipe's)
+    "a_flautodamore8": _a_flue(_AW["flautodamore"][0], 18, _AW["flautodamore"][1], 0.5, A_THIRD, "chimney",
+                               wood=True, chimney=(0.06, 0.3)),
+    # Orchestral Flute 4: open wood, HARMONIC (double length) from written F (sounding F4)
+    "a_orchflute4": _a_flue(_AW["orchflute"][0], 17, _AW["orchflute"][1], 1 / 3, A_THIRD, wood=True,
+                            harmonic_from=349.23 * 2 ** (-0.5 / 12)),
+    # Orchestral Piccolo 2: metal, CC 1.47 in, 1:2.66, harmonic from tenor C (sounding C5)
+    "a_piccolo2": _a_flue(_a_dc(1.47, 2, 17), 17, 0.25, 0.30, A_THIRD, harmonic_from=523.25 * 2 ** (-0.5 / 12)),
+    # THIRD ORGAN, SECOND SUBDIVISION (swell-box 3; 4 1/2 in). Minor Principal 8: CC 5.24
+    # in, 1:2.66, mouths 1/4
+    "a_mprincipal8b": _a_flue(_a_dc(5.24, 8, 17), 17, 0.25, 0.32, A_THIRD),
+    # Violoncello 8, tin: CC 2.48 in, 1:2.519, harmonic-bridges (mouths the voicer's: 1/4)
+    "a_cello8": _a_flue(_a_dc(2.48, 8, 18), 18, 0.25, 0.25, A_THIRD, morph=True),
+    # Concert Violin 8, tin: CC 2.05 in, 1:2.13 (halving on the 23rd), harmonic-bridges
+    "a_violin8": _a_flue(_a_dc(2.05, 8, 22), 22, 0.25, 0.25, A_THIRD, morph=True),
+    # PEDAL (5 in). Double Principal 32, open wood: CCC 11.40 x 14.52 in, 1:2.66,
+    # harmonic-bridges ("a leaning toward a string quality ... promptness of speech")
+    "a_dprincipal32": _a_flue(_AW["dprincipal32"][0], 17, _AW["dprincipal32"][1], 0.3, A_PEDAL, wood=True,
+                              morph=True),
+    # Grand Principal 16, open wood: CCC 10.08 x 12.84 in, 44 pipes (its 8' derived)
+    "a_gprincipal16": _a_flue(_AW["gprincipal16"][0], 17, _AW["gprincipal16"][1], 1 / 3, A_PEDAL, wood=True),
+    # Contra-Basso 16, open wood: CCC 5.70 x 7.26 in, harmonic-bridges, 44 pipes
+    "a_contrabasso16": _a_flue(_AW["contrabasso16"][0], 17, _AW["contrabasso16"][1], 0.3, A_PEDAL, wood=True,
+                               morph=True),
+    # Dulciana 16, zinc: CCC 6.26 in, 1:2.519, mouths 2/9, 44 pipes
+    "a_dulciana16": _a_flue(_a_dc(6.26, 16, 18), 18, 2 / 9, 0.35, A_PEDAL, morph=True),
+    # Bourdon 16, stopped wood: CCC 7.26 x 9.25 in, 1:2.66
+    "a_bourdon16": _a_flue(_AW["bourdon16"][0], 17, _AW["bourdon16"][1], 0.7, A_PEDAL, "stopped", wood=True),
+    # Compensating Mixture III (4, 2 2/3, 2): "full-scaled Principal pipes", 1:sqrt8
+    # (halving on the 17th), rank 1's CCC 4.10 in
+    "a_compmixture": _a_flue(_a_dc(4.10, 4, 16), 16, 0.25, 0.32, A_PEDAL),
+})
+
+
 def geometry(stop, f0, toe=True):
     """The pipe's dimensions at sounding pitch f0: radius, mouth width B,
     cut-up W, flue height h -- from the stop's scale halving every `halve`
@@ -265,8 +405,10 @@ def geometry(stop, f0, toe=True):
         i0 = math.sqrt(2 * p * h / (RHO * W ** 3)) / f0
         if i0 > i_ref:
             p = p * (i_ref / i0) ** 2
-    # (two mouths, a Doppelflöte's: twice the jet, each mouth its own cut-up)
-    B = B * s.get("mouths", 1)
+    # (two mouths, a Doppelflöte's: twice the jet, each mouth its own cut-up -- from
+    # mouths_from sounding Hz up where the stop has one: Audsley's Major Flute, from tenor F#)
+    if f0 >= s.get("mouths_from", 0.0):
+        B = B * s.get("mouths", 1)
     harm = bool(s.get("harmonic_from", 0.0)) and f0 >= s["harmonic_from"] and s["end"] == "open"
     return dict(a=a, B=B, W=W, h=h, p=p, end=s["end"], s=s, harm=harm)
 

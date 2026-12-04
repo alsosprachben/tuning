@@ -30,6 +30,7 @@ typedef struct {
     double harmonic_from;       // a harmonic pipe from this sounding Hz up (0: none): double length, a vent
     double mouths;              // mouths (0: 1; 2 a Doppelflöte's)
     double vent;                // the vent's diameter over the pipe's (0: VENT_DIAMETER)
+    double mouths_from;         // the mouths from this sounding Hz up (0: every pipe)
 } NvFlueStop;
 
 // A reed stop's resonator and tongue (reedpipe_sim.STOPS): an inverted cone

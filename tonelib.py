@@ -13123,6 +13123,861 @@ FlueOrganProperties.stop_rows = FlueOrganProperties.stop_rows + [
     ["gamba 8", "celeste 8", "|", "oboe 8", "vox humana 8", "trompette 8"],
 ]
 
+# ============================================================================
+# AUDSLEY'S ORGAN (GM 19, bank 40): the organ George Ashdown Audsley specified,
+# stop by stop, in The Organ of the Twentieth Century (1919), ch. XVII -- three
+# manuals and pedal, 46 stops, five of its seven subdivisions in three swell-
+# boxes, his couplers and his shared pipes (examples/audsley_hoboken.json, read
+# from the book; 2026-12-04, Ben: "Go ahead and build Audsley's organ").
+# Every stop SIMULATED from his construction (fluepipe_sim / reedpipe_sim
+# STOPS a_*; examples/organ_build.py --organ=audsley): its tables, speech, wind
+# and level written in by the build.
+# ============================================================================
+
+
+class AudsleyDoublePrincipalProperties(FlueOrganProperties):
+    """double principal 16: No. 1, Double Principal 16: open metal, CC 10.04 in on 1:2.66, mouths 2/7, cut up 1/4 D; 'true English Diapason'"""
+    # SIMULATED (examples/organ_bake.py; fluepipe_sim.STOPS['a_dprincipal16'], Audsley's
+    # construction): the radiated harmonics at the rank's own pitches
+    mode_gains_points = (
+        (32.7, (1.0,)),
+        (65.41, (1.0,)),
+        (130.81, (1.0,)),
+        (261.63, (1.0,)),
+        (523.26, (1.0,)),
+        (1046.52, (1.0,)),
+    )
+    mode_gains = mode_gains_points[-1][1]
+    mode_gains_low = None
+    initial_gain = 0.05     # (organ_bake: the simulated pipe's level against the principal's)
+
+
+class AudsleyGrandPrincipalProperties(FlueOrganProperties):
+    """grand principal 8: No. 2, Grand Principal 8: CC 6.68 in, mouths 5/14 -- 'extreme fulness and dignity'"""
+    # SIMULATED (examples/organ_bake.py; fluepipe_sim.STOPS['a_gprincipal8'], Audsley's
+    # construction): the radiated harmonics at the rank's own pitches
+    mode_gains_points = (
+        (65.41, (1.0,)),
+        (130.81, (1.0,)),
+        (261.63, (1.0,)),
+        (523.26, (1.0,)),
+        (1046.52, (1.0,)),
+        (2093.04, (1.0,)),
+    )
+    mode_gains = mode_gains_points[-1][1]
+    mode_gains_low = None
+    initial_gain = 0.05     # (organ_bake: the simulated pipe's level against the principal's)
+
+
+class AudsleyGrandViolProperties(OrganGambaProperties):
+    """grand viol 8: No. 4, Grand Viol 8: CC 4.26 in, mouths 1/4, harmonic-bridges -- an unimitative string"""
+    # SIMULATED (examples/organ_bake.py; fluepipe_sim.STOPS['a_grandviol8'], Audsley's
+    # construction): the radiated harmonics at the rank's own pitches
+    mode_gains_points = (
+        (65.41, (1.0,)),
+        (130.81, (1.0,)),
+        (261.63, (1.0,)),
+        (523.26, (1.0,)),
+        (1046.52, (1.0,)),
+        (2093.04, (1.0,)),
+    )
+    mode_gains = mode_gains_points[-1][1]
+    mode_gains_low = None
+    initial_gain = 0.05     # (organ_bake: the simulated pipe's level against the principal's)
+
+
+class AudsleyMajorOctaveProperties(FlueOrganProperties):
+    """major octave 4: No. 5, Major Octave 4: CC 3.48 in, mouths 2/7, cut up 1/4 D"""
+    # SIMULATED (examples/organ_bake.py; fluepipe_sim.STOPS['a_moctave4'], Audsley's
+    # construction): the radiated harmonics at the rank's own pitches
+    mode_gains_points = (
+        (130.81, (1.0,)),
+        (261.63, (1.0,)),
+        (523.26, (1.0,)),
+        (1046.52, (1.0,)),
+        (2093.04, (1.0,)),
+        (4186.08, (1.0,)),
+    )
+    mode_gains = mode_gains_points[-1][1]
+    mode_gains_low = None
+    initial_gain = 0.05     # (organ_bake: the simulated pipe's level against the principal's)
+
+
+class AudsleyMajorFluteProperties(OrganGedaktProperties):
+    """major flute 8: No. 6, Major Flute 8: open wood, CC 3.34 x 4.26 in, double mouths from tenor F#"""
+    # SIMULATED (examples/organ_bake.py; fluepipe_sim.STOPS['a_majorflute8'], Audsley's
+    # construction): the radiated harmonics at the rank's own pitches
+    mode_gains_points = (
+        (65.41, (1.0,)),
+        (130.81, (1.0,)),
+        (261.63, (1.0,)),
+        (523.26, (1.0,)),
+        (1046.52, (1.0,)),
+        (2093.04, (1.0,)),
+    )
+    mode_gains = mode_gains_points[-1][1]
+    mode_gains_low = None
+    initial_gain = 0.05     # (organ_bake: the simulated pipe's level against the principal's)
+
+
+class AudsleyMinorFluteProperties(OrganGedaktProperties):
+    """minor flute 4: No. 7, Minor Flute 4: open wood, CC 2.22 x 2.84 in"""
+    # SIMULATED (examples/organ_bake.py; fluepipe_sim.STOPS['a_minorflute4'], Audsley's
+    # construction): the radiated harmonics at the rank's own pitches
+    mode_gains_points = (
+        (130.81, (1.0,)),
+        (261.63, (1.0,)),
+        (523.26, (1.0,)),
+        (1046.52, (1.0,)),
+        (2093.04, (1.0,)),
+        (4186.08, (1.0,)),
+    )
+    mode_gains = mode_gains_points[-1][1]
+    mode_gains_low = None
+    initial_gain = 0.05     # (organ_bake: the simulated pipe's level against the principal's)
+
+
+class AudsleyOctaveQuintProperties(FlueOrganProperties):
+    """octave quint 2-2/3: No. 8, Octave Quint 2 2/3: CC 2.41 in, mouths 1/4"""
+    # SIMULATED (examples/organ_bake.py; fluepipe_sim.STOPS['a_oquint'], Audsley's
+    # construction): the radiated harmonics at the rank's own pitches
+    mode_gains_points = (
+        (196.22, (1.0,)),
+        (392.44, (1.0,)),
+        (784.89, (1.0,)),
+        (1569.78, (1.0,)),
+        (3139.56, (1.0,)),
+        (6279.12, (1.0,)),
+    )
+    mode_gains = mode_gains_points[-1][1]
+    mode_gains_low = None
+    initial_gain = 0.05     # (organ_bake: the simulated pipe's level against the principal's)
+
+
+class AudsleySuperOctaveProperties(FlueOrganProperties):
+    """super-octave 2: No. 9, Super-Octave 2: CC 1.91 in on 1:2.3, mouths 1/4"""
+    # SIMULATED (examples/organ_bake.py; fluepipe_sim.STOPS['a_soctave2'], Audsley's
+    # construction): the radiated harmonics at the rank's own pitches
+    mode_gains_points = (
+        (261.63, (1.0,)),
+        (523.26, (1.0,)),
+        (1046.52, (1.0,)),
+        (2093.04, (1.0,)),
+        (4186.08, (1.0,)),
+        (8372.16, (1.0,)),
+    )
+    mode_gains = mode_gains_points[-1][1]
+    mode_gains_low = None
+    initial_gain = 0.05     # (organ_bake: the simulated pipe's level against the principal's)
+
+
+class AudsleyGrandCornetProperties(FlueOrganProperties):
+    """grand cornet V: No. 10, Grand Cornet V (4, 2 2/3, 2, 1 3/5, 1 1/3): five complete ranks, the Twelfth's medium scale for all"""
+    # SIMULATED (examples/organ_bake.py; fluepipe_sim.STOPS['a_gcornet'], Audsley's
+    # construction): the radiated harmonics at the rank's own pitches
+    mode_gains_points = (
+        (130.81, (1.0,)),
+        (261.63, (1.0,)),
+        (523.26, (1.0,)),
+        (1046.52, (1.0,)),
+        (2093.04, (1.0,)),
+        (4186.08, (1.0,)),
+    )
+    mode_gains = mode_gains_points[-1][1]
+    mode_gains_low = None
+    initial_gain = 0.05     # (organ_bake: the simulated pipe's level against the principal's)
+
+
+class AudsleyDoubleTrumpetProperties(OrganTrumpetProperties):
+    """double trumpet 16: No. 11, Double Trumpet 16: resonators of the usual form, medium scale"""
+    # SIMULATED (examples/organ_bake.py; reedpipe_sim.STOPS['a_dtrumpet16'], Audsley's
+    # construction): the radiated harmonics at the rank's own pitches
+    mode_gains_points = (
+        (32.7, (1.0,)),
+        (65.41, (1.0,)),
+        (130.81, (1.0,)),
+        (261.63, (1.0,)),
+        (523.26, (1.0,)),
+        (1046.52, (1.0,)),
+    )
+    mode_gains = mode_gains_points[-1][1]
+    mode_gains_low = None
+    initial_gain = 0.05     # (organ_bake: the simulated pipe's level against the principal's)
+
+
+class AudsleyTrumpetProperties(OrganTrumpetProperties):
+    """trumpet 8: No. 12, Trumpet 8: the dominant brass-toned manual stop, of large scale"""
+    # SIMULATED (examples/organ_bake.py; reedpipe_sim.STOPS['a_trumpet8'], Audsley's
+    # construction): the radiated harmonics at the rank's own pitches
+    mode_gains_points = (
+        (65.41, (1.0,)),
+        (130.81, (1.0,)),
+        (261.63, (1.0,)),
+        (523.26, (1.0,)),
+        (1046.52, (1.0,)),
+        (2093.04, (1.0,)),
+    )
+    mode_gains = mode_gains_points[-1][1]
+    mode_gains_low = None
+    initial_gain = 0.05     # (organ_bake: the simulated pipe's level against the principal's)
+
+
+class AudsleyClarionProperties(OrganClarionProperties):
+    """clarion 4: No. 13, Clarion 4: an Octave Trumpet, much softer"""
+    # SIMULATED (examples/organ_bake.py; reedpipe_sim.STOPS['a_clarion4'], Audsley's
+    # construction): the radiated harmonics at the rank's own pitches
+    mode_gains_points = (
+        (130.81, (1.0,)),
+        (261.63, (1.0,)),
+        (523.26, (1.0,)),
+        (1046.52, (1.0,)),
+        (2093.04, (1.0,)),
+        (4186.08, (1.0,)),
+    )
+    mode_gains = mode_gains_points[-1][1]
+    mode_gains_low = None
+    initial_gain = 0.05     # (organ_bake: the simulated pipe's level against the principal's)
+
+
+class AudsleyLieblichgedeckt16Properties(OrganGedaktProperties):
+    """lieblichgedeckt 16: No. 14, Lieblichgedeckt 16: stopped wood, CC 4.10 x 4.62 in -- 'sweet and singing'"""
+    # SIMULATED (examples/organ_bake.py; fluepipe_sim.STOPS['a_lgedeckt16'], Audsley's
+    # construction): the radiated harmonics at the rank's own pitches
+    mode_gains_points = (
+        (32.7, (1.0,)),
+        (65.41, (1.0,)),
+        (130.81, (1.0,)),
+        (261.63, (1.0,)),
+        (523.26, (1.0,)),
+        (1046.52, (1.0,)),
+    )
+    mode_gains = mode_gains_points[-1][1]
+    mode_gains_low = None
+    initial_gain = 0.05     # (organ_bake: the simulated pipe's level against the principal's)
+
+
+class AudsleyGeigenprincipalProperties(FlueOrganProperties):
+    """geigenprincipal 8: No. 15, Geigenprincipal 8: CC 4.62 in, mouths 2/7 -- Diapason and Viol blended"""
+    # SIMULATED (examples/organ_bake.py; fluepipe_sim.STOPS['a_geigen8'], Audsley's
+    # construction): the radiated harmonics at the rank's own pitches
+    mode_gains_points = (
+        (65.41, (1.0,)),
+        (130.81, (1.0,)),
+        (261.63, (1.0,)),
+        (523.26, (1.0,)),
+        (1046.52, (1.0,)),
+        (2093.04, (1.0,)),
+    )
+    mode_gains = mode_gains_points[-1][1]
+    mode_gains_low = None
+    initial_gain = 0.05     # (organ_bake: the simulated pipe's level against the principal's)
+
+
+class AudsleyLieblichgedeckt8Properties(OrganGedaktProperties):
+    """lieblichgedeckt 8: No. 16, Lieblichgedeckt 8: stopped wood, CC 2.20 x 3.21 in on 1:2.3"""
+    # SIMULATED (examples/organ_bake.py; fluepipe_sim.STOPS['a_lgedeckt8'], Audsley's
+    # construction): the radiated harmonics at the rank's own pitches
+    mode_gains_points = (
+        (65.41, (1.0,)),
+        (130.81, (1.0,)),
+        (261.63, (1.0,)),
+        (523.26, (1.0,)),
+        (1046.52, (1.0,)),
+        (2093.04, (1.0,)),
+    )
+    mode_gains = mode_gains_points[-1][1]
+    mode_gains_low = None
+    initial_gain = 0.05     # (organ_bake: the simulated pipe's level against the principal's)
+
+
+class AudsleyLieblichfloteProperties(OrganGedaktProperties):
+    """lieblichflote 4: No. 17, Lieblichflote 4: metal, CC 2.05 in -- 'bright flute organ-tone'"""
+    # SIMULATED (examples/organ_bake.py; fluepipe_sim.STOPS['a_lflote4'], Audsley's
+    # construction): the radiated harmonics at the rank's own pitches
+    mode_gains_points = (
+        (130.81, (1.0,)),
+        (261.63, (1.0,)),
+        (523.26, (1.0,)),
+        (1046.52, (1.0,)),
+        (2093.04, (1.0,)),
+        (4186.08, (1.0,)),
+    )
+    mode_gains = mode_gains_points[-1][1]
+    mode_gains_low = None
+    initial_gain = 0.05     # (organ_bake: the simulated pipe's level against the principal's)
+
+
+class AudsleyDolceCornetProperties(OrganGambaProperties):
+    """dolce cornet V: No. 18, Dolce Cornet V: five ranks of Dulciana scale"""
+    # SIMULATED (examples/organ_bake.py; fluepipe_sim.STOPS['a_dcornet'], Audsley's
+    # construction): the radiated harmonics at the rank's own pitches
+    mode_gains_points = (
+        (196.22, (1.0,)),
+        (392.44, (1.0,)),
+        (784.89, (1.0,)),
+        (1569.78, (1.0,)),
+        (3139.56, (1.0,)),
+        (6279.12, (1.0,)),
+    )
+    mode_gains = mode_gains_points[-1][1]
+    mode_gains_low = None
+    initial_gain = 0.05     # (organ_bake: the simulated pipe's level against the principal's)
+
+
+class AudsleyDulcianaProperties(OrganGambaProperties):
+    """dulciana 8: No. 19, Dulciana 8: CC 3.51 in on 1:2.519, mouths 2/9 -- 'absolutely free of string tone'"""
+    # SIMULATED (examples/organ_bake.py; fluepipe_sim.STOPS['a_dulciana8'], Audsley's
+    # construction): the radiated harmonics at the rank's own pitches
+    mode_gains_points = (
+        (65.41, (1.0,)),
+        (130.81, (1.0,)),
+        (261.63, (1.0,)),
+        (523.26, (1.0,)),
+        (1046.52, (1.0,)),
+        (2093.04, (1.0,)),
+    )
+    mode_gains = mode_gains_points[-1][1]
+    mode_gains_low = None
+    initial_gain = 0.05     # (organ_bake: the simulated pipe's level against the principal's)
+
+
+class AudsleyViolaDaGambaProperties(OrganGambaProperties):
+    """viola da gamba 8: No. 20, Viola da Gamba 8: tin, the Dulciana's scale, harmonic-bridges"""
+    # SIMULATED (examples/organ_bake.py; fluepipe_sim.STOPS['a_gamba8'], Audsley's
+    # construction): the radiated harmonics at the rank's own pitches
+    mode_gains_points = (
+        (65.41, (1.0,)),
+        (130.81, (1.0,)),
+        (261.63, (1.0,)),
+        (523.26, (1.0,)),
+        (1046.52, (1.0,)),
+        (2093.04, (1.0,)),
+    )
+    mode_gains = mode_gains_points[-1][1]
+    mode_gains_low = None
+    initial_gain = 0.05     # (organ_bake: the simulated pipe's level against the principal's)
+
+
+class AudsleyViolaDamoreProperties(OrganGambaProperties):
+    """viola d'amore 8: No. 21, Viola d'Amore 8: conical (top half the mouth's), tuned a few beats sharp"""
+    # SIMULATED (examples/organ_bake.py; fluepipe_sim.STOPS['a_vdamore8'], Audsley's
+    # construction): the radiated harmonics at the rank's own pitches
+    mode_gains_points = (
+        (65.41, (1.0,)),
+        (130.81, (1.0,)),
+        (261.63, (1.0,)),
+        (523.26, (1.0,)),
+        (1046.52, (1.0,)),
+        (2093.04, (1.0,)),
+    )
+    mode_gains = mode_gains_points[-1][1]
+    mode_gains_low = None
+    initial_gain = 0.05     # (organ_bake: the simulated pipe's level against the principal's)
+
+
+class AudsleyClarinetProperties(OrganCromorneProperties):
+    """orchestral clarinet 8: No. 22, Orchestral Clarinet 8: cylindrical resonators"""
+    # SIMULATED (examples/organ_bake.py; reedpipe_sim.STOPS['a_clarinet8'], Audsley's
+    # construction): the radiated harmonics at the rank's own pitches
+    mode_gains_points = (
+        (65.41, (1.0,)),
+        (130.81, (1.0,)),
+        (261.63, (1.0,)),
+        (523.26, (1.0,)),
+        (1046.52, (1.0,)),
+        (2093.04, (1.0,)),
+    )
+    mode_gains = mode_gains_points[-1][1]
+    mode_gains_low = None
+    initial_gain = 0.05     # (organ_bake: the simulated pipe's level against the principal's)
+
+
+class AudsleyVoxHumanaProperties(OrganVoxHumanaProperties):
+    """vox humana 8: No. 23, Vox Humana 8: 'left to the skill of the voicer'"""
+    # SIMULATED (examples/organ_bake.py; reedpipe_sim.STOPS['a_voxhumana8'], Audsley's
+    # construction): the radiated harmonics at the rank's own pitches
+    mode_gains_points = (
+        (65.41, (1.0,)),
+        (130.81, (1.0,)),
+        (261.63, (1.0,)),
+        (523.26, (1.0,)),
+        (1046.52, (1.0,)),
+        (2093.04, (1.0,)),
+    )
+    mode_gains = mode_gains_points[-1][1]
+    mode_gains_low = None
+    initial_gain = 0.05     # (organ_bake: the simulated pipe's level against the principal's)
+
+
+class AudsleyDolceProperties(OrganGambaProperties):
+    """dolce 8: No. 24, Dolce 8: inverted conical, mouth CC 2.90 in, top 3.65, cut low"""
+    # SIMULATED (examples/organ_bake.py; fluepipe_sim.STOPS['a_dolce8'], Audsley's
+    # construction): the radiated harmonics at the rank's own pitches
+    mode_gains_points = (
+        (65.41, (1.0,)),
+        (130.81, (1.0,)),
+        (261.63, (1.0,)),
+        (523.26, (1.0,)),
+        (1046.52, (1.0,)),
+        (2093.04, (1.0,)),
+    )
+    mode_gains = mode_gains_points[-1][1]
+    mode_gains_low = None
+    initial_gain = 0.05     # (organ_bake: the simulated pipe's level against the principal's)
+
+
+class AudsleyFlautoDamoreProperties(OrganGedaktProperties):
+    """flauto d'amore 8: No. 25, Flauto d'Amore 8: wood, half-covered (pierced stoppers), CC 2.05 x 2.58 in"""
+    # SIMULATED (examples/organ_bake.py; fluepipe_sim.STOPS['a_flautodamore8'], Audsley's
+    # construction): the radiated harmonics at the rank's own pitches
+    mode_gains_points = (
+        (65.41, (1.0,)),
+        (130.81, (1.0,)),
+        (261.63, (1.0,)),
+        (523.26, (1.0,)),
+        (1046.52, (1.0,)),
+        (2093.04, (1.0,)),
+    )
+    mode_gains = mode_gains_points[-1][1]
+    mode_gains_low = None
+    initial_gain = 0.05     # (organ_bake: the simulated pipe's level against the principal's)
+
+
+class AudsleyOrchestralFluteProperties(OrganGedaktProperties):
+    """orchestral flute 4: No. 26, Orchestral Flute 4: open wood, harmonic from tenor F"""
+    # SIMULATED (examples/organ_bake.py; fluepipe_sim.STOPS['a_orchflute4'], Audsley's
+    # construction): the radiated harmonics at the rank's own pitches
+    mode_gains_points = (
+        (130.81, (1.0,)),
+        (261.63, (1.0,)),
+        (523.26, (1.0,)),
+        (1046.52, (1.0,)),
+        (2093.04, (1.0,)),
+        (4186.08, (1.0,)),
+    )
+    mode_gains = mode_gains_points[-1][1]
+    mode_gains_low = None
+    initial_gain = 0.05     # (organ_bake: the simulated pipe's level against the principal's)
+
+
+class AudsleyPiccoloProperties(OrganGedaktProperties):
+    """orchestral piccolo 2: No. 27, Orchestral Piccolo 2: metal, CC 1.47 in, harmonic from tenor C"""
+    # SIMULATED (examples/organ_bake.py; fluepipe_sim.STOPS['a_piccolo2'], Audsley's
+    # construction): the radiated harmonics at the rank's own pitches
+    mode_gains_points = (
+        (261.63, (1.0,)),
+        (523.26, (1.0,)),
+        (1046.52, (1.0,)),
+        (2093.04, (1.0,)),
+        (4186.08, (1.0,)),
+        (8372.16, (1.0,)),
+    )
+    mode_gains = mode_gains_points[-1][1]
+    mode_gains_low = None
+    initial_gain = 0.05     # (organ_bake: the simulated pipe's level against the principal's)
+
+
+class AudsleyOboeProperties(OrganOboeProperties):
+    """orchestral oboe 8: No. 28, Orchestral Oboe 8: left to the voicer"""
+    # SIMULATED (examples/organ_bake.py; reedpipe_sim.STOPS['a_oboe8'], Audsley's
+    # construction): the radiated harmonics at the rank's own pitches
+    mode_gains_points = (
+        (65.41, (1.0,)),
+        (130.81, (1.0,)),
+        (261.63, (1.0,)),
+        (523.26, (1.0,)),
+        (1046.52, (1.0,)),
+        (2093.04, (1.0,)),
+    )
+    mode_gains = mode_gains_points[-1][1]
+    mode_gains_low = None
+    initial_gain = 0.05     # (organ_bake: the simulated pipe's level against the principal's)
+
+
+class AudsleyMinorPrincipalProperties(FlueOrganProperties):
+    """minor principal 8: No. 29, Minor Principal 8: CC 5.24 in, mouths 1/4 -- enough brightness to tell in a swell-box"""
+    # SIMULATED (examples/organ_bake.py; fluepipe_sim.STOPS['a_mprincipal8b'], Audsley's
+    # construction): the radiated harmonics at the rank's own pitches
+    mode_gains_points = (
+        (65.41, (1.0,)),
+        (130.81, (1.0,)),
+        (261.63, (1.0,)),
+        (523.26, (1.0,)),
+        (1046.52, (1.0,)),
+        (2093.04, (1.0,)),
+    )
+    mode_gains = mode_gains_points[-1][1]
+    mode_gains_low = None
+    initial_gain = 0.05     # (organ_bake: the simulated pipe's level against the principal's)
+
+
+class AudsleyVioloncelloProperties(OrganGambaProperties):
+    """violoncello 8: No. 30, Violoncello 8: tin, CC 2.48 in on 1:2.519, harmonic-bridges"""
+    # SIMULATED (examples/organ_bake.py; fluepipe_sim.STOPS['a_cello8'], Audsley's
+    # construction): the radiated harmonics at the rank's own pitches
+    mode_gains_points = (
+        (65.41, (1.0,)),
+        (130.81, (1.0,)),
+        (261.63, (1.0,)),
+        (523.26, (1.0,)),
+        (1046.52, (1.0,)),
+        (2093.04, (1.0,)),
+    )
+    mode_gains = mode_gains_points[-1][1]
+    mode_gains_low = None
+    initial_gain = 0.05     # (organ_bake: the simulated pipe's level against the principal's)
+
+
+class AudsleyConcertViolinProperties(OrganGambaProperties):
+    """concert violin 8: No. 31, Concert Violin 8: tin, CC 2.05 in on 1:2.13, harmonic-bridges"""
+    # SIMULATED (examples/organ_bake.py; fluepipe_sim.STOPS['a_violin8'], Audsley's
+    # construction): the radiated harmonics at the rank's own pitches
+    mode_gains_points = (
+        (65.41, (1.0,)),
+        (130.81, (1.0,)),
+        (261.63, (1.0,)),
+        (523.26, (1.0,)),
+        (1046.52, (1.0,)),
+        (2093.04, (1.0,)),
+    )
+    mode_gains = mode_gains_points[-1][1]
+    mode_gains_low = None
+    initial_gain = 0.05     # (organ_bake: the simulated pipe's level against the principal's)
+
+
+class AudsleyCornoDiBassettoProperties(OrganCromorneProperties):
+    """corno di bassetto 8: No. 32, Corno di Bassetto 8: cylindrical, larger than the Clarinet's"""
+    # SIMULATED (examples/organ_bake.py; reedpipe_sim.STOPS['a_bassetto8'], Audsley's
+    # construction): the radiated harmonics at the rank's own pitches
+    mode_gains_points = (
+        (65.41, (1.0,)),
+        (130.81, (1.0,)),
+        (261.63, (1.0,)),
+        (523.26, (1.0,)),
+        (1046.52, (1.0,)),
+        (2093.04, (1.0,)),
+    )
+    mode_gains = mode_gains_points[-1][1]
+    mode_gains_low = None
+    initial_gain = 0.05     # (organ_bake: the simulated pipe's level against the principal's)
+
+
+class AudsleyContrafagottoProperties(OrganBassonProperties):
+    """contrafagotto 16: No. 33, Contrafagotto 16: inverted conical, small scale"""
+    # SIMULATED (examples/organ_bake.py; reedpipe_sim.STOPS['a_contrafagotto16'], Audsley's
+    # construction): the radiated harmonics at the rank's own pitches
+    mode_gains_points = (
+        (32.7, (1.0,)),
+        (65.41, (1.0,)),
+        (130.81, (1.0,)),
+        (261.63, (1.0,)),
+        (523.26, (1.0,)),
+        (1046.52, (1.0,)),
+    )
+    mode_gains = mode_gains_points[-1][1]
+    mode_gains_low = None
+    initial_gain = 0.05     # (organ_bake: the simulated pipe's level against the principal's)
+
+
+class AudsleyDoublePrincipal32Properties(FlueOrganProperties):
+    """double principal 32: No. 34, Double Principal 32: open wood, CCC 11.40 x 14.52 in, harmonic-bridges"""
+    # SIMULATED (examples/organ_bake.py; fluepipe_sim.STOPS['a_dprincipal32'], Audsley's
+    # construction): the radiated harmonics at the rank's own pitches
+    mode_gains_points = (
+        (16.35, (1.0,)),
+        (32.7, (1.0,)),
+        (65.41, (1.0,)),
+        (98.0, (1.0,)),
+    )
+    mode_gains = mode_gains_points[-1][1]
+    mode_gains_low = None
+    initial_gain = 0.05     # (organ_bake: the simulated pipe's level against the principal's)
+
+
+class AudsleyGrandPrincipal16Properties(FlueOrganProperties):
+    """grand principal 16: No. 35, Grand Principal 16: open wood, CCC 10.08 x 12.84 in, 44 pipes"""
+    # SIMULATED (examples/organ_bake.py; fluepipe_sim.STOPS['a_gprincipal16'], Audsley's
+    # construction): the radiated harmonics at the rank's own pitches
+    mode_gains_points = (
+        (32.7, (1.0,)),
+        (65.41, (1.0,)),
+        (130.81, (1.0,)),
+        (196.0, (1.0,)),
+    )
+    mode_gains = mode_gains_points[-1][1]
+    mode_gains_low = None
+    initial_gain = 0.05     # (organ_bake: the simulated pipe's level against the principal's)
+
+
+class AudsleyContraBassoProperties(OrganGambaProperties):
+    """contra-basso 16: No. 36, Contra-Basso 16: open wood, CCC 5.70 x 7.26 in, harmonic-bridges, 44 pipes"""
+    # SIMULATED (examples/organ_bake.py; fluepipe_sim.STOPS['a_contrabasso16'], Audsley's
+    # construction): the radiated harmonics at the rank's own pitches
+    mode_gains_points = (
+        (32.7, (1.0,)),
+        (65.41, (1.0,)),
+        (130.81, (1.0,)),
+        (196.0, (1.0,)),
+    )
+    mode_gains = mode_gains_points[-1][1]
+    mode_gains_low = None
+    initial_gain = 0.05     # (organ_bake: the simulated pipe's level against the principal's)
+
+
+class AudsleyDulciana16Properties(OrganGambaProperties):
+    """dulciana 16: No. 37, Dulciana 16: zinc, CCC 6.26 in on 1:2.519, mouths 2/9, 44 pipes"""
+    # SIMULATED (examples/organ_bake.py; fluepipe_sim.STOPS['a_dulciana16'], Audsley's
+    # construction): the radiated harmonics at the rank's own pitches
+    mode_gains_points = (
+        (32.7, (1.0,)),
+        (65.41, (1.0,)),
+        (130.81, (1.0,)),
+        (196.0, (1.0,)),
+    )
+    mode_gains = mode_gains_points[-1][1]
+    mode_gains_low = None
+    initial_gain = 0.05     # (organ_bake: the simulated pipe's level against the principal's)
+
+
+class AudsleyBourdonProperties(OrganGedaktProperties):
+    """bourdon 16: No. 38, Bourdon 16: stopped wood, CCC 7.26 x 9.25 in"""
+    # SIMULATED (examples/organ_bake.py; fluepipe_sim.STOPS['a_bourdon16'], Audsley's
+    # construction): the radiated harmonics at the rank's own pitches
+    mode_gains_points = (
+        (32.7, (1.0,)),
+        (65.41, (1.0,)),
+        (130.81, (1.0,)),
+        (196.0, (1.0,)),
+    )
+    mode_gains = mode_gains_points[-1][1]
+    mode_gains_low = None
+    initial_gain = 0.05     # (organ_bake: the simulated pipe's level against the principal's)
+
+
+class AudsleyCompensatingMixtureProperties(FlueOrganProperties):
+    """compensating mixture III: No. 42, Compensating Mixture III (4, 2 2/3, 2): full-scaled Principal pipes on 1:sqrt8"""
+    # SIMULATED (examples/organ_bake.py; fluepipe_sim.STOPS['a_compmixture'], Audsley's
+    # construction): the radiated harmonics at the rank's own pitches
+    mode_gains_points = (
+        (130.81, (1.0,)),
+        (261.63, (1.0,)),
+        (523.26, (1.0,)),
+        (784.0, (1.0,)),
+    )
+    mode_gains = mode_gains_points[-1][1]
+    mode_gains_low = None
+    initial_gain = 0.05     # (organ_bake: the simulated pipe's level against the principal's)
+
+
+class AudsleyTromboneProperties(OrganTrumpetProperties):
+    """trombone 16: No. 43, Trombone 16: resonators of the usual form, ample scale"""
+    # SIMULATED (examples/organ_bake.py; reedpipe_sim.STOPS['a_trombone16'], Audsley's
+    # construction): the radiated harmonics at the rank's own pitches
+    mode_gains_points = (
+        (32.7, (1.0,)),
+        (65.41, (1.0,)),
+        (130.81, (1.0,)),
+        (196.0, (1.0,)),
+    )
+    mode_gains = mode_gains_points[-1][1]
+    mode_gains_low = None
+    initial_gain = 0.05     # (organ_bake: the simulated pipe's level against the principal's)
+
+def _KEY_HZ(key):
+    """A key's frequency (8' pitch) a quarter-tone under it: a composition's break,
+    so a tuner cannot move a key across it."""
+    return 261.63 * 2.0 ** ((key - 60 - 0.5) / 12.0)
+
+
+class AudsleyOrganProperties(FlueOrganProperties):
+    """Audsley's organ (OTC 1919 ch. XVII): its own pipes the Major Principal 8
+    (No. 3: CC 6.16 in on 1:2.66, mouths 2/7, cut up 1/4 D, 4 in of wind), the
+    organ's reference stop; every other stop a class of its own."""
+    # SIMULATED (examples/organ_bake.py; fluepipe_sim.STOPS['a_mprincipal8'], Audsley's
+    # construction): the radiated harmonics at the rank's own pitches
+    mode_gains_points = (
+        (65.41, (1.0,)),
+        (130.81, (1.0,)),
+        (261.63, (1.0,)),
+        (523.26, (1.0,)),
+        (1046.52, (1.0,)),
+        (2093.04, (1.0,)),
+    )
+    mode_gains = mode_gains_points[-1][1]
+    mode_gains_low = None
+    initial_gain = 0.05     # (organ_bake: the organ's balance (organ_specs))
+    # THE STOPS IN AUDSLEY'S ORDER (Nos. 1-46; a stop word of nine CCs: 102-109,
+    # 111 -- 110 is the console's KEYBOARD controller), each Tremolant after the
+    # subdivision he lists it in, then his twelve couplers
+    stop_word_ccs = (102, 103, 104, 105, 106, 107, 108, 109, 111)
+    default_stops = 1 << 2          # (the Major Principal 8)
+    divisions = ("First Organ", "First Organ, box 1", "Second Organ, box 2", "Second Organ, box 3",
+                 "Third Organ, box 2", "Third Organ, box 3", "Pedal")
+    # THE CONSOLE: a keyboard each opens its two subdivisions; the Pedal its own
+    keyboards = (("First Organ", (0, 1)), ("Second Organ", (2, 3)), ("Third Organ", (4, 5)), ("Pedal", (6,)))
+    # his couplers (each a tab): a subdivision to a keyboard, at unison, octave or sub-octave
+    couplers = (
+        ("II.1 to I", (2,), 0, 0),
+        ("II.2 to I", (3,), 0, 0),
+        ("II.1 to I octave", (2,), 0, 12),
+        ("III.1 to I", (4,), 0, 0),
+        ("III.2 to I", (5,), 0, 0),
+        ("III.2 to I sub", (5,), 0, -12),
+        ("III.1 to II", (4,), 1, 0),
+        ("III.2 to II", (5,), 1, 0),
+        ("I.1 to pedal", (0,), 3, 0),
+        ("I.2 to pedal", (1,), 3, 0),
+        ("II.1 to pedal", (2,), 3, 0),
+        ("III.2 to pedal", (5,), 3, 0),
+    )
+    # his DERIVED Pedal stops (Nos. 39-41: the 44-pipe ranks an octave up) and his
+    # AUXILIARY PEDAL ("Expressive": Nos. 44-46, the manual stops' own pipes, in their boxes)
+    rank_pipes = {
+        "grand octave 8": ("grand principal 16", 12),
+        "pedal dolce 8": ("dulciana 16", 12),
+        "pedal violoncello 8": ("contra-basso 16", 12),
+        "pedal lieblichgedeckt 16": ("lieblichgedeckt 16", 0),
+        "pedal double trumpet 16": ("double trumpet 16", 0),
+        "pedal contrafagotto 16": ("contrafagotto 16", 0),
+    }
+    # THE BOXES (his quintuple expression): box 1 the First Organ's 2nd subdivision,
+    # box 2 the Second's and Third's 1st, box 3 their 2nd; balanced levers on CC7,
+    # CC11, CC3. Built as GM 19's (double pine panels with felt between, painted
+    # with white lead): boxes 2 and 3 hold two subdivisions each, a third larger
+    swell_divisions = (1, 2, 3, 4, 5)
+    swell_box_of = (0, 1, 2, 1, 2)
+    swell_box_ccs = (7, 11, 3)
+    swellbox_more = ({'surface_m2': 56.0, 'shutter_m2': 8.0}, {'surface_m2': 56.0, 'shutter_m2': 8.0})
+    # his three Tremolants, each on the subdivision he lists it in (what each acts on
+    # beyond that he does not say)
+    tremulant_divisions = (3,)
+    tremulant_more = (("tremulant II", (4,)), ("tremulant III", (5,)))
+    # his crescendo lever ("operating on Full Organ from the First Clavier"): soft to
+    # full, the couplers to the First Organ and the Pedal on the way
+    crescendo_order = [
+        "dulciana 8", "lieblichgedeckt 8", "bourdon 16", "dolce 8", "flauto d'amore 8", "geigenprincipal 8",
+        "dulciana 16", "lieblichgedeckt 16", "major principal 8", "major flute 8", "minor principal 8",
+        "lieblichflote 4", "II.1 to I", "III.2 to I", "I.1 to pedal", "grand principal 8", "major octave 4",
+        "minor flute 4", "grand principal 16", "contra-basso 16", "grand octave 8", "octave quint 2-2/3",
+        "super-octave 2", "double principal 16", "grand viol 8", "viola da gamba 8", "violoncello 8",
+        "II.1 to pedal", "compensating mixture III", "grand cornet V", "dolce cornet V", "double principal 32",
+        "trumpet 8", "clarion 4", "double trumpet 16", "trombone 16",
+    ]
+    mixture_compositions = {
+        # the Grand Cornet's five complete ranks, no breaks (the pipe ceiling folds the top)
+        # the Dolce Cornet: his table's ranks are lost from the scan (breaks at C, c1, c2):
+        # reconstructed in his English manner -- 12 15 17 19 22 in the bass, back to
+        # 8 12 15 17 19 from tenor C, to 1 8 12 15 17 from c2
+        "dolce cornet V": ((0.0, (3.0, 4.0, 5.0, 6.0, 8.0)), (_KEY_HZ(48), (2.0, 3.0, 4.0, 5.0, 6.0)),
+                           (_KEY_HZ(72), (1.0, 2.0, 3.0, 4.0, 5.0))),
+        # the Compensating Mixture: rank 3 (2') 20 notes to GG, rank 2 (2 2/3') 27 to D,
+        # rank 1 (4') the whole 32
+        "compensating mixture III": ((0.0, (2.0, 3.0, 4.0)), (_KEY_HZ(56), (2.0, 3.0)), (_KEY_HZ(63), (2.0,))),
+    }
+    stop_labels = {'pedal dolce 8': 'dolce 8', 'pedal violoncello 8': 'violoncello 8', 'pedal lieblichgedeckt 16': 'lieblichgedeckt 16', 'pedal double trumpet 16': 'double trumpet 16', 'pedal contrafagotto 16': 'contrafagotto 16', 'tremulant': 'tremolant I', 'tremulant II': 'tremolant II', 'tremulant III': 'tremolant III'}
+    # THE CASE (organ_case_gain, organ_case_q) a division each: the First Organ's open
+    # chest in the front case, the boxes' open shutters, the Pedal's towers
+    case_spread = (
+        ((0.12, 0.30), (0.25, 1.00), (0.30, 1.40), (1.5, 3.0, 2.0)),     # First Organ
+        ((0.12, 0.30), (0.20, 0.80), (0.25, 1.00), (1.2, 2.4, 1.5)),     # its box
+        ((0.12, 0.30), (0.20, 0.80), (0.25, 1.00), (1.2, 2.4, 1.5)),     # Second Organ, box 2
+        ((0.12, 0.30), (0.20, 0.80), (0.25, 1.00), (1.2, 2.4, 1.5)),     # Second Organ, box 3
+        ((0.12, 0.30), (0.20, 0.80), (0.25, 1.00), (1.2, 2.4, 1.5)),     # Third Organ, box 2
+        ((0.12, 0.30), (0.20, 0.80), (0.25, 1.00), (1.2, 2.4, 1.5)),     # Third Organ, box 3
+        ((0.20, 0.45), (0.20, 0.70), (0.30, 1.80), (1.5, 4.0, 2.5)),     # Pedal
+    )
+    case_projection = ((3.0, 1.2), (3.0, 1.0), (3.0, 1.0), (3.0, 1.0), (3.0, 1.0), (3.0, 1.0), (2.0, 1.5))
+    # where each stop stands (rank_spatial: across the front, m; the C/C# sides' split):
+    # the First Organ in the middle, the Second's boxes to the left, the Third's to the
+    # right, the Pedal behind and to both sides
+    rank_spatial = {}
+    rank_spatial_default = (0.0, 0.12)
+    stop_rows = [
+        ["double principal 16", "grand principal 8", "major principal 8", "grand viol 8", "major octave 4", "|", "major flute 8", "minor flute 4", "octave quint 2-2/3", "super-octave 2", "grand cornet V", "double trumpet 16", "trumpet 8", "clarion 4"],
+        ["lieblichgedeckt 16", "geigenprincipal 8", "lieblichgedeckt 8", "lieblichflote 4", "dolce cornet V", "|", "dulciana 8", "viola da gamba 8", "viola d'amore 8", "orchestral clarinet 8", "vox humana 8", "tremulant"],
+        ["dolce 8", "flauto d'amore 8", "orchestral flute 4", "orchestral piccolo 2", "orchestral oboe 8", "tremulant II", "|", "minor principal 8", "violoncello 8", "concert violin 8", "corno di bassetto 8", "contrafagotto 16", "tremulant III"],
+        ["double principal 32", "grand principal 16", "contra-basso 16", "dulciana 16", "bourdon 16", "grand octave 8", "pedal dolce 8", "pedal violoncello 8", "compensating mixture III", "trombone 16", "|", "pedal lieblichgedeckt 16", "pedal double trumpet 16", "pedal contrafagotto 16"],
+        ["II.1 to I", "II.2 to I", "II.1 to I octave", "III.1 to I", "III.2 to I", "III.2 to I sub", "III.1 to II", "III.2 to II", "|", "I.1 to pedal", "I.2 to pedal", "II.1 to pedal", "III.2 to pedal"],
+    ]
+
+
+AudsleyOrganProperties.stop_ranks = [
+    ("double principal 16", 0.5, 1.0, AudsleyDoublePrincipalProperties),
+    ("grand principal 8", 1.0, 1.0, AudsleyGrandPrincipalProperties),
+    ("major principal 8", 1.0, 1.0),
+    ("grand viol 8", 1.0, 1.0, AudsleyGrandViolProperties),
+    ("major octave 4", 2.0, 1.0, AudsleyMajorOctaveProperties),
+    ("major flute 8", 1.0, 1.0, AudsleyMajorFluteProperties),
+    ("minor flute 4", 2.0, 1.0, AudsleyMinorFluteProperties),
+    ("octave quint 2-2/3", 3.0, 1.0, AudsleyOctaveQuintProperties),
+    ("super-octave 2", 4.0, 1.0, AudsleySuperOctaveProperties),
+    ("grand cornet V", [2.0, 3.0, 4.0, 5.0, 6.0], 1.0, AudsleyGrandCornetProperties),
+    ("double trumpet 16", 0.5, 1.0, AudsleyDoubleTrumpetProperties),
+    ("trumpet 8", 1.0, 1.0, AudsleyTrumpetProperties),
+    ("clarion 4", 2.0, 1.0, AudsleyClarionProperties),
+    ("lieblichgedeckt 16", 0.5, 1.0, AudsleyLieblichgedeckt16Properties),
+    ("geigenprincipal 8", 1.0, 1.0, AudsleyGeigenprincipalProperties),
+    ("lieblichgedeckt 8", 1.0, 1.0, AudsleyLieblichgedeckt8Properties),
+    ("lieblichflote 4", 2.0, 1.0, AudsleyLieblichfloteProperties),
+    ("dolce cornet V", [3.0, 4.0, 5.0, 6.0, 8.0], 1.0, AudsleyDolceCornetProperties),
+    ("dulciana 8", 1.0, 1.0, AudsleyDulcianaProperties),
+    ("viola da gamba 8", 1.0, 1.0, AudsleyViolaDaGambaProperties),
+    ("viola d'amore 8", 2.0 ** (CELESTE_CENTS / 1200.0), 1.0, AudsleyViolaDamoreProperties),
+    ("orchestral clarinet 8", 1.0, 1.0, AudsleyClarinetProperties),
+    ("vox humana 8", 1.0, 1.0, AudsleyVoxHumanaProperties),
+    ("tremulant", None, 0.0),
+    ("dolce 8", 1.0, 1.0, AudsleyDolceProperties),
+    ("flauto d'amore 8", 1.0, 1.0, AudsleyFlautoDamoreProperties),
+    ("orchestral flute 4", 2.0, 1.0, AudsleyOrchestralFluteProperties),
+    ("orchestral piccolo 2", 4.0, 1.0, AudsleyPiccoloProperties),
+    ("orchestral oboe 8", 1.0, 1.0, AudsleyOboeProperties),
+    ("tremulant II", None, 0.0),
+    ("minor principal 8", 1.0, 1.0, AudsleyMinorPrincipalProperties),
+    ("violoncello 8", 1.0, 1.0, AudsleyVioloncelloProperties),
+    ("concert violin 8", 1.0, 1.0, AudsleyConcertViolinProperties),
+    ("corno di bassetto 8", 1.0, 1.0, AudsleyCornoDiBassettoProperties),
+    ("contrafagotto 16", 0.5, 1.0, AudsleyContrafagottoProperties),
+    ("tremulant III", None, 0.0),
+    ("double principal 32", 0.25, 1.0, AudsleyDoublePrincipal32Properties, False, None, (36, 67)),
+    ("grand principal 16", 0.5, 1.0, AudsleyGrandPrincipal16Properties, False, None, (36, 79)),
+    ("contra-basso 16", 0.5, 1.0, AudsleyContraBassoProperties, False, None, (36, 79)),
+    ("dulciana 16", 0.5, 1.0, AudsleyDulciana16Properties, False, None, (36, 79)),
+    ("bourdon 16", 0.5, 1.0, AudsleyBourdonProperties, False, None, (36, 67)),
+    ("grand octave 8", 0.5, 1.0, AudsleyGrandPrincipal16Properties, False, None, (36, 67)),      # No. 39: grand principal 16's pipes, an octave up
+    ("pedal dolce 8", 0.5, 1.0, AudsleyDulciana16Properties, False, None, (36, 67)),      # No. 40: dulciana 16's pipes, an octave up
+    ("pedal violoncello 8", 0.5, 1.0, AudsleyContraBassoProperties, False, None, (36, 67)),      # No. 41: contra-basso 16's pipes, an octave up
+    ("compensating mixture III", [2.0, 3.0, 4.0], 1.0, AudsleyCompensatingMixtureProperties, False, None, (36, 67)),
+    ("trombone 16", 0.5, 1.0, AudsleyTromboneProperties, False, None, (36, 67)),
+    ("pedal lieblichgedeckt 16", 0.5, 1.0, AudsleyLieblichgedeckt16Properties, False, None, (36, 67)),      # No. 44: lieblichgedeckt 16's pipes
+    ("pedal double trumpet 16", 0.5, 1.0, AudsleyDoubleTrumpetProperties, False, None, (36, 67)),      # No. 45: double trumpet 16's pipes
+    ("pedal contrafagotto 16", 0.5, 1.0, AudsleyContrafagottoProperties, False, None, (36, 67)),      # No. 46: contrafagotto 16's pipes
+    ("II.1 to I", None, 0.0),
+    ("II.2 to I", None, 0.0),
+    ("II.1 to I octave", None, 0.0),
+    ("III.1 to I", None, 0.0),
+    ("III.2 to I", None, 0.0),
+    ("III.2 to I sub", None, 0.0),
+    ("III.1 to II", None, 0.0),
+    ("III.2 to II", None, 0.0),
+    ("I.1 to pedal", None, 0.0),
+    ("I.2 to pedal", None, 0.0),
+    ("II.1 to pedal", None, 0.0),
+    ("III.2 to pedal", None, 0.0),
+]
+AudsleyOrganProperties.rank_divisions = {'double principal 16': 0, 'grand principal 8': 0, 'major principal 8': 0, 'grand viol 8': 0, 'major octave 4': 0, 'major flute 8': 1, 'minor flute 4': 1, 'octave quint 2-2/3': 1, 'super-octave 2': 1, 'grand cornet V': 1, 'double trumpet 16': 1, 'trumpet 8': 1, 'clarion 4': 1, 'lieblichgedeckt 16': 2, 'geigenprincipal 8': 2, 'lieblichgedeckt 8': 2, 'lieblichflote 4': 2, 'dolce cornet V': 2, 'dulciana 8': 3, 'viola da gamba 8': 3, "viola d'amore 8": 3, 'orchestral clarinet 8': 3, 'vox humana 8': 3, 'tremulant': 3, 'dolce 8': 4, "flauto d'amore 8": 4, 'orchestral flute 4': 4, 'orchestral piccolo 2': 4, 'orchestral oboe 8': 4, 'tremulant II': 4, 'minor principal 8': 5, 'violoncello 8': 5, 'concert violin 8': 5, 'corno di bassetto 8': 5, 'contrafagotto 16': 5, 'tremulant III': 5, 'double principal 32': 6, 'grand principal 16': 6, 'contra-basso 16': 6, 'dulciana 16': 6, 'bourdon 16': 6, 'grand octave 8': 6, 'pedal dolce 8': 6, 'pedal violoncello 8': 6, 'compensating mixture III': 6, 'trombone 16': 6, 'pedal lieblichgedeckt 16': 6, 'pedal double trumpet 16': 6, 'pedal contrafagotto 16': 6, 'II.1 to I': 0, 'II.2 to I': 0, 'II.1 to I octave': 0, 'III.1 to I': 0, 'III.2 to I': 0, 'III.2 to I sub': 0, 'III.1 to II': 0, 'III.2 to II': 0, 'I.1 to pedal': 6, 'I.2 to pedal': 6, 'II.1 to pedal': 6, 'III.2 to pedal': 6}
+_aud_spread = {0: (-1.0, 1.0), 1: (-0.6, 0.6), 2: (-2.4, -1.2), 3: (-2.6, -1.4), 4: (1.2, 2.4), 5: (1.4, 2.6),
+               6: (-2.8, 2.8)}
+for _d in range(7):
+    _rs = [r[0] for r in AudsleyOrganProperties.stop_ranks if r[1] is not None
+           and AudsleyOrganProperties.rank_divisions.get(r[0]) == _d]
+    _lo, _hi = _aud_spread[_d]
+    for _i, _n in enumerate(_rs):
+        _x = _lo + (_hi - _lo) * ((_i * 0.618034) % 1.0)       # (golden-ratio spread: no two adjacent)
+        _r = AudsleyOrganProperties.stop_ranks[[r[0] for r in AudsleyOrganProperties.stop_ranks].index(_n)][1]
+        _r = _r[0] if isinstance(_r, list) else _r
+        AudsleyOrganProperties.rank_spatial[_n] = (round(_x, 3), 0.22 if _r <= 0.5 else 0.12 if _r <= 1.01 else 0.1)
+
+
 # RENAMED RANKS, old -> new, so a preset, a session or a script written before
 # still draws them. Applied only where the NEW name is one of the voice's ranks:
 # the harpsichord still has an "8" and a "4", and they are its own.

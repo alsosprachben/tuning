@@ -45,6 +45,54 @@ BAROQUE_CLASSES = {
 }
 
 
+# AUDSLEY'S ORGAN (GM 19 bank 40, tonelib.AudsleyOrganProperties): his stops on
+# their divisions' winds (fluepipe_sim / reedpipe_sim a_*). Every level the
+# physics' (no balance by ear yet): the simulated pipe against the Major
+# Principal's, each on its own wind
+AUDSLEY_CLASSES = {
+    "AudsleyDoublePrincipalProperties": ("a_dprincipal16", "double principal 16", True, "sim"),
+    "AudsleyGrandPrincipalProperties": ("a_gprincipal8", "grand principal 8", True, "sim"),
+    "AudsleyOrganProperties": ("a_mprincipal8", "major principal 8", True, "sim"),
+    "AudsleyGrandViolProperties": ("a_grandviol8", "grand viol 8", 'modes', "sim"),
+    "AudsleyMajorOctaveProperties": ("a_moctave4", "major octave 4", True, "sim"),
+    "AudsleyMajorFluteProperties": ("a_majorflute8", "major flute 8", 'modes', "sim"),
+    "AudsleyMinorFluteProperties": ("a_minorflute4", "minor flute 4", 'modes', "sim"),
+    "AudsleyOctaveQuintProperties": ("a_oquint", "octave quint 2-2/3", True, "sim"),
+    "AudsleySuperOctaveProperties": ("a_soctave2", "super-octave 2", True, "sim"),
+    "AudsleyGrandCornetProperties": ("a_gcornet", "grand cornet V", 'modes', "sim"),
+    "AudsleyDoubleTrumpetProperties": ("reed:a_dtrumpet16", "double trumpet 16", 'reed', "sim"),
+    "AudsleyTrumpetProperties": ("reed:a_trumpet8", "trumpet 8", 'reed', "sim"),
+    "AudsleyClarionProperties": ("reed:a_clarion4", "clarion 4", 'reed', "sim"),
+    "AudsleyLieblichgedeckt16Properties": ("a_lgedeckt16", "lieblichgedeckt 16", 'modes', "sim"),
+    "AudsleyGeigenprincipalProperties": ("a_geigen8", "geigenprincipal 8", True, "sim"),
+    "AudsleyLieblichgedeckt8Properties": ("a_lgedeckt8", "lieblichgedeckt 8", 'modes', "sim"),
+    "AudsleyLieblichfloteProperties": ("a_lflote4", "lieblichflote 4", 'modes', "sim"),
+    "AudsleyDolceCornetProperties": ("a_dcornet", "dolce cornet V", 'modes', "sim"),
+    "AudsleyDulcianaProperties": ("a_dulciana8", "dulciana 8", 'modes', "sim"),
+    "AudsleyViolaDaGambaProperties": ("a_gamba8", "viola da gamba 8", 'modes', "sim"),
+    "AudsleyViolaDamoreProperties": ("a_vdamore8", "viola d'amore 8", 'modes', "sim"),
+    "AudsleyClarinetProperties": ("reed:a_clarinet8", "orchestral clarinet 8", 'reed', "sim"),
+    "AudsleyVoxHumanaProperties": ("reed:a_voxhumana8", "vox humana 8", 'reed', "sim"),
+    "AudsleyDolceProperties": ("a_dolce8", "dolce 8", 'modes', "sim"),
+    "AudsleyFlautoDamoreProperties": ("a_flautodamore8", "flauto d'amore 8", 'modes', "sim"),
+    "AudsleyOrchestralFluteProperties": ("a_orchflute4", "orchestral flute 4", 'modes', "sim"),
+    "AudsleyPiccoloProperties": ("a_piccolo2", "orchestral piccolo 2", 'modes', "sim"),
+    "AudsleyOboeProperties": ("reed:a_oboe8", "orchestral oboe 8", 'reed', "sim"),
+    "AudsleyMinorPrincipalProperties": ("a_mprincipal8b", "minor principal 8", True, "sim"),
+    "AudsleyVioloncelloProperties": ("a_cello8", "violoncello 8", 'modes', "sim"),
+    "AudsleyConcertViolinProperties": ("a_violin8", "concert violin 8", 'modes', "sim"),
+    "AudsleyCornoDiBassettoProperties": ("reed:a_bassetto8", "corno di bassetto 8", 'reed', "sim"),
+    "AudsleyContrafagottoProperties": ("reed:a_contrafagotto16", "contrafagotto 16", 'reed', "sim"),
+    "AudsleyDoublePrincipal32Properties": ("a_dprincipal32", "double principal 32", 'modes', "sim"),
+    "AudsleyGrandPrincipal16Properties": ("a_gprincipal16", "grand principal 16", 'modes', "sim"),
+    "AudsleyContraBassoProperties": ("a_contrabasso16", "contra-basso 16", 'modes', "sim"),
+    "AudsleyDulciana16Properties": ("a_dulciana16", "dulciana 16", 'modes', "sim"),
+    "AudsleyBourdonProperties": ("a_bourdon16", "bourdon 16", 'modes', "sim"),
+    "AudsleyCompensatingMixtureProperties": ("a_compmixture", "compensating mixture III", 'modes', "sim"),
+    "AudsleyTromboneProperties": ("reed:a_trombone16", "trombone 16", 'reed', "sim"),
+}
+
+
 ORGANS = {
     # GM 19's church organ: the lean European console of 25 stops, Audsley's
     # constructions, regulated even (Ben 2026-11-24/25)
@@ -90,6 +138,19 @@ ORGANS = {
         "OrganContrabassoonProperties": 8.541,
         "OrganVoxHumanaProperties": -19.726,
         },
+    ),
+    "audsley": dict(
+        host="AudsleyOrganProperties", program=19, bank=40,
+        classes=AUDSLEY_CLASSES,
+        reference_class="AudsleyOrganProperties", reference_rank="major principal 8",
+        bare="audsley_bare_tables.json", regulation="audsley_regulation.json",
+        level_keys=(48, 60, 72), pedal_level_keys=(36, 43, 48), pedal_division="Pedal",
+        held=(),
+        # (his voicing school: the English and American practice he writes for -- the
+        #  regulation as GM 19's, until Ben's ear says otherwise)
+        ref_spl=72.0, treble_ascendancy_db=0.0, reg_max_db=12.0,
+        reference_db=-34.641,       # (the Major Principal where GM 19's principal 8 stands)
+        balance_db={},
     ),
 }
 

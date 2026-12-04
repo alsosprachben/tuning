@@ -91,6 +91,33 @@ STOPS = {
 }
 
 
+# ---- AUDSLEY'S HOBOKEN ORGAN (OTC 1919 ch. XVII; examples/audsley_hoboken.json):
+# its reeds on their divisions' winds (fluepipe_sim.A_FIRST ..). He leaves the
+# tongues and shallots to the voicer; his resonators, where he names them:
+STOPS.update({
+    # Double Trumpet 16: "of the usual form, of medium scale" (First Organ, 4 in)
+    "a_dtrumpet16": dict(STOPS["trumpet"], pressure=FS.A_FIRST),
+    # Trumpet 8: "its scale must be sufficiently large to yield the volume of sound required"
+    "a_trumpet8": dict(STOPS["trumpet"], a_top_c=0.055, a_in_c=0.013, pressure=FS.A_FIRST),
+    # Clarion 4: "an Octave Trumpet ... much softer": the Clarion's smaller scale
+    "a_clarion4": dict(STOPS["clarion"], pressure=FS.A_FIRST),
+    # Orchestral Clarinet 8 (Second Organ, 3 in): cylindrical (the Corno di Bassetto's
+    # "of larger scale than those of the latter stop"), the Cromorne's scale
+    "a_clarinet8": dict(STOPS["cromorne"], pressure=FS.A_SECOND),
+    # Vox Humana 8: "all details ... left to the skill of the voicer"
+    "a_voxhumana8": dict(STOPS["voxhumana"], pressure=FS.A_SECOND),
+    # Orchestral Oboe 8 (Third Organ, 4 1/2 in): left to the voicer -- the Oboe's slender cone
+    "a_oboe8": dict(STOPS["oboe"], pressure=FS.A_THIRD),
+    # Corno di Bassetto 8: cylindrical, larger than the Clarinet's
+    "a_bassetto8": dict(STOPS["cromorne"], a_cyl_c=0.021, pressure=FS.A_THIRD),
+    # Contrafagotto 16: inverted conical, small scale, the CC top "not to exceed 4 1/4
+    # inches square" (the circle of its area, 0.061 m radius at 32.7 Hz)
+    "a_contrafagotto16": dict(STOPS["basson"], a_top_c=0.0609 * 2 ** (-12 / 17.0), pressure=FS.A_THIRD),
+    # Trombone 16 (Pedal, 5 in): "of the usual form, of ample scale"
+    "a_trombone16": dict(STOPS["trumpet"], a_top_c=0.060, a_in_c=0.014, pressure=FS.A_PEDAL),
+})
+
+
 def tongue(f0, scale=1.0, tune=None):
     """(length, width, thickness, mass per area) of the tongue at note f0;
     scale lengthens it (a tongue tuned to the same note then thicker as the

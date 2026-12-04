@@ -1270,6 +1270,14 @@ VARIATIONS[(61, 8)] = routed_variation(61, "brass2", detuned_pair=(-4.0, 4.0))
 VARIATIONS[(16, 41)] = type("DividerLowerProperties_ours", (DividerLowerProperties,), {})
 VARIATION_NAMES[(16, 41)] = "60's Lower"         # (a name of our own, in the GS set's style -- licences.md L13)
 
+# AUDSLEY'S ORGAN, a tone of our own map: the three-manual organ G. A. Audsley
+# specified stop by stop in The Organ of the Twentieth Century (1919), beside the
+# church organ at 19.40 (tonelib.AudsleyOrganProperties): one part, a keyboard a
+# channel (the console: KEYBOARD_CC, or the part's KEYBOARDS)
+from tonelib import AudsleyOrganProperties as _AUD   # noqa: E402
+VARIATIONS[(19, 40)] = _AUD
+VARIATION_NAMES[(19, 40)] = "Audsley Org."
+
 # THE FORTEPIANO, a tone of our own map: a Paris Pleyel grand of the 1840s,
 # Chopin's (tonelib.PleyelProperties), beside the grand at 0.40
 from tonelib import PleyelProperties as _PLY   # noqa: E402

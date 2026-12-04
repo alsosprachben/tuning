@@ -41,9 +41,7 @@ LOWEST_HZ = 16.0                            # under it the lowest simulated pipe
 
 
 def _ratio(rank):
-    import tonelib as T
-    r = next(r[1] for r in getattr(T, OB.SPEC["host"]).stop_ranks if r[0] == rank)
-    return r
+    return OB.rank_ratio(rank)
 
 
 def pitches(name):

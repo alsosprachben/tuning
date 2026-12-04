@@ -656,7 +656,8 @@ Geo geometry(const NvFlueStop &s, double f0, bool voice_lower, bool toe)
         if (i0 > i_ref)
             p = p * (i_ref / i0) * (i_ref / i0);
     }
-    B = B * (s.mouths > 0 ? s.mouths : 1.0);       // (two mouths: twice the jet, each its own cut-up)
+    if (f0 >= s.mouths_from)
+        B = B * (s.mouths > 0 ? s.mouths : 1.0);   // (two mouths: twice the jet, each its own cut-up; from mouths_from)
     const bool harm = s.harmonic_from > 0 && f0 >= s.harmonic_from && s.end == NV_PS_OPEN;
     return Geo{a, B, W, h, p, s, harm};
 }

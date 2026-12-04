@@ -52,6 +52,14 @@ CLASSES = SPEC["classes"]
 LEVEL_KEYS = SPEC["level_keys"]
 
 
+def rank_ratio(rank):
+    """A rank's pitch over the unison's -- a compound rank's (a Cornet's, a Mixture's)
+    its first sub-rank's: its pipes' tables are read at each sub-rank's own pitch."""
+    import tonelib as T
+    r = next(r[1] for r in getattr(T, SPEC["host"]).stop_ranks if r[0] == rank)
+    return r[0] if isinstance(r, (list, tuple)) else r
+
+
 def _sweep(F, stop, lo, hi, start):
     """fluepipe_sim.sweep, a stop marked morph reached from the principal's
     solution first (a narrow string will not solve from a cold start)."""
@@ -96,7 +104,7 @@ def simulate(name, cache):
         return cache[k]
     cls = getattr(T, name)
     anchors = [a for a, _ in cls.mode_gains_points]
-    ratio = next(r[1] for r in getattr(T, SPEC["host"]).stop_ranks if r[0] == rank)
+    ratio = rank_ratio(rank)
     if stop.startswith("reed:"):
         out = _reed(stop[5:], anchors, ratio)
         cache[k] = out
@@ -215,7 +223,7 @@ def sim_level(name, cache):
     k = "L|" + _key(F, stop) + rank
     if k in cache:
         return cache[k]
-    ratio = next(r[1] for r in getattr(T, SPEC["host"]).stop_ranks if r[0] == rank)
+    ratio = rank_ratio(rank)
     fs = [261.63 * ratio * 2 ** ((key - 60) / 12.0) for key in LEVEL_KEYS]
     if stop.startswith("reed:"):
         import reedpipe_sim as R
@@ -241,6 +249,9 @@ def render_level(rank, keys=None):
     names = [r[0] for r in host.stop_ranks]
     keep = host.default_stops
     host.default_stops = 1 << names.index(rank)
+    # (a console's rank sounds from its own keyboard: played here from channel 0 with the
+    #  console off -- one keyboard opening every division, as an organ without one)
+    keep_con, B.CONSOLE_OFF = B.CONSOLE_OFF, True
     vals = []
     try:
         for key in (keys or LEVEL_KEYS):
@@ -257,6 +268,7 @@ def render_level(rank, keys=None):
             vals.append(np.mean(x[int(1.0 * B.SR):int(1.9 * B.SR)] ** 2))
     finally:
         host.default_stops = keep
+        B.CONSOLE_OFF = keep_con
     return 10 * np.log10(np.mean(vals))
 
 
@@ -420,7 +432,7 @@ def wind_response(name, cache):
     k = "W|" + _key(F, stop) + rank + json.dumps(F.PRESSURES)
     if k in cache:
         return cache[k]
-    ratio = next(r[1] for r in getattr(T, SPEC["host"]).stop_ranks if r[0] == rank)
+    ratio = rank_ratio(rank)
     fs = [261.63 * ratio * 2 ** ((key - 60) / 12.0) for key in WIND_KEYS]
     out = []
     if stop.startswith("reed:"):

@@ -36,7 +36,8 @@ class Flue(ctypes.Structure):
                 ("end", ctypes.c_int), ("chim_l", ctypes.c_double), ("chim_r", ctypes.c_double),
                 ("taper", ctypes.c_double), ("wood", ctypes.c_int), ("offset", ctypes.c_double),
                 ("sat", ctypes.c_double), ("voice_lower", ctypes.c_int), ("morph", ctypes.c_int),
-                ("harmonic_from", ctypes.c_double), ("mouths", ctypes.c_double), ("vent", ctypes.c_double)]
+                ("harmonic_from", ctypes.c_double), ("mouths", ctypes.c_double), ("vent", ctypes.c_double),
+                ("mouths_from", ctypes.c_double)]
 
 
 class Reed(ctypes.Structure):
@@ -67,7 +68,8 @@ def flue_of(d):
                 pressure=d["pressure"], end=ENDS[d["end"]], chim_l=cl, chim_r=cr, taper=d.get("taper", 0.0),
                 wood=int(bool(d.get("wood", False))), offset=d.get("offset", 0.1),
                 sat=d.get("sat", -1.0), voice_lower=int(d.get("voice_lower", True)), morph=int(bool(d.get("morph"))),
-                harmonic_from=d.get("harmonic_from", 0.0), mouths=d.get("mouths", 0.0), vent=d.get("vent", 0.0))
+                harmonic_from=d.get("harmonic_from", 0.0), mouths=d.get("mouths", 0.0), vent=d.get("vent", 0.0),
+                mouths_from=d.get("mouths_from", 0.0))
 
 
 def reed_of(d):
@@ -199,7 +201,7 @@ def bake(L, want_classes):
     for name in want_classes:
         stop, rank, speech, _lvl = spec["classes"][name]
         cls = getattr(T, name)
-        ratio = next(r[1] for r in host.stop_ranks if r[0] == rank)
+        ratio = OB.rank_ratio(rank)
         # the bake's own anchors (the bare tables'; organ_levels added more to tonelib's since)
         anchors = np.array([a for a, _ in bare[name]], float)
         out = Baked()

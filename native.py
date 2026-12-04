@@ -34,7 +34,7 @@ LL = ctypes.c_longlong
 
 # an organ's ranks at most (native/nv.h NV_MAX_RANK: the divider organ's upper manual is 39 with its couplers' copies)
 NV_MAX_RANK = 64
-NV_MAX_PIPE, NV_MAX_WCC, NV_MAX_DIV, NV_MAX_BOX = 48, 8, 8, 3     # (nv.h's: an organ's pipes, stop-word CCs, divisions, swell boxes)
+NV_MAX_PIPE, NV_MAX_WCC, NV_MAX_DIV, NV_MAX_BOX = 48, 9, 8, 3     # (nv.h's: an organ's pipes, stop-word CCs, divisions, swell boxes)
 NV_MAX_KBD, NV_MAX_KCPL = 6, 16     # (...its console's keyboards and couplers)
 
 
@@ -4098,7 +4098,7 @@ def organ(cls):
     wccs = tuple(getattr(p, 'stop_word_ccs', (11, 43)))
     keys = [r[0] for r in ranks]
     order = getattr(p, 'crescendo_order', keys)
-    if len(wccs) > 4 or len(order) > NV_MAX_RANK or any(k not in keys for k in order) or len(set(keys)) != len(keys):
+    if len(wccs) > NV_MAX_WCC or len(order) > NV_MAX_RANK or any(k not in keys for k in order) or len(set(keys)) != len(keys):
         return None
     o.n_wccs = len(wccs)
     o.wccs[:len(wccs)] = list(wccs)
@@ -4129,14 +4129,14 @@ def organ(cls):
         o.sb_edge[:] = list(p.swellbox_band_edges)
     _ct = T.organ_case_db(type(p))                          # (its case: tonelib.organ_case_gain)
     if _ct is not None:
-        if len(_ct) > 4 or T.CASE_N != 156 or T.CASE_HZ0 != 10.0:
+        if len(_ct) > NV_MAX_DIV or T.CASE_N != 156 or T.CASE_HZ0 != 10.0:
             return None
         o.has_case = 1
         for _d, _row in enumerate(_ct):
             o.case_db[_d][:] = list(_row)
     _cq = T.organ_case_q_db(type(p))                        # (its projection: tonelib.organ_case_q)
     if _cq is not None:
-        if len(_cq) > 4:
+        if len(_cq) > NV_MAX_DIV:
             return None
         o.has_caseq = 1
         for _d, _row in enumerate(_cq):

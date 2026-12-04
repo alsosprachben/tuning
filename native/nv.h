@@ -796,7 +796,7 @@ struct OrganPipe {
 /* ...ITS PIPES, ITS STOP WORD'S CCs, ITS DIVISIONS AT MOST (2026-12-03: Audsley's Hoboken organ --
    40 stops, five subdivisions in three boxes -- past GM 19's 23 pipes, 4 CCs, 4 chests) */
 #define NV_MAX_PIPE 48
-#define NV_MAX_WCC 8
+#define NV_MAX_WCC 9
 #define NV_MAX_DIV 8
 #define NV_MAX_BOX 3     /* swell boxes an organ may have (Audsley's quintuple expression: three) */
 #define NV_MAX_KBD 6     /* an organ console's keyboards (Audsley's: three manuals and the pedal) */
