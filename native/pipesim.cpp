@@ -1677,6 +1677,57 @@ int nv_pb_voice_reed(const NvReedPipe *p, const NvRankScale *r, double pressure,
     return o->ok;
 }
 
+// STEP 2, THE RANK (organ_construct.rank_plan)
+int nv_pb_rank_anchors(const NvRankPlace *pl, double *hz, int max)
+{
+    const int lo = pl->lo || pl->hi ? pl->lo : 36, hi = pl->lo || pl->hi ? pl->hi : 96;
+    const double ratio = pl->ratio > 0.0 ? pl->ratio : 1.0;
+    int n = 0, last = -1;
+    for (int k = lo; k <= hi; k++)
+        if (k % 12 == 0) {
+            if (n >= max)
+                return -1;                      // (more anchors than a baked stop holds: refused)
+            hz[n++] = 440.0 * std::pow(2.0, (k - 69) / 12.0) * ratio, last = k;
+        }
+    if (last != hi) {
+        if (n >= max)
+            return -1;
+        hz[n++] = 440.0 * std::pow(2.0, (hi - 69) / 12.0) * ratio;
+    }
+    return n;
+}
+
+int nv_pb_bake_flue_rank(const NvFluePipe *p, const NvRankScale *r, double pressure, const NvRankPlace *pl,
+                         const NvFlueStop *ref, double ref_cycles, double ref_exp, NvBakedStop *out,
+                         void (*progress)(void *, double), void *ctx, const volatile int *cancel)
+{
+    NvFlueStop s;
+    nv_ps_compose_flue(p, r, pressure, &s);
+    double a[8];
+    const int n = nv_pb_rank_anchors(pl, a, 8);
+    if (n < 1) {
+        *out = NvBakedStop{};
+        return 0;
+    }
+    const int sp = pl->speech == NV_PB_SPEECH_ONSET ? 1 : pl->speech == NV_PB_SPEECH_MODES ? 2 : 0;
+    return nv_ps_bake_flue(&s, pl->ratio > 0.0 ? pl->ratio : 1.0, a, n, sp, ref, ref_cycles, ref_exp, out, progress,
+                           ctx, cancel);
+}
+
+int nv_pb_bake_reed_rank(const NvReedPipe *p, const NvRankScale *r, double pressure, const NvRankPlace *pl,
+                         NvBakedStop *out, void (*progress)(void *, double), void *ctx, const volatile int *cancel)
+{
+    NvReedStop s;
+    nv_ps_compose_reed(p, r, pressure, &s);
+    double a[8];
+    const int n = nv_pb_rank_anchors(pl, a, 8);
+    if (n < 1) {
+        *out = NvBakedStop{};
+        return 0;
+    }
+    return nv_ps_bake_reed(&s, pl->ratio > 0.0 ? pl->ratio : 1.0, a, n, out, progress, ctx, cancel);
+}
+
 void nv_ps_impedance(const double *f, int n, const double *secs, int nsec, int end, double end_l, double end_a,
                      double *out)
 {

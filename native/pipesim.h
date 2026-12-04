@@ -132,6 +132,24 @@ int nv_ps_bake_flue(const NvFlueStop *s, double ratio, const double *anchors, in
 int nv_ps_bake_reed(const NvReedStop *s, double ratio, const double *anchors, int n_anch, NvBakedStop *out,
                     void (*progress)(void *, double), void *ctx, const volatile int *cancel);
 
+// STEP 2, THE RANK: its place -- pitch over the unison, a celeste's detuning (its tuning,
+// not its pipes), compass (written keys; 0, 0: C2-C7), speech (NV_PB_*) -- and the keys
+// it is baked at: every written C over the compass and its top key, at the rank's pitch
+enum { NV_PB_SPEECH_NONE = 0, NV_PB_SPEECH_ONSET = 1, NV_PB_SPEECH_MODES = 2, NV_PB_SPEECH_REED = 3 };
+typedef struct {
+    double ratio, detune_cents;
+    int lo, hi;
+    int speech;
+} NvRankPlace;
+int nv_pb_rank_anchors(const NvRankPlace *place, double *hz, int max);
+// the rank baked (nv_ps_bake_flue/reed at its anchors); a "modes" flue's speech scaled from
+// the reference principal's (ref, ref_cycles, ref_exp -- the base organ's), ref also the
+// solution a narrow pipe is reached from
+int nv_pb_bake_flue_rank(const NvFluePipe *pipe, const NvRankScale *rank, double pressure, const NvRankPlace *place,
+                         const NvFlueStop *ref, double ref_cycles, double ref_exp, NvBakedStop *out,
+                         void (*progress)(void *, double), void *ctx, const volatile int *cancel);
+int nv_pb_bake_reed_rank(const NvReedPipe *pipe, const NvRankScale *rank, double pressure, const NvRankPlace *place,
+                         NvBakedStop *out, void (*progress)(void *, double), void *ctx, const volatile int *cancel);
 #ifdef __cplusplus
 }
 #endif

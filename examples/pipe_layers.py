@@ -46,6 +46,10 @@ REED = {
     "chest": ("pressure",),
 }
 REED_DIMS = {"a_top_c": "a_top", "a_in_c": "a_in", "a_cyl_c": "a_cyl"}
+# the rank's place in the organ, not the simulators' (organ_construct's step 2): its pitch
+# over the unison (ratio), a celeste's detuning, its compass (written keys), how its
+# speech is found
+RANK_PLACE = ("ratio", "detune_cents", "compass", "speech")
 
 
 def _schema(kind):
@@ -94,6 +98,8 @@ def compose(layers):
         for f, v in src.items():
             if L == "pipe" and f in back:
                 flat[back[f]] = v * k if k != 1.0 else v
+            elif L == "rank" and f in RANK_PLACE:
+                continue                        # (the organ's, organ_construct.rank_plan's)
             elif f in lay[L]:
                 flat[f] = v
             else:

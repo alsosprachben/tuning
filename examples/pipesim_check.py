@@ -200,6 +200,74 @@ def construct(L):
                 py["level_db"], "same" if dims else "DIFFER", at, miss, o.seconds, tp))
 
 
+class RankPlace(ctypes.Structure):
+    _fields_ = [("ratio", ctypes.c_double), ("detune_cents", ctypes.c_double), ("lo", ctypes.c_int),
+                ("hi", ctypes.c_int), ("speech", ctypes.c_int)]
+
+
+def place_of(lay):
+    import organ_construct as OC
+    pl = OC.rank_plan(lay)
+    return RankPlace(ratio=pl["ratio"], detune_cents=pl["detune_cents"], lo=pl["compass"][0], hi=pl["compass"][1],
+                     speech=OC.SPEECH[pl["speech"]]), pl
+
+
+def construct_rank(L):
+    """Step 2, the rank: C's anchors are rank_plan's; a rank baked from its layers holds, at
+    each anchor, the tone step 1 gives the pipe voiced there (the steps agree)."""
+    import fluepipe_sim as F
+    import organ_construct as OC
+    import organ_specs as OS
+    import pipe_layers as PL
+    import tonelib as T
+    print("the construction, step 2: a rank placed and baked")
+    for ratio, comp, what in ((1.0, None, "a manual 8'"), (2.0, None, "a 4'"), (3.0, None, "a 2 2/3'"),
+                              (0.5, (36, 67), "a 32-note Pedal 16'"), (0.5, (36, 79), "a 44-pipe Pedal 16'"),
+                              (1.0, (48, 96), "a tenor-C 8'"), (1.0, (24, 108), "an 85-key compass")):
+        lay = {"kind": "flue", "rank": {"ratio": ratio, "compass": comp}}
+        try:
+            place, pl = place_of(lay)
+            py = pl["anchors_hz"]
+        except ValueError:
+            place, py = RankPlace(ratio=ratio, lo=comp[0], hi=comp[1]), None
+        hz = (ctypes.c_double * 8)()
+        n = L.nv_pb_rank_anchors(ctypes.byref(place), hz, 8)
+        same = (py is None and n < 0) or (py is not None and n == len(py) and all(
+            abs(hz[i] / py[i] - 1) < 1e-12 for i in range(n)))
+        want(same, "%s: %s" % (what, "refused (more than 8 anchors), as Python" if py is None
+                                else "anchors %s Hz, as Python" % [round(hz[i], 1) for i in range(n)]))
+    lib = PL.library()
+    ref = flue_of(F.STOPS[OC.REF_PIPE])
+    P = getattr(T, OS.ORGANS["baroque"]["reference_class"])
+    octave4 = dict(lib["octave"], pipe=dict(lib["octave"]["pipe"], d=0.0884, at_hz=2 * PL.REF_HZ),
+                   rank=dict(lib["octave"]["rank"], ratio=2.0, speech="modes"))
+    trumpet8 = dict(lib["trumpet"], rank=dict(lib["trumpet"]["rank"], ratio=1.0))
+    for what, lay in (("Audsley's Octave 4, drawn at its CC", octave4), ("Trumpet 8", trumpet8)):
+        place, pl = place_of(lay)
+        pipe, rank, pr = layers_of(lay)
+        out = Baked()
+        if lay["kind"] == "flue":
+            L.nv_pb_bake_flue_rank(ctypes.byref(pipe), ctypes.byref(rank), pr, ctypes.byref(place), ctypes.byref(ref),
+                                   P.speech_cycles, P.speech_harmonic_exp, ctypes.byref(out), None, None, None)
+        else:
+            L.nv_pb_bake_reed_rank(ctypes.byref(pipe), ctypes.byref(rank), pr, ctypes.byref(place),
+                                   ctypes.byref(out), None, None, None)
+        want(out.ok == 1 and out.n_pts == len(pl["anchors_hz"]),
+             "%s: baked at %d anchors in %.1f s, speech %.1f cycles" % (what, out.n_pts, out.seconds, out.cycles))
+        worst, at_hz, n = 0.0, 0.0, 0
+        for i in range(out.n_pts):
+            v = OC.voice_pipe(lay, out.pts_hz[i])
+            if not v["ok"]:
+                continue                        # (past the top sounding pipe: the bake holds its tone)
+            mine = [20 * math.log10(max(x, 1e-9)) for x in out.pts_g[i]]
+            miss, h = db_close(mine, v["db"])
+            n += 1
+            if miss > worst:
+                worst, at_hz = miss, out.pts_hz[i]
+        want(n >= 4 and worst <= 1, "  its table at %d anchors is step 1's pipe there: worst %.2f of tolerance%s"
+             % (n, worst, " (at %.0f Hz)" % at_hz if worst else ""))
+
+
 def load(path):
     L = ctypes.CDLL(path)
     P = ctypes.c_void_p
@@ -217,6 +285,13 @@ def load(path):
                                    ctypes.POINTER(PipeVoice)]
     L.nv_pb_voice_reed.argtypes = [ctypes.POINTER(ReedPipe), ctypes.POINTER(RankScale), D, D,
                                    ctypes.POINTER(PipeVoice)]
+    L.nv_pb_rank_anchors.argtypes = [ctypes.POINTER(RankPlace), P, ctypes.c_int]
+    L.nv_pb_rank_anchors.restype = ctypes.c_int
+    L.nv_pb_bake_flue_rank.argtypes = [ctypes.POINTER(FluePipe), ctypes.POINTER(RankScale), D,
+                                       ctypes.POINTER(RankPlace), ctypes.POINTER(Flue), D, D, ctypes.POINTER(Baked),
+                                       P, P, P]
+    L.nv_pb_bake_reed_rank.argtypes = [ctypes.POINTER(ReedPipe), ctypes.POINTER(RankScale), D,
+                                       ctypes.POINTER(RankPlace), ctypes.POINTER(Baked), P, P, P]
     return L
 
 
@@ -405,6 +480,7 @@ def main(argv):
         layers(L)
     if "--construct" in argv or not only:
         construct(L)
+        construct_rank(L)
     if "--pieces" in argv or not only:
         pieces(L)
     if "--bake" in argv:
