@@ -2100,6 +2100,7 @@ struct nv_host {
     long long trip_n0 = -1, trip_len = 0;   // (the trip being handed out: its first frame, its frames)
     std::vector<float> trip_buf;            // (its samples, interleaved)
     std::atomic<long> trips_made{0};
+    long long eng_due = 0, rec_due = 0;     // (the next block the engine's stats, and a recording's line, are taken at)
     const Export::Reg *rg0;                 // (the start's register)
     int open(int argc, char **argv);        // (-1: opened, else the exit code)
     void start();                           // the workers and the builder, for playing

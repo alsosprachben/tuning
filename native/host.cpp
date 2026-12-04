@@ -2615,6 +2615,7 @@ int nv_host::open(int argc, char **argv)
     learnt_ch = -1; learnt_note = -1;
     swallow = std::pair<int, int>(-1, -1);  // the learnt key's release (audio thread)
     underruns = 0; over = 0; blocks = 0;
+    eng_due = rec_due = 0;
     worst = 0.0; budget = 1000.0 * BLK / SR;
     govern = true;
     // (--govern-at=F: the governor's budget a fraction of the block's -- an
@@ -3141,7 +3142,9 @@ void nv_host::render_block(long long n0, float *buf, bool step)
         trip_len = TB;
         trips_made.fetch_add(1, std::memory_order_relaxed);
     }
-    if (recording && (blocks % 24 == 0 || ms > budget)) {
+    if (recording && (blocks >= rec_due || ms > budget)) {
+        if (blocks >= rec_due)
+            rec_due = blocks + 24;      // (by blocks elapsed: a trip's later blocks never come here)
         double st[15];
         nv_part_stats(part, st);
         rec("b %lld %.3f busy %.0f keys %.0f shed %.0f peak %.5f pedal %.0f mono %.0f gpu %.0f", n0, ms, st[0], st[1],
@@ -3195,8 +3198,13 @@ void nv_host::render_block(long long n0, float *buf, bool step)
         pend_max = pend_sum = 0.0;
         pend_n = 0;
         pend_pk[0] = pend_pk[1] = 0.0f;
-        if ((blocks & 7) == 0)
+        // (every 8 blocks or more: a GPU TRIP's later blocks never come here, so a block
+        //  count's multiple of 8 never came -- the VOICES readout stayed at 0, and KEEP THE
+        //  PROCESSOR BUSY, which reads it, never saw a note sound: Ben's brother's Android)
+        if (blocks >= eng_due) {
             nv_part_stats(part, snap.eng);
+            eng_due = blocks + 8;
+        }
         // the insertion effect, when it changed (the panel's)
         const long er = nv_part_efx_rev(part);
         if (er != snap.efx_rev && er >= 0) {
@@ -4305,6 +4313,10 @@ sess::J nv_host::device_state()
     read.o["shed"] = sess::integer(part ? nv_part_partials_shed(part) : 0);
     read.o["dropped"] = sess::integer(part ? nv_part_dropped(part) : 0);
     read.o["trips"] = sess::integer(trips_made.load());        // (GPU trips made: blocks made several at once)
+    {                                   // (the voices sounding, as the VOICES readout shows them)
+        std::lock_guard<std::mutex> lk(pmu);
+        read.o["voices"] = sess::integer((long)snap.eng[0]);
+    }
     read.o["split"] = sess::integer(part ? nv_part_cpu_split(part) : 0);       // (blocks made on more than one thread)
     read.o["culled"] = sess::integer(part ? nv_part_culled(part) : 0);
     read.o["room_freed"] = sess::integer(part ? nv_part_room_freed(part) : 0);     // (partials let go at the voice cap)      // (silent partials freed at their notes' stamps)     // (notes with no room: MOST VOICES', or the slab's)
