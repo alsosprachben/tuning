@@ -162,17 +162,21 @@ inline void draw_stops(App &a)
     const std::string info = TF("{0} of {1} drawn", {std::to_string(k), std::to_string(names.size())});
     const J *drive = T.st.get("drive");
     const bool has_drive = drive && drive->is(J::ARR) && drive->a.size() >= 3;
+    // AN ORGAN CONSOLE's KEYBOARDS (parts_of's "keyboards": the channel each is played on, -1 none)
+    const J *kbp = part(a, a.row);
+    const J *kbs = kbp ? kbp->get("keyboards") : nullptr;
+    const bool has_kbd = !has_drive && kbs && kbs->is(J::ARR) && !kbs->a.empty();
     const J *rows = T.st.get("rows");
     const int nrows = rows && rows->is(J::ARR) ? (int)rows->a.size() : 0;
     // (the phone's pages: the jamb's rows two at a time, then a tonewheel organ's drive and rotary)
     static int spage = 0;
-    const int rpp = 2, nrp = (nrows + rpp - 1) / rpp, npages = nrp + (has_drive ? 1 : 0);
+    const int rpp = 2, nrp = (nrows + rpp - 1) / rpp, npages = nrp + (has_drive || has_kbd ? 1 : 0);
     if (PH) {
         spage = std::max(0, std::min(spage, npages - 1));
         float px_ = TX + 6;
         for (int pg = 0; pg < npages && npages > 1; pg++) {
-            const bool dp = has_drive && pg == nrp;
-            const std::string lb = dp ? std::string(nui::T("DRIVE \xc2\xb7 ROTARY"))
+            const bool dp = (has_drive || has_kbd) && pg == nrp;
+            const std::string lb = dp ? std::string(has_kbd ? nui::T("KEYBOARDS") : nui::T("DRIVE \xc2\xb7 ROTARY"))
                                  : nrows <= 2 ? std::string(nui::T("STOPS"))
                                  : std::min(nrows, pg * rpp + rpp) > pg * rpp + 1
                                        ? TF("ROWS {0}\xe2\x80\x93{1}", {std::to_string(pg * rpp + 1), std::to_string(std::min(nrows, pg * rpp + rpp))})
@@ -186,10 +190,10 @@ inline void draw_stops(App &a)
         text(a, a.font, 14, X1 - text_w(a, a.font, 14, info), 147, SILK_DIM, info);
     } else
         text(a, a.font, 14, X1 - text_w(a, a.font, 14, info), HY + 1, SILK_DIM, info);
-    const bool drive_page = PH && has_drive && spage == nrp;
+    const bool drive_page = PH && (has_drive || has_kbd) && spage == nrp;
     const int r0 = PH ? spage * rpp : 0, r1 = PH ? std::min(nrows, r0 + rpp) : nrows;      // (the rows shown)
 
-    const float aboutH = IP ? 30 : 44, DW = IP ? 220 : 350, JX1 = has_drive && !PH ? X1 - DW - 14 : X1, JY0 = Y0_, JY1 = Y1_ - aboutH - (IP ? 8 : 14);
+    const float aboutH = IP ? 30 : 44, DW = IP ? 220 : 350, JX1 = (has_drive || has_kbd) && !PH ? X1 - DW - 14 : X1, JY0 = Y0_, JY1 = Y1_ - aboutH - (IP ? 8 : 14);
     const float LH = a.lh(14) + (IP ? 3 : 4);
     const float rgap = a.tab ? 8 : 12, rh = nrows ? std::min(140.0f, (JY1 - JY0 - rgap * ((PH ? rpp : nrows) - 1)) / (PH ? rpp : nrows)) : 0;
     // (the tabs as wide as the widest row lets them, 150 the most)
@@ -334,6 +338,50 @@ inline void draw_stops(App &a)
                                  dw - 28);
             for (size_t i = 0; i < rn.size(); i++)
                 text(a, a.font, 14, rx + 14, by + bh + (IP ? 10 : 16) + i * LH, SILK_DIM, rn[i]);
+        }
+    }
+
+    // AN ORGAN CONSOLE's KEYBOARDS: the channel each manual and pedalboard is
+    // played on -- the first the part's own; the rest a channel each, or none
+    // (its divisions then reached only through its couplers)
+    if (has_kbd && (!PH || drive_page)) {
+        const float kx = PH ? X0 : X1 - DW, ky = JY0, kw = PH ? X1 - X0 : DW, kh = JY1 - JY0;
+        look::tray(a, kx, ky, kw, kh, 10);
+        heading(a, kx + 14, ky + 12, nui::T("KEYBOARDS"), "keyboards");
+        const int nk = std::min(6, (int)kbs->a.size()), ped = (int)num(kbp, "pedalboards", 0);
+        std::vector<int> chs;
+        for (int k = 0; k < nk; k++)
+            chs.push_back((int)kbs->a[(size_t)k].d());
+        for (int k = 0; k < nk; k++) {          // (a change shown at once; the parts' push confirms it)
+            auto ht = a.hold.find("kbd" + std::to_string(k));
+            if (ht != a.hold.end() && ImGui::GetTime() < ht->second.second)
+                chs[(size_t)k] = (int)ht->second.first;
+        }
+        static const char *ROMAN[] = {"I", "II", "III", "IV", "V", "VI"};      // i18n-skip (numerals)
+        const float fh = IP ? 44 : 50, fg = IP ? 8 : 12, fy0 = ky + (IP ? 44 : 56);
+        const float fw = PH ? std::min(240.0f, (kw - 28 - fg) / 2) : kw - 28;
+        int man = 0;
+        for (int k = 0; k < nk; k++) {
+            const bool pedal = (ped >> k) & 1;
+            const std::string lb = pedal ? std::string(nui::T("PEDAL")) : TF("MANUAL {0}", {ROMAN[std::min(man, 5)]});
+            if (!pedal)
+                man++;
+            const float x = PH ? kx + 14 + (k % 2) * (fw + fg) : kx + 14, y = fy0 + (PH ? k / 2 : k) * (fh + fg);
+            if (y + fh > ky + kh - 6)
+                break;                          // (no room for more: never under the tray's edge)
+            float v = (float)(chs[(size_t)k] + 1);
+            const std::string id = "kbd" + std::to_string(k);
+            const int f = lcd_field(a, id.c_str(), x, y, fw, fh, v, k == 0 ? 1 : 0, 16, lb.c_str(),
+                                    v >= 1 ? TF("CH {0}", {std::to_string((int)v)}) : std::string(nui::T("NONE")), false, 14);
+            if (f & (K_CHANGED | K_RESET)) {
+                const int nv = (f & K_RESET) ? (k == 0 ? chs[0] : -1) : (int)v - 1;
+                a.hold[id] = {(double)nv, ImGui::GetTime() + 0.6};
+                chs[(size_t)k] = nv;
+                std::string d = "[";
+                for (int j = 0; j < nk; j++)
+                    d += (j ? "," : "") + std::to_string(chs[(size_t)j]);
+                call(a, "{\"call\":\"part_keyboards\",\"row\":" + std::to_string(a.row) + ",\"channels\":" + d + "]}");
+            }
         }
     }
 

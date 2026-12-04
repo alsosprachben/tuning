@@ -159,7 +159,7 @@ OrganSpec *nv_uorgan_take(const OrganSpec *base, const int *take, int n, const c
     // THE CONSOLE (keyboards, couplers, borrowed pipes): a user organ has none
     // -- one keyboard, its stops their own pipes (its base's indices would not
     // survive the remap)
-    o->console = o->n_kbd = o->n_kcpl = 0;
+    o->console = o->n_kbd = o->kbd_pedal = o->n_kcpl = 0;
     {
         int *ps = NV_OWN(*o, OrganSpec, pipe_src1), *pm = NV_OWN(*o, OrganSpec, pipe_semis);
         for (int i = 0; i < NV_MAX_RANK; i++)

@@ -856,7 +856,7 @@ typedef struct OrganSpec {
     // its tab (a pipeless rank), the divisions it takes, the keyboard it
     // brings them to and the interval; each rank's pipes, another rank's
     // (that rank + 1, 0 its own) so many semitones off
-    int console, n_kbd, kbd_divs[NV_MAX_KBD];
+    int console, n_kbd, kbd_pedal, kbd_divs[NV_MAX_KBD];    /* (kbd_pedal: the pedalboards, a bit a keyboard) */
     int n_kcpl;
     NV_OUT(int, kcpl_rank, NV_MAX_KCPL, );
     NV_OUT(int, kcpl_divs, NV_MAX_KCPL, );

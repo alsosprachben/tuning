@@ -1315,6 +1315,9 @@ struct nv_host {
         bool solo = false;                      // (live.Live.solo: soloed, not saved)
         long long pid = 1;
         int fixed = -1;                         // its fixed touch (live's part.fixed_touch: -1 the patch's way)
+        // AN ORGAN CONSOLE's KEYBOARDS (live's Part.keyboards): the channel each
+        // is played on, the first the part's own; empty one keyboard, its channel
+        std::vector<int> kbd;
         int rot_mode = -1;                      // its rotary heard (live's part.rotary: -1 its own way, 0 room, 1 mics)
         double rot_sep = -1.0;                  // ...the mics' angle apart, radians (<0 the default)
         double drive = -1.0;                    // an organ's drive knob (live's Part.drive: <0 the voice's)
@@ -1826,6 +1829,7 @@ struct nv_host {
         double level = 0.0;
         bool muted = false;
         bool metro = false;                 // (the metronome's own drum part: no row, no key)
+        std::vector<int> kbd;               // (an organ console's keyboards' channels, the first its own)
         std::map<int, double> syn[2];       // (its knobs, layers A and B: a session's or preset's)
         int fixed = -1;                     // (its fixed touch)
         int rot_mode = -1;                  // (its rotary heard: -1 its own way, 0 room, 1 mics)
@@ -1848,6 +1852,7 @@ struct nv_host {
     std::string patch_name(int program, int var, bool drums) const;    // (a part row's name for a patch; E's, no lock)
     bool drawn_of(int pi, std::vector<char> &out);
     void part_set(size_t row, int channel, int lo, int hi, int tr, double level, bool muted);
+    void part_keyboards(size_t row, std::vector<int> chs);
     void part_add(const PartSpec &sp);
     void part_added(const PartSpec &sp, void *c);
     bool part_layer(size_t row);

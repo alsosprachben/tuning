@@ -1024,5 +1024,9 @@
  "col|BEND": "BEND",
  "ANY NUMBER…": "N’IMPORTE QUEL NOMBRE…",
  "Voices at once": "Voix simultanées",
- "The partials that may sound at once; past them the quietest are let go.": "Les partiels qui peuvent sonner à la fois ; au-delà, les plus faibles sont lâchés."
+ "The partials that may sound at once; past them the quietest are let go.": "Les partiels qui peuvent sonner à la fois ; au-delà, les plus faibles sont lâchés.",
+ "KEYBOARDS": "CLAVIERS",
+ "PEDAL": "PÉDALIER",
+ "MANUAL {0}": "CLAVIER {0}",
+ "NONE": "AUCUN"
 }

@@ -233,6 +233,17 @@ J parts_of(nv_host *h)
         o.o["muted"] = sess::boolean(p.muted != 0);
         o.o["solo"] = sess::integer(p.solo);
         o.o["touch_fixed"] = sess::boolean(p.touch_fixed != 0);
+        {                                   // an organ console's keyboards: [the channel each is played on (-1 none)], pedalboards' bits
+            int kc[8], ped = 0;
+            const int nk = nv_host_keyboards(h, p.row, kc, 8, &ped);
+            if (nk > 0) {
+                J ka = sess::arr();
+                for (int k = 0; k < std::min(nk, 8); k++)
+                    ka.a.push_back(sess::integer(kc[k]));
+                o.o["keyboards"] = ka;
+                o.o["pedalboards"] = sess::integer(ped);
+            }
+        }
         {                                   // its rotary heard: [mode -1 own way / 0 room / 1 mics, spread degrees (<0 default)]
             double rv[2] = {-1.0, -1.0};
             nv_host_rotary(h, p.row, rv);
@@ -1753,6 +1764,17 @@ extern "C" char *nv_ui_call(nv_host *h, nv_ui_watch *w, const char *req)
             nv_host_part_set(h, row, (int)arg_i(q, "channel", p.channel), (int)arg_i(q, "lo", p.lo),
                              (int)arg_i(q, "hi", p.hi), (int)arg_i(q, "transpose", p.transpose),
                              arg_d(q, "level_db", p.level_db), (int)arg_i(q, "muted", p.muted));
+        }
+    } else if (call == "part_keyboards") {     // an organ console's keyboards: channels[k], -1 none (the first the part's)
+        const J *d = q.get("channels");
+        if (!d || !d->is(J::ARR)) {
+            ok = false;
+            r.o["error"] = sess::str("no channels list");
+        } else {
+            std::vector<int> chs;
+            for (const J &x : d->a)
+                chs.push_back((int)x.i(-1));
+            nv_host_part_keyboards(h, row, chs.data(), (int)chs.size());
         }
     } else if (call == "part_solo") {
         nv_host_part_solo(h, row);

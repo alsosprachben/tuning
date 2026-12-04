@@ -4090,5 +4090,53 @@
  "su:device/terms/24/1": {
   "en": "Under the buffers: what a block that is late does (see Borrowed time). BLOCKS PER GPU TRIP and KEEP THE PROCESSOR BUSY need BORROW TIME WHEN LATE on.",
   "t": "Bajo los búferes: qué hace un bloque que llega tarde (ver Tiempo prestado). BLOQUES POR VIAJE A LA GPU y MANTENER OCUPADO EL PROCESADOR necesitan TOMAR TIEMPO SI HAY RETRASO activado."
+ },
+ "keyboards/title": {
+  "en": "Keyboards",
+  "t": "Teclados"
+ },
+ "keyboards/intro": {
+  "en": "An organ with several keyboards, its manuals and pedalboard, played by one part: each keyboard on its own MIDI channel. The stops, the wind and the pipes are the organ's, shared: a pipe two keyboards reach sounds once. Couplers are stops: draw one to play another division from this keyboard.",
+  "t": "Un órgano con varios teclados, sus manuales y su pedalero, tocado por un solo part: cada teclado en su propio canal MIDI. Los registros, el viento y los tubos son del órgano y se comparten: un tubo al que llegan dos teclados suena una vez. Los acoplamientos son registros: tira de uno para tocar otra división desde este teclado."
+ },
+ "keyboards/terms/0/0": {
+  "en": "MANUAL I",
+  "t": "MANUAL I"
+ },
+ "keyboards/terms/0/1": {
+  "en": "The first manual, on the part's own channel (CH on the PARTS card).",
+  "t": "El primer manual, en el canal propio del part (CH en la tarjeta PARTS)."
+ },
+ "keyboards/terms/1/0": {
+  "en": "MANUAL II, III…",
+  "t": "MANUAL II, III…"
+ },
+ "keyboards/terms/1/1": {
+  "en": "Each further manual, on a channel of its own, or NONE.",
+  "t": "Cada manual más, en un canal propio, o NINGUNO."
+ },
+ "keyboards/terms/2/0": {
+  "en": "PEDAL",
+  "t": "PEDAL"
+ },
+ "keyboards/terms/2/1": {
+  "en": "The pedalboard, on a channel of its own, or NONE.",
+  "t": "El pedalero, en un canal propio, o NINGUNO."
+ },
+ "keyboards/terms/3/0": {
+  "en": "NONE",
+  "t": "NINGUNO"
+ },
+ "keyboards/terms/3/1": {
+  "en": "No channel plays this keyboard: its divisions sound only through a coupler drawn to another one.",
+  "t": "Ningún canal toca este teclado: sus divisiones suenan solo a través de un acoplamiento tirado en otro."
+ },
+ "keyboards/terms/4/0": {
+  "en": "A file",
+  "t": "Un archivo"
+ },
+ "keyboards/terms/4/1": {
+  "en": "Every channel a file gives this organ is one of its keyboards, in channel order; CC110 on a channel names its keyboard (0 the first).",
+  "t": "Cada canal que un archivo da a este órgano es uno de sus teclados, en el orden de los canales; CC110 en un canal nombra su teclado (0 el primero)."
  }
 }

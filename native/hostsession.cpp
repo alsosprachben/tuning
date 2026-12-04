@@ -731,6 +731,13 @@ void nv_host::apply_setup(const sess::J &setup, bool at_start)
             if (sp.map > 0)
                 sp.program = kit_in_map(base, sp.map);
             sp.channel = chv && chv->is(sess::J::NUM) ? (int)chv->i() & 15 : -1;
+            if (const sess::J *kb = sp.channel >= 0 ? pd.get("keyboards") : nullptr)  // (an organ console's: live's Part.keyboards)
+                if (kb->is(sess::J::ARR))
+                    for (const sess::J &x : kb->a)
+                        if (x.is(sess::J::NUM) && sp.kbd.size() < 6)
+                            sp.kbd.push_back(x.i() < 0 ? -1 : (int)x.i() & 15);
+            if (!sp.kbd.empty())
+                sp.kbd[0] = sp.channel;
             sp.lo = std::max(0, std::min(127, (int)num("lo", 0)));
             sp.hi = std::max(sp.lo, std::min(127, (int)num("hi", 127)));
             sp.tr = std::max(-48, std::min(48, (int)num("transpose", 0)));
@@ -832,6 +839,7 @@ void nv_host::apply_setup(const sess::J &setup, bool at_start)
             }
             if (k == 0) {                       // (at the start its program is the part's already)
                 part_set(0, sp.channel, sp.lo, sp.hi, sp.tr, sp.level, sp.muted);
+                part_keyboards(0, sp.kbd);
                 if (at_start && sp.program >= 128)      // (...but a map's own set: picked, its knobs posted after)
                     pick_row(0, 128 + base, sp.map);
                 part_touch(0, sp.fixed);
@@ -1152,6 +1160,13 @@ sess::J nv_host::session_state(const std::vector<std::array<int, 7>> &routes)
         else
             pd.o.erase("bank");
         pd.o["channel"] = pa.channel < 0 ? sess::null() : sess::integer(pa.channel);
+        if (!pa.kbd.empty()) {                  // (an organ console's keyboards: live writes them only when set)
+            sess::J kb = sess::arr();
+            for (int c : pa.kbd)
+                kb.a.push_back(sess::integer(c));
+            pd.o["keyboards"] = kb;
+        } else
+            pd.o.erase("keyboards");
         pd.o["lo"] = sess::integer(pa.lo);
         pd.o["hi"] = sess::integer(pa.hi);
         pd.o["transpose"] = sess::integer(pa.tr);
@@ -1387,6 +1402,46 @@ void nv_host_part_set(nv_host *h, int row, int channel, int lo, int hi, int tran
     size_t i;
     if (row_index(h, row, i))
         h->part_set(i, channel, lo, hi, transpose, level_db, muted != 0);
+}
+
+int nv_host_keyboards(nv_host *h, int row, int *chs, int cap, int *pedal)
+{
+    size_t i;
+    if (pedal)
+        *pedal = 0;
+    if (!row_index(h, row, i))
+        return 0;
+    std::vector<int> kb;
+    int prog, var, channel;
+    {
+        std::lock_guard<std::mutex> lk(h->parts_mu);
+        const nv_host::PartAt &pa = h->pats[i];
+        if (pa.drums)
+            return 0;
+        prog = pa.want >= 0 ? pa.want : pa.program;
+        var = pa.want >= 0 ? pa.want_var : pa.var;
+        kb = pa.kbd;
+        channel = pa.channel;
+    }
+    const OrganSpec *og = h->organ_of(prog & 127, var & 4095);
+    if (!og || !og->console || og->n_kbd < 1)
+        return 0;
+    if (pedal)
+        *pedal = og->kbd_pedal;
+    for (int k = 0; k < og->n_kbd && k < cap; k++)
+        chs[k] = k < (int)kb.size() ? kb[(size_t)k] : (k == 0 ? channel : -1);
+    return og->n_kbd;
+}
+
+void nv_host_part_keyboards(nv_host *h, int row, const int *chs, int n)
+{
+    size_t i;
+    if (!row_index(h, row, i))
+        return;
+    std::vector<int> kb(chs, chs + std::max(0, n));     // (-1 a keyboard on no channel of its own)
+    while (!kb.empty() && kb.back() < 0)
+        kb.pop_back();
+    h->part_keyboards(i, kb);
 }
 
 void nv_host_part_pick(nv_host *h, int row, int pick)

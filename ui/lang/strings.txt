@@ -43,7 +43,7 @@
 "AS HEARD"	files.h:545
 "AS MIDI"	scenes.h:189
 "AS THE PATCH"	synth.h:433
-"AS THE PATCH (%.2f)"	amp.h:451 stops.h:292
+"AS THE PATCH (%.2f)"	amp.h:451 stops.h:296
 "AS THE PATCH · {0}"	amp.h:394
 "AUDIO BUFFER"	setup.h:261
 "AUTO"	files.h:35 setup.h:268 setup.h:622
@@ -59,7 +59,7 @@
 "Audio, {0} long · {1} · {2}. It plays beside what you play, at its own level, on the right."	files.h:319
 "Audio, {0} long · {1} · {2}. It plays beside what you play, at its own level: on the PLAY page."	files.h:317
 "BACK TO THE PATCH"	sheet.h:122
-"BACK TO THE PATCH'S %.2f"	amp.h:451 stops.h:292
+"BACK TO THE PATCH'S %.2f"	amp.h:451 stops.h:296
 "BACK TO THE PATCH'S {0}"	amp.h:394
 "BAFFLE"	voice.h:242
 "BARS"	seq.h:249
@@ -131,7 +131,7 @@
 "Chromatic Perc."	library.h:18
 "Clavitone in {0}"	tuning.h:313
 "Clavitone variants"	tuning.h:826
-"Clean at 0, a growl as it turns up."	stops.h:288
+"Clean at 0, a growl as it turns up."	stops.h:292
 "Cutoff"	matrix.h:96
 "Cuts"	setup.h:169
 "Cymbals"	drums.h:134 drums.h:179
@@ -146,8 +146,8 @@
 "DONE"	library.h:205
 "DOWN"	piano.h:74 piano.h:178
 "DRIFT"	seq.h:195
-"DRIVE"	amp.h:437 stops.h:264 stops.h:275
-"DRIVE · ROTARY"	stops.h:175
+"DRIVE"	amp.h:437 stops.h:268 stops.h:279
+"DRIVE · ROTARY"	stops.h:179
 "DROP"	setup.h:403 setup.h:403
 "DROP PARTIALS BELOW"	setup.h:447
 "DROPPED"	setup.h:402
@@ -246,7 +246,7 @@
 "How much breath is heard with the tone, against the voice's own. Up, airy; down, pure."	voice.h:293
 "How quickly the thumb laid back on the tine stops it after the key comes up."	voice.h:268
 "How the organ's wind gives under the music. Down, a steady modern regulator; up, an old wedge bellows that breathes, chords pulling the held notes flat."	voice.h:254
-"IN THE ROOM"	amp.h:654 stops.h:318
+"IN THE ROOM"	amp.h:654 stops.h:322
 "INPUT"	setup.h:75 setup.h:82
 "INSERTION EFFECT"	effects.h:241
 "IS"	matrix.h:126 matrix.h:127
@@ -272,6 +272,7 @@
 "KEY {0}"	kits.h:74
 "KEY ▸"	drums.h:267
 "KEY-UP KNOCK"	voice.h:178
+"KEYBOARDS"	stops.h:179 stops.h:350
 "KEYS"	channels.h:124
 "KEYS AND PADS ALIKE"	touchvel.h:186
 "KEYS ▸"	drums.h:252
@@ -310,6 +311,7 @@
 "Low"	effects.h:491
 "Low gain"	effects.h:492
 "MALLET"	voice.h:226
+"MANUAL {0}"	stops.h:366
 "MATRIX"	matrix.h:70 nui.cpp:85
 "MEMORY FOR SOUNDS"	setup.h:299
 "METAPHONE"	voice.h:184
@@ -346,6 +348,7 @@
 "NECK"	amp.h:163
 "NEVER"	setup.h:457 setup.h:458
 "NO LIMIT"	setup.h:413
+"NONE"	stops.h:375
 "NUDGE"	seq.h:194
 "Natural tunings"	tuning.h:816
 "No GS reverb set: the room is the panel's, {0}."	effects.h:522 effects.h:524
@@ -414,6 +417,7 @@
 "PATCH'S OWN · {0}"	amp.h:516 amp.h:526
 "PATTERN"	seq.h:165
 "PAUSE"	files.h:431
+"PEDAL"	stops.h:366
 "PEDAL KEY"	piano.h:272
 "PEDALS"	nui.cpp:83 piano.h:130 piano.h:135
 "PERC DECAY"	voice.h:167
@@ -478,12 +482,12 @@
 "REVERSE"	touchvel.h:166
 "RING"	voice.h:224
 "ROOM"	effects.h:370 setup.h:75
-"ROTARY"	amp.h:299 amp.h:607 stops.h:300
+"ROTARY"	amp.h:299 amp.h:607 stops.h:304
 "ROTATE"	seq.h:190
 "ROUTE"	tuning.h:681 tuning.h:697
 "ROUTES"	control.h:105 control.h:110 control.h:346
-"ROWS {0}"	stops.h:179
-"ROWS {0}–{1}"	stops.h:178
+"ROWS {0}"	stops.h:183
+"ROWS {0}–{1}"	stops.h:182
 "RT DROPPED"	panel.h:160
 "Rate"	matrix.h:96 matrix.h:96
 "Reading it…"	files.h:323
@@ -536,7 +540,7 @@
 "SPEAKER"	amp.h:296 amp.h:473
 "SPEED"	amp.h:587 amp.h:620
 "SPLIT"	parts.h:102
-"SPREAD"	amp.h:662 stops.h:326 voice.h:207
+"SPREAD"	amp.h:662 stops.h:330 voice.h:207
 "STAND-IN"	panel.h:128
 "STAND-IN x{0}"	panel.h:128
 "STEPS"	seq.h:188
@@ -545,7 +549,7 @@
 "STICK"	voice.h:221
 "STOP"	amp.h:621 files.h:433 files.h:482
 "STOP RENDER"	files.h:549
-"STOPS"	nui.cpp:83 stops.h:94 stops.h:176
+"STOPS"	nui.cpp:83 stops.h:94 stops.h:180
 "STRIKE POINT"	voice.h:190
 "STRING AGE"	voice.h:200
 "STRINGS"	panel.h:35 voice.h:477
@@ -613,7 +617,7 @@
 "TUNE"	voice.h:219
 "TUNERS"	tuning.h:740 tuning.h:746
 "TUNING"	nui.cpp:85 tuning.h:738
-"TWO MICS"	amp.h:656 stops.h:320
+"TWO MICS"	amp.h:656 stops.h:324
 "TYPE"	effects.h:214 effects.h:219
 "Tempo"	scenes.h:247
 "The Indian instruments' parts play {0}, Sa on {1} (unless the tuner above is itself Indian)."	tuning.h:1128
@@ -624,7 +628,7 @@
 "The bore. Smaller brightens more as the player pushes; larger stays broader and opens up."	voice.h:315
 "The bow on the string. Pressed near the bridge, bright and edgy; light over the fingerboard, sweet and veiled."	voice.h:305
 "The box's grille and lid over the reeds. Down, as a closed grille or a tone chamber: darker and softer. Up, open and bright."	voice.h:282
-"The cabinet heard where it stands: its horn and drum turning toward you and away."	amp.h:669 stops.h:333
+"The cabinet heard where it stands: its horn and drum turning toward you and away."	amp.h:669 stops.h:337
 "The cavity the cupped hands make round the harmonica. Cupped tight, low and dark; opened out, higher and brighter."	voice.h:283
 "The console's rocker: Cathedral slow, Theater fast. The rotor takes several seconds to climb to Theater and drops back to Cathedral in about one."	amp.h:597
 "The contacts' bounce as each key closes its nine busbars. Down, clean new contacts; up, a worn console's dirty click."	voice.h:250
@@ -695,7 +699,7 @@
 "Time returned"	setup.h:168
 "Toms"	drums.h:132 drums.h:179
 "Tone colour"	effects.h:19
-"Touch a stop for what it is."	stops.h:355
+"Touch a stop for what it is."	stops.h:403
 "Touch a type for what it is."	effects.h:554
 "UNDERRUNS {0}"	panel.h:158
 "UNISON"	voice.h:191
@@ -838,7 +842,7 @@
 "no limit"	setup.h:288 setup.h:412 setup.h:424
 "no organ of its family on its channel"	engine.cpp:1388
 "no program change heard: the part's own"	channels.h:209
-"no such file"	uiapi.cpp:2492
+"no such file"	uiapi.cpp:2514
 "no such mode"	module.h:309
 "none"	scenes.h:259
 "none of its own: the rig's"	tuning.h:791
@@ -846,9 +850,9 @@
 "none since the start, or since a reset"	channels.h:267
 "none: the lane rests"	seq.h:310
 "none: three octaves join the chains (on pure octaves, Helmholtz's)"	tuning.h:634
-"not a MIDI or audio file"	uiapi.cpp:2510
-"not a file"	uiapi.cpp:2514
-"not in the app's own folders"	uiapi.cpp:2512
+"not a MIDI or audio file"	uiapi.cpp:2532
+"not a file"	uiapi.cpp:2536
+"not in the app's own folders"	uiapi.cpp:2534
 "not low latency"	setup.h:553
 "off"	channels.h:226 channels.h:227 channels.h:228
 "off: the thread was refused its priority"	setup.h:475

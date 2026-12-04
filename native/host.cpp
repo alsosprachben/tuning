@@ -5417,6 +5417,7 @@ void nv_host::part_set(size_t row, int channel, int lo, int hi, int tr, double l
     int pi;
     unsigned excl;
     bool psolo;
+    std::vector<int> kbd;
     {
         std::lock_guard<std::mutex> lk(parts_mu);
         if (row >= pats.size() || pats[row].gone)
@@ -5431,12 +5432,43 @@ void nv_host::part_set(size_t row, int channel, int lo, int hi, int tr, double l
         pi = pa.pi;
         psolo = pa.solo;
         excl = channel >= 0 ? 0u : pa.excl;
+        if (!pa.kbd.empty()) {              // (a console's first keyboard is the part's channel: every one, none)
+            if (channel >= 0)
+                pa.kbd[0] = channel;
+            else
+                pa.kbd.clear();
+        }
+        kbd = pa.kbd;
     }
     const bool out = muted || (solo_n.load() > 0 && !psolo);           // (a solo elsewhere: silent too)
-    post([this, pi, channel, excl, lo, hi, tr, level, out](long long) {
+    post([this, pi, channel, excl, lo, hi, tr, level, out, kbd](long long) {
         nv_part_patch_range(part, pi, channel, excl, lo, hi, tr);
+        nv_part_patch_keyboards(part, pi, (int)kbd.size(), kbd.data());
         nv_part_patch_level(part, pi, level, out);
     });
+}
+
+// AN ORGAN CONSOLE's KEYBOARDS (live's Part.keyboards): the channel each is
+// played on, the first the part's own channel (empty: one keyboard, as before)
+void nv_host::part_keyboards(size_t row, std::vector<int> chs)
+{
+    int channel, lo, hi, tr;
+    double level;
+    bool muted;
+    for (int &c : chs)
+        c = c < 0 ? -1 : c & 15;
+    if (!chs.empty() && chs[0] < 0)         // (the first is the part's own channel: it has one)
+        chs.clear();
+    {
+        std::lock_guard<std::mutex> lk(parts_mu);
+        if (row >= pats.size() || pats[row].gone)
+            return;
+        PartAt &pa = pats[row];
+        pa.kbd = chs;
+        channel = chs.empty() ? pa.channel : chs[0];
+        lo = pa.lo, hi = pa.hi, tr = pa.tr, level = pa.level, muted = pa.muted;
+    }
+    part_set(row, channel, lo, hi, tr, level, muted);
 }
 
 // A PART INTO THE SOLO, OR OUT (live.toggle_solo): while any part is
@@ -5504,6 +5536,8 @@ void nv_host::part_added(const PartSpec &sp, void *c)
     for (int layer = 0; layer < 2; layer++)    // (its knobs: once the patch is in)
         for (const auto &kv : sp.syn[layer])
             nv_part_synth_set_later(part, pi, layer, kv.first, kv.second);
+    if (!sp.kbd.empty() && !sp.drums)          // (an organ console's keyboards)
+        nv_part_patch_keyboards(part, pi, (int)sp.kbd.size(), sp.kbd.data());
     if (!sp.drawn.empty() && !sp.drums) {      // (its stops, by name: the organ's own matched in the post)
         std::vector<const char *> nm;
         for (const auto &x : sp.drawn)
@@ -5523,6 +5557,7 @@ void nv_host::part_added(const PartSpec &sp, void *c)
     pa.fixed = sp.fixed;
     pa.rot_mode = sp.rot_mode;
     pa.rot_sep = sp.rot_sep;
+    pa.kbd = sp.drums ? std::vector<int>() : sp.kbd;
     pa.drive = sp.drive;
     pa.cab = sp.cab;
     pa.pk = sp.pk;
@@ -5545,6 +5580,7 @@ static nv_host::PartSpec spec_of(const nv_host::PartAt &pa)
     sp.var = nv_host::kitvar(pa.drums, pa.var);
     sp.drums = pa.drums;
     sp.channel = pa.channel;
+    sp.kbd = pa.kbd;
     sp.excl = pa.excl;
     sp.lo = pa.lo;
     sp.hi = pa.hi;

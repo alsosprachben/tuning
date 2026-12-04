@@ -4090,5 +4090,53 @@
  "su:device/terms/24/1": {
   "en": "Under the buffers: what a block that is late does (see Borrowed time). BLOCKS PER GPU TRIP and KEEP THE PROCESSOR BUSY need BORROW TIME WHEN LATE on.",
   "t": "バッファの下に：遅れたブロックがどうなるか（「借りた時間」を参照）。「GPU往復あたりのブロック数」と「プロセッサを動かし続ける」には「遅れたら時間を借りる」をオンにする必要があります。"
+ },
+ "keyboards/title": {
+  "en": "Keyboards",
+  "t": "鍵盤"
+ },
+ "keyboards/intro": {
+  "en": "An organ with several keyboards, its manuals and pedalboard, played by one part: each keyboard on its own MIDI channel. The stops, the wind and the pipes are the organ's, shared: a pipe two keyboards reach sounds once. Couplers are stops: draw one to play another division from this keyboard.",
+  "t": "複数の鍵盤(手鍵盤とペダル)を持つオルガンを、ひとつのパートで弾きます。各鍵盤はそれぞれのMIDIチャンネルで弾きます。ストップ、風、パイプはオルガンのもので共有されます。2つの鍵盤から届くパイプも鳴るのは一度です。カプラーはストップです。引くと、この鍵盤から別のディヴィジョンを弾けます。"
+ },
+ "keyboards/terms/0/0": {
+  "en": "MANUAL I",
+  "t": "手鍵盤 I"
+ },
+ "keyboards/terms/0/1": {
+  "en": "The first manual, on the part's own channel (CH on the PARTS card).",
+  "t": "最初の手鍵盤。パート自身のチャンネル(PARTSカードのCH)で弾きます。"
+ },
+ "keyboards/terms/1/0": {
+  "en": "MANUAL II, III…",
+  "t": "手鍵盤 II、III…"
+ },
+ "keyboards/terms/1/1": {
+  "en": "Each further manual, on a channel of its own, or NONE.",
+  "t": "それ以降の手鍵盤。それぞれ専用のチャンネル、または「なし」。"
+ },
+ "keyboards/terms/2/0": {
+  "en": "PEDAL",
+  "t": "ペダル"
+ },
+ "keyboards/terms/2/1": {
+  "en": "The pedalboard, on a channel of its own, or NONE.",
+  "t": "ペダル鍵盤。専用のチャンネル、または「なし」。"
+ },
+ "keyboards/terms/3/0": {
+  "en": "NONE",
+  "t": "なし"
+ },
+ "keyboards/terms/3/1": {
+  "en": "No channel plays this keyboard: its divisions sound only through a coupler drawn to another one.",
+  "t": "この鍵盤を弾くチャンネルはありません。そのディヴィジョンは、別の鍵盤で引いたカプラーを通してのみ鳴ります。"
+ },
+ "keyboards/terms/4/0": {
+  "en": "A file",
+  "t": "ファイル"
+ },
+ "keyboards/terms/4/1": {
+  "en": "Every channel a file gives this organ is one of its keyboards, in channel order; CC110 on a channel names its keyboard (0 the first).",
+  "t": "ファイルがこのオルガンに割り当てた各チャンネルが、チャンネル順にその鍵盤になります。チャンネルのCC110で鍵盤を指定します(0が最初)。"
  }
 }

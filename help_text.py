@@ -242,6 +242,18 @@ HELP = {
                ['AS THE PATCH (n)', "The knob is at the patch's own drive, n."],
                ["BACK TO THE PATCH'S n",
                 "You have turned it; tap to put the patch's own back. Double-tapping the knob does the same."]]},
+    'keyboards': {'title': 'Keyboards',
+     'intro': "An organ with several keyboards, its manuals and pedalboard, played by one part: each keyboard on its "
+              "own MIDI channel. The stops, the wind and the pipes are the organ's, shared: a pipe two keyboards reach "
+              'sounds once. Couplers are stops: draw one to play another division from this keyboard.',
+     'terms': [['MANUAL I', "The first manual, on the part's own channel (CH on the PARTS card)."],
+               ['MANUAL II, III…', 'Each further manual, on a channel of its own, or NONE.'],
+               ['PEDAL', 'The pedalboard, on a channel of its own, or NONE.'],
+               ['NONE',
+                'No channel plays this keyboard: its divisions sound only through a coupler drawn to another one.'],
+               ['A file',
+                'Every channel a file gives this organ is one of its keyboards, in channel order; CC110 on a channel '
+                'names its keyboard (0 the first).']]},
     'rotary': {'title': 'Rotary',
      'intro': 'How the rotating speaker is heard. Organs stand their cabinet in the room; the Rotary insertion effect '
               'records it with two mics. Either can be switched, part by part, and the part keeps it through program '
@@ -1080,7 +1092,7 @@ HELP_TOC = [['Start here', ['basics']],
    'synth:Filter',
    'synth:Envelopes',
    'synth:Delay']],
- ['Stops', ['stops', 'drive', 'rotary']],
+ ['Stops', ['stops', 'keyboards', 'drive', 'rotary']],
  ['Amp', ['amp', 'pickup', 'drive', 'cabinet', 'rotary', 'spectra', 'couplers']],
  ['Piano', ['piano', 'piano:pedals', 'piano:dampers', 'piano:key']],
  ['Voice', ['voice']],

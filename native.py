@@ -3470,7 +3470,7 @@ class OrganSpec(ctypes.Structure):
                 + [('fam_a', C * NV_MAX_RANK), ('fam_b', C * NV_MAX_RANK),
                    ('draw_u', C * NV_MAX_RANK), ('draw_e', C * NV_MAX_RANK), ('groove_margin', C), ('touch_gentle', C), ('touch_sharp', C), ('touch_file_vel', I), ('n_div', I), ('rank_div', I * NV_MAX_RANK), ('trem_div_mask', I),
                    ('n_trem_more', I), ('trem_more_rank', I * 2), ('trem_more_mask', I * 2),
-                   ('console', I), ('n_kbd', I), ('kbd_divs', I * NV_MAX_KBD),
+                   ('console', I), ('n_kbd', I), ('kbd_pedal', I), ('kbd_divs', I * NV_MAX_KBD),
                    ('n_kcpl', I), ('kcpl_rank', I * NV_MAX_KCPL), ('kcpl_divs', I * NV_MAX_KCPL),
                    ('kcpl_kbd', I * NV_MAX_KCPL), ('kcpl_semis', I * NV_MAX_KCPL),
                    ('pipe_src1', I * NV_MAX_RANK), ('pipe_semis', I * NV_MAX_RANK),
@@ -4294,8 +4294,11 @@ def organ(cls):
             raise ValueError(f"{cls.__name__}: {len(_kb)} keyboards, {len(_cp)} couplers: at most "
                              f"{NV_MAX_KBD} and {NV_MAX_KCPL}")
         o.n_kbd = len(_kb)
+        o.kbd_pedal = 0
         for _k, (_nm, _dvs) in enumerate(_kb):
             o.kbd_divs[_k] = sum(1 << int(d) for d in _dvs)
+            if str(_nm).strip().lower().startswith("pedal"):     # (the panel's PEDAL; a manual by its number)
+                o.kbd_pedal |= 1 << _k
         o.n_kcpl = len(_cp)
         for _k, (_tab, _dvs, _to, _semi) in enumerate(_cp):
             o.kcpl_rank[_k] = keys.index(_tab)

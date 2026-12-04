@@ -4486,6 +4486,8 @@ class Part:
             d["std"] = self.std
         if self.fixed_touch is not None:
             d["fixed_touch"] = bool(self.fixed_touch)
+        if self.keyboards and self.channel is not None:     # (an organ console's: nvlive's likewise)
+            d["keyboards"] = [int(c) for c in self.keyboards]
         if self.rotary is not None:
             d["rotary"] = self.rotary
         if self.rotary_sep is not None:
@@ -4539,6 +4541,10 @@ class Part:
         p.cc_map = d.get("cc_map", "gm")
         p.std = d.get("std", "gm")
         p.fixed_touch = None if d.get("fixed_touch") is None else bool(d["fixed_touch"])
+        # AN ORGAN CONSOLE's KEYBOARDS: the channel each is played on (-1 none), the first the part's own
+        _kb = d.get("keyboards")
+        p.keyboards = ([p.channel] + [(-1 if int(c) < 0 else int(c) & 15) for c in _kb[1:6]]
+                       if isinstance(_kb, list) and _kb and p.channel is not None else None)
         p.cab = _cab
         p.pk = _pk
         p.rotary = d.get("rotary") if d.get("rotary") in ("room", "mics") else None

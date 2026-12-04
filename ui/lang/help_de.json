@@ -4090,5 +4090,53 @@
  "su:device/terms/24/1": {
   "en": "Under the buffers: what a block that is late does (see Borrowed time). BLOCKS PER GPU TRIP and KEEP THE PROCESSOR BUSY need BORROW TIME WHEN LATE on.",
   "t": "Unter den Puffern: was ein verspäteter Block tut (siehe Geliehene Zeit). BLÖCKE PRO GPU-FAHRT und PROZESSOR BESCHÄFTIGT HALTEN brauchen BEI VERSPÄTUNG ZEIT LEIHEN eingeschaltet."
+ },
+ "keyboards/title": {
+  "en": "Keyboards",
+  "t": "Klaviaturen"
+ },
+ "keyboards/intro": {
+  "en": "An organ with several keyboards, its manuals and pedalboard, played by one part: each keyboard on its own MIDI channel. The stops, the wind and the pipes are the organ's, shared: a pipe two keyboards reach sounds once. Couplers are stops: draw one to play another division from this keyboard.",
+  "t": "Eine Orgel mit mehreren Klaviaturen, ihren Manualen und dem Pedal, gespielt von einem Part: jede Klaviatur auf ihrem eigenen MIDI-Kanal. Register, Wind und Pfeifen gehören der Orgel und werden geteilt: Eine Pfeife, die zwei Klaviaturen erreichen, klingt einmal. Koppeln sind Register: Zieh eine, um ein anderes Werk von dieser Klaviatur aus zu spielen."
+ },
+ "keyboards/terms/0/0": {
+  "en": "MANUAL I",
+  "t": "MANUAL I"
+ },
+ "keyboards/terms/0/1": {
+  "en": "The first manual, on the part's own channel (CH on the PARTS card).",
+  "t": "Das erste Manual, auf dem eigenen Kanal des Parts (CH auf der PARTS-Karte)."
+ },
+ "keyboards/terms/1/0": {
+  "en": "MANUAL II, III…",
+  "t": "MANUAL II, III…"
+ },
+ "keyboards/terms/1/1": {
+  "en": "Each further manual, on a channel of its own, or NONE.",
+  "t": "Jedes weitere Manual, auf einem eigenen Kanal, oder KEINS."
+ },
+ "keyboards/terms/2/0": {
+  "en": "PEDAL",
+  "t": "PEDAL"
+ },
+ "keyboards/terms/2/1": {
+  "en": "The pedalboard, on a channel of its own, or NONE.",
+  "t": "Das Pedal, auf einem eigenen Kanal, oder KEINS."
+ },
+ "keyboards/terms/3/0": {
+  "en": "NONE",
+  "t": "KEINS"
+ },
+ "keyboards/terms/3/1": {
+  "en": "No channel plays this keyboard: its divisions sound only through a coupler drawn to another one.",
+  "t": "Kein Kanal spielt diese Klaviatur: Ihre Werke klingen nur über eine Koppel, die an einer anderen gezogen ist."
+ },
+ "keyboards/terms/4/0": {
+  "en": "A file",
+  "t": "Eine Datei"
+ },
+ "keyboards/terms/4/1": {
+  "en": "Every channel a file gives this organ is one of its keyboards, in channel order; CC110 on a channel names its keyboard (0 the first).",
+  "t": "Jeder Kanal, den eine Datei dieser Orgel gibt, ist eine ihrer Klaviaturen, in der Reihenfolge der Kanäle; CC110 auf einem Kanal nennt seine Klaviatur (0 die erste)."
  }
 }

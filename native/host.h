@@ -181,6 +181,11 @@ typedef struct {
 int nv_host_parts(nv_host *h, nv_host_partinfo *out, int cap);
 /* a part's channel, keys, transpose, level and mute (live's cheap edits) */
 void nv_host_part_set(nv_host *h, int row, int channel, int lo, int hi, int transpose, double level_db, int muted);
+// AN ORGAN CONSOLE's KEYBOARDS: how many the part's organ has (0 not a
+// console), which are pedalboards (a bit each), and the channel each is
+// played on now (chs[0] the part's own; -1 one not given its own); and set them
+int nv_host_keyboards(nv_host *h, int row, int *chs, int cap, int *pedal);
+void nv_host_part_keyboards(nv_host *h, int row, const int *chs, int n);
 /* a part's patch (nv_host_patches' pick), built on the builder */
 void nv_host_part_pick(nv_host *h, int row, int pick);
 /* LAYER (a copy over the same keys), SPLIT (its range halved into two),

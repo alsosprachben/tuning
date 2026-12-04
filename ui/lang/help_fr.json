@@ -4090,5 +4090,53 @@
  "su:device/terms/24/1": {
   "en": "Under the buffers: what a block that is late does (see Borrowed time). BLOCKS PER GPU TRIP and KEEP THE PROCESSOR BUSY need BORROW TIME WHEN LATE on.",
   "t": "Sous les tampons : ce que fait un bloc en retard (voir Temps emprunté). BLOCS PAR VOYAGE GPU et GARDER LE PROCESSEUR OCCUPÉ demandent EMPRUNTER DU TEMPS EN RETARD activé."
+ },
+ "keyboards/title": {
+  "en": "Keyboards",
+  "t": "Claviers"
+ },
+ "keyboards/intro": {
+  "en": "An organ with several keyboards, its manuals and pedalboard, played by one part: each keyboard on its own MIDI channel. The stops, the wind and the pipes are the organ's, shared: a pipe two keyboards reach sounds once. Couplers are stops: draw one to play another division from this keyboard.",
+  "t": "Un orgue à plusieurs claviers, ses claviers manuels et son pédalier, joué par une seule partie : chaque clavier sur son propre canal MIDI. Les jeux, le vent et les tuyaux sont ceux de l'orgue, partagés : un tuyau qu'atteignent deux claviers sonne une fois. Les accouplements sont des jeux : tirez-en un pour jouer une autre division depuis ce clavier."
+ },
+ "keyboards/terms/0/0": {
+  "en": "MANUAL I",
+  "t": "CLAVIER I"
+ },
+ "keyboards/terms/0/1": {
+  "en": "The first manual, on the part's own channel (CH on the PARTS card).",
+  "t": "Le premier clavier, sur le canal propre de la partie (CAN sur la carte PARTIES)."
+ },
+ "keyboards/terms/1/0": {
+  "en": "MANUAL II, III…",
+  "t": "CLAVIER II, III…"
+ },
+ "keyboards/terms/1/1": {
+  "en": "Each further manual, on a channel of its own, or NONE.",
+  "t": "Chaque autre clavier, sur un canal à lui, ou AUCUN."
+ },
+ "keyboards/terms/2/0": {
+  "en": "PEDAL",
+  "t": "PÉDALIER"
+ },
+ "keyboards/terms/2/1": {
+  "en": "The pedalboard, on a channel of its own, or NONE.",
+  "t": "Le pédalier, sur un canal à lui, ou AUCUN."
+ },
+ "keyboards/terms/3/0": {
+  "en": "NONE",
+  "t": "AUCUN"
+ },
+ "keyboards/terms/3/1": {
+  "en": "No channel plays this keyboard: its divisions sound only through a coupler drawn to another one.",
+  "t": "Aucun canal ne joue ce clavier : ses divisions ne sonnent qu'à travers un accouplement tiré sur un autre."
+ },
+ "keyboards/terms/4/0": {
+  "en": "A file",
+  "t": "Un fichier"
+ },
+ "keyboards/terms/4/1": {
+  "en": "Every channel a file gives this organ is one of its keyboards, in channel order; CC110 on a channel names its keyboard (0 the first).",
+  "t": "Chaque canal qu'un fichier donne à cet orgue est l'un de ses claviers, dans l'ordre des canaux ; CC110 sur un canal nomme son clavier (0 le premier)."
  }
 }
