@@ -1678,6 +1678,148 @@ int nv_pb_voice_reed(const NvReedPipe *p, const NvRankScale *r, double pressure,
 }
 
 // STEP 2, THE RANK (organ_construct.rank_plan)
+// ---- the rank at its level (organ_construct.level_rank, figure for figure) ----
+static double pb_blend_db(double a, double b, double w)
+{
+    if (w <= 0.0)
+        return b;
+    if (w >= 1.0)
+        return a;
+    return std::pow(std::max(a, 1e-12), w) * std::pow(std::max(b, 1e-12), 1.0 - w);
+}
+
+// organ_construct.blend: the table at f, anchors' tables blended in dB along log f
+static void pb_blend(const NvBakedStop *b, double f, double *g)
+{
+    const int n = b->n_pts;
+    if (f <= b->pts_hz[0]) {
+        std::copy(b->pts_g[0], b->pts_g[0] + 32, g);
+        return;
+    }
+    if (f >= b->pts_hz[n - 1]) {
+        std::copy(b->pts_g[n - 1], b->pts_g[n - 1] + 32, g);
+        return;
+    }
+    for (int i = 0; i + 1 < n; i++) {
+        const double fa = b->pts_hz[i], fb = b->pts_hz[i + 1];
+        if (f <= fb) {
+            const double w = std::log(fb / f) / std::log(fb / fa);
+            for (int h = 0; h < 32; h++) {
+                const double x = b->pts_g[i][h], y = b->pts_g[i + 1][h];
+                g[h] = (x != 0.0 || y != 0.0) ? pb_blend_db(x, y, w) : 0.0;
+            }
+            return;
+        }
+    }
+}
+
+static double pb_table_db(const NvBakedStop *b, double f)
+{
+    double g[32], s = 0.0;
+    pb_blend(b, f, g);
+    for (double x : g)
+        s += x * x;
+    return 10.0 * std::log10(s + 1e-30);
+}
+
+// organ_construct.interp_db: linear in dB along log f, held past the ends (hz sorted)
+static double pb_interp_db(const double *hz, const double *db, int n, double f)
+{
+    if (f <= hz[0])
+        return db[0];
+    if (f >= hz[n - 1])
+        return db[n - 1];
+    for (int i = 0; i + 1 < n; i++)
+        if (f <= hz[i + 1]) {
+            const double w = std::log(f / hz[i]) / std::log(hz[i + 1] / hz[i]);
+            return db[i] + w * (db[i + 1] - db[i]);
+        }
+    return db[n - 1];
+}
+
+// Python's round(x, 1): the exact binary value correctly rounded (printf's is too)
+static double pb_round1(double x)
+{
+    char buf[64];
+    snprintf(buf, sizeof buf, "%.1f", x);
+    return std::strtod(buf, nullptr);
+}
+
+// organ_construct.level_anchors
+static int pb_level_anchors(const NvBakedStop *b, double *out)
+{
+    std::vector<double> a(b->pts_hz, b->pts_hz + b->n_pts);
+    std::sort(a.begin(), a.end());
+    const double *cand = b->lvl_hz;
+    const int nc = b->n_lvl;
+    const double cmin = *std::min_element(cand, cand + nc), cmax = *std::max_element(cand, cand + nc);
+    for (double f : {cmin, cmax}) {
+        bool far = true;
+        for (double x : a)
+            far = far && std::fabs(std::log2(f / x)) > 1 / 3.0;
+        if (far && (int)a.size() < 8) {
+            a.push_back(f);
+            std::sort(a.begin(), a.end());
+        }
+    }
+    while ((int)a.size() < 8) {
+        // the widest gap (ties: Python's sort of (width, a, b) reversed -- the higher pair)
+        size_t gi = 0;
+        double gw = -1.0;
+        for (size_t i = 0; i + 1 < a.size(); i++) {
+            const double w = std::log2(a[i + 1] / a[i]);
+            if (w > gw || (w == gw && (a[i] > a[gi] || (a[i] == a[gi] && a[i + 1] > a[gi + 1])))) {
+                gw = w;
+                gi = i;
+            }
+        }
+        if (gw <= 1.0)
+            break;
+        const double lo = a[gi], hi = a[gi + 1], mid = std::sqrt(lo * hi);
+        double f = cand[0];
+        for (int i = 1; i < nc; i++)
+            if (std::fabs(std::log(cand[i] / mid)) < std::fabs(std::log(f / mid)))
+                f = cand[i];
+        if (!(lo < f && f < hi) || std::min(std::log2(f / lo), std::log2(hi / f)) < 1 / 3.0)
+            f = mid;
+        a.push_back(pb_round1(f));
+        std::sort(a.begin(), a.end());
+    }
+    std::copy(a.begin(), a.end(), out);
+    return (int)a.size();
+}
+
+int nv_pb_level_rank(const NvBakedStop *bare, double ratio, const int *keys, int nkeys, const double *reg_hz,
+                     const double *reg_db, int nreg, NvBakedStop *out, double *moved)
+{
+    if (!bare || !out || bare->n_pts < 1 || bare->n_lvl < 1 || nkeys < 1)
+        return 0;
+    const NvBakedStop b = *bare;                // (out may be bare)
+    const double *lh = b.lvl_hz, *ld = b.lvl_db;
+    const int nl = b.n_lvl;
+    auto delta = [&](double f) { return pb_interp_db(lh, ld, nl, f) - pb_table_db(&b, f); };
+    double ref = 0.0;
+    for (int i = 0; i < nkeys; i++)
+        ref += delta(261.63 * ratio * std::pow(2.0, (keys[i] - 60) / 12.0));
+    ref /= nkeys;
+    double anc[8];
+    const int n = pb_level_anchors(&b, anc);
+    *out = b;
+    out->n_pts = n;
+    for (int i = 0; i < n; i++) {
+        double g[32];
+        pb_blend(&b, anc[i], g);
+        const double d = delta(anc[i]) - ref + (nreg > 0 ? pb_interp_db(reg_hz, reg_db, nreg, anc[i]) : 0.0);
+        const double s = std::pow(10.0, d / 20.0);
+        out->pts_hz[i] = anc[i];
+        for (int h = 0; h < 32; h++)
+            out->pts_g[i][h] = g[h] * s;
+        if (moved)
+            moved[i] = d;
+    }
+    return n;
+}
+
 int nv_pb_rank_anchors(const NvRankPlace *pl, double *hz, int max)
 {
     const int lo = pl->lo || pl->hi ? pl->lo : 36, hi = pl->lo || pl->hi ? pl->hi : 96;

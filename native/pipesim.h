@@ -150,6 +150,15 @@ int nv_pb_bake_flue_rank(const NvFluePipe *pipe, const NvRankScale *rank, double
                          void (*progress)(void *, double), void *ctx, const volatile int *cancel);
 int nv_pb_bake_reed_rank(const NvReedPipe *pipe, const NvRankScale *rank, double pressure, const NvRankPlace *place,
                          NvBakedStop *out, void (*progress)(void *, double), void *ctx, const volatile int *cancel);
+// THE RANK AT ITS LEVEL (organ_construct.level_rank): bare's tables (its pts, amplitude
+// re h1) scaled to its simulated level at each anchor (bare's lvl, sorted by Hz), re its
+// own at the written keys where its balance is held (keys, at ratio), with the voicer's
+// regulation over it (reg_hz/reg_db, nreg 0: none); the anchors grown to fill gaps over
+// an octave (to 8). out: bare with those tables; moved[8] (or null): dB each anchor moved.
+// Returns the anchors, 0 when bare has no tables or no levels.
+int nv_pb_level_rank(const NvBakedStop *bare, double ratio, const int *keys, int nkeys, const double *reg_hz,
+                     const double *reg_db, int nreg, NvBakedStop *out, double *moved);
+
 #ifdef __cplusplus
 }
 #endif

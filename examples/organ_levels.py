@@ -34,6 +34,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 sys.path[:0] = [ROOT, HERE]
 
+import organ_construct as OC  # noqa: E402
 import organ_bake as OB  # noqa: E402
 
 WRITTEN = (24, 36, 48, 60, 72, 84, 96)      # C1..C7, the keys the levels are read at
@@ -123,65 +124,25 @@ def level_keys(name):
 HELD = tuple(OB.SPEC["held"])    # (stops whose level is by ear: their tables as they are)
 
 
-def _interp_db(lv, f):
-    """The simulated levels at f: linear in dB along log frequency, held past the ends."""
-    fs = sorted(lv)
-    if f <= fs[0]:
-        return lv[fs[0]]
-    if f >= fs[-1]:
-        return lv[fs[-1]]
-    for a, b in zip(fs, fs[1:]):
-        if f <= b:
-            w = math.log(f / a) / math.log(b / a)
-            return lv[a] + w * (lv[b] - lv[a])
+_interp_db = OC.interp_db       # (organ_construct's: the device's too)
 
 
-def anchors(old, cand):
-    """The class's anchor pitches: its own (the tone as Ben approved it), the
-    compass's ends, then the widest gaps filled from the candidates, to MAX_ANCHORS."""
-    out = sorted(old)
-    for f in (min(cand), max(cand)):
-        if all(abs(math.log2(f / a)) > 1 / 3.0 for a in out) and len(out) < MAX_ANCHORS:
-            out = sorted(out + [f])
-    while len(out) < MAX_ANCHORS:
-        gaps = sorted(((math.log2(b / a), a, b) for a, b in zip(out, out[1:])), reverse=True)
-        w, a, b = gaps[0]
-        if w <= 1.0:
-            break
-        mid = math.sqrt(a * b)
-        f = min(cand, key=lambda c: abs(math.log(c / mid)))
-        if not a < f < b or min(math.log2(f / a), math.log2(b / f)) < 1 / 3.0:
-            f = mid
-        out = sorted(out + [round(f, 1)])
-    return out
+anchors = OC.level_anchors     # (organ_construct's)
 
 
 def leveled_points(name, cache):
     """The class's mode_gains_points with each anchor's table carrying the
     simulated level there (its tone, the table the renderer had at that pitch),
-    re its own where its balance was set by ear (level_keys), kept."""
-    import tonelib as T
-    cls = getattr(T, name)
-    keep = cls.__dict__.get('mode_gains_points')
-    cls.mode_gains_points = base_points(name)          # (the tone, unlevelled)
-    try:
-        inst = cls(261.63, 0, 1, 1)
-        lv = simulate(name, cache)
-        rat = _ratio(OB.CLASSES[name][1])
-        rat = rat if not isinstance(rat, (list, tuple)) else 1.0
-        delta = lambda f: _interp_db(lv, f) - table_db(inst, f)
-        ref = float(np.mean([delta(261.63 * rat * 2 ** ((k - 60) / 12.0)) for k in level_keys(name)]))
-        # ...AND THE VOICER'S REGULATION over it (examples/organ_regulate.py)
-        reg = regulation().get(name)
-        rg = {float(a): b for a, b in reg} if reg else None
-        pts = []
-        for a in anchors([a for a, _ in cls.mode_gains_points], list(lv)):
-            g = inst.mode_gains_at(a)
-            s = 10 ** ((delta(a) - ref + (_interp_db(rg, a) if rg else 0.0)) / 20.0)
-            pts.append([a, [round(x * s, 7) for x in g]])
-            print("    %s %.1f Hz: %+.1f dB" % (name, a, 20 * math.log10(s)), flush=True)
-    finally:
-        cls.mode_gains_points = keep
+    re its own where its balance was set by ear (level_keys), and the voicer's
+    regulation over it: organ_construct.level_rank's arithmetic (the device's too)."""
+    lv = simulate(name, cache)
+    rat = _ratio(OB.CLASSES[name][1])
+    rat = rat if not isinstance(rat, (list, tuple)) else 1.0
+    reg = regulation().get(name)
+    pts, moved = OC.level_rank(base_points(name), lv, rat, level_keys(name),
+                               {float(a): b for a, b in reg} if reg else None)
+    for (a, _), d in zip(pts, moved):
+        print("    %s %.1f Hz: %+.1f dB" % (name, a, d), flush=True)
     return pts
 
 

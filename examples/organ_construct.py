@@ -7,7 +7,10 @@ is held to (examples/pipesim_check.py --construct).
 
 STEP 2, THE RANK: rank_plan(layers) -- its pitch, compass, speech and the keys it is
 baked at; the bake itself is organ_bake's (held to it by pipesim_check.py --bake), the
-device's nv_pb_bake_*_rank.
+device's nv_pb_bake_*_rank. Then level_rank: its tables at the pipe's simulated level
+key by key, re its own where its balance is held, the voicer's regulation over it --
+the arithmetic organ_levels runs for GM 19's organ and Audsley's (--check: their
+tables, figure for figure), the device's nv_pb_level_rank (bit for bit).
 
 STEP 1, THE PIPE: voice_pipe(layers, f0) -- the one pipe at one key on its chest's wind,
 what a voicer's bench gives: does it speak its note, at what pitch, its harmonics, its
@@ -81,6 +84,147 @@ def rank_plan(layers):
                 anchors_hz=[key_hz(k) * ratio for k in keys])
 
 
+# ---- STEP 2, THE RANK'S LEVEL ACROSS THE KEYBOARD (organ_levels.leveled_points' arithmetic) ----
+LEVEL_KEYS = (48, 60, 72)        # where a manual rank's balance is held (written keys)
+PEDAL_LEVEL_KEYS = (36, 43, 48)  # ...a Pedal rank's (organ_specs)
+
+
+def _blend_db(a, b, w):
+    if w <= 0.0:
+        return b
+    if w >= 1.0:
+        return a
+    return max(a, 1e-12) ** w * max(b, 1e-12) ** (1.0 - w)
+
+
+def blend(pts, f):
+    """A rank's table at sounding f, as the renderer blends its anchors' (tonelib
+    mode_gains_at): in dB along log frequency, held past the ends."""
+    if f <= pts[0][0]:
+        return tuple(pts[0][1])
+    if f >= pts[-1][0]:
+        return tuple(pts[-1][1])
+    for (fa, ga), (fb, gb) in zip(pts, pts[1:]):
+        if f <= fb:
+            w = math.log(fb / f) / math.log(fb / fa)
+            n = max(len(ga), len(gb))
+            ga = tuple(ga) + (0.0,) * (n - len(ga))
+            gb = tuple(gb) + (0.0,) * (n - len(gb))
+            return tuple(_blend_db(x, y, w) if (x or y) else 0.0 for x, y in zip(ga, gb))
+
+
+def plain_sum(xs):
+    """Left to right, one rounding an add (the device's sum; Python's sum() compensates)."""
+    s = 0.0
+    for x in xs:
+        s += x
+    return s
+
+
+def table_db(pts, f):
+    return 10 * math.log10(plain_sum(x * x for x in blend(pts, f)) + 1e-30)
+
+
+def interp_db(lv, f):
+    """{Hz: dB} at f: linear in dB along log frequency, held past the ends."""
+    fs = sorted(lv)
+    if f <= fs[0]:
+        return lv[fs[0]]
+    if f >= fs[-1]:
+        return lv[fs[-1]]
+    for a, b in zip(fs, fs[1:]):
+        if f <= b:
+            w = math.log(f / a) / math.log(b / a)
+            return lv[a] + w * (lv[b] - lv[a])
+
+
+def level_anchors(old, cand):
+    """The levelled rank's anchor pitches: its bake's, the levels' ends, then the widest
+    gaps (over an octave) filled from the candidates, to MAX_ANCHORS."""
+    out = sorted(old)
+    for f in (min(cand), max(cand)):
+        if all(abs(math.log2(f / a)) > 1 / 3.0 for a in out) and len(out) < MAX_ANCHORS:
+            out = sorted(out + [f])
+    while len(out) < MAX_ANCHORS:
+        gaps = sorted(((math.log2(b / a), a, b) for a, b in zip(out, out[1:])), reverse=True)
+        w, a, b = gaps[0]
+        if w <= 1.0:
+            break
+        mid = math.sqrt(a * b)
+        f = min(cand, key=lambda c: abs(math.log(c / mid)))
+        if not a < f < b or min(math.log2(f / a), math.log2(b / f)) < 1 / 3.0:
+            f = mid
+        out = sorted(out + [round(f, 1)])
+    return out
+
+
+def level_rank(bare, levels, ratio, level_keys, reg=None, digits=7):
+    """THE RANK AT ITS LEVEL: each anchor's table (the bake's, BARE: amplitude re h1)
+    scaled to the pipe's simulated radiated level there (LEVELS, {sounding Hz: dB}, the
+    bake's written C1..C7), re its own where its balance is held (LEVEL_KEYS, written,
+    at RATIO), and the voicer's regulation over it (REG, {Hz: dB}, or None). Returns
+    (points, dB each anchor moved): the tables the engine plays (mode_gains_points)."""
+    delta = lambda f: interp_db(levels, f) - table_db(bare, f)
+    ref = plain_sum(delta(261.63 * ratio * 2 ** ((k - 60) / 12.0)) for k in level_keys) / len(level_keys)
+    pts, moved = [], []
+    for a in level_anchors([a for a, _ in bare], list(levels)):
+        g = blend(bare, a)
+        d = delta(a) - ref + (interp_db(reg, a) if reg else 0.0)
+        s = 10 ** (d / 20.0)
+        pts.append([a, [round(x * s, digits) if digits is not None else x * s for x in g]])
+        moved.append(d)
+    return pts, moved
+
+
+def level_cases(spec_name):
+    """Every simulated class of an organ: its level_rank inputs and the tables tonelib
+    holds (a list of dicts; the levels from the bake's cache only)."""
+    import json
+    os.environ["ORGAN_BUILD"] = spec_name
+    import organ_bake as OB
+    import organ_levels as OL
+    import tonelib as T
+    cache = json.load(open(OB.CACHE)) if os.path.exists(OB.CACHE) else {}
+    out = []
+    for n in OB.CLASSES:
+        if n in OL.HELD:
+            continue
+        rat = OL._ratio(OB.CLASSES[n][1])
+        rat = rat if not isinstance(rat, (list, tuple)) else 1.0
+        reg = OL.regulation().get(n)
+        out.append(dict(name=n, bare=[[a, list(g)] for a, g in OL.base_points(n)],
+                        levels=sorted(OL.simulate(n, cache).items()), ratio=rat, keys=list(OL.level_keys(n)),
+                        reg=reg, held=[[a, list(g)] for a, g in getattr(T, n).mode_gains_points]))
+    return out
+
+
+def check_levels():
+    """level_rank gives, figure for figure, the tables tonelib holds for every simulated
+    class of GM 19's organ and Audsley's (each spec in its own process: tonelib's build)."""
+    import json
+    import subprocess
+    wrong = 0
+    for spec in ("baroque", "audsley"):
+        out = subprocess.run([sys.executable, os.path.abspath(__file__), "--level-cases", spec],
+                             capture_output=True, text=True, check=True).stdout
+        cases = json.loads(out[out.index("[{"):])         # (past anything an import prints)
+        bad = 0
+        for c in cases:
+            pts, _ = level_rank(c["bare"], dict(c["levels"]), c["ratio"], c["keys"],
+                                {float(a): b for a, b in c["reg"]} if c["reg"] else None)
+            # (as tonelib writes them: organ_levels.fmt_points' six figures)
+            same = len(pts) == len(c["held"]) and all(
+                a == b and [float("%.6g" % x) for x in g] == list(h) for (a, g), (b, h) in zip(pts, c["held"]))
+            if not same:
+                bad += 1
+                print("  WRONG %s %s: anchors %s against tonelib's %s" % (
+                    spec, c["name"], [round(a, 1) for a, _ in pts], [round(a, 1) for a, _ in c["held"]]))
+        wrong += bad
+        print("  %s level_rank: %d of %d %s classes, tonelib's tables figure for figure" % (
+            "ok   " if not bad else "WRONG", len(cases) - bad, len(cases), spec))
+    return wrong
+
+
 def check_plan():
     """rank_plan's anchors are the bake's own skeleton for every class of Audsley's organ
     (its bare tables), the celeste at its nominal pitch -- save the Pedal's 44-pipe
@@ -115,14 +259,19 @@ def check_plan():
         if not same:
             print("  WRONG %s: %s against the bake's %s" % (name, [round(x, 1) for x in got],
                                                            [round(x, 1) for x in want]))
-    print("  %s rank_plan: %d of Audsley's classes at the bake's anchors, %d 44-pipe Pedal ranks to their top pipe"
-          % ("ok   " if not wrong else "WRONG", len(spec["classes"]) - wrong - longer, longer))
+    print("  %s rank_plan: %d of Audsley's classes at the bake's anchors%s" % (
+        "ok   " if not wrong else "WRONG", len(spec["classes"]) - wrong - longer,
+        ", %d 44-pipe Pedal ranks short of their top pipe" % longer if longer else ""))
     return wrong
 
 
 def main(argv):
+    if "--level-cases" in argv:
+        import json
+        print(json.dumps(level_cases(argv[argv.index("--level-cases") + 1])))
+        return
     if "--check" in argv:
-        sys.exit(1 if check_plan() else 0)
+        sys.exit(1 if check_plan() + check_levels() else 0)
     lib = PL.library()
     name = argv[1] if len(argv) > 1 else "principal"
     key = int(argv[2]) if len(argv) > 2 else 60

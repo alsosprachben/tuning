@@ -268,6 +268,52 @@ def construct_rank(L):
              % (n, worst, " (at %.0f Hz)" % at_hz if worst else ""))
 
 
+def construct_level(L):
+    """Step 2, the rank at its level: C's nv_pb_level_rank is organ_construct.level_rank,
+    to the last bit, for every simulated class of GM 19's organ and Audsley's (their bare
+    tables, simulated levels and regulation: the inputs tonelib's tables were made from)."""
+    import json
+    import subprocess
+    import organ_construct as OC
+    for spec in ("baroque", "audsley"):
+        out = subprocess.run([sys.executable, os.path.join(HERE, "organ_construct.py"), "--level-cases", spec],
+                             capture_output=True, text=True, check=True).stdout
+        cases = json.loads(out[out.index("[{"):])
+        bad, worst = 0, 0.0
+        for c in cases:
+            b = Baked()
+            b.n_pts = len(c["bare"])
+            for i, (a, g) in enumerate(c["bare"]):
+                b.pts_hz[i] = a
+                b.pts_g[i][:] = (list(g) + [0.0] * 32)[:32]
+            b.n_lvl = len(c["levels"])
+            for i, (f, d) in enumerate(c["levels"]):
+                b.lvl_hz[i], b.lvl_db[i] = f, d
+            keys = (ctypes.c_int * len(c["keys"]))(*c["keys"])
+            reg = c["reg"] or []
+            rh = (ctypes.c_double * max(1, len(reg)))(*[a for a, _ in reg])
+            rd = (ctypes.c_double * max(1, len(reg)))(*[d for _, d in reg])
+            o = Baked()
+            moved = (ctypes.c_double * 8)()
+            n = L.nv_pb_level_rank(ctypes.byref(b), c["ratio"], keys, len(c["keys"]), rh, rd, len(reg),
+                                   ctypes.byref(o), moved)
+            pts, mv = OC.level_rank([[a, (list(g) + [0.0] * 32)[:32]] for a, g in c["bare"]], dict(c["levels"]),
+                                    c["ratio"], c["keys"], {float(a): d for a, d in reg} if reg else None, digits=None)
+            same = n == len(pts) and all(o.pts_hz[i] == a and list(o.pts_g[i]) == list(g) and moved[i] == mv[i]
+                                         for i, (a, g) in enumerate(pts))
+            if not same and n == len(pts):
+                for i, (a, g) in enumerate(pts):
+                    for x, y in zip(o.pts_g[i], g):
+                        if y:
+                            worst = max(worst, abs(x / y - 1))
+            bad += not same
+            if not same:
+                print("    %s %s: C %s, Python %s" % (spec, c["name"], [round(o.pts_hz[i], 1) for i in range(n)],
+                                                   [round(a, 1) for a, _ in pts]))
+        want(not bad, "%s's %d classes levelled by C as by Python, bit for bit%s" % (
+            spec, len(cases), "" if not bad else " (%d differ, worst %.1e)" % (bad, worst)))
+
+
 def load(path):
     L = ctypes.CDLL(path)
     P = ctypes.c_void_p
@@ -292,6 +338,9 @@ def load(path):
                                        P, P, P]
     L.nv_pb_bake_reed_rank.argtypes = [ctypes.POINTER(ReedPipe), ctypes.POINTER(RankScale), D,
                                        ctypes.POINTER(RankPlace), ctypes.POINTER(Baked), P, P, P]
+    L.nv_pb_level_rank.argtypes = [ctypes.POINTER(Baked), D, ctypes.POINTER(ctypes.c_int), ctypes.c_int,
+                                   ctypes.POINTER(D), ctypes.POINTER(D), ctypes.c_int, ctypes.POINTER(Baked),
+                                   ctypes.POINTER(D)]
     return L
 
 
@@ -481,6 +530,7 @@ def main(argv):
     if "--construct" in argv or not only:
         construct(L)
         construct_rank(L)
+        construct_level(L)
     if "--pieces" in argv or not only:
         pieces(L)
     if "--bake" in argv:
