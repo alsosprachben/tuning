@@ -1021,5 +1021,8 @@
  "vibrato depth": "ビブラート・デプス",
  "vibrato rate": "ビブラート・レート",
  "volume": "ボリューム",
- "col|BEND": "ベンド"
+ "col|BEND": "ベンド",
+ "ANY NUMBER…": "任意の数…",
+ "Voices at once": "同時に鳴る声部",
+ "The partials that may sound at once; past them the quietest are let go.": "同時に鳴らせる部分音の数。超えた分は最も小さいものから手放します。"
 }

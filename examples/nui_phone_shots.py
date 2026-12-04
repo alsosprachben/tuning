@@ -63,6 +63,13 @@ STATES = [  # (shot, patch, card, taps after opening)
     ('setup_sound', dict(program=0, variation=0), 'setup', ['page 2']),
     ('setup_room', dict(program=0, variation=0), 'setup', ['page 3']),
     ('setup_device', dict(program=0, variation=0), 'setup', ['page 4']),     # (borrowed time in it: TIMING merged 2026-12-03)
+    ('setup_voices', dict(program=0, variation=0), 'setup', ['page 4', 'drag 480 390 480 170 500', 'wait 300',
+                                                             'drag 480 390 480 170 500', 'wait 300', 'drag 480 390 480 170 500']),
+    # (MOST VOICES' ANY NUMBER: its sheet, the slider dragged, SET -- Ben's brother's slider, 2026-12-03;
+    #  a tap's x is the screen's less the safe area's 62)
+    ('setup_voices_sheet', dict(program=0, variation=0), 'setup', ['page 4', 'drag 480 390 480 170 500', 'wait 300', 'drag 480 390 480 170 500', 'wait 300', 'drag 480 390 480 170 500', 'wait 2000', (688, 374)]),
+    ('setup_voices_drag', dict(program=0, variation=0), 'setup', ['page 4', 'drag 480 390 480 170 500', 'wait 300', 'drag 480 390 480 170 500', 'wait 300', 'drag 480 390 480 170 500', 'wait 2000', (688, 374), 'drag 60 274 238 274 500']),
+    ('setup_voices_set', dict(program=0, variation=0), 'setup', ['page 4', 'drag 480 390 480 170 500', 'wait 300', 'drag 480 390 480 170 500', 'wait 300', 'drag 480 390 480 170 500', 'wait 2000', (688, 374), 'drag 60 274 238 274 500', 'wait 300', (736, 347)]),
     ('effects_type', dict(program=0, variation=0), 'effects', ['call {"call":"efx_send","kind":"t","a":4,"b":0}', 'page 0']),
     ('effects_knobs', dict(program=0, variation=0), 'effects', ['call {"call":"efx_send","kind":"t","a":4,"b":0}', 'page 1']),
     ('effects_knobs2', dict(program=0, variation=0), 'effects', ['call {"call":"efx_send","kind":"t","a":4,"b":0}', 'page 1', (780, 183)]),

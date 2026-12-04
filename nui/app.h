@@ -96,6 +96,9 @@ struct App {
         std::string key, title, now, label, hint, typed;
         double lo = 0, hi = 1;
         int digits = 3;
+        // (a SLIDER over lo..hi beside the pad -- log where slog: MOST VOICES' 64 to 65536. Over
+        //  everything, never scrolled: the phone's rule holds -- sheet_slider after open_sheet)
+        bool slider = false, slog = false;
     } sheet;
     std::map<std::string, double> sheet_set;
     std::set<std::string> sheet_reset;
@@ -616,6 +619,13 @@ inline void open_sheet(App &a, const std::string &key, const std::string &title,
     snprintf(b, sizeof b, "%.*f", digits, value);
     s.typed = b;
     s.fresh = true;
+    s.slider = s.slog = false;
+}
+// ...with a slider beside its pad (log: equal steps a ratio)
+inline void sheet_slider(App &a, bool log)
+{
+    a.sheet.slider = true;
+    a.sheet.slog = log && a.sheet.lo > 0;
 }
 // ...and what it left for the control: true (v set) if SET, flags K_RESET if BACK
 inline int take_sheet(App &a, const std::string &key, double &v)

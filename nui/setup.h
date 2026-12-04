@@ -412,14 +412,28 @@ inline void draw_setup(App &a)
             auto said = [&](long n) { return n > 0 ? std::to_string(n) : std::string(T("no limit")); };
             std::vector<std::string> words = {TF("AUTO: {0}", {said(autov)}), T("NO LIMIT")};
             std::vector<bool> lit = {s_auto, s_none};
+            bool own = setn > 0;
             for (long n : VN) {
                 words.push_back(std::to_string(n));
                 lit.push_back(setn == n);
+                own = own && setn != n;
             }
+            // ANY NUMBER: the sheet, its slider (log, 64 to the slab's slots) and its pad (Ben's brother: "a slider")
+            words.push_back(own ? std::to_string(setn) + " \xe2\x80\xa6" : std::string(T("ANY NUMBER\xe2\x80\xa6")));
+            lit.push_back(own);
             const int h = row(T("MOST VOICES"), nown > 0 ? TF("{0} at once", {std::to_string(nown)}) : std::string(T("no limit")), false,
                               "sudvox", words, lit);
-            if (h >= 0)
+            const double top = std::max(64.0, num(dv, "slots"));
+            if (h == (int)words.size() - 1) {
+                open_sheet(a, "sudvoxn", T("MOST VOICES"), nown > 0 ? TF("{0} at once", {std::to_string(nown)}) : std::string(T("no limit")),
+                           (double)(setn > 0 ? setn : nown > 0 ? nown : 4000), 64.0, top, 0, T("Voices at once"),
+                           T("The partials that may sound at once; past them the quietest are let go."), false);
+                sheet_slider(a, true);
+            } else if (h >= 0)
                 do_key = "voices", do_val = h == 0 ? "\"auto\"" : h == 1 ? "\"none\"" : std::to_string(VN[h - 2]);
+            double vn = 0;
+            if (take_sheet(a, "sudvoxn", vn) && vn >= 64.0)
+                do_key = "voices", do_val = std::to_string((long)std::lround(vn));
         }
         {                                       // DROP PARTIALS BELOW: at the voice cap, those this far under the loudest let go
             static const double DB[5] = {40, 50, 60, 70, 80};

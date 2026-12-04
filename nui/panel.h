@@ -209,16 +209,16 @@ inline float load_line(App &a, const J *m, float xr, float y, float warn_w)
 {
     ImFont *f = a.lcd ? a.lcd : a.font;
     std::string fmt = T("%s %d%% \xc2\xb7 %d V");
-    size_t at = fmt.find("%d");         // (the translated line's two numbers: three places, four)
+    size_t at = fmt.find("%d");         // (the translated line's two numbers: three places, five -- a GPU's voices pass 9999)
     if (at != std::string::npos) {
         fmt.replace(at, 2, "%3d");
         at = fmt.find("%d", at + 3);
         if (at != std::string::npos)
-            fmt.replace(at, 2, "%4d");
+            fmt.replace(at, 2, "%5d");
     }
     char b[96];
     snprintf(b, sizeof b, fmt.c_str(), flag(m, "gpu") ? "GPU" : "CPU", load_cpu(m),     // i18n-skip
-             (int)std::min(9999.0, num(m, "voices")));
+             (int)std::min(99999.0, num(m, "voices")));
     float x = xr - text_w(a, f, 14, b);
     look::lcd_text(a, 14, x, y, LCD, b);
     bool warn = false;

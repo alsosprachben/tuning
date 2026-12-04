@@ -25,6 +25,8 @@ inline void draw_sheet(App &a)
     look::lcd_text(a, 35, x + 40, y + 118, s.fresh ? LCD_DIM : LCD, fit(a, a.font, 35, s.typed + "_", LW - 32));   // (dim: a digit replaces it)
     look::glass(a, x + 24, y + 106, LW, 60);
     float hy = y + 176;
+    // THE SLIDER (sheet_slider): dragged, the value typed for it -- SET takes it as a typed one
+    const float SLH = s.slider ? 74.0f : 0.0f;      // (its room: the pad moves down by it, the phone's pad beside it)
     char lo[32], hi[32];
     snprintf(lo, sizeof lo, "%.*f", s.digits, s.lo);
     snprintf(hi, sizeof hi, "%.*f", s.digits, s.hi);
@@ -32,6 +34,36 @@ inline void draw_sheet(App &a)
     for (const auto &l : wrap(a, a.font, 14, (s.hint.empty() ? std::string() : s.hint + " ") + range, LW)) {
         text(a, a.font, 14, x + 24, hy, SILK_DIM, l);
         hy += 18;
+    }
+    if (s.slider && s.hi > s.lo) {
+        const float tx = x + 24, tw = LW, ty = std::max(hy + 8, y + 222), th = 44;
+        auto to01 = [&](double v) {
+            v = std::max(s.lo, std::min(s.hi, v));
+            return s.slog ? std::log(v / s.lo) / std::log(s.hi / s.lo) : (v - s.lo) / (s.hi - s.lo);
+        };
+        auto from01 = [&](double t) {
+            t = std::max(0.0, std::min(1.0, t));
+            return s.slog ? s.lo * std::pow(s.hi / s.lo, t) : s.lo + t * (s.hi - s.lo);
+        };
+        ImGui::SetCursorScreenPos(P(a, tx, ty));       // (the canvas's place on the screen, as every widget's)
+        ImGui::InvisibleButton("sksl", ImVec2(tw * a.k, th * a.k));
+        if (ImGui::IsItemActive()) {
+            const double t = ((ImGui::GetIO().MousePos.x - a.org.x) / a.k - tx) / tw;
+            double v = from01(t);
+            if (s.digits == 0 && v >= 100.0) {          // (dragged: two figures -- 7400, not 7419; typed, any)
+                const double q = std::pow(10.0, std::floor(std::log10(v)) - 1);
+                v = std::max(s.lo, std::min(s.hi, std::round(v / q) * q));
+            }
+            char b[48];
+            snprintf(b, sizeof b, "%.*f", s.digits, v);
+            s.typed = b;
+            s.fresh = true;             // (a digit typed after replaces it)
+        }
+        const double t = to01(strtod(s.typed.c_str(), nullptr));
+        rect(a, tx, ty + th / 2 - 4, tw, 8, IM_COL32(0x22, 0x24, 0x28, 255), 4);
+        rect(a, tx, ty + th / 2 - 4, (float)(tw * t), 8, LCD, 4);
+        const float kx = tx + (float)(tw * t);
+        rect(a, kx - 10, ty + 4, 20, th - 8, IM_COL32(0xd8, 0xd8, 0xd0, 255), 5);
     }
     // (a keyboard's typing too)
     ImGuiIO &io = ImGui::GetIO();
@@ -58,7 +90,7 @@ inline void draw_sheet(App &a)
     }
     // THE PAD
     static const char *KEYS[4][3] = {{"7", "8", "9"}, {"4", "5", "6"}, {"1", "2", "3"}, {"-", "0", "."}};
-    const float kx = PH ? x + 24 + LW + 24 : x + 24, ky = PH ? y + 24 : y + 236, kw = PH ? 100 : 120, g = 8,
+    const float kx = PH ? x + 24 + LW + 24 : x + 24, ky = PH ? y + 24 : y + 236 + SLH, kw = PH ? 100 : 120, g = 8,
                 kh = PH ? (H - 48 - 3 * g) / 4 : 64;
     for (int r = 0; r < 4; r++)
         for (int c = 0; c < 3; c++) {
