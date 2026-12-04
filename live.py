@@ -3762,6 +3762,9 @@ class Patch:
             with quiet():
                 B.MOOG_NEUTRAL = True        # the slab applies the panel
                 B.SCANNER_OFF = True         # ...and the scanner's selector (_scan_stamp)
+                # ...and every pipe at the key, an organ console's whatever its keyboard:
+                # live routes them (_console_sync), the template holds them all
+                B.CONSOLE_OFF = True
                 # a fixed-touch voice's template at the jack's own level; the
                 # stamp applies velocity when the part's switch is off
                 T.FIXED_TOUCH = True
@@ -3780,6 +3783,7 @@ class Patch:
             B.program_trim = _PT
             B.MOOG_NEUTRAL = False
             B.SCANNER_OFF = False
+            B.CONSOLE_OFF = False
             T.FIXED_TOUCH = False
             B.REGISTER = _wasr
             _L.SIDEBANDS = _was
@@ -13276,6 +13280,10 @@ class Live:
         AND NOT AN ORGAN NOTE ITS SUSTAIN HOLDS (_organ_sustain_open): its key
         is up, and its damper track's land lets it go.
 
+        AND NOT AN ORGAN CONSOLE's PIPE (_console_sync): no key is its own --
+        its holders are (pid, PIPE_CH, pipe key, stop), and _console_sync lets
+        it go when the last one does.
+
         AND NOT THE BAGPIPE'S DRONES, for exactly the same reason and caught
         exactly the same way. A drone belongs to the PART, so no key is ever
         down for it -- and it was stamped, swept one block later, and rendered
@@ -13294,6 +13302,7 @@ class Live:
                   and (k[0], k[1], k[2]) not in self.open_ring
                   and self.damp_tracks.get((k[0], k[1], k[2]), {}).get('org_land', -1) < 0
                   and k[2] not in self.prolong.get((k[0], k[1]), ())
+                  and not (k[1] == self.PIPE_CH and (k[3], k[2]) in self.console.get(k[0], {}).get("pipes", {}))
                   and not self.slab.oneshot.get(k)]:
             self.slab.release(k, n)
             self.stuck += 1

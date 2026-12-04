@@ -40,6 +40,7 @@ WINDOWS = ((0.6, 1.4), (2.4, 3.4), (4.4, 5.4), (6.4, 7.4))  # before, after each
 #  organ too -- one box, CC7, as it always was: --plain shows it)
 TOL_DB = 1.25
 SAME_DB = -100.0
+HELD_DB = -100.0
 SR = 48000
 
 
@@ -109,6 +110,15 @@ def levels(xs):
     if x.ndim > 1:
         x = x.mean(axis=1)
     return [10 * np.log10(np.mean(x[int(a * sr):int(b * sr)] ** 2) + 1e-20) for a, b in WINDOWS]
+
+
+def levels_in(xs, win):
+    """dB over one window, a mono mix: xs = (samples, rate)."""
+    x, sr = xs
+    x = np.asarray(x, float)
+    if x.ndim > 1:
+        x = x.mean(axis=1)
+    return 10 * np.log10(np.mean(x[int(win[0] * sr):int(win[1] * sr)] ** 2) + 1e-30)
 
 
 def read_wav(path):
@@ -289,6 +299,15 @@ CASES = (
 )
 
 
+# (name, stops and holds, the window and the same pipes played plainly: X's level there
+#  within LEVEL_DB of Y's -- a rank held past its holder would sound on in X)
+LEVEL_CASES = (
+    ("two stops, one key", (("principal 8", "gamba 8", "swell to great"), ((0, 72, 0.2, 1.0), (2, 72, 0.5, 3.0))),
+     (1.6, 2.8), (("principal 8", "gamba 8"), ((0, 72, 0.2, 1.0), (2, 72, 0.5, 3.0)))),
+)
+LEVEL_DB = 0.5
+
+
 def console(opt):
     """Each case's X against its Y, byte for byte, in each engine."""
     os.environ["CONSOLE_KIND"] = "console"
@@ -335,7 +354,13 @@ def console(opt):
                 # (the same pipes to the last bits -- a doubled pipe would be near 0 dB; a gate
                 #  through a coupler's tab is its stop's row times the tab's, rounded once more)
                 ok = same or (xs.shape == ys.shape and dd < SAME_DB)
-                if not ok:
+                # (...and SOUNDING all the while it is held: silence equals silence --
+                #  live's pipes once swept after a block passed this as bit-identical)
+                _held = [levels_in((ys, got["Y"][1]), (t, t + 0.25)) for t in np.arange(0.4, 2.6, 0.25)]
+                if min(_held) < HELD_DB:
+                    ok = False
+                    print("  %-16s %-9s Y falls silent while held (%.0f dB)  WRONG" % (name, eng, min(_held)))
+                elif not ok:
                     lx, ly = (10 * np.log10(np.mean(v ** 2) + 1e-30) for v in (xs, ys))
                     print("  %-16s %-9s DIFFERS: X %.2f dB, Y %.2f dB, difference %.1f dB re Y  WRONG"
                           % (name, eng, lx, ly, dd))
@@ -343,6 +368,29 @@ def console(opt):
                     print("  %-16s %-9s the same pipes, %s" % (name, eng, "bit-identical" if same
                                                                   else "%.0f dB apart" % dd))
             bad += not ok
+    for name, x, win, y in LEVEL_CASES:
+        tag = name.replace(" ", "_").replace(",", "")
+        for eng in engines:
+            got = {}
+            for side, case in (("X", x), ("Y", y)):
+                mid = os.path.join(d, "%s_%s.mid" % (tag, side))
+                ev = score_multi(mid, *case)
+                if eng == "live":
+                    import json
+                    js = os.path.join(d, "%s_%s.json" % (tag, side))
+                    json.dump(dict(ev=[(t, list(m.bytes())) for t, m in ev], stops=list(case[0]), changes=[],
+                                   keyboards=[0, 1, 2, 3], end=4.5), open(js, "w"))
+                    npy = os.path.join(d, "%s_%s_live.npy" % (tag, side))
+                    run_self(["--live-npy", js, npy, "0"], {"CONSOLE_KIND": "console"})
+                    got[side] = (np.load(npy), SR)
+                else:
+                    wav = os.path.join(d, "%s_%s_%s.wav" % (tag, side, eng))
+                    got[side] = eng_py(mid, wav, d, eng == "pynative")
+            lx, ly = (levels_in(got[k], win) for k in ("X", "Y"))
+            ok = abs(lx - ly) < LEVEL_DB and ly > HELD_DB
+            bad += not ok
+            print("  %-16s %-9s %.1f..%.1f s: %.2f dB, the pipes alone %.2f dB  %s"
+                  % (name, eng, win[0], win[1], lx, ly, "ok" if ok else "WRONG"))
     print("console: %d wrong (renders in %s)" % (bad, d))
     return 1 if bad else 0
 

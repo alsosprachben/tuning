@@ -3103,6 +3103,7 @@ _CONSOLE_KEY = {}       # (home channel, pipe key, on) -> the note's organ key
 _CONSOLE_HOLD = {}      # that organ key -> {pipe stop: [(stop, tab, on, off)]}
 _CONSOLE_SKIP = {}      # that organ key -> the ranks it does not hold
 KEYBOARD_CC = 110       # a channel's keyboard on a console (its index), where a file names it
+CONSOLE_OFF = False     # (live's templates: every pipe at the key, the console not routing them)
 
 
 def _console_kbd(ccs, chans):
@@ -3120,6 +3121,8 @@ def _prep_console_notes(ccs, ch_progs, notes, nblk):
     channel, its channels' registration controllers merged there (see
     _CONSOLE_KEY). Notes of no console organ pass as they were."""
     _CONSOLE_KEY.clear(); _CONSOLE_HOLD.clear(); _CONSOLE_SKIP.clear()
+    if CONSOLE_OFF:
+        return notes
     cons = {}                       # family -> (class, [channels])
     for c, plist in ch_progs.items():
         for q in uniq_programs(plist):
@@ -3252,8 +3255,8 @@ def _prep_console_rows(Grows, grow_of, crow_of, rankev_of, nblk):
                     zero = len(Grows); Grows.append(np.zeros(nblk, np.float32))
                 grow_of[(okey, r)] = zero; nrev[r] = [(0.0, 0.0)]
                 continue
-            if len(hs) == 1 and hs[0][0] == r and hs[0][1] is None:
-                grow_of[(okey, r)] = grow_of[(hk, r)]   # (one holder on its own stop: its row)
+            if len(hs) == 1 and hs[0][0] == r and hs[0][1] is None and hs[0][2] <= on and hs[0][3] >= off:
+                grow_of[(okey, r)] = grow_of[(hk, r)]   # (one holder on its own stop, the note's span: its row)
                 continue
             # (its gate: the largest of its holders' -- each its stop's row times its
             #  tab's, times its key's window where that edge is not the note's -- the

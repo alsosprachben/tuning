@@ -35,6 +35,7 @@ LL = ctypes.c_longlong
 # an organ's ranks at most (native/nv.h NV_MAX_RANK: the divider organ's upper manual is 39 with its couplers' copies)
 NV_MAX_RANK = 64
 NV_MAX_PIPE, NV_MAX_WCC, NV_MAX_DIV, NV_MAX_BOX = 48, 8, 8, 3     # (nv.h's: an organ's pipes, stop-word CCs, divisions, swell boxes)
+NV_MAX_KBD, NV_MAX_KCPL = 6, 16     # (...its console's keyboards and couplers)
 
 
 class VoiceSnap(ctypes.Structure):
@@ -3469,6 +3470,10 @@ class OrganSpec(ctypes.Structure):
                 + [('fam_a', C * NV_MAX_RANK), ('fam_b', C * NV_MAX_RANK),
                    ('draw_u', C * NV_MAX_RANK), ('draw_e', C * NV_MAX_RANK), ('groove_margin', C), ('touch_gentle', C), ('touch_sharp', C), ('touch_file_vel', I), ('n_div', I), ('rank_div', I * NV_MAX_RANK), ('trem_div_mask', I),
                    ('n_trem_more', I), ('trem_more_rank', I * 2), ('trem_more_mask', I * 2),
+                   ('console', I), ('n_kbd', I), ('kbd_divs', I * NV_MAX_KBD),
+                   ('n_kcpl', I), ('kcpl_rank', I * NV_MAX_KCPL), ('kcpl_divs', I * NV_MAX_KCPL),
+                   ('kcpl_kbd', I * NV_MAX_KCPL), ('kcpl_semis', I * NV_MAX_KCPL),
+                   ('pipe_src1', I * NV_MAX_RANK), ('pipe_semis', I * NV_MAX_RANK),
                    ('tvalve', I), ('v_w', C), ('v_zeta', C), ('v_gain', C), ('v_q0', C), ('v_tau', C), ('v_vent', C),
                    ('has_vra', I), ('v_ra', C),
                    ('n_box', I), ('div_box1', I * NV_MAX_DIV), ('box_cc', I * NV_MAX_BOX),
@@ -4281,6 +4286,27 @@ def organ(cls):
             o.trem_more_mask[_k] = sum(1 << int(d) for d in _dvs)
         for i, r in enumerate(ranks):
             o.rank_div[i] = T.rank_division(cls, r)
+        # THE CONSOLE (tonelib.keyboards, couplers, rank_pipes)
+        o.console = int(T.is_console(cls))
+        _kb = tuple(getattr(cls, 'keyboards', None) or ())
+        _cp = tuple(getattr(cls, 'couplers', None) or ())
+        if len(_kb) > NV_MAX_KBD or len(_cp) > NV_MAX_KCPL:
+            raise ValueError(f"{cls.__name__}: {len(_kb)} keyboards, {len(_cp)} couplers: at most "
+                             f"{NV_MAX_KBD} and {NV_MAX_KCPL}")
+        o.n_kbd = len(_kb)
+        for _k, (_nm, _dvs) in enumerate(_kb):
+            o.kbd_divs[_k] = sum(1 << int(d) for d in _dvs)
+        o.n_kcpl = len(_cp)
+        for _k, (_tab, _dvs, _to, _semi) in enumerate(_cp):
+            o.kcpl_rank[_k] = keys.index(_tab)
+            o.kcpl_divs[_k] = sum(1 << int(d) for d in _dvs)
+            o.kcpl_kbd[_k], o.kcpl_semis[_k] = int(_to), int(_semi)
+        for _k, (_src, _semi) in (getattr(cls, 'rank_pipes', None) or {}).items():
+            o.pipe_src1[keys.index(_k)] = keys.index(_src) + 1
+            o.pipe_semis[keys.index(_k)] = int(_semi)
+    if T.is_console(cls) and not o.console:
+        # (the routes read the divisions, which only a winded organ's export carries)
+        raise ValueError(f"{cls.__name__}: a console with no organ wind: the engine routes by its chests")
     _ORGAN[cls] = o
     return o
 

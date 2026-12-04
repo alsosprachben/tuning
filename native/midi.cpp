@@ -2850,6 +2850,38 @@ void nv_midi_event(void *p, int i, int *iv, double *t)
 double nv_midi_event_x(void *p, int i) { return ((nv::Parsed *)p)->events[i].x; }
 
 // note i: (channel, key, velocity, program, drum) ints; (on, off, v7, v11, pan) doubles
+// THE ORGAN CONSOLE's NOTES (nvrender's console pass; blockrender's
+// _prep_console_notes): the notes become n new ones, note i a copy of note
+// src[i] on channel ch[i], key key[i], from on[i] to off[i] -- src[i] < 0 for
+// the notes kept as they are, in their place -- then every note in onset
+// order (a stable sort, as Python's)
+void nv_midi_renote(void *p, int n, const int *src, const int *ch, const int *key, const double *on, const double *off)
+{
+    nv::Parsed &P = *(nv::Parsed *)p;
+    std::vector<nv::Note> out;
+    out.reserve((size_t)n);
+    for (int i = 0; i < n; i++) {
+        nv::Note x = P.notes[(size_t)src[i]];
+        x.ch = ch[i];
+        x.note = key[i];
+        x.on = on[i];
+        x.off = off[i];
+        out.push_back(x);
+    }
+    std::stable_sort(out.begin(), out.end(), [](const nv::Note &a, const nv::Note &b) { return a.on < b.on; });
+    P.notes.swap(out);
+}
+
+// ...and controller i copied onto channel ch, after the rest (a console's
+// registration on its home channel)
+void nv_midi_cc_copy(void *p, int i, int ch)
+{
+    nv::Parsed &P = *(nv::Parsed *)p;
+    nv::CCEv e = P.ccs[(size_t)i];
+    e.ch = ch;
+    P.ccs.push_back(e);
+}
+
 void nv_midi_note(void *p, int i, int *iv, double *dv)
 {
     const nv::Note &n = ((nv::Parsed *)p)->notes[i];

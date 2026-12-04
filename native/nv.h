@@ -799,6 +799,8 @@ struct OrganPipe {
 #define NV_MAX_WCC 8
 #define NV_MAX_DIV 8
 #define NV_MAX_BOX 3     /* swell boxes an organ may have (Audsley's quintuple expression: three) */
+#define NV_MAX_KBD 6     /* an organ console's keyboards (Audsley's: three manuals and the pedal) */
+#define NV_MAX_KCPL 16   /* ...its couplers (Audsley's twelve) */
 
 /* A REGISTERED ORGAN: its pipes (pipe[0] the host's own), its ranks, the
    case's spiral (rank_position_x), the pipes' scale (pipe_radius), the mode
@@ -848,6 +850,20 @@ typedef struct OrganSpec {
     // MORE TREMULANTS (Audsley's three): each one's stop (a rank) and the
     // divisions it shakes; the constants the first's
     int n_trem_more, trem_more_rank[2], trem_more_mask[2];
+    // THE CONSOLE (tonelib.keyboards, couplers, rank_pipes; console_routes):
+    // whether it has one; its keyboards, each the divisions its keys open (a
+    // bit a division; none: one keyboard opening them all); its couplers, each
+    // its tab (a pipeless rank), the divisions it takes, the keyboard it
+    // brings them to and the interval; each rank's pipes, another rank's
+    // (that rank + 1, 0 its own) so many semitones off
+    int console, n_kbd, kbd_divs[NV_MAX_KBD];
+    int n_kcpl;
+    NV_OUT(int, kcpl_rank, NV_MAX_KCPL, );
+    NV_OUT(int, kcpl_divs, NV_MAX_KCPL, );
+    NV_OUT(int, kcpl_kbd, NV_MAX_KCPL, );
+    NV_OUT(int, kcpl_semis, NV_MAX_KCPL, );
+    NV_OUT(int, pipe_src1, NV_MAX_RANK, );
+    NV_OUT(int, pipe_semis, NV_MAX_RANK, );
     // the Tremulant as a valve (wind.Wind tremulant_valve): its spring's rate,
     // damping, the pressure's push and setting, the trunk's refill, the vent
     int tvalve;
@@ -1128,6 +1144,64 @@ static inline double nv_obox_t(const OrganSpec *og, int b, double o, double f)
 static inline int nv_obox_of(const OrganSpec *og, int dv)
 {
     return og->n_box > 0 && dv >= 0 && dv < NV_MAX_DIV ? og->div_box1[dv] - 1 : -1;
+}
+/* THE CONSOLE's PIPE for rank ri's key (tonelib.pipe_of): its pipe's rank and
+   key through pipe_src1, 0 where it has none (its compass, or its source's) */
+static inline int nv_pipe_of(const OrganSpec *og, int ri, int note, int *pr, int *pk)
+{
+    if (note < og->rank[ri].lo || note > og->rank[ri].hi)
+        return 0;
+    if (og->pipe_src1[ri] > 0) {
+        note += og->pipe_semis[ri];
+        ri = og->pipe_src1[ri] - 1;
+        if (note < og->rank[ri].lo || note > og->rank[ri].hi)
+            return 0;
+    }
+    if (note < 0 || note > 127)
+        return 0;
+    *pr = ri;
+    *pk = note;
+    return 1;
+}
+/* THE ROUTES a key on keyboard kbd opens (tonelib.console_routes, in its
+   order): each drawn rank of the keyboard's divisions at the key, then each
+   coupler to it (its tab drawn) bringing its divisions' drawn ranks at the
+   key + its interval -- out[i] = {stop, tab (-1 none), pipe rank, pipe key}.
+   snd: each rank sounding (NULL: every rank that could, a file's pass) */
+static inline int nv_console_routes(const OrganSpec *og, int kbd, int note, const unsigned char *snd, int (*out)[4],
+                                    int cap)
+{
+    int n = 0;
+    const int nk = og->n_kbd > 0 ? og->n_kbd : 1;
+    if (kbd < 0 || kbd >= nk)
+        return 0;
+    const int own = og->n_kbd > 0 ? og->kbd_divs[kbd] : -1;
+    for (int pass = -1; pass < og->n_kcpl; pass++) {
+        int divs = own, k = note, tab = -1;
+        if (pass >= 0) {
+            if (og->kcpl_kbd[pass] != kbd || (snd && !snd[og->kcpl_rank[pass]]))
+                continue;
+            divs = og->kcpl_divs[pass];
+            k = note + og->kcpl_semis[pass];
+            tab = og->kcpl_rank[pass];
+        }
+        for (int ri = 0; ri < og->n_rank; ri++) {
+            int pr, pk;
+            if (og->rank[ri].n_ratio == 0 || (snd && !snd[ri]))
+                continue;
+            const int dv = og->n_div > 1 ? og->rank_div[ri] : 0;
+            if (!((divs >> dv) & 1) || !nv_pipe_of(og, ri, k, &pr, &pk))
+                continue;
+            if (n < cap) {
+                out[n][0] = ri;
+                out[n][1] = tab;
+                out[n][2] = pr;
+                out[n][3] = pk;
+            }
+            n++;
+        }
+    }
+    return n;
 }
 /* the box whose pedal is controller cc, -1 none */
 static inline int nv_obox_cc(const OrganSpec *og, int cc)
