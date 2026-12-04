@@ -878,7 +878,9 @@ HELP = {
                 ["The device's own underruns", "Android's own count of dropouts after the app has handed the sound over."],
                 ['Battery saver',
                  "Android's battery saver holds the processor back, and switches itself off on the charger. If the app "
-                 'plays well only when plugged in, turn battery saver off while playing.']]},
+                 'plays well only when plugged in, turn battery saver off while playing.'],
+               ['BORROWED TIME',
+                'Under the buffers: what a block that is late does (see Borrowed time). BLOCKS PER GPU TRIP and KEEP THE PROCESSOR BUSY need BORROW TIME WHEN LATE on.']]},
     'files': {'title': 'Files',
      'intro': 'A MIDI file on this machine, played live through the engine or rendered offline to a WAV.',
      'terms': [['Folders', 'Find the file.'],

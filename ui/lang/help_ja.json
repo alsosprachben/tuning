@@ -4082,5 +4082,13 @@
  "toc/channels": {
   "en": "Channels",
   "t": "チャンネル"
+ },
+ "su:device/terms/24/0": {
+  "en": "BORROWED TIME",
+  "t": "借りた時間"
+ },
+ "su:device/terms/24/1": {
+  "en": "Under the buffers: what a block that is late does (see Borrowed time). BLOCKS PER GPU TRIP and KEEP THE PROCESSOR BUSY need BORROW TIME WHEN LATE on.",
+  "t": "バッファの下に：遅れたブロックがどうなるか（「借りた時間」を参照）。「GPU往復あたりのブロック数」と「プロセッサを動かし続ける」には「遅れたら時間を借りる」をオンにする必要があります。"
  }
 }

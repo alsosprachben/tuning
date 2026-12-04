@@ -4082,5 +4082,13 @@
  "toc/channels": {
   "en": "Channels",
   "t": "Canales"
+ },
+ "su:device/terms/24/0": {
+  "en": "BORROWED TIME",
+  "t": "TIEMPO PRESTADO"
+ },
+ "su:device/terms/24/1": {
+  "en": "Under the buffers: what a block that is late does (see Borrowed time). BLOCKS PER GPU TRIP and KEEP THE PROCESSOR BUSY need BORROW TIME WHEN LATE on.",
+  "t": "Bajo los búferes: qué hace un bloque que llega tarde (ver Tiempo prestado). BLOQUES POR VIAJE A LA GPU y MANTENER OCUPADO EL PROCESADOR necesitan TOMAR TIEMPO SI HAY RETRASO activado."
  }
 }

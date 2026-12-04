@@ -62,8 +62,7 @@ STATES = [  # (shot, patch, card, taps after opening)
     ('setup_module', dict(program=0, variation=0), 'setup', ['page 1']),
     ('setup_sound', dict(program=0, variation=0), 'setup', ['page 2']),
     ('setup_room', dict(program=0, variation=0), 'setup', ['page 3']),
-    ('setup_timing', dict(program=0, variation=0), 'setup', ['page 4']),
-    ('setup_device', dict(program=0, variation=0), 'setup', ['page 5']),
+    ('setup_device', dict(program=0, variation=0), 'setup', ['page 4']),     # (borrowed time in it: TIMING merged 2026-12-03)
     ('effects_type', dict(program=0, variation=0), 'effects', ['call {"call":"efx_send","kind":"t","a":4,"b":0}', 'page 0']),
     ('effects_knobs', dict(program=0, variation=0), 'effects', ['call {"call":"efx_send","kind":"t","a":4,"b":0}', 'page 1']),
     ('effects_knobs2', dict(program=0, variation=0), 'effects', ['call {"call":"efx_send","kind":"t","a":4,"b":0}', 'page 1', (780, 183)]),

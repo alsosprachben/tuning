@@ -60,18 +60,19 @@ inline void draw_setup(App &a)
         setup_card(a, true);
     }
     // (the iPad's: its card from y 210 to card_y1 + 6, three pages -- the input; the sound; this device.
-    //  The phone's: six, each the card's height, none scrolled where a knob or field is -- the input
+    //  The phone's: five, each the card's height, none scrolled where a knob or field is -- the input
     //  and the Messenger; the module; the sound's knobs; the room, the standard and the language;
-    //  borrowed time; this device. TOUCH is the PLAY card's VEL. The pages of buttons alone scroll under their keys where they must)
+    //  this device, borrowed time in it (Ben 2026-12-03: TIMING and DEVICE merged -- the settings that
+    //  need BORROW TIME beside it). TOUCH is the PLAY card's VEL. The pages of buttons alone scroll under their keys where they must)
     const bool IP = a.tab, PH = a.ph;
-    static int page = 0, ppage = 0, cpage = 0;     // (the iPad's page, the phone's, and the laptop's right column's: timing or this device)
+    static int page = 0, ppage = 0;     // (the iPad's page, the phone's)
     const float X0 = PH ? 14 : IP ? 20 : 34, X1 = IP ? (PH ? 818 : 1113) : 1886, Y0 = PH ? 160 : IP ? 266 : 394, Y1 = card_y1(a),
                 HY = PH ? 120 : IP ? 224 : 356;
     const float LH = a.lh(14) + (IP ? 3 : 4);
     const float TX = heading(a, X0, HY, T("SETUP"), "setup");
     if (PH) {
         const int h = phone_pages(a, "suppage", TX,
-                                  {T("INPUT"), T("MODULE"), T("SOUND"), T("ROOM"), T("TIMING"), T("DEVICE")}, ppage);
+                                  {T("INPUT"), T("MODULE"), T("SOUND"), T("ROOM"), T("DEVICE")}, ppage);
         if (h >= 0)
             ppage = h;
     } else if (IP)
@@ -107,29 +108,29 @@ inline void draw_setup(App &a)
     };
 
     // MIDI IN, PLAY AS A MODULE, THE MESSENGER
-    const float AW = IP ? X1 - X0 : 760, BW = PH ? X1 - X0 : IP ? 690 : 640, gap = IP ? 6 : 10, AX = X0, BX = IP ? X0 : AX + AW + gap,
+    // (the iPad's SOUND page its whole width: borrowed time, its third column, is THIS DEVICE's now)
+    const float AW = IP ? X1 - X0 : 760, BW = PH || IP ? X1 - X0 : 640, gap = IP ? 6 : 10, AX = X0, BX = IP ? X0 : AX + AW + gap,
                 CX = PH ? X0 : BX + BW + gap, CW = X1 - CX;
     // (what shows: the phone's page its own part of the iPad's)
     // (TOUCH was here, the phone's sixth page and the iPad's third: the PLAY card's VEL since 2026-12-02)
-    const bool show_in = PH ? ppage <= 1 : !IP || page == 0, show_snd = PH ? ppage >= 2 && ppage <= 4 : !IP || page == 1;
-    const bool p_dev = !PH || ppage == 0, p_mod = !PH || ppage == 1, p_knobs = !PH || ppage == 2, p_room = !PH || ppage == 3,
-               p_rub = !PH || ppage == 4;
-    // (THIS DEVICE: the phone's seventh page, the iPad's fourth -- the whole card's width; the
-    //  laptop's is in its right column, under two keys)
-    const bool show_this = PH ? ppage == 5 : IP && page == 2;
+    const bool show_in = PH ? ppage <= 1 : !IP || page == 0, show_snd = PH ? ppage >= 2 && ppage <= 3 : !IP || page == 1;
+    const bool p_dev = !PH || ppage == 0, p_mod = !PH || ppage == 1, p_knobs = !PH || ppage == 2, p_room = !PH || ppage == 3;
+    // (THIS DEVICE: the phone's fifth page, the iPad's third -- the whole card's width; the
+    //  laptop's is its right column)
+    const bool show_this = PH ? ppage == 4 : IP && page == 2;
     if (PH)
         look::tray(a, X0, Y0, X1 - X0, Y1 - Y0, 9);
     else
         for (const auto &b : {std::pair<float, float>{AX, AW}, {BX, BW}, {CX, CW}}) {
             if ((b.first == AX && b.second == AW && !show_in && !show_this)
-                || (!(b.first == AX && b.second == AW) && !show_snd))
+                || (!(b.first == AX && b.second == AW) && !show_snd) || b.second <= 0.0f)
                 continue;
             look::tray(a, b.first, Y0, b.second, Y1 - Y0, 9);
         }
     // (the phone's pages of buttons alone: their body scrolls, under the keys)
     // (...and THIS DEVICE's on the tablet: buttons alone as well, and an Android's rows are more than fit)
     const bool scroll_ip = IP && show_this;
-    PhoneBodyScope body(a, (PH && (ppage == 0 || ppage == 1 || ppage == 3 || ppage == 4 || ppage == 5)) || scroll_ip,
+    PhoneBodyScope body(a, (PH && (ppage == 0 || ppage == 1 || ppage == 3 || ppage == 4)) || scroll_ip,
                         scroll_ip ? std::string("sudev") : "su" + std::to_string(ppage), scroll_ip ? AX + 2 : X0 + 2, Y0 + 2,
                         scroll_ip ? AX + AW - 2 : X1 - 2, Y1 - 2);
     auto head = [&](float x, float &y, const char *h, const char *sub, const char *key) {
@@ -137,6 +138,56 @@ inline void draw_setup(App &a)
         if (sub)
             text(a, a.font, 14, hx, y + 1, LCD, fit(a, a.font, 14, sub, x + (x == AX ? AW : x == BX ? BW : CW) - 12 - hx));
         y += 26;
+    };
+    // ---- BORROWED TIME (rubato), in THIS DEVICE under its buffers (Ben 2026-12-03: TIMING
+    // and DEVICE merged): its switch, and its figures -- two to a line where the width allows,
+    // each figure at its own place (a changing number moves nothing beside it)
+    auto draw_timing = [&](float x, float w, float &y) {
+        head(x, y, T("BORROWED TIME"), T("rubato"), "su:rubato");   // i18n-skip (the help key)
+        const J *r = U.s.get("rubato");
+        auto rv = [&](size_t i) { return r && r->is(J::ARR) && i < r->a.size() ? r->a[i].d() : 0.0; };
+        auto ms = [&](double f) {
+            char b[32];
+            snprintf(b, sizeof b, "%.1f ms", rate > 0 ? 1000 * f / rate : 0.0);
+            return std::string(b);
+        };
+        {                               // (the switch: on by default, kept in the session)
+            const bool want = flag(&U.s, "rubato_want");
+            const int h = flow_buttons(a, "surub", x + 12, y, w - 24, {T("BORROW TIME WHEN LATE")}, {want});
+            if (h == 0) {
+                call(a, std::string("{\"call\":\"rubato_set\",\"on\":") + (want ? "false" : "true") + "}");
+                U.s.o["rubato_want"] = sess::boolean(!want);   // (shown at once; the push confirms)
+            }
+            y += 8;
+        }
+        std::string note;
+        if (flag(&U.s, "rubato_on")) {
+            const std::pair<std::string, std::string> rows[6] = {{T("Callbacks that waited"), jnum(rv(0))},
+                                                                 {T("Time held, ever"), ms(rv(1))},
+                                                                 {T("Owed now"), ms(rv(2))},
+                                                                 {T("Time returned"), ms(rv(6))},
+                                                                 {T("Cuts"), jnum(rv(5))},
+                                                                 {T("Held by ringing notes"), ms(rv(7))}};
+            const int cols = w >= 600 ? 2 : 1;
+            const float cw = (w - 24) / cols;
+            const float vw = text_w(a, a.font, 14, "00000.0 ms");     // (each figure's own room, right-aligned in it)
+            for (int i = 0; i < 6; i++) {
+                const int c = i % cols;
+                const float cx0 = x + 12 + c * cw, cx1 = cx0 + cw - (c + 1 < cols ? 24 : 0);
+                text(a, a.font, 14, cx0, y, SILK_DIM, fit(a, a.font, 14, rows[i].first, cx1 - cx0 - vw - 8));
+                text(a, a.font, 14, cx1 - text_w(a, a.font, 14, rows[i].second), y, LCD, rows[i].second);
+                if (c + 1 == cols || i == 5)
+                    y += IP ? LH + 6 : 24;
+            }
+            y += 8;
+            note = T("When a block is late, the sound already playing is held on and the time is borrowed; it is given back where no note falls.");
+        } else
+            note = T("Off: a block that is late drops out, a click.");
+        for (const auto &l : wrap(a, a.font, 14, note, w - 24)) {
+            text(a, a.font, 14, x + 12, y, SILK_DIM, l);
+            y += LH;
+        }
+        y += 12;
     };
     // ---- THIS DEVICE (Ben, 2026-12-02: "androids vary a lot. People will need to tune it"):
     // how this device's audio output, memory and GPU are used -- each AUTO (what the app does
@@ -227,6 +278,8 @@ inline void draw_setup(App &a)
             if (h >= 0)
                 do_key = "device_bursts", do_val = h == 0 ? "\"auto\"" : std::to_string(BN[h - 1]);
         }
+        y += 6;
+        draw_timing(x, w, y);                   // BORROWED TIME: what a late block does, beside the buffers
         {                                       // MEMORY FOR SOUNDS: the most the sounds may take
             static const double MB[6] = {256, 512, 1024, 1536, 2048, 3072};
             const double setv = is_auto("memory_mb") ? -1.0 : num(set, "memory_mb"), nowv = num(now, "memory_mb"),
@@ -720,60 +773,14 @@ inline void draw_setup(App &a)
         }
     }
     }
-    if (!p_rub)
+    // THIS DEVICE: the laptop's right column (the phone's and the iPad's its own page, above)
+    if (PH || IP)
         return;
-
-    // BORROWED TIME (rubato) -- or, in the laptop's right column, THIS DEVICE: two keys at its head
     y = Y0 + 10;
-    if (!IP) {
-        const int h = flow_buttons(a, "sucpage", CX + 12, y, CW - 24, {T("TIMING"), T("DEVICE")}, {cpage == 0, cpage == 1});
-        if (h >= 0)
-            cpage = h;
-        y += 8;
-        if (cpage == 1) {
-            // (under its two keys the column scrolls -- buttons alone: an Android's rows are more than fit)
-            PhoneBodyScope dbody(a, true, "sudev", CX + 2, y - 2, CX + CW - 2, Y1 - 2);
-            draw_device(CX, CW, y);
-            return;
-        }
-    }
-    head(CX, y, T("BORROWED TIME"), T("rubato"), "su:rubato");   // i18n-skip (the help key)
-    const J *r = U.s.get("rubato");
-    auto rv = [&](size_t i) { return r && r->is(J::ARR) && i < r->a.size() ? r->a[i].d() : 0.0; };
-    auto ms = [&](double f) {
-        char b[32];
-        snprintf(b, sizeof b, "%.1f ms", rate > 0 ? 1000 * f / rate : 0.0);
-        return std::string(b);
-    };
-    {                                   // (the switch: on by default, kept in the session)
-        const bool want = flag(&U.s, "rubato_want");
-        const int h = flow_buttons(a, "surub", CX + 12, y, CW - 24, {T("BORROW TIME WHEN LATE")}, {want});
-        if (h == 0) {
-            call(a, std::string("{\"call\":\"rubato_set\",\"on\":") + (want ? "false" : "true") + "}");
-            U.s.o["rubato_want"] = sess::boolean(!want);   // (shown at once; the push confirms)
-        }
-        y += 8;
-    }
-    std::string note;
-    if (flag(&U.s, "rubato_on")) {
-        const std::pair<std::string, std::string> rows[6] = {{T("Callbacks that waited"), jnum(rv(0))},
-                                                             {T("Time held, ever"), ms(rv(1))},
-                                                             {T("Owed now"), ms(rv(2))},
-                                                             {T("Time returned"), ms(rv(6))},
-                                                             {T("Cuts"), jnum(rv(5))},
-                                                             {T("Held by ringing notes"), ms(rv(7))}};
-        for (const auto &row : rows) {
-            text(a, a.font, 14, CX + 12, y, SILK_DIM, row.first);
-            text(a, a.font, 14, CX + CW - 12 - text_w(a, a.font, 14, row.second), y, LCD, row.second);
-            y += IP ? LH + 6 : 24;
-        }
-        y += 8;
-        note = T("When a block is late, the sound already playing is held on and the time is borrowed; it is given back where no note falls.");
-    } else
-        note = T("Off: a block that is late drops out, a click.");
-    for (const auto &l : wrap(a, a.font, 14, note, CW - 24)) {
-        text(a, a.font, 14, CX + 12, y, SILK_DIM, l);
-        y += LH;
+    {
+        // (the column scrolls -- buttons alone: an Android's rows are more than fit)
+        PhoneBodyScope dbody(a, true, "sudev", CX + 2, y - 2, CX + CW - 2, Y1 - 2);
+        draw_device(CX, CW, y);
     }
 }
 
