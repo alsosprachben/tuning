@@ -57,7 +57,7 @@ def test_organ():
         return
     import tonelib as T
     c = T.FlueOrganProperties
-    if os.environ.get("CONSOLE_KIND") == "console":
+    if os.environ.get("CONSOLE_KIND") == "console" and not any(r[0] == DERIVED[0] for r in c.stop_ranks):
         src = next(r for r in c.stop_ranks if r[0] == DERIVED[1])
         c.stop_ranks = list(c.stop_ranks) + [(DERIVED[0],) + tuple(src[1:])] + [(t, None, 0.0) for t, *_ in COUPLERS]
         c.rank_divisions = dict(c.rank_divisions, **{DERIVED[0]: 0})
@@ -158,8 +158,9 @@ def eng_nvlive(mid, wav, d, bit):
     return read_wav(wav)
 
 
-def eng_live(ev, bit):
-    """live.py through live.Live (no device), the test organ in this process."""
+def eng_live(ev, stops, keyboards=None, end=END, changes=()):
+    """live.py through live.Live (no device), the test organ in this process:
+    stops (names) drawn as the panel draws them, keyboards the part's channels."""
     os.environ.update(ENV)
     os.environ["TUNING_NATIVE_TONE"] = "off"
     test_organ()
@@ -167,7 +168,8 @@ def eng_live(ev, bit):
     B.set_sample_rate(SR)
     B.BLK = 128
     import live as L
-    part = L.Part(L.patch_for(19, False, "hybrid440"))
+    part = L.Part(L.patch_for(19, False, "hybrid440"), channel=(keyboards[0] if keyboards else None))
+    part.keyboards = list(keyboards) if keyboards else None
     lv = L.Live(program=19, rate=SR, frames=128, capacity=65536, verbose=False, threads=1, gpu=False,
                 tuner="hybrid440", parts=[part])
     lv.parts[0].patch.warm()
@@ -175,12 +177,15 @@ def eng_live(ev, bit):
     patchsync.sync(lv)
     lv.slab.shed = lambda n, frac: 0
     out, e = [], 0
-    for b in range(int(END * SR) // 128):
+    for b in range(int(end * SR) // 128):
         while e < len(ev) and int(ev[e][0] * SR) // 128 <= b:
             lv.on_midi(ev[e][1])
             e += 1
         if b == int(0.05 * SR) // 128:        # (the stop drawn as the panel draws it, nvlive's --stops-at)
-            lv.set_stops(lv.parts[0], {part.patch.rank_names[bit]})
+            lv.set_stops(lv.parts[0], set(stops))
+        for at, st in changes:                  # (...and changed, as the panel would)
+            if b == int(at * SR) // 128:
+                lv.set_stops(lv.parts[0], set(st))
         out.append(np.frombuffer(lv.callback(None, 128, None, 0)[0], np.float32).reshape(-1, 2))
     if lv.cb_exceptions:
         raise SystemExit("live's callback raised: %s" % lv.last_error)
@@ -236,17 +241,18 @@ def boxes(opt):
     return 1 if bad else 0
 
 
-def score_multi(path, stops, holds, end=4.0):
+def score_multi(path, stops, holds, changes=(), end=4.0):
     """A console score: program 19 on the four keyboards' channels, the stop
     word drawing `stops` (names) on the first, and holds [(channel, key, on,
     off)]."""
     import mido
     import tonelib as T
     names = [r[0] for r in T.FlueOrganProperties.stop_ranks]
-    word = sum(1 << names.index(n) for n in stops)
     ev = [(0.0, mido.Message("program_change", channel=c, program=19)) for c in range(4)]
-    ev += [(0.0, mido.Message("control_change", channel=0, control=cc, value=(word >> (7 * i)) & 0x7F))
-           for i, cc in enumerate(WORD_CCS)]
+    for at, st in ((0.0, stops),) + tuple(changes):      # (the stop word, at the start and as it changes)
+        word = sum(1 << names.index(n) for n in st)
+        ev += [(at, mido.Message("control_change", channel=0, control=cc, value=(word >> (7 * i)) & 0x7F))
+               for i, cc in enumerate(WORD_CCS)]
     for c, k, on, off in holds:
         ev.append((on, mido.Message("note_on", channel=c, note=k, velocity=100)))
         ev.append((off, mido.Message("note_off", channel=c, note=k, velocity=0)))
@@ -262,6 +268,7 @@ def score_multi(path, stops, holds, end=4.0):
         now = tk
         t.append(msg)
     m.save(path)
+    return [(at, msg) for at, msg in ev]
 
 
 # (name, X: stops and holds, Y: stops and holds the same pipes plainly -- or None: X silent)
@@ -277,6 +284,8 @@ CASES = (
     ("great to pedal", (("principal 8", "great to pedal"), ((3, 48, 0.2, 3.0), (0, 48, 0.2, 3.0))),
      (("principal 8",), ((0, 48, 0.2, 3.0),))),
     ("keyboards apart", (("gamba 8",), ((0, 60, 0.2, 3.0),)), None),
+    ("coupler drawn late", (("gamba 8",), ((0, 60, 0.2, 3.0), (2, 72, 0.2, 3.0)), ((1.0, ("gamba 8", "swell to great 4")),)),
+     (("gamba 8",), ((2, 72, 0.2, 3.0),))),
 )
 
 
@@ -296,16 +305,30 @@ def console(opt):
                 if case is None:
                     continue
                 mid = os.path.join(d, "%s_%s.mid" % (tag, side))
-                score_multi(mid, *case)
+                ev = score_multi(mid, *case)
+                if eng == "live":
+                    import json
+                    js = os.path.join(d, "%s_%s.json" % (tag, side))
+                    json.dump(dict(ev=[(t, list(m.bytes())) for t, m in ev], stops=list(case[0]),
+                                   changes=[(t, list(st)) for t, st in (case[2] if len(case) > 2 else ())],
+                                   keyboards=[0, 1, 2, 3], end=4.5), open(js, "w"))
+                    npy = os.path.join(d, "%s_%s_live.npy" % (tag, side))
+                    run_self(["--live-npy", js, npy, "0"], {"CONSOLE_KIND": "console"})
+                    got[side] = (np.load(npy), SR)
+                    continue
                 wav = os.path.join(d, "%s_%s_%s.wav" % (tag, side, eng))
                 got[side] = eng_py(mid, wav, d, eng == "pynative")
             xs = got["X"][0].astype(float)
+            if eng == "live" and xs.ndim > 1:
+                xs = xs.mean(axis=1)
             if y is None:
                 lv_ = 10 * np.log10(np.mean(xs ** 2) + 1e-30) if xs.size else -np.inf   # (no note at all: empty)
                 ok = lv_ < -100.0
                 print("  %-16s %-9s %s (%.0f dB)" % (name, eng, "silent" if ok else "SOUNDS  WRONG", lv_))
             else:
                 ys = got["Y"][0].astype(float)
+                if eng == "live" and ys.ndim > 1:
+                    ys = ys.mean(axis=1)
                 same = xs.shape == ys.shape and np.array_equal(xs, ys)
                 n = min(len(xs), len(ys))
                 dd = 10 * np.log10(np.mean((xs[:n] - ys[:n]) ** 2) + 1e-30) - 10 * np.log10(np.mean(ys ** 2) + 1e-30)
@@ -328,8 +351,18 @@ def main(argv):
     if len(argv) > 1 and argv[1] == "run":
         if argv[2] == "--live-npy":            # (live.py on the test organ, its output saved)
             mid, out, bit = argv[3], argv[4], int(argv[5])
+            if mid.endswith(".json"):          # (a console case: its events, stops and keyboards)
+                import json
+                import mido
+                cs = json.load(open(mid))
+                os.environ["CONSOLE_KIND"] = "console"
+                ev = [(t, mido.Message.from_bytes(b)) for t, b in cs["ev"]]
+                np.save(out, eng_live(ev, cs["stops"], cs["keyboards"], cs["end"], cs.get("changes", ())))
+                return 0
             ev = score(mid, bit)
-            np.save(out, eng_live(ev, bit))
+            import tonelib as T
+            test_organ()
+            np.save(out, eng_live(ev, [[r[0] for r in T.FlueOrganProperties.stop_ranks][bit]]))
             return 0
         test_organ()
         sys.argv = argv[2:]

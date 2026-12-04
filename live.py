@@ -4317,6 +4317,9 @@ class Part:
         self.pid = next(_PART_IDS)
         self.patch = patch
         self.channel = channel          # None = listen on every channel
+        # AN ORGAN CONSOLE's KEYBOARDS (tonelib.keyboards): the channel each is
+        # played on, the first the part's own; None one keyboard, its channel
+        self.keyboards = None
         self.lo, self.hi = lo, hi
         self.transpose = transpose
         self.level_db = level_db
@@ -4412,8 +4415,16 @@ class Part:
     organ = property(lambda self: self.patch.organ)
     tuner = property(lambda self: self.patch.tuner)
 
+    def hears(self, ch):
+        """Does the part listen on channel ch (its own, or a console keyboard's)?"""
+        return self.channel is None or self.channel == ch or (self.keyboards is not None and ch in self.keyboards)
+
+    def kbd_of(self, ch):
+        """The console keyboard channel ch plays (0 its own)."""
+        return self.keyboards.index(ch) if self.keyboards is not None and ch in self.keyboards else 0
+
     def matches(self, ch, note):
-        return ((self.channel is None or self.channel == ch)
+        return (self.hears(ch)
                 and self.lo <= note <= self.hi and not self.muted and not self.soloed_out)
 
     def gain(self):
@@ -5016,6 +5027,7 @@ class Live:
         self.drone_sel = {}     # pid -> the pungi's drone note step (Patch.drone_note_choices)
         self.drone_at = {}      # pid -> the note its drone is sounding
         self.held_tmpl = {}     # (pid, ch, note) -> (template, scale): its key-up event
+        self.console = {}       # pid -> a console's held keys {(ch, note): (vel, touch)} and open pipes (_console_sync)
         # TUNING_CLIPLOG: a loud block's rows, named (_clip_snap, _clip_write)
         self._clip_at = -(1 << 62)
         self._clip_q = collections.deque(maxlen=64)
@@ -5902,6 +5914,7 @@ class Live:
             if len(fr):
                 self.slab.mp_toff[fr] = np.minimum(self.slab.mp_toff[fr], float(n0))
         self.down.clear()
+        self.console.clear()               # (a console's keys and pipes: all let go above)
         self.roll_gen.clear()              # (a held roll strikes no more)
         self.pedalled.clear()
         self.open_ring.clear()
@@ -6390,7 +6403,7 @@ class Live:
                 # cards switch them -- 0 the cabinet in the room, else two mics
                 # value x pi / 127 apart (over a Rotary type's Separate too)
                 for p in parts:     # (a muted part's too: it is a setting, not a sound)
-                    if p.channel is None or p.channel == self._pc(ch):
+                    if p.hears(self._pc(ch)):
                         p.rotary = "room" if msg.value == 0 else "mics"
                         p.rotary_sep = None if msg.value == 0 else math.pi * msg.value / 127.0
             if msg.control == 1:
@@ -7254,6 +7267,11 @@ class Live:
             # by their hashes, which differ from process to process, and the
             # slots -- so the sum -- with them. nvlive stamps in this order.)
             _snd = self._coupled_ranks(part)    # (the drawn tabs through the coupler switches)
+            if self._console(part):
+                # A CONSOLE's KEY (_console_sync): the pipes its routes open, each once
+                self.console.setdefault(part.pid, {"keys": {}, "pipes": {}})["keys"][(ch, note)] = (vel, _tf)
+                self._console_sync(part, n0, (ch, note))
+                return
             # THE KEY'S GROOVE at its onset (tonelib.groove_pressure): the stops
             # speaking now; a stop drawn while the key is held takes this one,
             # as the file's note does
@@ -9712,7 +9730,7 @@ class Live:
         for ch in list(self.msgr_defer):
             if any(p.pid in self.patch_want for p in self.parts
                    if (p.cc_map == "messenger" or ch in self.msgr_ch)
-                   and (p.channel is None or p.channel == ch)):
+                   and p.hears(ch)):
                 continue
             for cc, v in self.msgr_defer.pop(ch):
                 self._messenger_cc(ch, cc, v, n0)
@@ -9730,7 +9748,7 @@ class Live:
         CC74, whatever brightness means on the instrument -- and the rest of
         the chart is still taken, so a Messenger's TUNE does not pan a piano."""
         hears = [p for p in self.parts if (p.cc_map == "messenger" or ch in self.msgr_ch)
-                 and (p.channel is None or p.channel == ch)]
+                 and p.hears(ch)]
         if not hears:
             return False
         mine = [p for p in hears if p.moog() is not None]
@@ -10561,6 +10579,11 @@ class Live:
             if not self._chanting(part, ch):
                 self.drone_quiet[part.pid] = (
                     ch, n0, int(part.patch.part_break_s * self.rate))
+            return
+        if part.organ and self._console(part):
+            _st = self.console.get(part.pid)
+            if _st is not None and _st["keys"].pop((ch, note), None) is not None:
+                self._console_sync(part, n0)    # (its pipes let go where no other route holds them)
             return
         if part.organ:
             _sounded = {k[3] for k in self.slab.live
@@ -12433,19 +12456,22 @@ class Live:
         # (the keys down, and those a Prolongement holds: their pallets are open too)
         _keys = self._held_any() + sorted({(c, nn) for (pid, c), ss in self.prolong.items() if pid == part.pid
                                            for nn in ss} - set(self._held_any()))
-        for rank in [r for r in part.patch.rank_names if r in s1 and r not in s0]:   # (in order)
+        _con = self._console(part)
+        for rank in [r for r in part.patch.rank_names if r in s1 and r not in s0 and not _con]:   # (in order)
             for (c, note) in _keys:
                 if part.matches(self._pc(c), note):
                     t = part.patch.get(note + part.transpose, 127)
                     if t is not None:
                         self._draw(part, t, c, note, rank, n0)
-        for rank in [r for r in part.patch.rank_names if r in s0 and r not in s1]:
+        for rank in [r for r in part.patch.rank_names if r in s0 and r not in s1 and not _con]:
             for k in [k for k in list(self.slab.live)
                       if k[0] == part.pid and k[3] == rank]:
                 self.slab.release(k, n0)
         part.drawn = set(want)
         part.couplers = cpl1
         part.lvl_want = None
+        if _con:
+            self._console_sync(part, n0)        # (a console: the pipes its held keys' routes open now)
         if "prolongement" not in part.drawn:        # (pushed in: what it held, let go)
             for (pid, c) in [k for k in self.prolong if k[0] == part.pid]:
                 for nn in sorted(self.prolong.pop((pid, c))):
@@ -12573,12 +12599,14 @@ class Live:
         self.slab.channel_gain(sl, np.full(len(sl), gx ** float(wc.wind_level_exp), np.float32))
         self.slab.dirty = True
 
-    def _draw(self, part, tmpl, ch, note, rank, n0):
+    def _draw(self, part, tmpl, ch, note, rank, n0, gch=None):
         got = tmpl.get("ranks", {}).get(rank)
         if not got:
             return
         cols, n, hrel = got
         key = (part.pid, ch, note, rank)
+        # (gch: the channel whose levels it takes -- a console's pipe, on PIPE_CH, its part's own)
+        gch = ch if gch is None else gch
         # THE SWELL BOX IS CC11, which is the one control a pipe organ's
         # console really has -- so the organ path takes the channel gain too,
         # even though it takes no velocity at all. It cannot come from the
@@ -12589,7 +12617,7 @@ class Live:
         _lv = (T.level_gain(_lc, rank, getattr(part, 'lvl_want', None) or part.drawn)
                if getattr(_lc, 'level_stops', None) else 1.0)
         if not self.slab.stamp_cols(cols, n, key, n0,
-                                    part.gain() * self._chan_gain(ch)
+                                    part.gain() * self._chan_gain(gch)
                                     * self.note_touch.get((part.pid, ch, note), 1.0) * _lv,
                                     hrel, 0, False):
             self.dropped += 1
@@ -12667,9 +12695,62 @@ class Live:
         # tuned and put on the rotor as the rank was
         if part.patch.scanner_voice:
             self._scan_stamp(part, ch, note, rank, cols, n, hrel, n0,
-                             part.gain() * self._chan_gain(ch)
+                             part.gain() * self._chan_gain(gch)
                              * self.note_touch.get((part.pid, ch, note), 1.0),
                              list(self.slab.last_slots), _sr)
+
+    # ---- THE ORGAN CONSOLE (tonelib.keyboards, couplers, rank_pipes) ------------
+    # A console part listens on its keyboards' channels (Part.keyboards); a key
+    # down is ROUTES (tonelib.console_routes) to PIPES, (its stop, its key),
+    # and a pipe sounds ONCE however many routes hold it -- under its own slab
+    # key, (pid, PIPE_CH, pipe key, pipe stop), so the chest draws for it once
+    # (_wind_block reads the live keys). _console_sync makes the pipes match the
+    # held keys and the stops: the ones newly held stamped (in the stops'
+    # order, then the keys': nvlive's), the ones nothing holds let go.
+    PIPE_CH = 16
+
+    def _console(self, part):
+        """Is this part's organ a console (tonelib.is_console)?"""
+        pc = part.patch.wind_pc if part.organ else None
+        return pc is not None and T.is_console(pc)
+
+    def _console_sync(self, part, n0, pressed=None):
+        """The pipes the held keys' routes open, now: stamp the new, release
+        the unheld. pressed: the key just put down -- the pipes it opens take
+        its velocity and touch (a stop drawn under held keys: velocity 127's)."""
+        st = self.console.setdefault(part.pid, {"keys": {}, "pipes": {}})
+        pc = part.patch.wind_pc
+        snd = self._coupled_ranks(part)
+        want = {}
+        for (ch, note), vt in st["keys"].items():
+            for stop, tab, pstop, pkey in T.console_routes(pc, part.kbd_of(ch), note, snd):
+                want.setdefault((pstop, pkey), []).append((ch, note, stop, tab, vt))
+        P = self.PIPE_CH
+        for pipe in [p for p in st["pipes"] if p not in want]:
+            self.slab.release((part.pid, P, pipe[1], pipe[0]), n0)
+        _keys = {p[1] for p in want}
+        for pk in {p[1] for p in st["pipes"]} - _keys:     # (a pipe key nothing holds: its note's state)
+            self.note_touch.pop((part.pid, P, pk), None)
+            self.note_groove.pop((part.pid, P, pk), None)
+        order = {r: i for i, r in enumerate(part.patch.rank_names)}
+        home = part.channel if part.channel is not None else 0
+        for pipe in sorted([p for p in want if p not in st["pipes"]], key=lambda p: (order.get(p[0], 0), p[1])):
+            hs = want[pipe]
+            h = next((q for q in hs if (q[0], q[1]) == pressed), hs[0])
+            vel, tf = h[4] if pressed is not None and (h[0], h[1]) == pressed else (127, h[4][1])
+            tmpl = part.patch.get(pipe[1] + part.transpose, vel)
+            if tmpl is None:
+                continue
+            self.note_touch[(part.pid, P, pipe[1])] = tf
+            self.hvel[(P, pipe[1])] = vel
+            # (its key's groove: the pipes held open on that key -- a derived stop's route is
+            #  its source's pipe, not another -- as the file's pipe-key note counts them)
+            _on = {q[0] for q in want if q[1] == pipe[1]}
+            self.note_groove[(part.pid, P, pipe[1])] = (
+                T.groove_pressures(pc, pipe[1], lambda k: 1.0 if k in _on else 0.0)
+                if getattr(pc, 'groove_margin', None) else (1.0,))
+            self._draw(part, tmpl, P, pipe[1], pipe[0], n0, gch=home)
+        st["pipes"] = {p: tuple(hs) for p, hs in want.items()}
 
     # ---- the organ's wind (wind.py) ------------------------------------------
     # One chest per pipe-organ part: its pressure moved by the wander and the
@@ -13162,7 +13243,7 @@ class Live:
             st["acc"][row] += (float(sl.BR[row, 0]) - 1.0) * frames
 
     def _listens(self, part, ch):
-        return ((part.channel is None or part.channel == self._pc(ch)) and not part.muted
+        return (part.hears(self._pc(ch)) and not part.muted
                 and not part.soloed_out)
 
     def _held_any(self):
@@ -14064,7 +14145,7 @@ def _crescendo_channel(live, ch):
     redraw over them: that is exactly how a hand registration, set with the
     number keys, came back as the crescendo's first five stops."""
     return any(p.organ and not p.patch.leslie and p.patch.cres_order
-               and (p.channel is None or p.channel == ch) for p in live.parts)
+               and p.hears(ch) for p in live.parts)
 
 
 def scene_from(live):
