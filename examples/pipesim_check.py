@@ -140,7 +140,7 @@ def pieces(L):
         rel = float(np.max(np.abs(zc - z) / np.abs(z)))
         want(rel < 1e-9, "%s: largest relative miss %.1e" % (name, rel))
     print("a flue's steady tone (harmonic balance, a cold start)")
-    for stop, key in (("principal", 60), ("principal", 48), ("gedakt", 60), ("rohrflute", 72), ("waldflute", 60)):
+    for stop, key in (("principal", 60), ("principal", 48), ("principal", 36), ("gedakt", 48), ("gedakt", 60), ("rohrflute", 72), ("waldflute", 60)):
         f0 = 440.0 * 2 ** ((key - 69) / 12)
         t = time.time()
         fr, db, lvl, info = F.steady(stop, f0)

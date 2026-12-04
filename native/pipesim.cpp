@@ -621,13 +621,13 @@ double sat_of(const NvFlueStop &s)
     return s.sat < 0 ? ETA_SAT : s.sat;
 }
 
-Geo geometry(const NvFlueStop &s, double f0, bool voice_lower)
+Geo geometry(const NvFlueStop &s, double f0, bool voice_lower, bool toe)
 {
     double semis = 12 * std::log2(f0 / 65.406);
     double d = s.d_c * std::pow(0.5, semis / s.halve);
     double a = d / 2, B = s.mouth * PI_ * d, W = s.cutup * B, h = s.flue * d;
     if (voice_lower) {
-        Geo ref = geometry(s, VOICE_REF_HZ, false);
+        Geo ref = geometry(s, VOICE_REF_HZ, false, false);
         if (ref.W * VOICE_REF_HZ / f0 < W) {
             W = ref.W * VOICE_REF_HZ / f0;
             h = W * ref.h / ref.W;
@@ -638,12 +638,22 @@ Geo geometry(const NvFlueStop &s, double f0, bool voice_lower)
             W = wcap;
         }
     }
-    return Geo{a, B, W, h, s.pressure, s};
+    // THE VOICER'S TOE (fluepipe_sim VOICE_ISING): under VOICE_REF_HZ the foot pressure throttled
+    // wherever the pipe's Ising number would pass its stop's there
+    double p = s.pressure;
+    if (toe && voice_lower && f0 < VOICE_REF_HZ) {
+        Geo ref = geometry(s, VOICE_REF_HZ, true, false);
+        const double i_ref = std::sqrt(2 * p * ref.h / (RHO * ref.W * ref.W * ref.W)) / VOICE_REF_HZ;
+        const double i0 = std::sqrt(2 * p * h / (RHO * W * W * W)) / f0;
+        if (i0 > i_ref)
+            p = p * (i_ref / i0) * (i_ref / i0);
+    }
+    return Geo{a, B, W, h, p, s};
 }
 
 Geo geometry(const NvFlueStop &s, double f0)
 {
-    return geometry(s, f0, s.voice_lower != 0);
+    return geometry(s, f0, s.voice_lower != 0, true);
 }
 
 void sections(const Geo &g, double L, std::vector<Sec> &secs, End &end)

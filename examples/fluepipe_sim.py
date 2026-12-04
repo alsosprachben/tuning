@@ -66,6 +66,13 @@ MAX_HZ = 16000.0              # the highest mode kept
 JET_PHASE_MAX = 1.9           # the jet's transit at most this many radians of the period (the voicer's cut)
 VOICE_REF_HZ = 261.63          # where a stop's own cut-up ratio holds; above it the jet keeps its timing
 MIN_Q = 4.0                   # a resonance, not the radiation's slope
+# THE VOICER'S TOE (2026-12-03): under VOICE_REF_HZ a pipe's foot pressure is throttled -- its toe
+# hole closed down -- wherever its ISING NUMBER, I = sqrt(2 P h / (rho W^3)) / f (Ising 1971; the
+# voicers' rule: 2-3 speaks, past ~3 it overblows), would exceed its stop's at VOICE_REF_HZ.
+# Audsley's own cure for a pipe that "speaks its octave": "reduce the foot hole". The stop's
+# scale halving slower than the wavelength put the bass principals at I 3.6 (C2) on full chest
+# wind, and they overblew in the onset; held at C4's 2.4, C2..C4 all speak from cold and settle
+VOICE_ISING = True
 # THE JET'S DISPERSION (2026-12-03, for the bass): a Bickley jet's sinuous disturbance grows and
 # travels at rates that depend on its frequency -- Mattingly & Criminale (1971), Nolle's tables, as
 # Fig. 5 of Ernoult/Fletcher/Wolfe's recorder study draws them (arXiv 1502.02170): mu b and
@@ -210,10 +217,10 @@ STOPS = {
 }
 
 
-def geometry(stop, f0):
+def geometry(stop, f0, toe=True):
     """The pipe's dimensions at sounding pitch f0: radius, mouth width B,
     cut-up W, flue height h -- from the stop's scale halving every `halve`
-    semitones from its C."""
+    semitones from its C -- and its foot pressure p (the toe's: VOICE_ISING)."""
     s = STOPS[stop] if isinstance(stop, str) else stop
     semis = 12 * math.log2(f0 / 65.406)
     d = s["d_c"] * 0.5 ** (semis / s["halve"])
@@ -242,7 +249,14 @@ def geometry(stop, f0):
         if W > wcap:
             h = h * wcap / W
             W = wcap
-    return dict(a=a, B=B, W=W, h=h, p=s["pressure"], end=s["end"], s=s)
+    p = s["pressure"]
+    if toe and VOICE_ISING and s.get("voice_lower", True) and f0 < VOICE_REF_HZ:
+        ref = geometry(s, VOICE_REF_HZ, toe=False)
+        i_ref = math.sqrt(2 * p * ref["h"] / (RHO * ref["W"] ** 3)) / VOICE_REF_HZ
+        i0 = math.sqrt(2 * p * h / (RHO * W ** 3)) / f0
+        if i0 > i_ref:
+            p = p * (i_ref / i0) ** 2
+    return dict(a=a, B=B, W=W, h=h, p=p, end=s["end"], s=s)
 
 
 def _sections(g, L):

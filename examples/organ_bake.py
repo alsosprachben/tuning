@@ -74,7 +74,7 @@ def _key(F, stop):
     s = F.STOPS[stop]
     consts = (F.JET_CP, F.JET_MU, F.JET_SPREAD, F.JET_EXP_MAX, F.ETA_SAT, F.ALPHA_VC, F.FOOT_RISE_S,
               F.PALLET_GENTLE_S, F.PALLET_SHARP_S, F.LIP_THICK_M, F.VOICE_REF_HZ, F.MIN_Q,
-              getattr(F, "JET_PHASE_MAX", None))
+              getattr(F, "JET_PHASE_MAX", None), getattr(F, "VOICE_ISING", None))
     return json.dumps([stop, sorted(s.items()), consts])
 
 
