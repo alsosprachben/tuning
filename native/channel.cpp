@@ -689,10 +689,13 @@ struct Song {
             if (!sp->wind)
                 continue;
             bool trem = false;
-            if (sp->trem_rank >= 0)
-                for (auto &e : o.rank_ev[sp->trem_rank])
-                    if (e.second >= 0.5)
-                        trem = true;
+            for (int k = -1; k < sp->n_trem_more; k++) {
+                const int tr = k < 0 ? sp->trem_rank : sp->trem_more_rank[k];
+                if (tr >= 0)
+                    for (auto &e : o.rank_ev[tr])
+                        if (e.second >= 0.5)
+                            trem = true;
+            }
             trem = trem && sp->trem_class_depth > 0.0;
             if (!(sp->wsc != 0.0 || trem || sp->n_box > 0))   // (the swell boxes ride these rows too)
                 continue;
@@ -2880,9 +2883,33 @@ void nv_song_organ_wind(void *s, long nblk, int blk, double sr, const float *G, 
         }
         return p;
         };
+        // (more tremulants: a division's chest shaken while any of its own is drawn)
+        std::vector<std::vector<double>> tmore;
+        for (int k = 0; k < sp->n_trem_more; k++) {
+            tmore.emplace_back(nblk, 0.0);
+            if (sp->trem_more_rank[k] >= 0)
+                for (auto &e : o.rank_ev[sp->trem_more_rank[k]])
+                    for (long b = 0; b < nblk; b++)
+                        if (((double)b + 0.5) * blk / sr >= e.first)
+                            tmore[k][b] = e.second;
+        }
         std::vector<std::vector<double>> pd;
-        for (int dv = 0; dv < nd; dv++)
-            pd.push_back(chest(dv, demd[dv], ((sp->trem_div_mask >> dv) & 1 || nd == 1) ? trem : still));
+        for (int dv = 0; dv < nd; dv++) {
+            const bool first = (sp->trem_div_mask >> dv) & 1 || nd == 1;
+            std::vector<const std::vector<double> *> on;
+            for (int k = 0; k < sp->n_trem_more; k++)
+                if ((sp->trem_more_mask[k] >> dv) & 1 || nd == 1)
+                    on.push_back(&tmore[k]);
+            if (on.empty()) {
+                pd.push_back(chest(dv, demd[dv], first ? trem : still));
+                continue;
+            }
+            std::vector<double> tw = first ? trem : still;
+            for (auto *t : on)
+                for (long b = 0; b < nblk; b++)
+                    tw[b] = std::max(tw[b], (*t)[b]);
+            pd.push_back(chest(dv, demd[dv], tw));
+        }
         // a row a (division, family) (pitch_level): the ratio, its phase, the level at the edges
         std::vector<std::tuple<int, double, double>> fams;
         for (int ri = 0; ri < sp->n_rank; ri++) {

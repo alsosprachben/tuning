@@ -158,6 +158,8 @@ OrganSpec *nv_uorgan_take(const OrganSpec *base, const int *take, int n, const c
     }
     // a rank's index held as a scalar, and the masks a bit a rank
     o->trem_rank = remap(to, base->trem_rank);
+    for (int k = 0; k < base->n_trem_more && k < 2; k++)
+        o->trem_more_rank[k] = remap(to, base->trem_more_rank[k]);
     o->expr_rank = remap(to, base->expr_rank);
     o->perc_rank = remap(to, base->perc_rank);
     o->htrem_rank = remap(to, base->htrem_rank);

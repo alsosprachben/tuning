@@ -845,6 +845,9 @@ typedef struct OrganSpec {
     int n_div;
     NV_OUT(int, rank_div, NV_MAX_RANK, );
     int trem_div_mask;
+    // MORE TREMULANTS (Audsley's three): each one's stop (a rank) and the
+    // divisions it shakes; the constants the first's
+    int n_trem_more, trem_more_rank[2], trem_more_mask[2];
     // the Tremulant as a valve (wind.Wind tremulant_valve): its spring's rate,
     // damping, the pressure's push and setting, the trunk's refill, the vent
     int tvalve;

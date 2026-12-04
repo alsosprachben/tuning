@@ -3468,6 +3468,7 @@ class OrganSpec(ctypes.Structure):
                                     'unit_hz', 'draw_exp', 'blk_s')]
                 + [('fam_a', C * NV_MAX_RANK), ('fam_b', C * NV_MAX_RANK),
                    ('draw_u', C * NV_MAX_RANK), ('draw_e', C * NV_MAX_RANK), ('groove_margin', C), ('touch_gentle', C), ('touch_sharp', C), ('touch_file_vel', I), ('n_div', I), ('rank_div', I * NV_MAX_RANK), ('trem_div_mask', I),
+                   ('n_trem_more', I), ('trem_more_rank', I * 2), ('trem_more_mask', I * 2),
                    ('tvalve', I), ('v_w', C), ('v_zeta', C), ('v_gain', C), ('v_q0', C), ('v_tau', C), ('v_vent', C),
                    ('has_vra', I), ('v_ra', C),
                    ('n_box', I), ('div_box1', I * NV_MAX_DIV), ('box_cc', I * NV_MAX_BOX),
@@ -4271,6 +4272,13 @@ def organ(cls):
         o.touch_file_vel = int(getattr(cls, 'pallet_file_vel', 100) or 100)
         o.n_div = T.n_divisions(cls)
         o.trem_div_mask = sum(1 << d for d in range(o.n_div) if T.division_tremulant(cls, d))
+        _tm = tuple(getattr(cls, 'tremulant_more', ()))    # (more tremulants: (its stop's key, its divisions))
+        if len(_tm) > 2:
+            raise ValueError(f"{cls.__name__}: {len(_tm) + 1} tremulants; the engine has three")
+        o.n_trem_more = len(_tm)
+        for _k, (_key, _dvs) in enumerate(_tm):
+            o.trem_more_rank[_k] = keys.index(_key)
+            o.trem_more_mask[_k] = sum(1 << int(d) for d in _dvs)
         for i, r in enumerate(ranks):
             o.rank_div[i] = T.rank_division(cls, r)
     _ORGAN[cls] = o

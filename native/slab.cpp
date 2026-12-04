@@ -9457,6 +9457,10 @@ struct Part {
                 demd[nd > 1 ? og->rank_div[ri] : 0] += pysum(d, rk.n_ratio);
             }
             bool on_all = og->trem_rank >= 0 && patches[pi].drawn[og->trem_rank];
+            int more_on = 0;                    // (more tremulants: the divisions those drawn shake)
+            for (int k = 0; k < og->n_trem_more && k < 2; k++)
+                if (og->trem_more_rank[k] >= 0 && patches[pi].drawn[og->trem_more_rank[k]])
+                    more_on |= og->trem_more_mask[k];
             // THE SWELL'S BOX (organ_box_gain): the pedal through the fader's
             // one pole, its opening at the block's two edges
             double bo0[NV_MAX_BOX] = {1.0, 1.0, 1.0}, bo1[NV_MAX_BOX] = {1.0, 1.0, 1.0};
@@ -9471,7 +9475,8 @@ struct Part {
             for (int dv = 0; dv < nd; dv++) {
             WindSt::WChest &c = st.cs[dv];
             double dem = demd[dv];
-            bool on = on_all && (nd == 1 || ((og->trem_div_mask >> dv) & 1));
+            bool on = (on_all && (nd == 1 || ((og->trem_div_mask >> dv) & 1)))
+                      || (more_on && (nd == 1 || ((more_on >> dv) & 1)));
             // the pressure, SUB 8 points across this block
             double w0 = c.w2;
             if (og->wander_rms > 0.0) {
