@@ -309,6 +309,37 @@ LEVEL_CASES = (
 LEVEL_DB = 0.5
 
 
+def render_case(eng, tag, side, case, d):
+    """One side of a console case in one engine: (samples, rate)."""
+    mid = os.path.join(d, "%s_%s.mid" % (tag, side))
+    ev = score_multi(mid, *case)
+    changes = case[2] if len(case) > 2 else ()
+    if eng == "live":
+        import json
+        js = os.path.join(d, "%s_%s.json" % (tag, side))
+        json.dump(dict(ev=[(t, list(m.bytes())) for t, m in ev], stops=list(case[0]),
+                       changes=[(t, list(st)) for t, st in changes],
+                       keyboards=[0, 1, 2, 3], end=4.5), open(js, "w"))
+        npy = os.path.join(d, "%s_%s_live.npy" % (tag, side))
+        run_self(["--live-npy", js, npy, "0"], {"CONSOLE_KIND": "console"})
+        return np.load(npy), SR
+    wav = os.path.join(d, "%s_%s_%s.wav" % (tag, side, eng))
+    if eng == "nvlive":
+        # (the stops as the panel posts them, by their bits; the part a console on channels 0-3)
+        import native as N
+        import tonelib as T
+        names = [r[0] for r in T.FlueOrganProperties.stop_ranks]
+        word = lambda st: sum(1 << names.index(n) for n in st)
+        at = ",".join("%g:%d" % (t, word(st)) for t, st in ((0.05, case[0]),) + tuple(changes))
+        subprocess.run([N.build_nvlive(), nvx(d, True), "--test", mid, wav, "--seconds=4.5", "--device=null",
+                        "--programs", "--keyboards=0,1,2,3", "--stops-at=" + at], check=True,
+                       stdout=subprocess.DEVNULL, env=dict(os.environ, **ENV))
+        return read_wav(wav)
+    if eng == "nvrender":
+        return eng_nvrender(mid, wav, d)
+    return eng_py(mid, wav, d, eng == "pynative")
+
+
 def console(opt):
     """Each case's X against its Y, byte for byte, in each engine."""
     os.environ["CONSOLE_KIND"] = "console"
@@ -322,24 +353,10 @@ def console(opt):
         for eng in engines:
             got = {}
             for side, case in (("X", x), ("Y", y)):
-                if case is None:
-                    continue
-                mid = os.path.join(d, "%s_%s.mid" % (tag, side))
-                ev = score_multi(mid, *case)
-                if eng == "live":
-                    import json
-                    js = os.path.join(d, "%s_%s.json" % (tag, side))
-                    json.dump(dict(ev=[(t, list(m.bytes())) for t, m in ev], stops=list(case[0]),
-                                   changes=[(t, list(st)) for t, st in (case[2] if len(case) > 2 else ())],
-                                   keyboards=[0, 1, 2, 3], end=4.5), open(js, "w"))
-                    npy = os.path.join(d, "%s_%s_live.npy" % (tag, side))
-                    run_self(["--live-npy", js, npy, "0"], {"CONSOLE_KIND": "console"})
-                    got[side] = (np.load(npy), SR)
-                    continue
-                wav = os.path.join(d, "%s_%s_%s.wav" % (tag, side, eng))
-                got[side] = eng_nvrender(mid, wav, d) if eng == "nvrender" else eng_py(mid, wav, d, eng == "pynative")
+                if case is not None:
+                    got[side] = render_case(eng, tag, side, case, d)
             xs = got["X"][0].astype(float)
-            if eng == "live" and xs.ndim > 1:
+            if eng in ("live", "nvlive") and xs.ndim > 1:
                 xs = xs.mean(axis=1)
             if y is None:
                 lv_ = 10 * np.log10(np.mean(xs ** 2) + 1e-30) if xs.size else -np.inf   # (no note at all: empty)
@@ -347,7 +364,7 @@ def console(opt):
                 print("  %-16s %-9s %s (%.0f dB)" % (name, eng, "silent" if ok else "SOUNDS  WRONG", lv_))
             else:
                 ys = got["Y"][0].astype(float)
-                if eng == "live" and ys.ndim > 1:
+                if eng in ("live", "nvlive") and ys.ndim > 1:
                     ys = ys.mean(axis=1)
                 same = xs.shape == ys.shape and np.array_equal(xs, ys)
                 n = min(len(xs), len(ys))
@@ -374,20 +391,7 @@ def console(opt):
         for eng in engines:
             got = {}
             for side, case in (("X", x), ("Y", y)):
-                mid = os.path.join(d, "%s_%s.mid" % (tag, side))
-                ev = score_multi(mid, *case)
-                if eng == "live":
-                    import json
-                    js = os.path.join(d, "%s_%s.json" % (tag, side))
-                    json.dump(dict(ev=[(t, list(m.bytes())) for t, m in ev], stops=list(case[0]), changes=[],
-                                   keyboards=[0, 1, 2, 3], end=4.5), open(js, "w"))
-                    npy = os.path.join(d, "%s_%s_live.npy" % (tag, side))
-                    run_self(["--live-npy", js, npy, "0"], {"CONSOLE_KIND": "console"})
-                    got[side] = (np.load(npy), SR)
-                else:
-                    wav = os.path.join(d, "%s_%s_%s.wav" % (tag, side, eng))
-                    got[side] = (eng_nvrender(mid, wav, d) if eng == "nvrender"
-                                 else eng_py(mid, wav, d, eng == "pynative"))
+                got[side] = render_case(eng, tag, side, case, d)
             lx, ly = (levels_in(got[k], win) for k in ("X", "Y"))
             ok = abs(lx - ly) < LEVEL_DB and ly > HELD_DB
             bad += not ok

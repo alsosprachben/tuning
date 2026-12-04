@@ -6,7 +6,7 @@
 //                       [--drum-set=P | --no-drums] [--split=N [--split-channel=C] [--split-transpose=T]]
 //                       [--no-register] [--pedal-key=N] [--press-db=DB] [--gpu[=cl|c]] [--gpu-min=N]
 //                       [--no-rt] [--rt-prio=N] [--reg-sync] [--no-governor] [--dry] [--no-panel]
-//                       [--tuner=NAME [--a=HZ | --c=HZ]] [--eastern=SPEC] [--eastern-at=S:SPEC] [--stops=WORD] [--stops-at=S:WORD]
+//                       [--tuner=NAME [--a=HZ | --c=HZ]] [--eastern=SPEC] [--eastern-at=S:SPEC] [--stops=WORD] [--stops-at=S:WORD] [--keyboards=C,C,...]
 //                       [--file-export=PATH]   (the Files card's best-quality renders: native_export.py's file export)
 //     nvlive EXPORT.nvx --test IN.mid OUT.wav [--program=N] [--seconds=S] [--no-register] [--pedal-key=N]
 //                       [--rt] [--reg-async] [--async] [--busy=N] [--govern] [--paced] [--build-async] [--tuner-at=S:NAME] [--preset-at=S:NAME] [--metronome=BPM[:RING]]
@@ -341,17 +341,40 @@ int nv_host::run(int argc, char **argv)
                         fprintf(stderr, "nvlive: tuner %s at block %lld (%d patch(es))\n", ta.substr(c + 1).c_str(), b, nb_);
                     }
                 }
-                {                                       // --stops-at=S:WORD: the first part's organ registered, as its panel posts it
-                    std::string sa = opt(argc, argv, "stops-at", "");
-                    size_t c = sa.find(':');
-                    if (c != std::string::npos && (long long)(atof(sa.substr(0, c).c_str()) * SR) / BLK == b) {
+                if (b == 0) {                           // --keyboards=C,C,...: the first part an organ console on those channels
+                    std::string ka = opt(argc, argv, "keyboards", "");
+                    if (!ka.empty()) {
+                        std::vector<int> kc;
+                        for (size_t a = 0; a < ka.size();) {
+                            size_t z = ka.find(',', a);
+                            kc.push_back(atoi(ka.substr(a, z == std::string::npos ? std::string::npos : z - a).c_str()));
+                            a = z == std::string::npos ? ka.size() : z + 1;
+                        }
                         int pi;
                         {
                             std::lock_guard<std::mutex> lk(parts_mu);
                             pi = pats.empty() ? -1 : pats[0].pi;
                         }
                         if (pi >= 0)
-                            nv_part_post_stops(part, pi, strtoll(sa.substr(c + 1).c_str(), nullptr, 0));
+                            nv_part_patch_keyboards(part, pi, (int)kc.size(), kc.data());
+                    }
+                }
+                {                                       // --stops-at=S:WORD[,S:WORD...]: the first part's organ registered, as its panel posts it
+                    std::string sa = opt(argc, argv, "stops-at", "");
+                    for (size_t a = 0; a < sa.size();) {
+                        size_t z = sa.find(',', a);
+                        std::string one = sa.substr(a, z == std::string::npos ? std::string::npos : z - a);
+                        a = z == std::string::npos ? sa.size() : z + 1;
+                        size_t c = one.find(':');
+                        if (c == std::string::npos || (long long)(atof(one.substr(0, c).c_str()) * SR) / BLK != b)
+                            continue;
+                        int pi;
+                        {
+                            std::lock_guard<std::mutex> lk(parts_mu);
+                            pi = pats.empty() ? -1 : pats[0].pi;
+                        }
+                        if (pi >= 0)
+                            nv_part_post_stops(part, pi, strtoll(one.substr(c + 1).c_str(), nullptr, 0));
                     }
                 }
                 {                                       // --eastern-at=S:SPEC: the Eastern tuning switched to, in step ("off": none)

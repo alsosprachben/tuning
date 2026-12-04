@@ -304,6 +304,7 @@ int nv_part_add_patch(void *h, void *cache, long long pid, double level_db, int 
                     int soft_drop, int soft_top, int drums, int program, const unsigned long long *choke, int channel,
                     unsigned excl, int lo, int hi, int transpose);
 void nv_part_patch_range(void *h, int i, int channel, unsigned excl, int lo, int hi, int transpose);
+void nv_part_patch_keyboards(void *h, int i, int n, const int *chs);    // an organ console's keyboards' channels
 void nv_part_patch_level(void *h, int i, double level_db, int muted);
 void nv_part_patch_gone(void *h, int i, long long n0);
 int nv_part_on_gpu(void *h);

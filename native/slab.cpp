@@ -3043,6 +3043,9 @@ struct Part {
         std::map<int, double> syn_kept[2];      // (a session's knobs the engine refused: kept, saved back, not heard)
         bool msgr = false;
         bool pending = false;                   // a program asked for and not in yet (live.patch_want: the host's)
+        // AN ORGAN CONSOLE's KEYBOARDS (live's Part.keyboards): the channel each
+        // is played on, the first the patch's own; empty one keyboard, its channel
+        std::vector<int> kbd;
     };
     std::vector<Patch> patches;
     // THE MODULE's INSERTION EFFECT (live.efx: efxchain.cpp's), its export
@@ -3197,7 +3200,7 @@ struct Part {
     bool leslie_on(int ch) const
     {
         for (const Patch &p : patches)
-            if (p.leslie && (p.channel < 0 || p.channel == pc(ch)))
+            if (p.leslie && (hears_ch(p, pc(ch))))
                 return true;
         return false;
     }
@@ -4839,10 +4842,22 @@ struct Part {
     bool cur_reg = true;                            // the patch in use has the register
 
     // does patch i take channel ch's key note (live's Part.matches)
+    // live's Part.hears (hears_ch) / kbd_of: does the patch listen on channel c (its own,
+    // or a console keyboard's), and which keyboard c plays (0 its own)
+    static bool hears_ch(const Patch &p, int c)
+    {
+        return p.channel < 0 || p.channel == c || std::find(p.kbd.begin(), p.kbd.end(), c) != p.kbd.end();
+    }
+    static int kbd_of(const Patch &p, int c)
+    {
+        auto it = std::find(p.kbd.begin(), p.kbd.end(), c);
+        return it == p.kbd.end() ? 0 : (int)(it - p.kbd.begin());
+    }
+
     bool claims(int i, int ch, int note) const
     {
         const Patch &p = patches[i];
-        return !p.muted && !p.gone && !p.hidden && (p.channel < 0 || p.channel == pc(ch)) && !((p.excl >> ch) & 1u)
+        return !p.muted && !p.gone && !p.hidden && hears_ch(p, pc(ch)) && !((p.excl >> ch) & 1u)
                && p.lo <= note && note <= p.hi;
     }
 
@@ -4951,7 +4966,7 @@ struct Part {
     bool wind11(int ch) const
     {
         for (const Patch &p : patches)
-            if (p.organ && p.organ->hwind && !p.muted && !p.gone && (p.channel < 0 || p.channel == pc(ch)))
+            if (p.organ && p.organ->hwind && !p.muted && !p.gone && (hears_ch(p, pc(ch))))
                 return true;
         return false;
     }
@@ -4961,7 +4976,7 @@ struct Part {
     bool sbox_cc(int ch, int cc) const
     {
         for (const Patch &p : patches)
-            if (p.organ && nv_obox_cc(p.organ, cc) >= 0 && !p.muted && !p.gone && (p.channel < 0 || p.channel == pc(ch)))
+            if (p.organ && nv_obox_cc(p.organ, cc) >= 0 && !p.muted && !p.gone && (hears_ch(p, pc(ch))))
                 return true;
         return false;
     }
@@ -5059,11 +5074,11 @@ struct Part {
             reshape_sound(ch);
         if (now[3] != was[3])
             for (const Patch &p : patches)
-                if (!p.drums && (p.channel < 0 || p.channel == pc(ch)) && ((p.snd >> 5) & 1))
+                if (!p.drums && (hears_ch(p, pc(ch))) && ((p.snd >> 5) & 1))
                     vib_apply(p, ch, n0);
         if (now[2] != was[2])               // (the cutoff a Moog's knob: CC74's, as sound_cc's)
             for (const Patch &p : patches)
-                if (p.moog && !p.drums && (p.channel < 0 || p.channel == pc(ch)))
+                if (p.moog && !p.drums && (hears_ch(p, pc(ch))))
                     moog_refresh(p, n0, ch);
     }
 
@@ -5140,7 +5155,7 @@ struct Part {
     {
         for (size_t pi = 0; pi < patches.size(); pi++) {
             const Patch &p = patches[pi];
-            if (!(p.channel < 0 || p.channel == pc(ch)))
+            if (!(hears_ch(p, pc(ch))))
                 continue;
             int pj = jobs;
             if (routed)                             // (the route: a part's held tones take only the jobs its voice has)
@@ -6742,6 +6757,19 @@ struct Part {
         const bool fixt = pc.fixed_touch < 0 ? !pc.touch : pc.fixed_touch != 0;
         const double tf = (pc.touch || fixt) ? 1.0 : pow(vel / 127.0, 2.0);
         if (patches[cur].organ) {           // a registered organ: its ranks drawn
+            if (console_on()) {             // (a console's key: the pipes its routes open, each once)
+                note_touch[std::make_pair(ch, note)] = tf;
+                bool got = false;
+                for (ConKey &k : con_keys)
+                    if (k.ch == ch && k.note == note) {
+                        k.vel = vel, k.tf = tf, got = true;
+                        break;
+                    }
+                if (!got)
+                    con_keys.push_back(ConKey{ch, note, vel, tf});
+                con_sync(n0, ch, note);
+                return;
+            }
             organ_strike(*T, ch, note, vel, n0, tf);
             return;
         }
@@ -7458,7 +7486,7 @@ struct Part {
         stopword[ch][cc - 43] = v;
         for (size_t pi = 0; pi < patches.size(); pi++) {
             const OrganSpec *og = patches[pi].organ;
-            if (!og || og->wccs[0] != 43 || !(patches[pi].channel < 0 || patches[pi].channel == pc(ch)))
+            if (!og || og->wccs[0] != 43 || !(hears_ch(patches[pi], pc(ch))))
                 continue;
             long long word = 0;
             for (int i = 0; i < og->n_wccs && i < 4; i++)
@@ -7477,7 +7505,7 @@ struct Part {
     {
         for (size_t pi = 0; pi < patches.size(); pi++) {
             const Patch &p = patches[pi];
-            if (p.wtrem <= 0.0 || !(p.channel < 0 || p.channel == pc(ch)))
+            if (p.wtrem <= 0.0 || !(hears_ch(p, pc(ch))))
                 continue;
             double d = (v / 127.0) * p.wtrem;
             trem_depth[patches[pi].pid] = d;
@@ -8012,7 +8040,7 @@ struct Part {
     {
         for (size_t pi = 0; pi < patches.size(); pi++) {
             const Patch &p = patches[pi];
-            if (p.muted || p.gone || !(p.channel < 0 || p.channel == pc(ch)))
+            if (p.muted || p.gone || !(hears_ch(p, pc(ch))))
                 continue;
             std::vector<long> sl;
             for (auto &kv : S.live)
@@ -8088,7 +8116,7 @@ struct Part {
         }
         if (moved)
             for (size_t pi = 0; pi < patches.size(); pi++)
-                if (patches[pi].channel < 0 || patches[pi].channel == pc(ch))
+                if (hears_ch(patches[pi], pc(ch)))
                     amp_touch((int)pi);
     }
 
@@ -8098,7 +8126,7 @@ struct Part {
     {
         for (size_t pi = 0; pi < patches.size(); pi++) {
             const Patch &p = patches[pi];
-            if (!(p.channel < 0 || p.channel == pc(ch)) || !nv_tcache_gm2(p.cache))
+            if (!(hears_ch(p, pc(ch))) || !nv_tcache_gm2(p.cache))
                 continue;
             bool moved = false;
             std::set<int> pk;
@@ -8518,7 +8546,7 @@ struct Part {
         const double *d = snd_of(ch, dm);
         const bool member = mpe && mpe.is_member(ch);   // (MPE: CC74 stops at Note Off, 2.2.8)
         for (const Patch &p : patches) {
-            if (p.drums || !(p.channel < 0 || p.channel == pc(ch)))
+            if (p.drums || !(hears_ch(p, pc(ch))))
                 continue;
             for (auto &kv : S.live) {
                 const Key &kk = kv.first;
@@ -8656,7 +8684,7 @@ struct Part {
         // knobs do
         if (cc <= 75)
             for (const Patch &p : patches)
-                if (p.moog && !p.drums && (p.channel < 0 || p.channel == pc(ch)))
+                if (p.moog && !p.drums && (hears_ch(p, pc(ch))))
                     moog_refresh(p, n0, ch);
     }
 
@@ -8670,7 +8698,7 @@ struct Part {
             // THE VIBRATO's RATE AND DEPTH (live: _vib_apply on each part
             // whose voice answers this one), with the wheel's, written once
             for (const Patch &p : patches)
-                if (!p.drums && (p.channel < 0 || p.channel == pc(ch)) && (p.snd >> (cc - 71)) & 1)
+                if (!p.drums && (hears_ch(p, pc(ch))) && (p.snd >> (cc - 71)) & 1)
                     vib_apply(p, ch, n0);
             return;
         }
@@ -8679,7 +8707,7 @@ struct Part {
         for (const Patch &p : patches) {
             // the release on the notes whose key is still down (live's, a
             // voice with no ranks: each key's own grant)
-            if (p.organ || p.drums || !(p.channel < 0 || p.channel == pc(ch)))
+            if (p.organ || p.drums || !(hears_ch(p, pc(ch))))
                 continue;
             for (auto &kv : S.live) {
                 if (std::get<0>(kv.first) != p.pid || std::get<1>(kv.first) != ch || kv.second.empty())
@@ -8696,7 +8724,7 @@ struct Part {
         }
         for (size_t pi = 0; pi < patches.size(); pi++) {
             const OrganSpec *og = patches[pi].organ;
-            if (!og || !(patches[pi].channel < 0 || patches[pi].channel == pc(ch)))
+            if (!og || !(hears_ch(patches[pi], pc(ch))))
                 continue;
             float nw = (og->snd_mask & 2) && d != 0.0 ? (float)pow(4.0, d) : 1.0f;
             for (auto &kv : S.live) {
@@ -8752,7 +8780,7 @@ struct Part {
     bool hammond_on(int ch) const
     {
         for (const Patch &p : patches)
-            if ((p.leslie || p.wheel_swell || p.amp > 0.0) && (p.channel < 0 || p.channel == pc(ch)))
+            if ((p.leslie || p.wheel_swell || p.amp > 0.0) && (hears_ch(p, pc(ch))))
                 return true;
         return false;
     }
@@ -8761,7 +8789,7 @@ struct Part {
     bool wheel_trem_on(int ch) const
     {
         for (const Patch &p : patches)
-            if (p.wtrem > 0.0 && (p.channel < 0 || p.channel == pc(ch)))
+            if (p.wtrem > 0.0 && (hears_ch(p, pc(ch))))
                 return true;
         return false;
     }
@@ -8770,7 +8798,7 @@ struct Part {
     bool organ_on(int ch) const
     {
         for (const Patch &p : patches)
-            if (p.organ && p.organ->n_order && (p.channel < 0 || p.channel == pc(ch)))
+            if (p.organ && p.organ->n_order && (hears_ch(p, pc(ch))))
                 return true;
         return false;
     }
@@ -8954,14 +8982,16 @@ struct Part {
                      R.cof.empty() ? nullptr : R.cof.data()))
             dropped++;
     }
-    void draw_rank(const nv::live::Template &T, int ch, int note, int ri, long long n0)
+    // (gch: the channel whose levels it takes -- a console's pipe, on PIPE_CH, its patch's own)
+    void draw_rank(const nv::live::Template &T, int ch, int note, int ri, long long n0, int gch = -1)
     {
         if (ri >= (int)T.ranks.size() || !T.ranks[ri].P)
             return;
         const nv::live::Template &R = T.ranks[ri];
         Key key(pid, ch, note, rank_layer(patches[cur].organ, ri));
         auto nt = note_touch.find(std::make_pair(ch, note));
-        double scale = pow(10.0, level_db / 20.0) * swell * chan_gain(ch) * (nt != note_touch.end() ? nt->second : 1.0);
+        double scale = pow(10.0, level_db / 20.0) * swell * chan_gain(gch < 0 ? ch : gch)
+                       * (nt != note_touch.end() ? nt->second : 1.0);
         if (patches[cur].organ && patches[cur].organ->n_lvl)        // (its level stops')
             scale *= level_gain(patches[cur].organ, ri, lvl_want ? *lvl_want : patches[cur].drawn);
         const double *f8p[6];
@@ -9107,6 +9137,113 @@ struct Part {
         }
         double rr = pysum(qd.data(), (int)qd.size()) / (og->groove_margin * pysum(qf.data(), (int)qf.size()));
         return 1.0 / (1.0 + rr * rr);
+    }
+
+    // ---- THE ORGAN CONSOLE (live._console_sync) ----------------------------
+    // A console patch listens on its keyboards' channels (Patch.kbd); a key
+    // down is ROUTES (nv_console_routes) to PIPES, (its stop, its key), and a
+    // pipe sounds ONCE however many routes hold it -- under its own slab key,
+    // (pid, PIPE_CH, pipe key, pipe stop), so the chest draws for it once.
+    // con_sync makes the pipes match the held keys and the stops: the ones
+    // newly held stamped (in the stops' order, then the keys'), the ones
+    // nothing holds let go. Keys and pipes in the order they came (a dict's).
+    static const int PIPE_CH = 16;
+    struct ConKey {
+        int ch, note, vel;
+        double tf;
+    };
+    struct ConHold {
+        int ch, note, stop, tab, vel;
+        double tf;
+    };
+    std::vector<ConKey> con_keys;
+    std::vector<std::pair<int, int>> con_pipes;     // (pipe stop, pipe key) held
+    bool console_on() const { return patches[cur].organ && patches[cur].organ->console; }
+    bool con_holds(const Key &k)
+    {
+        if (con_pipes.empty() || std::get<0>(k) != pid || !patches[cur].organ)
+            return false;
+        for (const auto &pp : con_pipes)
+            if (std::get<2>(k) == pp.second && std::get<3>(k) == rank_layer(patches[cur].organ, pp.first))
+                return true;
+        return false;
+    }
+    void con_sync(long long n0, int pch = -1, int pnote = -1)
+    {
+        const OrganSpec *og = patches[cur].organ;
+        const std::vector<char> snd = coupled(og, patches[cur].drawn, patches[cur].cpl);
+        std::vector<unsigned char> su(og->n_rank, 0);
+        for (int ri = 0; ri < og->n_rank && ri < (int)snd.size(); ri++)
+            su[ri] = snd[ri] != 0;
+        std::vector<std::pair<std::pair<int, int>, std::vector<ConHold>>> want;
+        std::map<std::pair<int, int>, size_t> wat;
+        static thread_local int rt[1024][4];
+        for (const ConKey &k : con_keys) {
+            const int n = std::min(1024, nv_console_routes(og, kbd_of(patches[cur], k.ch), k.note, su.data(), rt, 1024));
+            for (int q = 0; q < n; q++) {
+                auto pk = std::make_pair(rt[q][2], rt[q][3]);
+                auto it = wat.find(pk);
+                if (it == wat.end()) {
+                    it = wat.emplace(pk, want.size()).first;
+                    want.push_back(std::make_pair(pk, std::vector<ConHold>{}));
+                }
+                want[it->second].second.push_back(ConHold{k.ch, k.note, rt[q][0], rt[q][1], k.vel, k.tf});
+            }
+        }
+        std::set<std::pair<int, int>> had(con_pipes.begin(), con_pipes.end());
+        for (const auto &pp : con_pipes)
+            if (!wat.count(pp))
+                S.release(Key(pid, PIPE_CH, pp.second, rank_layer(og, pp.first)), n0);
+        {
+            std::set<int> keys;
+            for (const auto &w : want)
+                keys.insert(w.first.second);
+            for (const auto &pp : con_pipes)        // (a pipe key nothing holds: its note's state)
+                if (!keys.count(pp.second)) {
+                    note_touch.erase(std::make_pair(PIPE_CH, pp.second));
+                    note_groove.erase(std::make_pair(PIPE_CH, pp.second));
+                }
+        }
+        std::vector<size_t> fresh;
+        for (size_t i = 0; i < want.size(); i++)
+            if (!had.count(want[i].first))
+                fresh.push_back(i);
+        std::sort(fresh.begin(), fresh.end(), [&](size_t a, size_t b) { return want[a].first < want[b].first; });
+        const int home = patches[cur].channel >= 0 ? patches[cur].channel : 0;
+        for (size_t i : fresh) {
+            const int pstop = want[i].first.first, pkey = want[i].first.second;
+            const auto &hs = want[i].second;
+            const ConHold *h = &hs[0];
+            for (const auto &q : hs)
+                if (q.ch == pch && q.note == pnote) {
+                    h = &q;
+                    break;
+                }
+            const bool pr = pch >= 0 && h->ch == pch && h->note == pnote;
+            const int vel = pr ? h->vel : 127;
+            const int sn = pkey + transpose;
+            if (sn < 0 || sn > 127)
+                continue;
+            const nv::live::Template *T = nv_tcache_lookup(cache, sn, bucket(vel), speed);
+            if (!T)
+                continue;
+            note_touch[std::make_pair(PIPE_CH, pkey)] = h->tf;
+            hvel[std::make_pair(PIPE_CH, pkey)] = vel;
+            // (its key's groove: the pipes held open on that key -- a derived stop's route is
+            //  its source's pipe, not another -- as the file's pipe-key note counts them)
+            std::vector<char> on((size_t)og->n_rank, 0);
+            for (const auto &w : want)
+                if (w.first.second == pkey)
+                    on[(size_t)w.first.first] = 1;
+            std::array<double, 4> gv{1.0, 1.0, 1.0, 1.0};
+            for (int dv = 0; dv < (og->n_div > 1 ? og->n_div : 1) && dv < 4; dv++)
+                gv[dv] = groove_now(og, pkey, on, dv);
+            note_groove[std::make_pair(PIPE_CH, pkey)] = gv;
+            draw_rank(*T, PIPE_CH, pkey, pstop, n0, home);
+        }
+        con_pipes.clear();
+        for (const auto &w : want)
+            con_pipes.push_back(w.first);
     }
 
     void organ_strike(const nv::live::Template &T, int ch, int note, int vel, long long n0, double tf = 1.0)
@@ -9264,7 +9401,8 @@ struct Part {
                             lk.insert(std::make_pair(x.first.second, nn));
             keys.insert(keys.end(), lk.begin(), lk.end());
         }
-        for (int ri = 0; ri < og->n_rank; ri++) {
+        const bool con = console_on();      // (a console: con_sync, after)
+        for (int ri = 0; ri < og->n_rank && !con; ri++) {
             if (!s1[ri] || s0[ri])
                 continue;
             for (auto &d : keys) {
@@ -9278,7 +9416,7 @@ struct Part {
                     draw_rank(*T, d.first, d.second, ri, n0);
             }
         }
-        for (int ri = 0; ri < og->n_rank; ri++) {
+        for (int ri = 0; ri < og->n_rank && !con; ri++) {
             if (!s0[ri] || s1[ri])
                 continue;
             std::vector<Key> ks;
@@ -9292,6 +9430,8 @@ struct Part {
         lvl_want = nullptr;
         dr = want;
         patches[cur].cpl = cpl1;
+        if (con)
+            con_sync(n0);                   // (a console: the pipes its held keys' routes open now)
         if (og->hwind && og->prolong_rank >= 0 && !dr[og->prolong_rank]) {     // (pushed in: what it held, let go)
             std::vector<std::pair<long long, int>> ks;
             for (auto &x : prolong)
@@ -9785,6 +9925,15 @@ struct Part {
                 drone_quiet[pid] = DroneQuiet{ch, n0, (long long)(dk->part_break_s * rate)};
             return;
         }
+        if (patches[cur].organ && console_on()) {      // a console's key: its pipes let go where no other route holds them
+            for (size_t i = 0; i < con_keys.size(); i++)
+                if (con_keys[i].ch == ch && con_keys[i].note == note) {
+                    con_keys.erase(con_keys.begin() + (long)i);
+                    con_sync(n0);
+                    break;
+                }
+            return;
+        }
         if (patches[cur].organ) {           // an organ's key: each of its ranks
             std::vector<Key> ks;
             std::set<std::string> sounded;
@@ -10161,7 +10310,7 @@ struct Part {
         std::vector<int> here;
         for (int i = 0; i < (int)patches.size(); i++) {
             const Patch &p = patches[i];
-            if (!p.muted && !p.gone && (p.channel < 0 || p.channel == pc(ch)) && !p.leslie) {
+            if (!p.muted && !p.gone && (hears_ch(p, pc(ch))) && !p.leslie) {
                 pids.insert(p.pid);
                 here.push_back(i);
             }
@@ -10353,7 +10502,7 @@ struct Part {
         // key and kept out of the channel's ratio
         std::set<long long> mee;
         for (const Patch &p : patches)
-            if ((p.channel < 0 || p.channel == pc(ch)) && meend_part(p))
+            if ((hears_ch(p, pc(ch))) && meend_part(p))
                 mee.insert(p.pid);
         if (!mee.empty())
             meend_retune(ch, mee, n0);
@@ -10390,14 +10539,14 @@ struct Part {
         // each a sum of multiples of theirs, so one ratio moves them exactly
         std::vector<long> amps;
         for (const Patch &p : patches)
-            if (p.channel < 0 || p.channel == pc(ch)) {
+            if (hears_ch(p, pc(ch))) {
                 long li = S.live_find(Key(p.pid, -1, -1, AMPK));
                 if (li >= 0)
                     amps.insert(amps.end(), S.live[li].second.begin(), S.live[li].second.end());
             }
         for (auto &ar : amp_retired)                // ...the old tones' valves too
             for (const Patch &p : patches)
-                if (ar.second.first == p.pid && (p.channel < 0 || p.channel == pc(ch))) {
+                if (ar.second.first == p.pid && (hears_ch(p, pc(ch)))) {
                     long li = S.live_find(ar.first);
                     if (li >= 0)
                         amps.insert(amps.end(), S.live[li].second.begin(), S.live[li].second.end());
@@ -10554,6 +10703,8 @@ struct Part {
             if (S.i4[I4_fx][q] >= 0 && (double)n0 < S.mp_toff[S.i4[I4_fx][q]])
                 S.mp_toff[S.i4[I4_fx][q]] = (double)n0;
         down.clear();
+        con_keys.clear();                       // (a console's keys and pipes: all let go above)
+        con_pipes.clear();
         roll_gen.clear();                       // (a held roll strikes no more)
         pedalled.clear();
         cutting.clear();
@@ -10568,7 +10719,7 @@ struct Part {
     void all_sound_off(int ch, long long n0)
     {
         for (size_t pi = 0; pi < patches.size(); pi++)    // (the valve's products: their parents go)
-            if (patches[pi].channel < 0 || patches[pi].channel == pc(ch))
+            if (hears_ch(patches[pi], pc(ch)))
                 amp_touch((int)pi);
         for (auto it = down.begin(); it != down.end();)
             it = it->first == ch ? down.erase(it) : std::next(it);
@@ -10623,7 +10774,7 @@ struct Part {
     void all_notes_off(int ch, long long n0)
     {
         for (size_t pi = 0; pi < patches.size(); pi++)
-            if (patches[pi].channel < 0 || patches[pi].channel == pc(ch))
+            if (hears_ch(patches[pi], pc(ch)))
                 amp_touch((int)pi);
         for (auto it = down.begin(); it != down.end();)
             it = it->first == ch ? down.erase(it) : std::next(it);
@@ -10675,7 +10826,7 @@ struct Part {
             it = it->first.first == ch ? job_at.erase(it) : std::next(it);
         if (hammond_on(ch))
             for (const Patch &p : patches) {
-                if (!(p.leslie || p.wheel_swell || p.amp > 0.0) || !(p.channel < 0 || p.channel == pc(ch)))
+                if (!(p.leslie || p.wheel_swell || p.amp > 0.0) || !(hears_ch(p, pc(ch))))
                     continue;
                 if (p.wheel_swell && swell != 1.0) {
                     const double was = swell;
@@ -10685,7 +10836,7 @@ struct Part {
                 break;
             }
         for (const Patch &p : patches) {
-            if (!(p.channel < 0 || p.channel == pc(ch)))
+            if (!(hears_ch(p, pc(ch))))
                 continue;
             if (p.amp > 0.0 && drive_step.erase(p.pid))
                 amp_dirty.insert(p.pid);
@@ -10699,7 +10850,7 @@ struct Part {
                     break;
                 }
         for (int pi = 0; pi < (int)patches.size(); pi++) {
-            if (!(patches[pi].channel < 0 || patches[pi].channel == pc(ch)))
+            if (!(hears_ch(patches[pi], pc(ch))))
                 continue;
             Use u(*this, pi);
             if (drone_class() && drone_count.erase(pid) && chanting(ch))
@@ -11601,7 +11752,7 @@ struct Part {
         bool pend = false;
         for (size_t i = 0; i < patches.size(); i++) {
             const Patch &p = patches[i];
-            if (!(p.msgr || msgr_all || msgr_ch[ch & 255]) || !(p.channel < 0 || p.channel == pc(ch)))
+            if (!(p.msgr || msgr_all || msgr_ch[ch & 255]) || !(hears_ch(p, pc(ch))))
                 continue;
             hears = true;
             pend = pend || p.pending;
@@ -11675,7 +11826,7 @@ struct Part {
         for (auto it = msgr_defer.begin(); it != msgr_defer.end();) {
             bool pend = false;
             for (const Patch &p : patches)
-                if ((p.msgr || msgr_all || msgr_ch[it->first & 255]) && (p.channel < 0 || p.channel == pc(it->first)))
+                if ((p.msgr || msgr_all || msgr_ch[it->first & 255]) && (hears_ch(p, pc(it->first))))
                     pend = pend || p.pending;
             if (pend) {
                 ++it;
@@ -11716,7 +11867,7 @@ struct Part {
             job_at[std::make_pair(ch, cc)] = v;     // (their CCs' own: live's job_at)
         if (wr)
             for (const Patch &p : patches) {
-                if (!(p.channel < 0 || p.channel == pc(ch)))
+                if (!(hears_ch(p, pc(ch))))
                     continue;
                 const NoteClass *k = p.drums ? nullptr : nv_tcache_class(p.cache, p.program);
                 if (p.organ && p.organ->siren_up)
@@ -11729,7 +11880,7 @@ struct Part {
             // set_couplers): each listening organ's copies drawn and retired
             for (int pi = 0; pi < (int)patches.size(); pi++) {
                 const Patch &p = patches[pi];
-                if (p.organ && p.organ->has_cpl && (p.channel < 0 || p.channel == pc(ch)))
+                if (p.organ && p.organ->has_cpl && (hears_ch(p, pc(ch))))
                     set_stops(pi, p.drawn, n0, v & 15);
             }
         }
@@ -11738,7 +11889,7 @@ struct Part {
             // rotors aimed there as the half-moon aims them
             bool les = false;
             for (const Patch &p : patches)
-                les = les || (p.leslie && (p.channel < 0 || p.channel == pc(ch)));
+                les = les || (p.leslie && (hears_ch(p, pc(ch))));
             if (les) {
                 const double ladder[3] = {0.0, S.les[3], S.les[4]};
                 half_moon = v < 42 ? 0 : v < 85 ? 1 : 2;
@@ -11748,7 +11899,7 @@ struct Part {
             // ...a Spectra-Tone's rocker: below 64 Cathedral (spectratone.zone)
             bool spc = false;
             for (const Patch &p : patches)
-                spc = spc || (p.spectra && (p.channel < 0 || p.channel == pc(ch)));
+                spc = spc || (p.spectra && (hears_ch(p, pc(ch))));
             if (spc && spec.size() >= 11)
                 rotor_spectra.target = v < 64 ? spec[7] : spec[8];
         }
@@ -11757,7 +11908,7 @@ struct Part {
             // as the cards switch them -- 0 the cabinet in the room, else two
             // mics v x pi / 127 apart (over a Rotary type's Separate too)
             for (Patch &p : patches)
-                if (p.channel < 0 || p.channel == pc(ch)) {
+                if (hears_ch(p, pc(ch))) {
                     p.rot_mode = v == 0 ? 0 : 1;
                     p.rot_sep = v == 0 ? -1.0 : M_PI * v / 127.0;
                 }
@@ -11766,7 +11917,7 @@ struct Part {
             cc_scan[ch] = v;                           // the scanner's selector (_scan_stamp)
             if (scan_async)                         // ...its new position prepared (_scan_prefetch)
                 for (const Patch &p : patches)
-                    if (p.scanner && (p.channel < 0 || p.channel == pc(ch))) {
+                    if (p.scanner && (hears_ch(p, pc(ch)))) {
                         std::pair<int, int> st = scan_setting(p, ch);
                         if (st.first) {
                             std::unique_lock<std::mutex> lk(scan_mu, std::defer_lock);
@@ -11926,7 +12077,7 @@ struct Part {
             // CC11's squared law on the part, the notes sounding rescaled,
             // floored at -80 dB
             for (const Patch &p : patches) {
-                if (!(p.leslie || p.wheel_swell || p.amp > 0.0) || !(p.channel < 0 || p.channel == pc(ch)))
+                if (!(p.leslie || p.wheel_swell || p.amp > 0.0) || !(hears_ch(p, pc(ch))))
                     continue;
                 if (cc == NV_CC_DRIVE && !(p.amp > 0.0))
                     continue;                       // (CC12 the drive's: the swell is the wheel's route alone)
@@ -11954,7 +12105,7 @@ struct Part {
             // (not the double siren's: its wheel is the crank and nothing else)
             for (size_t pi = 0; pi < patches.size(); pi++)
                 if (patches[pi].organ && patches[pi].organ->n_order && !patches[pi].organ->siren_up
-                    && (patches[pi].channel < 0 || patches[pi].channel == pc(ch)))
+                    && (hears_ch(patches[pi], pc(ch))))
                     crescendo((int)pi, v, n0);
         } else if ((cc == NV_CC_DETUNE || wr) && detune_wheel) {
             static const int steps[3] = {0, 64, 127};       // live.DETUNE_STEPS: min(), the first of a tie
@@ -11974,32 +12125,32 @@ struct Part {
             bool mouth = false;
             for (const Patch &p : patches) {
                 const NoteClass *k = p.drums ? nullptr : nv_tcache_class(p.cache, p.program);
-                mouth = mouth || ((p.channel < 0 || p.channel == pc(ch)) && k && k->flt_set == 2 && k->flt_k == 4);
+                mouth = mouth || ((hears_ch(p, pc(ch))) && k && k->flt_set == 2 && k->flt_k == 4);
             }
             if (mouth)
                 tone_ctl(ch, true, n0, v);
         }
         if (cc == 1)                            // LFO 2's depth (live's 'lfo2' role)
             for (const Patch &p : patches)
-                if ((p.channel < 0 || p.channel == pc(ch)) && lfo2_role(p))
+                if ((hears_ch(p, pc(ch))) && lfo2_role(p))
                     lfo2_w[p.pid] = v / 127.0;
         if (cc == 1) {                          // THE MOD WHEEL IS VIBRATO (live's 'vibrato' role)
             bool any = false;
             for (const Patch &p : patches)
-                any = any || (vib_role(p) && (p.channel < 0 || p.channel == pc(ch)));
+                any = any || (vib_role(p) && (hears_ch(p, pc(ch))));
             if (any) {
                 double w = v / 127.0;
                 double cents = modrange[ch] >= 0.0 ? modrange[ch] : mod_cents;
                 vib_mod[ch] = pow(2.0, cents * w / 1200.0) - 1.0;
                 vib_modw[ch] = w;
                 for (const Patch &p : patches)
-                    if (vib_role(p) && (p.channel < 0 || p.channel == pc(ch)))
+                    if (vib_role(p) && (hears_ch(p, pc(ch))))
                         vib_apply(p, ch, n0);
             }
         }
         if (cc == NV_CC_DRONES || wr)           // THE DRONES (live's 'drones' job: CC18, or the wheel's route)
             for (int pi = 0; pi < (int)patches.size(); pi++) {
-                if (!(patches[pi].channel < 0 || patches[pi].channel == pc(ch)))
+                if (!(hears_ch(patches[pi], pc(ch))))
                     continue;
                 Use u(*this, pi);
                 const NoteClass *k = drone_class();
@@ -12016,7 +12167,7 @@ struct Part {
             }
         if (cc == NV_CC_DRONES || wr)           // THE PUNGI's DRONE NOTE (live's 'drone note': CC18, or the route)
             for (int pi = 0; pi < (int)patches.size(); pi++) {
-                if (!(patches[pi].channel < 0 || patches[pi].channel == pc(ch)))
+                if (!(hears_ch(patches[pi], pc(ch))))
                     continue;
                 Use u(*this, pi);
                 const NoteClass *k = dnote_class();
@@ -12032,7 +12183,7 @@ struct Part {
             }
         if (cc == NV_CC_TONE || wr)             // A CLAVINET's TONE ROCKERS (live's 'tone' job: CC70, or the route)
             for (const Patch &p : patches) {
-                if (!p.clav || !(p.channel < 0 || p.channel == pc(ch)))
+                if (!p.clav || !(hears_ch(p, pc(ch))))
                     continue;
                 int step = (int)nearbyint(v / 127.0 * 4.0);
                 auto it = clav_step.find(p.pid);
@@ -14928,6 +15079,7 @@ struct Part {
                 && !open_ring.count(std::make_tuple((long long)std::get<0>(kv.first), ck.first, ck.second))
                 && !organ_sustaining(ck.first, ck.second)
                 && !prolonged(std::get<0>(kv.first), ck.first, ck.second)
+                && !(ck.first == PIPE_CH && con_holds(kv.first))     // (a console's pipe: its routes hold it)
                 && std::none_of(cutting.begin(), cutting.end(), [&](const Cut &c) {
                        return c.pid == std::get<0>(kv.first) && c.ch == ck.first && c.cnote == ck.second;
                    }))
@@ -15762,6 +15914,19 @@ void nv_part_patch_range(void *h, int i, int channel, unsigned excl, int lo, int
     p.transpose = transpose;
     if (P->cur == i)                        // (the patch in use: the part's copy too)
         P->transpose = transpose;
+}
+
+// AN ORGAN CONSOLE's KEYBOARDS (live's Part.keyboards): the channel each is
+// played on, the first the patch's own channel; n 0 one keyboard as it was
+void nv_part_patch_keyboards(void *h, int i, int n, const int *chs)
+{
+    nv::slab::Part *P = (nv::slab::Part *)h;
+    if (i < 0 || i >= (int)P->patches.size())
+        return;
+    nv::slab::Part::Patch &p = P->patches[i];
+    p.kbd.assign(chs, chs + (n > 0 ? n : 0));
+    if (n > 0)
+        p.channel = chs[0];
 }
 
 // A PATCH's LEVEL AND MUTE (live's part.level_db, part.muted), read as a
