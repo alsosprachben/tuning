@@ -1,0 +1,91 @@
+// pipesim.h -- AN ORGAN PIPE FROM ITS CONSTRUCTION, on the device: the flue
+// and reed simulators of examples/fluepipe_sim.py, reedpipe_sim.py and
+// pipe_impedance.py, and organ_bake.py's tables from them, in C++ (the ORGAN
+// BUILDER card, Ben 2026-12-03: "I want the renderer tech to be the thing that
+// sells"). Python stays the reference: examples/pipesim_check.py holds the two
+// together. No audio-thread use: a stop is baked on a worker thread, seconds.
+#pragma once
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+// A flue stop's construction (fluepipe_sim.STOPS): the scale's diameter at
+// 8' C (65.406 Hz) and its halving in semitones, the mouth's width as a share
+// of the circumference, the cut-up over the mouth's width, the windway over
+// the diameter, the foot pressure (Pa), the end, the lip's offset over the
+// windway, the jet's saturation (<0: ETA_SAT), the voicer's treble cut-up
+// (voice_lower), a narrow string reached from the principal (morph).
+enum { NV_PS_OPEN = 0, NV_PS_STOPPED = 1, NV_PS_CHIMNEY = 2, NV_PS_CONICAL = 3 };
+typedef struct {
+    double d_c, halve, mouth, cutup, flue, pressure;
+    int end;
+    double chim_l, chim_r;      // a chimney's length and radius over the body's (0: 0.3, 0.3)
+    double taper;               // a conical pipe's top radius over its mouth's (0: 0.5)
+    int wood;
+    double offset;              // (fluepipe_sim's default 0.1; every stop there sets 1.0)
+    double sat;                 // <0: ETA_SAT; 0: none
+    int voice_lower;            // 1 as fluepipe_sim's default
+    int morph;
+} NvFlueStop;
+
+// A reed stop's resonator and tongue (reedpipe_sim.STOPS): an inverted cone
+// (top and shallot radii at 65.406 Hz) or a cylinder, its length a share of an
+// open pipe's, its halving, the pressure; a harmonic resonator from
+// harmonic_from Hz (0: none), a short one cut to tune_to x the note, St
+// Hilaire's drive, the tongue's tuning (0: TONGUE_TUNE) and the voicer moving
+// it to the note (tune_tongue), the rest gap (0: BEAT), the tongue's length scale
+// (0: 1).
+enum { NV_PS_CONE = 0, NV_PS_CYLINDER = 1 };
+typedef struct {
+    int form;
+    double length, a_top_c, a_in_c, a_cyl_c, halve, pressure;
+    double harmonic_from, tune_to, st_hilaire, tongue_tune, beat, tongue_scale;
+    int tune_tongue, untuned;
+} NvReedStop;
+
+// ---- the pieces, for the check against Python ----
+// Z(f) of a chain of cylinders (L, a, loss each) from its driven end, the far
+// end 0 open, 1 closed, 2 a chimney (end_l, end_a); out: n complex (re, im)
+void nv_ps_impedance(const double *f, int n, const double *secs, int nsec, int end, double end_l, double end_a,
+                     double *out);
+// the flue's steady tone by harmonic balance at f0 (pressure <= 0: its own),
+// started from guess (2*32 values, or null); out: played Hz, cost, level dB,
+// db[32] re h1, sol[64] (the solution), L; returns nfev
+int nv_ps_flue_steady(const NvFlueStop *s, double f0, double pressure, const double *guess, double *fr,
+                      double *cost, double *lvl, double *db, double *sol, double *L);
+// the reed's tone with its tongue tuned (reedpipe_sim.tuned_tone): played Hz,
+// db[32], level dB, share of time shut; secs held
+void nv_ps_reed_tone(const NvReedStop *s, double f0, double secs, double *fr, double *db, double *lvl,
+                     double *closed);
+
+void nv_ps_flue_speech(const NvFlueStop *s, double f0, double *rises, double *cycles, double *exp, double *fr);
+
+// ---- a stop baked (organ_bake.simulate / wind_response / organ_levels.simulate) ----
+typedef struct {
+    int n_pts;
+    double pts_hz[8], pts_g[8][32];     // the radiated harmonics (amplitude re h1) at the anchors
+    double cycles, exp;                 // speech: the fundamental's build in periods, the uppers' lead
+    int n_cyc;
+    double cyc_hz[6], cyc_all[6], exp_all[6];   // ...key by key (written C2..C7 at the rank's pitch)
+    double wind_a, wind_b;              // pitch ~ p^a, level ~ p^b about the voiced pressure
+    double draw_at_unit, draw_exp;      // the draw m^3/s at 261.6 Hz, ~ (f/261.6)^e
+    int n_lvl;
+    double lvl_hz[8], lvl_db[8];        // the radiated level at written C1..C7 x ratio (simulator dB)
+    double seconds;                     // how long it took
+    int ok;                             // 0: did not sound anywhere
+} NvBakedStop;
+
+// speech: 0 none, 1 by the onset (principals), 2 by the modes (flutes,
+// strings: the reference principal's speech scaled by mode time constants),
+// 3 by the tongue (reeds). The reference (2) is ref + ref_cycles/ref_exp.
+// progress (may be null) is called with 0..1; cancel (may be null) stops it.
+int nv_ps_bake_flue(const NvFlueStop *s, double ratio, const double *anchors, int n_anch, int speech,
+                    const NvFlueStop *ref, double ref_cycles, double ref_exp, NvBakedStop *out,
+                    void (*progress)(void *, double), void *ctx, const volatile int *cancel);
+int nv_ps_bake_reed(const NvReedStop *s, double ratio, const double *anchors, int n_anch, NvBakedStop *out,
+                    void (*progress)(void *, double), void *ctx, const volatile int *cancel);
+
+#ifdef __cplusplus
+}
+#endif

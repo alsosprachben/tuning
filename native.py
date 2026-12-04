@@ -506,7 +506,7 @@ def _lib_units(apple):
                  os.path.join(HERE, 'registercore.c'))]
              + [(f[:-4], cxx, nat(f)) for f in ('livereg.cpp', 'gpu.cpp', 'tuner.cpp', 'bend.cpp', 'leslie.cpp',
                                                 'tubeamp.cpp', 'scanner.cpp', 'reed.cpp', 'epiano.cpp',
-                                                'efxchain.cpp')]
+                                                'efxchain.cpp', 'pipesim.cpp')]
              # (macOS: the GPU on Metal too -- gpu.cpp's nv_cl_* call it under TUNING_GPU_API=metal)
              + ([('gpu_metal', cxx + ['-x', 'objective-c++', '-fobjc-arc'], nat('gpu_metal.mm'))]
                 if apple else [])
@@ -529,7 +529,7 @@ def _load():
                                                        'live.cpp', 'slab.cpp', 'live.h', 'livereg.cpp', 'gpu.cpp', 'gpu_metal.mm',
                                                        'tuner.cpp', 'tunertables.h', 'bend.cpp', 'organ.c',
                                                        'npyrandom.c', 'npyrandom.h', 'pocketfft.c', 'efxrev.c', 'leslie.cpp', 'tubeamp.cpp', 'scanner.cpp', 'reed.cpp',
-                                                       'epiano.cpp', 'efxchain.cpp', 'roomtail.cpp', 'host.cpp', 'hostsession.cpp', 'uiapi.cpp', 'session.h', 'hostint.h', 'hostlive.h', 'host.h', 'livebus.cpp',
+                                                       'epiano.cpp', 'efxchain.cpp', 'pipesim.cpp', 'roomtail.cpp', 'host.cpp', 'hostsession.cpp', 'uiapi.cpp', 'session.h', 'hostint.h', 'hostlive.h', 'host.h', 'livebus.cpp',
                                                        'relocate.h', 'selfexe.h', 'lfqueue.h', 'rtjoin.h', 'rtsem.h', 'rubfill.h',
                                                        'nvroomtail.cpp', 'nvrender.cpp', 'kernels.cpp', 'audioplay.cpp')]
             + [os.path.join(HERE, f) for f in ('roomcore.c', 'registercore.c', 'tapkernel.c', 'convolver.c')

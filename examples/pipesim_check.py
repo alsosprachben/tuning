@@ -1,0 +1,276 @@
+#!/usr/bin/env python3
+"""THE PIPE PHYSICS IN C++ (native/pipesim.cpp) AGAINST PYTHON'S (the ORGAN
+BUILDER, Ben 2026-12-03): the device builds a user's stops from their
+construction as examples/organ_bake.py built GM 19's, so the two must agree.
+
+    python3 examples/pipesim_check.py [--lib=PATH] [--pieces] [--bake [CLASS ...]]
+
+--pieces  the parts against fluepipe_sim / reedpipe_sim / pipe_impedance run
+          here: a pipe's Z(f), a flue's steady tone, a reed's tuned tone
+--bake    each GM 19 stop baked in C++ against what the Python bake left:
+          its bare tables (organ_bare_tables.json), its speech and wind
+          (tonelib's class), its levels (organ_levels' cache, where there is one)
+
+Tolerances: a harmonic to h16 within 0.5 dB where it is above -40 dB re h1
+(below that, 1.5 dB or 0.0003 in amplitude); speech cycles 5 %, its exponent
+0.05; wind exponents 2 % (pitch 0.002 absolute), draw 2 %; levels 0.3 dB.
+Exit 1 if anything is off.
+"""
+import ctypes
+import json
+import math
+import os
+import sys
+import time
+
+import numpy as np
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(HERE)
+sys.path[:0] = [ROOT, HERE]
+
+
+class Flue(ctypes.Structure):
+    _fields_ = [("d_c", ctypes.c_double), ("halve", ctypes.c_double), ("mouth", ctypes.c_double),
+                ("cutup", ctypes.c_double), ("flue", ctypes.c_double), ("pressure", ctypes.c_double),
+                ("end", ctypes.c_int), ("chim_l", ctypes.c_double), ("chim_r", ctypes.c_double),
+                ("taper", ctypes.c_double), ("wood", ctypes.c_int), ("offset", ctypes.c_double),
+                ("sat", ctypes.c_double), ("voice_lower", ctypes.c_int), ("morph", ctypes.c_int)]
+
+
+class Reed(ctypes.Structure):
+    _fields_ = [("form", ctypes.c_int), ("length", ctypes.c_double), ("a_top_c", ctypes.c_double),
+                ("a_in_c", ctypes.c_double), ("a_cyl_c", ctypes.c_double), ("halve", ctypes.c_double),
+                ("pressure", ctypes.c_double), ("harmonic_from", ctypes.c_double), ("tune_to", ctypes.c_double),
+                ("st_hilaire", ctypes.c_double), ("tongue_tune", ctypes.c_double), ("beat", ctypes.c_double),
+                ("tongue_scale", ctypes.c_double), ("tune_tongue", ctypes.c_int), ("untuned", ctypes.c_int)]
+
+
+class Baked(ctypes.Structure):
+    _fields_ = [("n_pts", ctypes.c_int), ("pts_hz", ctypes.c_double * 8), ("pts_g", (ctypes.c_double * 32) * 8),
+                ("cycles", ctypes.c_double), ("exp", ctypes.c_double), ("n_cyc", ctypes.c_int),
+                ("cyc_hz", ctypes.c_double * 6), ("cyc_all", ctypes.c_double * 6), ("exp_all", ctypes.c_double * 6),
+                ("wind_a", ctypes.c_double),
+                ("wind_b", ctypes.c_double), ("draw_at_unit", ctypes.c_double), ("draw_exp", ctypes.c_double),
+                ("n_lvl", ctypes.c_int), ("lvl_hz", ctypes.c_double * 8), ("lvl_db", ctypes.c_double * 8),
+                ("seconds", ctypes.c_double), ("ok", ctypes.c_int)]
+
+
+ENDS = {"open": 0, "stopped": 1, "chimney": 2, "conical": 3}
+
+
+def flue_of(d):
+    """fluepipe_sim.STOPS' dict as the C struct"""
+    cl, cr = d.get("chimney", (0.0, 0.0))
+    return Flue(d_c=d["d_c"], halve=d["halve"], mouth=d["mouth"], cutup=d["cutup"], flue=d["flue"],
+                pressure=d["pressure"], end=ENDS[d["end"]], chim_l=cl, chim_r=cr, taper=d.get("taper", 0.0),
+                wood=int(bool(d.get("wood", False))), offset=d.get("offset", 0.1),
+                sat=d.get("sat", -1.0), voice_lower=int(d.get("voice_lower", True)), morph=int(bool(d.get("morph"))))
+
+
+def reed_of(d):
+    return Reed(form=0 if d["form"] == "cone" else 1, length=d["length"], a_top_c=d.get("a_top_c", 0.0),
+                a_in_c=d.get("a_in_c", 0.0), a_cyl_c=d.get("a_cyl_c", 0.0), halve=d["halve"],
+                pressure=d["pressure"], harmonic_from=d.get("harmonic_from", 0.0), tune_to=d.get("tune_to", 0.0),
+                st_hilaire=d.get("st_hilaire", 0.0), tongue_tune=d.get("tongue_tune", 0.0),
+                beat=d.get("beat", 0.0), tongue_scale=d.get("tongue_scale", 0.0),
+                tune_tongue=int(bool(d.get("tune_tongue"))), untuned=int(bool(d.get("untuned"))))
+
+
+def load(path):
+    L = ctypes.CDLL(path)
+    P = ctypes.c_void_p
+    D = ctypes.c_double
+    L.nv_ps_impedance.argtypes = [P, ctypes.c_int, P, ctypes.c_int, ctypes.c_int, D, D, P]
+    L.nv_ps_flue_steady.argtypes = [ctypes.POINTER(Flue), D, D, P, P, P, P, P, P, P]
+    L.nv_ps_flue_steady.restype = ctypes.c_int
+    L.nv_ps_reed_tone.argtypes = [ctypes.POINTER(Reed), D, D, P, P, P, P]
+    L.nv_ps_bake_flue.argtypes = [ctypes.POINTER(Flue), D, P, ctypes.c_int, ctypes.c_int, ctypes.POINTER(Flue),
+                                  D, D, ctypes.POINTER(Baked), P, P, P]
+    L.nv_ps_bake_reed.argtypes = [ctypes.POINTER(Reed), D, P, ctypes.c_int, ctypes.POINTER(Baked), P, P, P]
+    return L
+
+
+def ptr(a):
+    return a.ctypes.data_as(ctypes.c_void_p)
+
+
+BAD = []
+
+
+def want(ok, what):
+    print("  %-5s %s" % ("ok" if ok else "WRONG", what), flush=True)
+    if not ok:
+        BAD.append(what)
+
+
+def db_close(a, b, upto=16):
+    """the largest miss over h1..upto, each harmonic at its tolerance"""
+    worst, at = 0.0, 0
+    for k in range(upto):
+        x, y = a[k], b[k]
+        if max(x, y) > -40:
+            miss = abs(x - y) / 0.5
+        else:
+            ax, ay = 10 ** (x / 20), 10 ** (y / 20)
+            miss = min(abs(x - y) / 1.5, abs(ax - ay) / 0.0003)
+        if miss > worst:
+            worst, at = miss, k + 1
+    return worst, at
+
+
+def pieces(L):
+    import pipe_impedance as PI
+    import fluepipe_sim as F
+    import reedpipe_sim as R
+    print("Z(f)")
+    f = np.linspace(30, 9000, 4001)
+    for secs, end, name in (([PI.cylinder(2.3, 0.074)], ("open",), "open cylinder"),
+                            ([PI.cylinder(1.1, 0.05, wood=True)], ("closed",), "stopped wood"),
+                            ([PI.cylinder(0.9, 0.04)], ("chimney", 0.3, 0.012), "chimney"),
+                            ([PI.cone(1.5, 0.004, 0.06)], ("open",), "cone")):
+        z = PI.input_impedance(f, secs, end)
+        flat = PI._flat(secs)
+        s = np.array([[L_, a, loss] for _, L_, a, loss in flat], float).ravel()
+        out = np.zeros(2 * len(f))
+        e = {"open": 0, "closed": 1, "chimney": 2}[end[0]]
+        L.nv_ps_impedance(ptr(f), len(f), ptr(s), len(flat), e, end[1] if len(end) > 1 else 0.0,
+                          end[2] if len(end) > 2 else 0.0, ptr(out))
+        zc = out[0::2] + 1j * out[1::2]
+        rel = float(np.max(np.abs(zc - z) / np.abs(z)))
+        want(rel < 1e-9, "%s: largest relative miss %.1e" % (name, rel))
+    print("a flue's steady tone (harmonic balance, a cold start)")
+    for stop, key in (("principal", 60), ("principal", 48), ("gedakt", 60), ("rohrflute", 72), ("waldflute", 60)):
+        f0 = 440.0 * 2 ** ((key - 69) / 12)
+        t = time.time()
+        fr, db, lvl, info = F.steady(stop, f0)
+        tp = time.time() - t
+        o = {k: np.zeros(n) for k, n in (("fr", 1), ("cost", 1), ("lvl", 1), ("db", 32), ("sol", 64), ("L", 1))}
+        t = time.time()
+        L.nv_ps_flue_steady(flue_of(F.STOPS[stop]), f0, 0.0, None, *(ptr(o[k]) for k in ("fr", "cost", "lvl", "db",
+                                                                                          "sol", "L")))
+        tc = time.time() - t
+        miss, at = db_close(o["db"], db)
+        want(abs(o["fr"][0] / fr - 1) < 1e-4 and miss <= 1 and abs(o["lvl"][0] - lvl) < 0.3,
+             "%s key %d: %.2f Hz (py %.2f), level %.2f (py %.2f), worst h%d at %.2f of its tolerance; "
+             "cost %.1e (py %.1e); %.2f s (py %.1f)" % (stop, key, o["fr"][0], fr, o["lvl"][0], lvl, at, miss,
+                                                         o["cost"][0], info["cost"], tc, tp))
+    print("a reed's tuned tone (the tongue in time)")
+    for stop, key in (("trumpet", 48), ("cromorne", 60), ("oboe", 72), ("voxhumana", 60)):
+        f0 = 440.0 * 2 ** ((key - 69) / 12)
+        t = time.time()
+        fr, db, lvl, info = R.tuned_tone(stop, f0, secs=0.8)
+        tp = time.time() - t
+        o = {k: np.zeros(n) for k, n in (("fr", 1), ("db", 32), ("lvl", 1), ("cl", 1))}
+        t = time.time()
+        L.nv_ps_reed_tone(reed_of(R.STOPS[stop]), f0, 0.8, ptr(o["fr"]), ptr(o["db"]), ptr(o["lvl"]), ptr(o["cl"]))
+        tc = time.time() - t
+        miss, at = db_close(o["db"], db)
+        want(abs(o["fr"][0] / fr - 1) < 1e-6 and miss <= 1 and abs(o["lvl"][0] - lvl) < 0.3,
+             "%s key %d: %.2f Hz (py %.2f), level %.2f (py %.2f), shut %.0f%% (py %.0f%%), worst h%d at %.2f; "
+             "%.2f s (py %.1f)" % (stop, key, o["fr"][0], fr, o["lvl"][0], lvl, 100 * o["cl"][0],
+                                   100 * info["closed"], at, miss, tc, tp))
+
+
+def bake(L, want_classes):
+    import fluepipe_sim as F
+    import reedpipe_sim as R
+    import organ_specs as OS
+    import organ_bake as OB
+    import tonelib as T
+    spec = OS.current()
+    bare = json.load(open(os.path.join(HERE, spec["bare"])))
+    cache = json.load(open(OB.CACHE)) if os.path.exists(OB.CACHE) else {}
+    host = getattr(T, spec["host"])
+    P = getattr(T, spec["reference_class"])
+    ref = flue_of(F.STOPS[spec["classes"][spec["reference_class"]][0]])
+    unit = None
+    for name in want_classes:
+        stop, rank, speech, _lvl = spec["classes"][name]
+        cls = getattr(T, name)
+        ratio = next(r[1] for r in host.stop_ranks if r[0] == rank)
+        # the bake's own anchors (the bare tables'; organ_levels added more to tonelib's since)
+        anchors = np.array([a for a, _ in bare[name]], float)
+        out = Baked()
+        if stop.startswith("reed:"):
+            L.nv_ps_bake_reed(reed_of(R.STOPS[stop[5:]]), ratio, ptr(anchors), len(anchors), ctypes.byref(out),
+                              None, None, None)
+        else:
+            sp = 2 if speech == "modes" else 1 if speech is True else 0
+            L.nv_ps_bake_flue(flue_of(F.STOPS[stop]), ratio, ptr(anchors), len(anchors), sp, ctypes.byref(ref),
+                              P.speech_cycles, P.speech_harmonic_exp, ctypes.byref(out), None, None, None)
+        print("%s (%s, %s): %.1f s" % (name, stop, rank, out.seconds), flush=True)
+        want(out.ok == 1, "  it sounds")
+        if not out.ok:
+            continue
+        for i, (a, g) in enumerate(bare[name]):
+            mine = [20 * math.log10(max(x, 1e-9)) for x in out.pts_g[i]]
+            theirs = [20 * math.log10(max(x, 1e-9)) for x in g]
+            miss, at = db_close(mine, theirs)
+            want(miss <= 1, "  table at %.1f Hz: worst h%d at %.2f of its tolerance (%.1f dB, bake's %.1f)"
+                 % (a, at, miss, mine[at - 1] if at else 0, theirs[at - 1] if at else 0))
+        if speech is True:
+            # the onset's speech against TODAY'S Python bake, run here (a few seconds a
+            # stop): the principals' speech in tonelib is an earlier simulator's (before
+            # JET_PHASE_MAX), which the cache's keys show
+            import tempfile
+            keep = OB.CACHE
+            OB.CACHE = os.path.join(tempfile.gettempdir(), "pipesim_fresh_%d.json" % os.getpid())
+            try:
+                py = OB.simulate(name, {})
+            finally:
+                if os.path.exists(OB.CACHE):
+                    os.remove(OB.CACHE)
+                OB.CACHE = keep
+            # key by key: below written C3 the onset is a RACE of the harmonics (Python's own
+            # values there run -0.1..85 cycles), its outcome moved by the steady solution's
+            # last digits, and the bake's median of six can flip on one such key; so at
+            # least 5 of the 6 keys within 5 % (or 0.5 cycles), the medians reported
+            mine = list(out.cyc_all[:out.n_cyc])
+            theirs = py["cycles_all"]
+            agree = sum(1 for a, b in zip(mine, theirs) if abs(a - b) <= max(0.5, 0.05 * abs(b)))
+            want(len(mine) == len(theirs) and agree >= len(theirs) - 1,
+                 "  speech key by key %s cycles (today's Python %s): %d of %d agree; medians %.2f, exp %.3f "
+                 "(Python %.2f, %.3f; tonelib %.2f, %.3f)"
+                 % ([round(x, 1) for x in mine], [round(x, 1) for x in theirs], agree, len(theirs), out.cycles,
+                    out.exp, py["cycles"], py["exp"], cls.speech_cycles, cls.speech_harmonic_exp))
+        elif speech:
+            want(abs(out.cycles / cls.speech_cycles - 1) < 0.05 and abs(out.exp - cls.speech_harmonic_exp) < 0.05,
+                 "  speech %.2f cycles, exp %.3f (tonelib %.2f, %.3f)" % (out.cycles, out.exp, cls.speech_cycles,
+                                                                         cls.speech_harmonic_exp))
+        if hasattr(cls, "wind_pitch_exp") and "wind_pitch_exp" in cls.__dict__:
+            if name == spec["reference_class"]:
+                unit = out.draw_at_unit
+            du = out.draw_at_unit / unit if unit else float("nan")
+            want(abs(out.wind_a - cls.wind_pitch_exp) < max(0.002, 0.02 * abs(cls.wind_pitch_exp))
+                 and abs(out.wind_b / cls.wind_level_exp - 1) < 0.02
+                 and (unit is None or abs(du / cls.wind_draw_units - 1) < 0.02)
+                 and abs(out.draw_exp - cls.wind_draw_exp) < 0.02,
+                 "  wind: pitch exp %.5f, level exp %.4f, draw %.4g units, exp %.4f (tonelib %.5f, %.4f, %.4g, %.4f)"
+                 % (out.wind_a, out.wind_b, du, out.draw_exp, cls.wind_pitch_exp, cls.wind_level_exp,
+                    cls.wind_draw_units, cls.wind_draw_exp))
+        lk = [k for k in cache if k.startswith("K|") and k.endswith(name + json.dumps([24, 36, 48, 60, 72, 84, 96]))]
+        if lk:
+            py = {float(a): b for a, b in cache[lk[0]].items()}
+            worst = max(abs(out.lvl_db[i] - py[min(py, key=lambda f: abs(f - out.lvl_hz[i]))]) for i in range(out.n_lvl))
+            want(worst < 0.3, "  levels C1..C7: worst miss %.2f dB against organ_levels' cache" % worst)
+
+
+def main(argv):
+    lib = next((a.split("=", 1)[1] for a in argv if a.startswith("--lib=")), None)
+    if lib is None:
+        import native as N
+        lib = N.lib()._name
+    L = load(lib)
+    rest = [a for a in argv[1:] if not a.startswith("--")]
+    if "--pieces" in argv or "--bake" not in argv:
+        pieces(L)
+    if "--bake" in argv:
+        import organ_specs as OS
+        bake(L, rest or list(OS.current()["classes"]))
+    print("pipesim: %d wrong" % len(BAD))
+    return 1 if BAD else 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv))

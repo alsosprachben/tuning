@@ -1,0 +1,1807 @@
+// pipesim.cpp -- the pipe organ's physics on the device (see pipesim.h): the
+// pipe as a resonator (pipe_impedance.py), the flue's jet and lip by harmonic
+// balance and its speech in the frequency domain (fluepipe_sim.py), the
+// beating reed in time (reedpipe_sim.py), and a stop's tables baked from them
+// (organ_bake.py). Each function names the Python it follows; the numbers are
+// the same, the solver is ours (a Levenberg-Marquardt on the augmented least
+// squares where scipy runs MINPACK's): a converged solution is the same
+// solution, which examples/pipesim_check.py holds.
+#include "pipesim.h"
+
+#include <algorithm>
+#include <chrono>
+#include <cmath>
+#include <complex>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <map>
+#include <vector>
+
+extern "C" {
+int nv_pocket_rfft(const double *x, int n, double *out);
+void *nv_npy_new(unsigned long long seed);
+double nv_npy_uniform(void *g);
+void nv_npy_free(void *g);
+}
+
+namespace {
+
+typedef std::complex<double> cx;
+typedef std::vector<double> vd;
+typedef std::vector<cx> vc;
+const cx J(0.0, 1.0);
+const double PI_ = 3.14159265358979323846;
+
+// ---- pipe_impedance.py ----
+const double RHO = 1.204, C = 343.2, MU = 1.813e-5, WOOD_LOSS = 1.6;
+const int CONE_STEPS = 24;
+
+struct Sec {
+    double L, a, loss;
+};
+struct End {
+    int kind;           // 0 open, 1 closed, 2 chimney
+    double L, a;
+};
+
+// keefe(): (Zc, Gamma) of a cylinder of radius a at angular frequency w
+inline void keefe(double w, double a, double loss, cx &zc, cx &gam)
+{
+    w = std::max(w, 1e-6);
+    double S = PI_ * a * a;
+    double rv = a * std::sqrt(RHO * w / MU);
+    double iv = loss / rv;
+    zc = RHO * C / S * cx(1 + 0.369 * iv, -(0.369 * iv + 1.149 * iv * iv + 0.303 * iv * iv * iv));
+    gam = w / C * cx(1.045 * iv + 1.080 * iv * iv + 0.750 * iv * iv * iv, 1 + 1.045 * iv);
+}
+
+// radiation(): an unflanged open end's impedance
+inline cx radiation(double w, double a)
+{
+    double k = w / C, ka = k * a;
+    double dl = a * 0.6133 * (1 + 0.044 * ka * ka) / (1 + 0.19 * ka * ka);
+    cx z(0.25 * ka * ka, k * dl);
+    double zc = RHO * C / (PI_ * a * a);
+    return zc * z / (1.0 + z);
+}
+
+std::vector<Sec> cylinder(double L, double a, bool wood)
+{
+    return {Sec{L, a, wood ? WOOD_LOSS : 1.0}};
+}
+
+std::vector<Sec> cone(double L, double a_in, double a_out, bool wood)
+{
+    std::vector<Sec> out;
+    int n = CONE_STEPS;
+    for (int k = 0; k < n; k++)
+        out.push_back(Sec{L / n, a_in + (a_out - a_in) * (k + 0.5) / n, wood ? WOOD_LOSS : 1.0});
+    return out;
+}
+
+// input_impedance() at one frequency
+cx impedance(double f, const std::vector<Sec> &secs, const End &end)
+{
+    double w = 2 * PI_ * f;
+    cx Z;
+    if (end.kind == 0)
+        Z = radiation(w, secs.back().a);
+    else if (end.kind == 1)
+        Z = cx(1e15, 0.0);
+    else
+        Z = impedance(f, cylinder(end.L, end.a, false), End{0, 0, 0});
+    for (int i = (int)secs.size() - 1; i >= 0; i--) {
+        cx zc, g;
+        keefe(w, secs[i].a, secs[i].loss, zc, g);
+        cx ch = std::cosh(g * secs[i].L), sh = std::sinh(g * secs[i].L);
+        Z = (ch * Z + zc * sh) / (sh * Z / zc + ch);
+    }
+    return Z;
+}
+
+// np.linspace(a, b, n)
+vd linspace(double a, double b, long n)
+{
+    vd y(std::max(n, 0L));
+    if (n <= 0)
+        return y;
+    if (n == 1) {
+        y[0] = a;
+        return y;
+    }
+    double step = (b - a) / (double)(n - 1);
+    for (long i = 0; i < n; i++)
+        y[i] = (double)i * step + a;
+    y[n - 1] = b;
+    return y;
+}
+
+struct Mode {
+    double f, q, pk;
+};
+
+// modes(): the local maxima of |H| on the grid f, each (Hz, Q, |H| at the peak)
+std::vector<Mode> modes(const vd &f, const vc &H, int nmax)
+{
+    size_t n = f.size();
+    vd m(n);
+    for (size_t i = 0; i < n; i++)
+        m[i] = 20 * std::log10(std::abs(H[i]) + 1e-300);
+    std::vector<Mode> out;
+    for (size_t i = 1; i + 1 < n; i++) {
+        if (m[i] > m[i - 1] && m[i] >= m[i + 1]) {
+            double d = 0.5 * (m[i - 1] - m[i + 1]) / (m[i - 1] - 2 * m[i] + m[i + 1]);
+            double fp = f[i] + d * (f[i + 1] - f[i]);
+            double top = m[i] - 0.25 * (m[i - 1] - m[i + 1]) * d;
+            size_t lo = i, hi = i;
+            while (lo > 0 && m[lo] > top - 3.0)
+                lo--;
+            while (hi < n - 1 && m[hi] > top - 3.0)
+                hi++;
+            double bw = f[hi] - f[lo];
+            out.push_back(Mode{fp, bw > 0 ? fp / bw : INFINITY, std::pow(10.0, top / 20)});
+            if ((int)out.size() >= nmax)
+                break;
+        }
+    }
+    return out;
+}
+
+double median(vd v)
+{
+    if (v.empty())
+        return NAN;
+    std::sort(v.begin(), v.end());
+    size_t n = v.size();
+    return n % 2 ? v[n / 2] : 0.5 * (v[n / 2 - 1] + v[n / 2]);
+}
+
+// np.polyfit(x, y, 1): (slope, intercept)
+void line_fit(const vd &x, const vd &y, double &slope, double &icpt)
+{
+    double mx = 0, my = 0;
+    size_t n = x.size();
+    for (size_t i = 0; i < n; i++)
+        mx += x[i], my += y[i];
+    mx /= n, my /= n;
+    double sxy = 0, sxx = 0;
+    for (size_t i = 0; i < n; i++)
+        sxy += (x[i] - mx) * (y[i] - my), sxx += (x[i] - mx) * (x[i] - mx);
+    slope = sxx > 0 ? sxy / sxx : 0.0;
+    icpt = my - slope * mx;
+}
+
+// ---- a radix-2 FFT for the harmonic balance's one period ----
+struct Fft {
+    int n = 0;
+    vc tw;
+    std::vector<int> rev;
+    explicit Fft(int n_) : n(n_), tw(n_ / 2), rev(n_)
+    {
+        for (int k = 0; k < n / 2; k++)
+            tw[k] = std::polar(1.0, -2 * PI_ * k / n);
+        int bits = 0;
+        while ((1 << bits) < n)
+            bits++;
+        for (int i = 0; i < n; i++) {
+            int r = 0;
+            for (int b = 0; b < bits; b++)
+                if (i & (1 << b))
+                    r |= 1 << (bits - 1 - b);
+            rev[i] = r;
+        }
+    }
+    // X_k = sum x_n e^{-2 pi i k n / N}, in place
+    void fwd(cx *a) const
+    {
+        for (int i = 0; i < n; i++)
+            if (i < rev[i])
+                std::swap(a[i], a[rev[i]]);
+        for (int len = 2; len <= n; len <<= 1) {
+            int step = n / len;
+            for (int i = 0; i < n; i += len)
+                for (int j = 0; j < len / 2; j++) {
+                    cx u = a[i + j], v = a[i + j + len / 2] * tw[j * step];
+                    a[i + j] = u + v;
+                    a[i + j + len / 2] = u - v;
+                }
+        }
+    }
+    // one period of the real signal whose harmonics 1..nh are H (and a mean H0)
+    void synth(const cx *H, int nh, double *x, cx *work, cx h0 = 0.0) const
+    {
+        std::fill(work, work + n, cx(0.0));
+        for (int k = 1; k <= nh; k++)
+            work[k] = std::conj(H[k - 1]);
+        fwd(work);
+        for (int i = 0; i < n; i++)
+            x[i] = work[i].real() + h0.real();
+    }
+    // harmonics 1..nh of one period (np.fft.rfft(x)[1:nh+1] * 2 / N); mean into *h0
+    void harm(const double *x, int nh, cx *H, cx *work, double *h0 = nullptr) const
+    {
+        for (int i = 0; i < n; i++)
+            work[i] = x[i];
+        fwd(work);
+        for (int k = 1; k <= nh; k++)
+            H[k - 1] = work[k] * (2.0 / n);
+        if (h0)
+            *h0 = work[0].real() / n;
+    }
+};
+
+// ---- MINPACK's lmdif (Moré, Garbow, Hillstrom 1980), as scipy's least_squares
+// method "lm" runs it: forward differences at sqrt(eps) |x|, diag = 1 (scipy's
+// x_scale 1.0: mode 2), the first step bound factor 100. The same algorithm, so
+// the same path from the same start: a multi-basin solve (a cold start at the
+// edge of a regime) lands where Python's did. Column-major (i + j ld).
+struct LmOut {
+    double cost;
+    int nfev;
+};
+
+static double enorm(int n, const double *x)
+{
+    double s = 0;
+    for (int i = 0; i < n; i++)
+        s += x[i] * x[i];
+    return std::sqrt(s);
+}
+
+// qrfac: A = Q R with column pivoting; R's diagonal into rdiag, the column norms into acnorm
+static void qrfac(int m, int n, double *a, int lda, int *ipvt, double *rdiag, double *acnorm, double *wa)
+{
+    const double epsmch = 2.220446049250313e-16;
+    for (int j = 0; j < n; j++) {
+        acnorm[j] = enorm(m, a + (size_t)j * lda);
+        rdiag[j] = acnorm[j];
+        wa[j] = rdiag[j];
+        ipvt[j] = j;
+    }
+    int minmn = std::min(m, n);
+    for (int j = 0; j < minmn; j++) {
+        int kmax = j;
+        for (int k = j; k < n; k++)
+            if (rdiag[k] > rdiag[kmax])
+                kmax = k;
+        if (kmax != j) {
+            for (int i = 0; i < m; i++)
+                std::swap(a[i + (size_t)j * lda], a[i + (size_t)kmax * lda]);
+            rdiag[kmax] = rdiag[j];
+            wa[kmax] = wa[j];
+            std::swap(ipvt[j], ipvt[kmax]);
+        }
+        double *aj = a + (size_t)j * lda;
+        double ajnorm = enorm(m - j, aj + j);
+        if (ajnorm != 0.0) {
+            if (aj[j] < 0.0)
+                ajnorm = -ajnorm;
+            for (int i = j; i < m; i++)
+                aj[i] /= ajnorm;
+            aj[j] += 1.0;
+            for (int k = j + 1; k < n; k++) {
+                double *ak = a + (size_t)k * lda;
+                double sum = 0.0;
+                for (int i = j; i < m; i++)
+                    sum += aj[i] * ak[i];
+                double temp = sum / aj[j];
+                for (int i = j; i < m; i++)
+                    ak[i] -= temp * aj[i];
+                if (rdiag[k] != 0.0) {
+                    temp = ak[j] / rdiag[k];
+                    rdiag[k] *= std::sqrt(std::max(0.0, 1.0 - temp * temp));
+                    double q = rdiag[k] / wa[k];
+                    if (0.05 * q * q <= epsmch) {
+                        rdiag[k] = enorm(m - j - 1, ak + j + 1);
+                        wa[k] = rdiag[k];
+                    }
+                }
+            }
+        }
+        rdiag[j] = -ajnorm;
+    }
+}
+
+// qrsolv: the least squares solution of A x = b, D x = 0 from A P = Q R
+static void qrsolv(int n, double *r, int ldr, const int *ipvt, const double *diag, const double *qtb, double *x,
+                   double *sdiag, double *wa)
+{
+    auto R = [&](int i, int j) -> double & { return r[i + (size_t)j * ldr]; };
+    for (int j = 0; j < n; j++) {
+        for (int i = j; i < n; i++)
+            R(i, j) = R(j, i);
+        x[j] = R(j, j);
+        wa[j] = qtb[j];
+    }
+    for (int j = 0; j < n; j++) {
+        int l = ipvt[j];
+        if (diag[l] != 0.0) {
+            for (int k = j; k < n; k++)
+                sdiag[k] = 0.0;
+            sdiag[j] = diag[l];
+            double qtbpj = 0.0;
+            for (int k = j; k < n; k++) {
+                if (sdiag[k] == 0.0)
+                    continue;
+                double sn, cs;
+                if (std::fabs(R(k, k)) < std::fabs(sdiag[k])) {
+                    double cotan = R(k, k) / sdiag[k];
+                    sn = 0.5 / std::sqrt(0.25 + 0.25 * cotan * cotan);
+                    cs = sn * cotan;
+                } else {
+                    double tn = sdiag[k] / R(k, k);
+                    cs = 0.5 / std::sqrt(0.25 + 0.25 * tn * tn);
+                    sn = cs * tn;
+                }
+                R(k, k) = cs * R(k, k) + sn * sdiag[k];
+                double temp = cs * wa[k] + sn * qtbpj;
+                qtbpj = -sn * wa[k] + cs * qtbpj;
+                wa[k] = temp;
+                for (int i = k + 1; i < n; i++) {
+                    temp = cs * R(i, k) + sn * sdiag[i];
+                    sdiag[i] = -sn * R(i, k) + cs * sdiag[i];
+                    R(i, k) = temp;
+                }
+            }
+        }
+        sdiag[j] = R(j, j);
+        R(j, j) = x[j];
+    }
+    int nsing = n;
+    for (int j = 0; j < n; j++) {
+        if (sdiag[j] == 0.0 && nsing == n)
+            nsing = j;
+        if (nsing < n)
+            wa[j] = 0.0;
+    }
+    for (int k = 0; k < nsing; k++) {
+        int j = nsing - 1 - k;
+        double sum = 0.0;
+        for (int i = j + 1; i < nsing; i++)
+            sum += R(i, j) * wa[i];
+        wa[j] = (wa[j] - sum) / sdiag[j];
+    }
+    for (int j = 0; j < n; j++)
+        x[ipvt[j]] = wa[j];
+}
+
+// lmpar: the Levenberg-Marquardt parameter for a step of length about delta
+static void lmpar(int n, double *r, int ldr, const int *ipvt, const double *diag, const double *qtb, double delta,
+                  double &par, double *x, double *sdiag, double *wa1, double *wa2)
+{
+    const double dwarf = 2.2250738585072014e-308;
+    auto R = [&](int i, int j) -> double & { return r[i + (size_t)j * ldr]; };
+    int nsing = n;
+    for (int j = 0; j < n; j++) {
+        wa1[j] = qtb[j];
+        if (R(j, j) == 0.0 && nsing == n)
+            nsing = j;
+        if (nsing < n)
+            wa1[j] = 0.0;
+    }
+    for (int k = 0; k < nsing; k++) {
+        int j = nsing - 1 - k;
+        wa1[j] /= R(j, j);
+        double temp = wa1[j];
+        for (int i = 0; i < j; i++)
+            wa1[i] -= R(i, j) * temp;
+    }
+    for (int j = 0; j < n; j++)
+        x[ipvt[j]] = wa1[j];
+    int iter = 0;
+    for (int j = 0; j < n; j++)
+        wa2[j] = diag[j] * x[j];
+    double dxnorm = enorm(n, wa2);
+    double fp = dxnorm - delta;
+    if (fp <= 0.1 * delta) {
+        par = 0.0;
+        return;
+    }
+    double parl = 0.0;
+    if (nsing >= n) {
+        for (int j = 0; j < n; j++) {
+            int l = ipvt[j];
+            wa1[j] = diag[l] * (wa2[l] / dxnorm);
+        }
+        for (int j = 0; j < n; j++) {
+            double sum = 0.0;
+            for (int i = 0; i < j; i++)
+                sum += R(i, j) * wa1[i];
+            wa1[j] = (wa1[j] - sum) / R(j, j);
+        }
+        double temp = enorm(n, wa1);
+        parl = ((fp / delta) / temp) / temp;
+    }
+    for (int j = 0; j < n; j++) {
+        double sum = 0.0;
+        for (int i = 0; i <= j; i++)
+            sum += R(i, j) * qtb[i];
+        wa1[j] = sum / diag[ipvt[j]];
+    }
+    double gnorm = enorm(n, wa1);
+    double paru = gnorm / delta;
+    if (paru == 0.0)
+        paru = dwarf / std::min(delta, 0.1);
+    par = std::max(par, parl);
+    par = std::min(par, paru);
+    if (par == 0.0)
+        par = gnorm / dxnorm;
+    while (true) {
+        iter++;
+        if (par == 0.0)
+            par = std::max(dwarf, 0.001 * paru);
+        double temp = std::sqrt(par);
+        for (int j = 0; j < n; j++)
+            wa1[j] = temp * diag[j];
+        qrsolv(n, r, ldr, ipvt, wa1, qtb, x, sdiag, wa2);
+        for (int j = 0; j < n; j++)
+            wa2[j] = diag[j] * x[j];
+        dxnorm = enorm(n, wa2);
+        temp = fp;
+        fp = dxnorm - delta;
+        if (std::fabs(fp) <= 0.1 * delta || (parl == 0.0 && fp <= temp && temp < 0.0) || iter == 10)
+            break;
+        for (int j = 0; j < n; j++) {
+            int l = ipvt[j];
+            wa1[j] = diag[l] * (wa2[l] / dxnorm);
+        }
+        for (int j = 0; j < n; j++) {
+            wa1[j] /= sdiag[j];
+            temp = wa1[j];
+            for (int i = j + 1; i < n; i++)
+                wa1[i] -= R(i, j) * temp;
+        }
+        temp = enorm(n, wa1);
+        double parc = ((fp / delta) / temp) / temp;
+        if (fp > 0.0)
+            parl = std::max(parl, par);
+        if (fp < 0.0)
+            paru = std::min(paru, par);
+        par = std::max(parl, par + parc);
+    }
+    if (iter == 0)
+        par = 0.0;
+}
+
+template <class F>
+LmOut lm(F &&fcn, vd &xv, int m, int maxfev, double ftol, double xtol, double gtol = 1e-8)
+{
+    const double epsmch = 2.220446049250313e-16, factor = 100.0;
+    int n = (int)xv.size();
+    double *x = xv.data();
+    vd fvec(m), fjac((size_t)m * n), diag(n, 1.0), qtf(n), wa1(n), wa2(n), wa3(n), wa4(m);
+    std::vector<int> ipvt(n);
+    const double eps = std::sqrt(epsmch);
+    fcn(x, fvec.data());
+    int nfev = 1;
+    double fnorm = enorm(m, fvec.data());
+    double par = 0.0, delta = 0.0, xnorm = 0.0;
+    int iter = 1, info = 0;
+    while (true) {
+        // fdjac2
+        for (int j = 0; j < n; j++) {
+            double temp = x[j], h = eps * std::fabs(temp);
+            if (h == 0.0)
+                h = eps;
+            x[j] = temp + h;
+            fcn(x, wa4.data());
+            x[j] = temp;
+            for (int i = 0; i < m; i++)
+                fjac[i + (size_t)j * m] = (wa4[i] - fvec[i]) / h;
+        }
+        nfev += n;
+        qrfac(m, n, fjac.data(), m, ipvt.data(), wa1.data(), wa2.data(), wa3.data());
+        if (iter == 1) {
+            for (int j = 0; j < n; j++)
+                wa3[j] = diag[j] * x[j];
+            xnorm = enorm(n, wa3.data());
+            delta = factor * xnorm;
+            if (delta == 0.0)
+                delta = factor;
+        }
+        for (int i = 0; i < m; i++)
+            wa4[i] = fvec[i];
+        for (int j = 0; j < std::min(m, n); j++) {
+            double fjj = fjac[j + (size_t)j * m];
+            if (fjj != 0.0) {
+                double sum = 0.0;
+                for (int i = j; i < m; i++)
+                    sum += fjac[i + (size_t)j * m] * wa4[i];
+                double temp = -sum / fjj;
+                for (int i = j; i < m; i++)
+                    wa4[i] += fjac[i + (size_t)j * m] * temp;
+            }
+            fjac[j + (size_t)j * m] = wa1[j];
+            qtf[j] = wa4[j];
+        }
+        double gnorm = 0.0;
+        if (fnorm != 0.0) {
+            for (int j = 0; j < n; j++) {
+                int l = ipvt[j];
+                if (wa2[l] != 0.0) {
+                    double sum = 0.0;
+                    for (int i = 0; i <= j; i++)
+                        sum += fjac[i + (size_t)j * m] * (qtf[i] / fnorm);
+                    gnorm = std::max(gnorm, std::fabs(sum / wa2[l]));
+                }
+            }
+        }
+        if (gnorm <= gtol)
+            info = 4;
+        if (info)
+            break;
+        double ratio = 0.0;
+        do {
+            lmpar(n, fjac.data(), m, ipvt.data(), diag.data(), qtf.data(), delta, par, wa1.data(), wa2.data(),
+                  wa3.data(), wa4.data());
+            for (int j = 0; j < n; j++) {
+                wa1[j] = -wa1[j];
+                wa2[j] = x[j] + wa1[j];
+                wa3[j] = diag[j] * wa1[j];
+            }
+            double pnorm = enorm(n, wa3.data());
+            if (iter == 1)
+                delta = std::min(delta, pnorm);
+            fcn(wa2.data(), wa4.data());
+            nfev++;
+            double fnorm1 = enorm(m, wa4.data());
+            double actred = -1.0;
+            if (0.1 * fnorm1 < fnorm)
+                actred = 1.0 - (fnorm1 / fnorm) * (fnorm1 / fnorm);
+            for (int j = 0; j < n; j++) {
+                wa3[j] = 0.0;
+                double temp = wa1[ipvt[j]];
+                for (int i = 0; i <= j; i++)
+                    wa3[i] += fjac[i + (size_t)j * m] * temp;
+            }
+            double temp1 = enorm(n, wa3.data()) / fnorm, temp2 = std::sqrt(par) * pnorm / fnorm;
+            double prered = temp1 * temp1 + temp2 * temp2 / 0.5;
+            double dirder = -(temp1 * temp1 + temp2 * temp2);
+            ratio = prered != 0.0 ? actred / prered : 0.0;
+            if (ratio <= 0.25) {
+                double temp = actred >= 0.0 ? 0.5 : 0.5 * dirder / (dirder + 0.5 * actred);
+                if (0.1 * fnorm1 >= fnorm || temp < 0.1)
+                    temp = 0.1;
+                delta = temp * std::min(delta, pnorm / 0.1);
+                par = par / temp;
+            } else if (par == 0.0 || ratio >= 0.75) {
+                delta = pnorm / 0.5;
+                par = 0.5 * par;
+            }
+            if (ratio >= 1e-4) {
+                for (int j = 0; j < n; j++) {
+                    x[j] = wa2[j];
+                    wa2[j] = diag[j] * x[j];
+                }
+                for (int i = 0; i < m; i++)
+                    fvec[i] = wa4[i];
+                xnorm = enorm(n, wa2.data());
+                fnorm = fnorm1;
+                iter++;
+            }
+            if (std::fabs(actred) <= ftol && prered <= ftol && 0.5 * ratio <= 1.0)
+                info = 1;
+            if (delta <= xtol * xnorm)
+                info = info == 1 ? 3 : 2;
+            if (info)
+                break;
+            if (nfev >= maxfev)
+                info = 5;
+            if (std::fabs(actred) <= epsmch && prered <= epsmch && 0.5 * ratio <= 1.0)
+                info = 6;
+            if (delta <= epsmch * xnorm)
+                info = 7;
+            if (gnorm <= epsmch)
+                info = 8;
+            if (info)
+                break;
+        } while (ratio < 1e-4);
+        if (info)
+            break;
+    }
+    return LmOut{0.5 * fnorm * fnorm, nfev};
+}
+
+// ---- fluepipe_sim.py ----
+const double JET_CP = 0.40, JET_MU = 0.40, JET_SPREAD = 0.05, JET_EXP_MAX = 5.0, ETA_SAT = 3.0, ALPHA_VC = 0.6;
+const double FOOT_RISE_S = 0.012, PALLET_GENTLE_S = 0.015, PALLET_SHARP_S = 0.004, LIP_THICK_M = 0.0005;
+const double MAX_HZ = 16000.0, JET_PHASE_MAX = 1.9, VOICE_REF_HZ = 261.63, MIN_Q = 4.0;
+const int SR = 96000;
+const double PRESSURES[5] = {0.75, 0.875, 1.0, 1.125, 1.25};
+
+struct Geo {
+    double a, B, W, h, p;
+    NvFlueStop s;
+};
+
+double sat_of(const NvFlueStop &s)
+{
+    return s.sat < 0 ? ETA_SAT : s.sat;
+}
+
+Geo geometry(const NvFlueStop &s, double f0, bool voice_lower)
+{
+    double semis = 12 * std::log2(f0 / 65.406);
+    double d = s.d_c * std::pow(0.5, semis / s.halve);
+    double a = d / 2, B = s.mouth * PI_ * d, W = s.cutup * B, h = s.flue * d;
+    if (voice_lower) {
+        Geo ref = geometry(s, VOICE_REF_HZ, false);
+        if (ref.W * VOICE_REF_HZ / f0 < W) {
+            W = ref.W * VOICE_REF_HZ / f0;
+            h = W * ref.h / ref.W;
+        }
+        double wcap = JET_PHASE_MAX * JET_CP * std::sqrt(2 * s.pressure / RHO) / (2 * PI_ * f0);
+        if (W > wcap) {
+            h = h * wcap / W;
+            W = wcap;
+        }
+    }
+    return Geo{a, B, W, h, s.pressure, s};
+}
+
+Geo geometry(const NvFlueStop &s, double f0)
+{
+    return geometry(s, f0, s.voice_lower != 0);
+}
+
+void sections(const Geo &g, double L, std::vector<Sec> &secs, End &end)
+{
+    bool wood = g.s.wood != 0;
+    switch (g.s.end) {
+    case NV_PS_CONICAL:
+        secs = cone(L, g.a, g.a * (g.s.taper > 0 ? g.s.taper : 0.5), wood);
+        end = End{0, 0, 0};
+        return;
+    case NV_PS_STOPPED:
+        secs = cylinder(L, g.a, wood);
+        end = End{1, 0, 0};
+        return;
+    case NV_PS_CHIMNEY: {
+        double cl = g.s.chim_l > 0 ? g.s.chim_l : 0.3, cr = g.s.chim_r > 0 ? g.s.chim_r : 0.3;
+        secs = cylinder(L, g.a, wood);
+        end = End{2, cl * L, cr * g.a};
+        return;
+    }
+    default:
+        secs = cylinder(L, g.a, wood);
+        end = End{0, 0, 0};
+    }
+}
+
+// the mouth's own radiation and the lip's inertance
+inline cx mouth_z(const Geo &g, double f)
+{
+    double w = 2 * PI_ * f, Sm = g.B * g.W, am = std::sqrt(Sm / PI_);
+    return radiation(w, am) + J * w * RHO * LIP_THICK_M / Sm;
+}
+
+vc loop_admittance(const Geo &g, double L, const vd &f)
+{
+    std::vector<Sec> secs;
+    End end;
+    sections(g, L, secs, end);
+    vc Y(f.size());
+    for (size_t i = 0; i < f.size(); i++)
+        Y[i] = 1.0 / (impedance(f[i], secs, end) + mouth_z(g, f[i]));
+    return Y;
+}
+
+// end_ratio(): each frequency's far-end flow over its driven-end flow
+cx end_ratio(const std::vector<Sec> &secs, const End &end, double f)
+{
+    if (end.kind == 1)
+        return 0.0;
+    double w = 2 * PI_ * f;
+    cx Zt;
+    if (end.kind == 2)
+        Zt = impedance(f, cylinder(end.L, end.a, false), End{0, 0, 0});
+    else
+        Zt = radiation(w, secs.back().a);
+    cx p = Zt, U = 1.0;
+    for (int i = (int)secs.size() - 1; i >= 0; i--) {
+        cx zc, gm;
+        keefe(w, secs[i].a, secs[i].loss, zc, gm);
+        cx ch = std::cosh(gm * secs[i].L), sh = std::sinh(gm * secs[i].L);
+        cx p2 = ch * p + zc * sh * U, U2 = sh / zc * p + ch * U;
+        p = p2, U = U2;
+    }
+    cx ratio = 1.0 / U;
+    if (end.kind == 2) {
+        cx zc, gm;
+        keefe(w, end.a, 1.0, zc, gm);
+        cx Zr = radiation(w, end.a);
+        ratio = ratio / (std::cosh(gm * end.L) + std::sinh(gm * end.L) * Zr / zc);
+    }
+    return ratio;
+}
+
+double tuned_length(const Geo &g, double f0)
+{
+    bool closed = g.s.end == NV_PS_STOPPED || g.s.end == NV_PS_CHIMNEY;
+    double L = C / (2 * f0) * (closed ? 0.5 : 1.0);
+    for (int it = 0; it < 6; it++) {
+        vd f = linspace(0.7 * f0, 1.3 * f0, 3000);
+        auto md = modes(f, loop_admittance(g, L, f), 1);
+        if (md.empty())
+            break;
+        L *= md[0].f / f0;
+    }
+    return L;
+}
+
+struct PMode {
+    double f, q, A;
+    cx e;
+};
+
+// pipe_modes(): the pipe's modes to MAX_HZ, (Hz, Q, residue weight, end ratio)
+std::vector<PMode> pipe_modes(const Geo &g, double f0, double &L)
+{
+    L = tuned_length(g, f0);
+    double top = std::min(MAX_HZ, 0.45 * SR);
+    vd f = linspace(0.5 * f0, top, (long)((top - 0.5 * f0) / (f0 / 400.0)));
+    std::vector<Sec> secs;
+    End end;
+    sections(g, L, secs, end);
+    vc Y(f.size());
+    for (size_t i = 0; i < f.size(); i++)
+        Y[i] = 1.0 / (impedance(f[i], secs, end) + mouth_z(g, f[i]));
+    auto md = modes(f, Y, 80);
+    std::vector<PMode> out;
+    for (auto &m : md)
+        if (m.q >= MIN_Q && 2 * PI_ * m.f / C * g.a < 1.84)
+            out.push_back(PMode{m.f, m.q, m.pk * 2 * PI_ * m.f / m.q, end_ratio(secs, end, m.f)});
+    return out;
+}
+
+const int NH = 32;
+
+struct Steady {
+    double fr = 0, lvl = -300, cost = 1e300, L = 0;
+    vd db, x;           // dB re h1 (NH), the solution (2 NH)
+    vc Q;               // the mouth flow's harmonics
+    Geo g;
+    bool sounding() const { return !Q.empty() && std::abs(Q[0]) > 1e-9; }
+};
+
+// steady(): the steady tone by harmonic balance
+Steady flue_steady(const NvFlueStop &s, double f0, double pressure, const vd *guess, int nh = NH, int npts = 512)
+{
+    Geo g = geometry(s, f0);
+    if (pressure > 0)
+        g.p = pressure;
+    double L = tuned_length(g, f0);
+    std::vector<Sec> secs;
+    End end;
+    sections(g, L, secs, end);
+    double B = g.B, W = g.W, h = g.h, Sm = B * W;
+    double b = 0.4 * h + JET_SPREAD * W, y0 = s.offset * h;
+    double uj = std::sqrt(2 * g.p / RHO);
+    double dd = 4 / PI_ * std::sqrt(2 * h * W), kdrv = RHO * dd / Sm;
+    double kv = 0.5 * RHO / ((ALPHA_VC * Sm) * (ALPHA_VC * Sm));
+    double jg = h / uj * std::exp(std::min(JET_MU / h * W, JET_EXP_MAX));
+    double tau = W / (JET_CP * uj);
+    double sat = sat_of(s);
+    Fft fft(npts);
+    vc Q(nh), v(nh), eh(nh), qh(nh), lh(nh), work(npts);
+    vd eta(npts), qin(npts), vt(npts), loss(npts);
+    auto resid = [&](const double *x, double *out) {
+        for (int k = 0; k < nh; k++)
+            Q[k] = cx(x[k], k ? x[nh + k - 1] : 0.0);
+        double fr = x[2 * nh - 1], w = 2 * PI_ * fr;
+        double a2 = 0;
+        for (int k = 0; k < nh; k++) {
+            v[k] = Q[k] / Sm;
+            eh[k] = jg * v[k] * std::exp(-J * ((k + 1) * w * tau));
+            a2 += std::norm(eh[k]);
+        }
+        if (sat) {
+            double a1 = 2 * std::sqrt(a2) + 1e-30;
+            double sc = sat * b * std::tanh(a1 / (sat * b)) / a1;
+            for (auto &e : eh)
+                e *= sc;
+        }
+        fft.synth(eh.data(), nh, eta.data(), work.data());
+        for (int i = 0; i < npts; i++)
+            qin[i] = B * b * uj * (1 + std::tanh((eta[i] - y0) / b));
+        fft.synth(v.data(), nh, vt.data(), work.data());
+        for (int i = 0; i < npts; i++)
+            loss[i] = kv * (vt[i] * Sm) * std::fabs(vt[i] * Sm);
+        fft.harm(qin.data(), nh, qh.data(), work.data());
+        fft.harm(loss.data(), nh, lh.data(), work.data());
+        for (int k = 0; k < nh; k++) {
+            double m = k + 1;
+            cx dp = J * m * w * kdrv * qh[k] - lh[k];
+            cx Y = 1.0 / (impedance(m * fr, secs, end) + mouth_z(g, m * fr));
+            cx r = (Q[k] - Y * dp) / 1e-4;
+            out[k] = r.real();
+            out[nh + k] = r.imag();
+        }
+    };
+    vd x(2 * nh, 0.0);
+    if (guess && (int)guess->size() == 2 * nh)
+        x = *guess;
+    else {
+        x[0] = 0.3 * uj * Sm;
+        x[2 * nh - 1] = f0;
+    }
+    LmOut lo = lm(resid, x, 2 * nh, 4000, 1e-12, 1e-12);
+    Steady st;
+    st.cost = lo.cost;
+    st.x = x;
+    st.L = L;
+    st.g = g;
+    st.Q.resize(nh);
+    for (int k = 0; k < nh; k++)
+        st.Q[k] = cx(x[k], k ? x[nh + k - 1] : 0.0);
+    st.fr = x[2 * nh - 1];
+    double w = 2 * PI_ * st.fr;
+    vd pw(nh);
+    double tot = 0;
+    for (int k = 0; k < nh; k++) {
+        double m = k + 1;
+        cx er = end_ratio(secs, end, m * st.fr);
+        cx dq = J * m * w * st.Q[k];
+        pw[k] = std::norm(dq) + std::norm(dq * er);
+        tot += pw[k];
+    }
+    st.db.resize(nh);
+    for (int k = 0; k < nh; k++)
+        st.db[k] = 10 * std::log10(pw[k] / pw[0] + 1e-30);
+    st.lvl = 10 * std::log10(tot + 1e-30);
+    return st;
+}
+
+// morph(): a narrow stop reached from the principal's solution at f0
+vd flue_morph(const NvFlueStop &to, const NvFlueStop &from, double f0, int steps = 12)
+{
+    vd x;
+    for (int k = 0; k <= steps; k++) {
+        double t = (double)k / steps;
+        NvFlueStop mid = to;
+        mid.d_c = from.d_c * std::pow(to.d_c / from.d_c, t);
+        mid.mouth = from.mouth + (to.mouth - from.mouth) * t;
+        mid.cutup = from.cutup + (to.cutup - from.cutup) * t;
+        mid.flue = from.flue + (to.flue - from.flue) * t;
+        mid.pressure = from.pressure + (to.pressure - from.pressure) * t;
+        mid.offset = from.offset + (to.offset - from.offset) * t;
+        mid.halve = from.halve + (to.halve - from.halve) * t;
+        Steady r = flue_steady(mid, f0, 0, x.empty() ? nullptr : &x);
+        x = r.x;
+    }
+    return x;
+}
+
+typedef std::map<double, Steady> Table;     // round(f, 3) -> the solution
+
+double round3(double f)
+{
+    return std::round(f * 1000.0) / 1000.0;
+}
+
+// sweep(): steady() over a compass by continuation from f_start
+Table flue_sweep(const NvFlueStop &s, double f_lo, double f_hi, double f_start, const vd *guess0,
+                 const volatile int *cancel)
+{
+    Table out;
+    const double step = std::pow(2.0, 1 / 12.0);
+    for (int dir : {-1, +1}) {
+        double f = f_start, prev = f_start;
+        vd guess;
+        bool have = guess0 != nullptr;
+        if (have)
+            guess = *guess0;
+        while (dir < 0 ? (f >= f_lo * 0.999) : (f <= f_hi * 1.001)) {
+            if (cancel && *cancel)
+                return out;
+            if (have) {
+                Geo g0 = geometry(s, prev), g1 = geometry(s, f);
+                double sc = (g1.B * g1.W) / (g0.B * g0.W);
+                for (size_t i = 0; i + 1 < guess.size(); i++)
+                    guess[i] *= sc;
+                guess.back() *= f / prev;
+            }
+            Steady r = flue_steady(s, f, 0, have ? &guess : nullptr);
+            if (!r.sounding())
+                break;
+            guess = r.x;
+            have = true;
+            out[round3(f)] = r;
+            prev = f;
+            f = f * (dir > 0 ? step : 1 / step);
+        }
+    }
+    return out;
+}
+
+const Steady &at(const Table &t, double f0)
+{
+    const Steady *best = nullptr;
+    double bd = INFINITY;
+    for (auto &kv : t) {
+        double d = std::fabs(std::log(kv.first / f0));
+        if (d < bd)
+            bd = d, best = &kv.second;
+    }
+    return *best;
+}
+
+double table_top(const Table &t)
+{
+    return t.rbegin()->first;
+}
+
+// mode_times(): each harmonic's build time from the pipe alone: m -> (Q, 2Q/w)
+std::map<int, std::pair<double, double>> mode_times(const NvFlueStop &s, double f0, double tol = 0.06)
+{
+    Geo g = geometry(s, f0);
+    double L;
+    auto md = pipe_modes(g, f0, L);
+    std::map<int, std::pair<double, double>> out;
+    for (int m = 1; m <= 5; m++) {
+        if (md.empty())
+            break;
+        const PMode *k = &md[0];
+        for (auto &x : md)
+            if (std::fabs(x.f - m * f0) < std::fabs(k->f - m * f0))
+                k = &x;
+        if (std::fabs(k->f / (m * f0) - 1) < tol) {
+            double bw = k->f / std::max(k->q, 1.0);
+            vd f = linspace(k->f - 4 * bw, k->f + 4 * bw, 2001);
+            auto fine = modes(f, loop_admittance(g, L, f), 3);
+            double q = k->q;
+            if (!fine.empty()) {
+                const Mode *b = &fine[0];
+                for (auto &x : fine)
+                    if (std::fabs(x.f - k->f) < std::fabs(b->f - k->f))
+                        b = &x;
+                q = b->q;
+            }
+            out[m] = {q, 2 * q / (2 * PI_ * k->f)};
+        }
+    }
+    return out;
+}
+
+double pallet_s(int vel)
+{
+    return PALLET_GENTLE_S * std::pow(PALLET_SHARP_S / PALLET_GENTLE_S, (std::max(1, std::min(127, vel)) - 1) / 126.0);
+}
+
+struct SpeechFit {
+    vd rises;
+    double cycles, exp;
+};
+
+// speech_fit(): each harmonic's 10-90% rise, the fundamental's as cycles, the
+// uppers' as m^-exp of it
+SpeechFit speech_fit(const vd &tt, const std::vector<vd> &env, double f0, int nfit = 3)
+{
+    SpeechFit sf;
+    size_t n = tt.size();
+    size_t tail = (n + 4) / 5;           // e[-len(e) // 5:] (floor of a negative: the ceiling)
+    for (auto &e : env) {
+        double top = median(vd(e.end() - tail, e.end()));
+        if (!(top > 0)) {
+            sf.rises.push_back(NAN);
+            continue;
+        }
+        size_t i10 = 0, i90 = 0;
+        for (size_t i = 0; i < n; i++)
+            if (e[i] >= 0.1 * top) {
+                i10 = i;
+                break;
+            }
+        for (size_t i = 0; i < n; i++)
+            if (e[i] >= 0.9 * top) {
+                i90 = i;
+                break;
+            }
+        sf.rises.push_back(tt[i90] - tt[i10]);
+    }
+    double full1 = sf.rises[0] / 0.608;
+    vd lx, ly;
+    for (int k = 0; k < nfit && k < (int)sf.rises.size(); k++)
+        if (std::isfinite(sf.rises[k]) && sf.rises[k] > 0) {
+            lx.push_back(std::log((double)(k + 1)));
+            ly.push_back(std::log(sf.rises[k] / sf.rises[0]));
+        }
+    double sl = 0, ic;
+    if (lx.size() > 2)
+        line_fit(lx, ly, sl, ic);
+    sf.exp = lx.size() > 2 ? -sl : 0.0;
+    sf.cycles = full1 * f0;
+    return sf;
+}
+
+// onset(): the speech in the frequency domain; (t, amplitude per harmonic, Hz)
+void flue_onset(const NvFlueStop &s, double f0, const Steady &st, double secs, vd &tt, std::vector<vd> &env,
+                double &fr_out, int vel = 100, int nh_max = 16, int npts = 256, double seed_rel = 1e-3)
+{
+    Geo g = geometry(s, f0);
+    double fr = st.fr;
+    double Lm;
+    auto md0 = pipe_modes(g, f0, Lm);
+    double top = fr;
+    if (!md0.empty()) {
+        top = md0[0].f;
+        for (auto &x : md0)
+            top = std::max(top, x.f);
+    }
+    int nh = (int)std::max(4.0, std::min((double)nh_max, std::floor(top * 1.02 / fr)));
+    vc Qss(st.Q.begin(), st.Q.begin() + nh);
+    double L = st.L;
+    std::vector<Sec> secs_;
+    End end;
+    sections(g, L, secs_, end);
+    double B = g.B, W = g.W, h = g.h, Sm = B * W;
+    double b = 0.4 * h + JET_SPREAD * W, y0 = s.offset * h;
+    double dd = 4 / PI_ * std::sqrt(2 * h * W), kdrv = RHO * dd / Sm;
+    double kv = 0.5 * RHO / ((ALPHA_VC * Sm) * (ALPHA_VC * Sm));
+    double w = 2 * PI_ * fr;
+    vc Y(nh), r1(nh), s1(nh), Yrest(nh), arot(nh), er(nh);
+    vd lam(nh);
+    for (int k = 0; k < nh; k++) {
+        double fm = (k + 1) * fr;
+        Y[k] = 1.0 / (impedance(fm, secs_, end) + mouth_z(g, fm));
+        size_t nn = 0;
+        for (size_t q = 0; q < md0.size(); q++)
+            if (std::fabs(md0[q].f - fm) < std::fabs(md0[nn].f - fm))
+                nn = q;
+        double wn = 2 * PI_ * md0[nn].f, qn = md0[nn].q, An = md0[nn].A;
+        s1[k] = cx(-wn / (2 * qn), wn * std::sqrt(std::max(1 - 1 / (4 * qn * qn), 1e-9)));
+        r1[k] = An * s1[k] / (s1[k] - std::conj(s1[k]));
+        Yrest[k] = Y[k] - r1[k] / (J * (2 * PI_ * fm) - s1[k]);
+        arot[k] = s1[k] - J * (2 * PI_ * fm);
+        lam[k] = wn / (2 * qn);
+        er[k] = end_ratio(secs_, end, fm);
+    }
+    double rise = pallet_s(vel) + FOOT_RISE_S;
+    void *rng = nv_npy_new(1);
+    double qmx = 0;
+    for (auto &q : Qss)
+        qmx = std::max(qmx, std::abs(q));
+    vc Q(nh);
+    for (int k = 0; k < nh; k++)
+        Q[k] = seed_rel * qmx / (k + 1) * std::exp(J * (2 * PI_ * nv_npy_uniform(rng)));
+    nv_npy_free(rng);
+    double lmax = *std::max_element(lam.begin(), lam.end());
+    double dt = std::min(0.1 / lmax, 2e-4);
+    long n = (long)(secs / dt);
+    tt.resize(n);
+    env.assign(nh, vd(n));
+    Fft fft(npts);
+    vc work(npts), eh(nh), qh(nh), dj(nh), Z = Q;
+    vd xt(npts), qin(npts);
+    double sat = sat_of(s);
+    for (long i = 0; i < n; i++) {
+        double t = (double)i * dt;
+        tt[i] = t;
+        fft.synth(Q.data(), nh, xt.data(), work.data());
+        double qmax = 0;
+        for (double q : xt)
+            qmax = std::max(qmax, std::fabs(q));
+        double rv = 8.0 / (3.0 * PI_) * kv * qmax;
+        double p = g.p * (0.5 - 0.5 * std::cos(PI_ * std::min(t / rise, 1.0)));
+        if (p <= 1.0)
+            std::fill(dj.begin(), dj.end(), cx(0.0));
+        else {
+            double uj = std::sqrt(2 * p / RHO), tau = W / (JET_CP * uj);
+            double jg = h / uj * std::exp(std::min(JET_MU / h * W, JET_EXP_MAX));
+            double a2 = 0;
+            for (int k = 0; k < nh; k++) {
+                eh[k] = jg * (Q[k] / Sm) * std::exp(-J * ((k + 1) * w * tau));
+                a2 += std::norm(eh[k]);
+            }
+            if (sat) {
+                double a1 = 2 * std::sqrt(a2) + 1e-30;
+                double sc = sat * b * std::tanh(a1 / (sat * b)) / a1;
+                for (auto &e : eh)
+                    e *= sc;
+            }
+            fft.synth(eh.data(), nh, xt.data(), work.data());
+            for (int j = 0; j < npts; j++)
+                qin[j] = B * b * uj * (1 + std::tanh((xt[j] - y0) / b));
+            fft.harm(qin.data(), nh, qh.data(), work.data());
+            for (int k = 0; k < nh; k++)
+                dj[k] = J * ((k + 1) * w * kdrv) * qh[k];
+        }
+        for (int k = 0; k < nh; k++) {
+            cx den = 1.0 + Yrest[k] * rv;
+            cx a = arot[k] - r1[k] * rv / den;
+            cx fz = r1[k] * dj[k] / den;
+            cx ea = std::exp(a * dt);
+            Z[k] = Z[k] * ea + fz * (ea - 1.0) / a;
+            Q[k] = (Z[k] + Yrest[k] * dj[k]) / den;
+            env[k][i] = std::abs(J * ((k + 1) * w) * Q[k]) * std::sqrt(1 + std::norm(er[k]));
+        }
+    }
+    fr_out = fr;
+}
+
+// pressure_response(): pitch ~ p^a, level ~ p^b about the voiced pressure, the windway's draw
+bool flue_pressure(const NvFlueStop &s, double f0, const Table &tab, double &a, double &b, double &draw)
+{
+    Geo g = geometry(s, f0);
+    double p0 = g.p;
+    const Steady &base = at(tab, f0);
+    vd ks, lf, ll;
+    for (double k : PRESSURES) {
+        Steady r;
+        const Steady *rp = &base;
+        if (k != 1.0) {
+            vd x = base.x;
+            for (size_t i = 0; i + 1 < x.size(); i++)
+                x[i] *= std::sqrt(k);
+            r = flue_steady(s, f0, p0 * k, &x);
+            rp = &r;
+        }
+        if (rp->sounding() && rp->cost < 1e-6) {
+            ks.push_back(std::log(k));
+            lf.push_back(std::log(rp->fr));
+            ll.push_back(rp->lvl * std::log(10.0) / 20);
+        }
+    }
+    double ic;
+    a = 0, b = 1;
+    if (ks.size() > 2) {
+        line_fit(ks, lf, a, ic);
+        line_fit(ks, ll, b, ic);
+    }
+    draw = g.B * g.h * std::sqrt(2 * p0 / RHO);
+    return ks.size() > 2;
+}
+
+// ---- reedpipe_sim.py ----
+const double BRASS_E = 1.0e11, BRASS_RHO = 8500.0, ALPHA = 0.25, TONGUE_L_CC = 0.133, TONGUE_HALVE = 16;
+const double WIDTH_RATIO = 0.18, TONGUE_TUNE = 1.02, Q_TONGUE = 30.0, BEAT = 2.0, CONTACT = 3.0;
+
+void tongue(double f0, double scale, double tune, double &L, double &wd, double &t, double &mu)
+{
+    double semis = 12 * std::log2(f0 / 65.406);
+    L = TONGUE_L_CC * std::pow(0.5, semis / TONGUE_HALVE) * scale;
+    double ft = f0 * tune;
+    t = ft * L * L / (1.875 * 1.875 / (2 * PI_) * std::sqrt(BRASS_E / (12 * BRASS_RHO)));
+    wd = WIDTH_RATIO * L;
+    mu = BRASS_RHO * t * ALPHA;
+}
+
+void reed_shape(const NvReedStop &s, double f0, double length, std::vector<Sec> &secs, End &end)
+{
+    double semis = 12 * std::log2(f0 / 65.406);
+    double k = std::pow(0.5, semis / s.halve);
+    double L = length * C / (2 * f0);
+    secs = s.form == NV_PS_CONE ? cone(L, s.a_in_c * k, s.a_top_c * k, false) : cylinder(L, s.a_cyl_c * k, false);
+    end = End{0, 0, 0};
+}
+
+void resonator(const NvReedStop &s, double f0, std::vector<Sec> &secs, End &end)
+{
+    double length = s.length;
+    int nmode = 1;
+    double target = f0 * (s.tune_to > 0 ? s.tune_to : 1.0);
+    if (s.harmonic_from > 0 && f0 >= s.harmonic_from) {
+        length *= 2.0;
+        nmode = 2;
+    }
+    if (!s.untuned) {
+        for (int it = 0; it < 6; it++) {
+            reed_shape(s, f0, length, secs, end);
+            vd f = linspace(0.3 * f0, 2.6 * target * nmode, 6000);
+            vc Z(f.size());
+            for (size_t i = 0; i < f.size(); i++)
+                Z[i] = impedance(f[i], secs, end);
+            auto pk = modes(f, Z, 4);
+            if ((int)pk.size() < nmode)
+                break;
+            length *= pk[nmode - 1].f / target;
+        }
+    }
+    reed_shape(s, f0, length, secs, end);
+}
+
+struct ReedRun {
+    vd U;                   // the shallot's flow at 48 kHz
+    std::vector<Sec> secs;
+    End end;
+    double closed = 0;
+};
+
+// simulate(): one reed note held from t = 0
+ReedRun reed_simulate(const NvReedStop &s, double f0, double secs, int vel = 100)
+{
+    ReedRun rr;
+    resonator(s, f0, rr.secs, rr.end);
+    double tune = s.tongue_tune > 0 ? s.tongue_tune : TONGUE_TUNE;
+    double Lt, wt, tt_, mu;
+    tongue(f0, s.tongue_scale > 0 ? s.tongue_scale : 1.0, tune, Lt, wt, tt_, mu);
+    double wt0 = 2 * PI_ * f0 * tune, p0 = s.pressure;
+    double y0 = (s.beat > 0 ? s.beat : BEAT) * p0 / (mu * wt0 * wt0);
+    // res_modes(): the resonator's impedance peaks
+    double fmax = std::min(16000.0, 0.45 * SR);
+    vd f = linspace(0.3 * f0, fmax, (long)((fmax - 0.3 * f0) / (f0 / 300.0)));
+    vc Zf(f.size());
+    for (size_t i = 0; i < f.size(); i++)
+        Zf[i] = impedance(f[i], rr.secs, rr.end);
+    std::vector<Mode> md;
+    for (auto &m : modes(f, Zf, 60))
+        if (m.q >= 2.0)
+            md.push_back(Mode{m.f, m.q, m.pk * 2 * PI_ * m.f / m.q});
+    size_t nm = md.size();
+    const double T = 1.0 / SR;
+    vc pole(nm), gain(nm), z(nm, 0.0);
+    double G = 0;
+    for (size_t k = 0; k < nm; k++) {
+        double wn = 2 * PI_ * md[k].f, qn = md[k].q;
+        cx s1(-wn / (2 * qn), wn * std::sqrt(std::max(1 - 1 / (4 * qn * qn), 1e-9)));
+        cx r1 = md[k].pk * s1 / (s1 - std::conj(s1));
+        pole[k] = std::exp(s1 * T);
+        gain[k] = r1 * (pole[k] - 1.0) / s1;
+        G += 2.0 * gain[k].real();
+    }
+    long n = (long)(secs * SR);
+    double rise = pallet_s(vel) + FOOT_RISE_S;
+    double kc = CONTACT * mu * wt0 * wt0;
+    double sth = s.st_hilaire;
+    double y = y0, v = 0.0;
+    vd U(n);
+    long nshut = 0, nhalf = 0;
+    vc zf(nm);
+    for (long i = 0; i < n; i++) {
+        double t = i * T;
+        double pf = p0 * (0.5 - 0.5 * std::cos(PI_ * std::min(t / rise, 1.0)));
+        double pfree = 0;
+        for (size_t k = 0; k < nm; k++) {
+            zf[k] = pole[k] * z[k];
+            pfree += zf[k].real();
+        }
+        pfree *= 2.0;
+        double a = wt * std::max(y, 0.0), u = 0.0;
+        if (a > 0.0) {
+            double lo = -a * 400.0, hi = a * 400.0;
+            for (int it = 0; it < 40; it++) {
+                u = 0.5 * (lo + hi);
+                double d = pf - (pfree + G * u);
+                double ff = u - a * std::sqrt(2 * std::fabs(d) / RHO) * std::copysign(1.0, d);
+                if (ff > 0)
+                    hi = u;
+                else
+                    lo = u;
+            }
+            u = 0.5 * (lo + hi);
+        }
+        double p = pfree + G * u;
+        for (size_t k = 0; k < nm; k++)
+            z[k] = zf[k] + gain[k] * u;
+        double acc = -wt0 / Q_TONGUE * v - wt0 * wt0 * (y - y0) - (pf - p) / mu;
+        if (sth != 0.0 && y > 0.0)
+            acc += sth * RHO * std::sqrt(2.0 * std::fabs(pf - p) / RHO) * v / mu;
+        if (y < 0.0)
+            acc += kc * (-y) / mu;
+        v += acc * T;
+        y += v * T;
+        U[i] = u;
+        if (i >= n / 2) {
+            nhalf++;
+            if (y < 0.0)
+                nshut++;
+        }
+    }
+    rr.closed = nhalf ? (double)nshut / nhalf : 0.0;
+    // to 48 kHz: np.convolve(U, [.5, .5], "same")[::2]
+    rr.U.resize((n + 1) / 2);
+    for (long i = 0, j = 0; i < n; i += 2, j++)
+        rr.U[j] = 0.5 * U[i] + 0.5 * (i ? U[i - 1] : 0.0);
+    return rr;
+}
+
+vd hanning(long M)
+{
+    vd w(M);
+    if (M == 1) {
+        w[0] = 1;
+        return w;
+    }
+    for (long i = 0; i < M; i++)
+        w[i] = 0.5 - 0.5 * std::cos(2 * PI_ * i / (M - 1));
+    return w;
+}
+
+// np.fft.rfft of any length: (re, im) pairs into X
+void rfft_any(const vd &x, vc &X)
+{
+    long n = (long)x.size();
+    vd out(2 * (n / 2 + 1));
+    nv_pocket_rfft(x.data(), (int)n, out.data());
+    X.resize(n / 2 + 1);
+    for (long k = 0; k <= n / 2; k++)
+        X[k] = cx(out[2 * k], out[2 * k + 1]);
+}
+
+struct ReedTone {
+    double fr = 0, lvl = -300, closed = 0;
+    vd db;
+    NvReedStop s;       // as voiced (its tongue's tuning where moved to the note)
+};
+
+// tone(): the settled tone
+ReedTone reed_tone_once(const NvReedStop &s, double f0, double secs, vd *Uout = nullptr)
+{
+    ReedRun rr = reed_simulate(s, f0, secs);
+    const double sr = 48000;
+    vd x(rr.U.begin() + rr.U.size() / 2, rr.U.end());
+    long n = (long)x.size();
+    vd win = hanning(n);
+    double ws = 0;
+    for (long i = 0; i < n; i++)
+        ws += win[i], x[i] *= win[i];
+    vc X;
+    rfft_any(x, X);
+    for (auto &q : X)
+        q *= 2.0 / ws;
+    long nb = (long)X.size();
+    auto frq = [&](long k) { return k * sr / n; };     // np.fft.rfftfreq
+    double fp = 0, best = -1;
+    for (long k = 0; k < nb; k++) {
+        double fk = frq(k);
+        if (fk > 0.8 * f0 && fk < 1.25 * f0 && std::abs(X[k]) > best)
+            best = std::abs(X[k]), fp = fk;
+    }
+    vd amps(NH, 0.0);
+    for (int m = 1; m <= NH; m++) {
+        long j = -1;
+        double bj = -1;
+        bool any = false;
+        for (long k = 0; k < nb; k++) {
+            double fk = frq(k);
+            if (fk > (m - 0.4) * fp && fk < (m + 0.4) * fp) {
+                any = true;
+                if (std::abs(X[k]) > bj)
+                    bj = std::abs(X[k]), j = k;
+            }
+        }
+        if (!any || m * fp > 0.45 * sr)
+            continue;
+        // (np.argmax(|X| * sel): the first largest among the selected; 0 if they are all 0)
+        if (bj <= 0)
+            j = 0;
+        double fj = frq(j);
+        amps[m - 1] = std::abs(X[j]) * std::abs(end_ratio(rr.secs, rr.end, fj)) * 2 * PI_ * fj;
+    }
+    ReedTone out;
+    out.fr = fp;
+    double tot = 0;
+    for (double a : amps)
+        tot += a * a;
+    out.db.resize(NH);
+    for (int k = 0; k < NH; k++)
+        out.db[k] = 10 * std::log10(amps[k] * amps[k] / (amps[0] * amps[0]) + 1e-30);
+    out.lvl = 10 * std::log10(tot + 1e-30);
+    out.closed = rr.closed;
+    out.s = s;
+    if (Uout)
+        *Uout = rr.U;
+    return out;
+}
+
+// tuned_tone(): the tongue moved to the note where the stop asks it
+ReedTone reed_tuned(const NvReedStop &s0, double f0, double secs, vd *Uout = nullptr)
+{
+    NvReedStop s = s0;
+    if (!s.tune_tongue)
+        return reed_tone_once(s, f0, secs, Uout);
+    double tune = s.tongue_tune > 0 ? s.tongue_tune : TONGUE_TUNE;
+    ReedTone r;
+    for (int it = 0; it < 4; it++) {
+        s.tongue_tune = tune;
+        r = reed_tone_once(s, f0, secs, Uout);
+        if (r.lvl < -100)
+            break;
+        tune *= f0 / r.fr;
+    }
+    return r;
+}
+
+// envelopes(): each harmonic's amplitude over the attack
+void reed_envelopes(const NvReedStop &s, double f0, double secs, vd &tt, std::vector<vd> &env, double &fp,
+                    int nh = 8)
+{
+    ReedRun rr = reed_simulate(s, f0, secs);
+    const vd &U = rr.U;
+    const double sr = 48000;
+    vd x(U.begin() + U.size() / 2, U.end());
+    long n = (long)x.size();
+    double mean = 0;
+    for (double q : x)
+        mean += q;
+    mean /= n;
+    vd win = hanning(n);
+    for (long i = 0; i < n; i++)
+        x[i] = (x[i] - mean) * win[i];
+    vc X;
+    rfft_any(x, X);
+    fp = 0;
+    double best = -1;
+    for (long k = 0; k < (long)X.size(); k++) {
+        double fk = k * sr / n;
+        if (fk > 0.8 * f0 && fk < 1.25 * f0 && std::abs(X[k]) > best)
+            best = std::abs(X[k]), fp = fk;
+    }
+    long hop = (long)(sr * 0.001);
+    long nwin = (long)(sr * std::max(4.0 / fp, 0.006));
+    vd hw = hanning(nwin);
+    long nt = 0;
+    for (long i = 0; i < (long)U.size() - nwin; i += hop)
+        nt++;
+    tt.resize(nt);
+    env.assign(nh, vd(nt));
+    for (int m = 1; m <= nh; m++) {
+        vc ph(nwin);
+        for (long q = 0; q < nwin; q++)
+            ph[q] = std::exp(cx(0.0, -2 * PI_ * m * fp * q / sr)) * hw[q];
+        for (long ti = 0; ti < nt; ti++) {
+            long i = ti * hop;
+            double mu = 0;
+            for (long q = 0; q < nwin; q++)
+                mu += U[i + q];
+            mu /= nwin;
+            cx acc = 0;
+            for (long q = 0; q < nwin; q++)
+                acc += (U[i + q] - mu) * ph[q];
+            env[m - 1][ti] = std::abs(acc);
+            tt[ti] = (double)i / sr;
+        }
+    }
+}
+
+// pressure_response() of a reed
+bool reed_pressure(const NvReedStop &s0, double f0, double &a, double &b, double &draw)
+{
+    vd U;
+    ReedTone base = reed_tuned(s0, f0, 0.8, &U);
+    NvReedStop s = base.s;
+    double p0 = s.pressure;
+    draw = 0;
+    for (size_t i = U.size() / 2; i < U.size(); i++)
+        draw += U[i];
+    draw /= (double)(U.size() - U.size() / 2);
+    vd ks, lf, ll;
+    for (double k : PRESSURES) {
+        ReedTone r = base;
+        if (k != 1.0) {
+            NvReedStop q = s;
+            q.pressure = p0 * k;
+            r = reed_tone_once(q, f0, 1.0);
+        }
+        if (r.lvl > -100) {
+            ks.push_back(std::log(k));
+            lf.push_back(std::log(r.fr));
+            ll.push_back(r.lvl * std::log(10.0) / 20);
+        }
+    }
+    double ic;
+    a = 0, b = 1;
+    if (ks.size() > 2) {
+        line_fit(ks, lf, a, ic);
+        line_fit(ks, ll, b, ic);
+    }
+    return ks.size() > 2;
+}
+
+const double SPEECH_FLOOR_S = 0.004;
+const int WRITTEN[7] = {24, 36, 48, 60, 72, 84, 96};
+const int WIND_KEYS[5] = {36, 48, 60, 72, 84};
+
+double key_hz(double ratio, double key)
+{
+    return 261.63 * ratio * std::pow(2.0, (key - 60) / 12.0);
+}
+
+double nearest_250(const vd &fs)
+{
+    double best = fs[0];
+    for (double f : fs)
+        if (std::fabs(std::log(f / 250.0)) < std::fabs(std::log(best / 250.0)))
+            best = f;
+    return best;
+}
+
+struct Progress {
+    void (*fn)(void *, double);
+    void *ctx;
+    void operator()(double x) const
+    {
+        if (fn)
+            fn(ctx, x);
+    }
+};
+
+}  // namespace
+
+extern "C" {
+
+void nv_ps_impedance(const double *f, int n, const double *secs, int nsec, int end, double end_l, double end_a,
+                     double *out)
+{
+    std::vector<Sec> ss;
+    for (int i = 0; i < nsec; i++)
+        ss.push_back(Sec{secs[3 * i], secs[3 * i + 1], secs[3 * i + 2]});
+    End e{end, end_l, end_a};
+    for (int i = 0; i < n; i++) {
+        cx z = impedance(f[i], ss, e);
+        out[2 * i] = z.real();
+        out[2 * i + 1] = z.imag();
+    }
+}
+
+int nv_ps_flue_steady(const NvFlueStop *s, double f0, double pressure, const double *guess, double *fr,
+                      double *cost, double *lvl, double *db, double *sol, double *L)
+{
+    vd g;
+    if (guess)
+        g.assign(guess, guess + 2 * NH);
+    Steady r = flue_steady(*s, f0, pressure, guess ? &g : nullptr);
+    *fr = r.fr, *cost = r.cost, *lvl = r.lvl, *L = r.L;
+    for (int k = 0; k < NH; k++)
+        db[k] = r.db[k];
+    for (int k = 0; k < 2 * NH; k++)
+        sol[k] = r.x[k];
+    return r.sounding() ? 1 : 0;
+}
+
+void nv_ps_reed_tone(const NvReedStop *s, double f0, double secs, double *fr, double *db, double *lvl,
+                     double *closed)
+{
+    ReedTone r = reed_tuned(*s, f0, secs);
+    *fr = r.fr, *lvl = r.lvl, *closed = r.closed;
+    for (int k = 0; k < NH; k++)
+        db[k] = r.db[k];
+}
+
+// a flue's speech at f0 from its cold steady solution (fluepipe_sim.onset +
+// speech_fit, nfit 3): the rises of h1..h4 (s), cycles, exponent, the played Hz
+void nv_ps_flue_speech(const NvFlueStop *s, double f0, double *rises, double *cycles, double *exp, double *fr)
+{
+    Steady st = flue_steady(*s, f0, 0, nullptr);
+    vd tt;
+    std::vector<vd> env;
+    flue_onset(*s, f0, st, std::max(0.5, 60.0 / f0), tt, env, *fr);
+    SpeechFit sf = speech_fit(tt, env, *fr, 3);
+    for (int k = 0; k < 4; k++)
+        rises[k] = k < (int)sf.rises.size() ? sf.rises[k] : NAN;
+    *cycles = sf.cycles;
+    *exp = sf.exp;
+}
+
+// organ_bake.simulate (a flue), wind_response and organ_levels.simulate
+int nv_ps_bake_flue(const NvFlueStop *sp, double ratio, const double *anchors, int n_anch, int speech,
+                    const NvFlueStop *ref, double ref_cycles, double ref_exp, NvBakedStop *out,
+                    void (*progress)(void *, double), void *ctx, const volatile int *cancel)
+{
+    auto t0 = std::chrono::steady_clock::now();
+    Progress prog{progress, ctx};
+    const NvFlueStop &s = *sp;
+    std::memset(out, 0, sizeof *out);
+    vd anc(anchors, anchors + std::min(n_anch, 8));
+    vd keys_hz;
+    for (int i = 0; i < 6; i++)
+        keys_hz.push_back(key_hz(ratio, 36 + 12 * i));
+    double lo = INFINITY, hi = 0;
+    for (double f : anc)
+        lo = std::min(lo, f), hi = std::max(hi, f);
+    for (double f : keys_hz)
+        lo = std::min(lo, f), hi = std::max(hi, f);
+    double start = nearest_250(anc);
+    vd g0;
+    if (s.morph && ref)
+        g0 = flue_morph(s, *ref, start);
+    prog(0.05);
+    Table tab = flue_sweep(s, lo * 0.97, hi * 1.03, start, g0.empty() ? nullptr : &g0, cancel);
+    if (tab.empty() || (cancel && *cancel))
+        return 0;
+    prog(0.35);
+    double top = table_top(tab);
+    out->n_pts = (int)anc.size();
+    for (size_t i = 0; i < anc.size(); i++) {
+        out->pts_hz[i] = anc[i];
+        const Steady &st = at(tab, std::min(anc[i], top));
+        for (int k = 0; k < NH; k++)
+            out->pts_g[i][k] = std::round(std::pow(10.0, st.db[k] / 20.0) * 1e5) / 1e5;
+    }
+    vd cyc, exps;
+    if (speech == 2 && ref) {
+        for (double f0 : keys_hz) {
+            if (f0 > top * 1.01)
+                continue;
+            auto mp = mode_times(*ref, f0), mf = mode_times(s, f0);
+            if (!mp.count(1) || !mf.count(1))
+                continue;
+            cyc.push_back(ref_cycles * mf[1].first / mp[1].first);
+            out->cyc_hz[out->n_cyc] = f0;
+            auto tau_exp = [](const std::map<int, std::pair<double, double>> &mt) {
+                vd x, y;
+                for (auto &kv : mt)
+                    if (kv.first <= 5) {
+                        x.push_back(std::log((double)kv.first));
+                        y.push_back(std::log(kv.second.second / mt.at(1).second));
+                    }
+                if (x.size() < 2)
+                    return 0.0;
+                double sl, ic;
+                line_fit(x, y, sl, ic);
+                return -sl;
+            };
+            double ep = tau_exp(mp);
+            exps.push_back(ref_exp * (ep > 0 ? tau_exp(mf) / ep : 1.0));
+            out->cyc_all[out->n_cyc] = cyc.back(), out->exp_all[out->n_cyc++] = exps.back();
+        }
+    } else if (speech == 1) {
+        for (double f0 : keys_hz) {
+            if (f0 > top * 1.01)
+                continue;
+            if (cancel && *cancel)
+                return 0;
+            const Steady &st = at(tab, f0);
+            vd tt;
+            std::vector<vd> env;
+            double fr;
+            flue_onset(s, f0, st, std::max(0.5, 60.0 / f0), tt, env, fr);
+            SpeechFit sf = speech_fit(tt, env, fr, 3);
+            cyc.push_back((sf.rises[0] / 0.608 - SPEECH_FLOOR_S) * fr);
+            exps.push_back(sf.exp);
+            out->cyc_hz[out->n_cyc] = f0, out->cyc_all[out->n_cyc] = cyc.back(), out->exp_all[out->n_cyc++] = sf.exp;
+            if (std::getenv("NV_PS_DEBUG"))
+                std::fprintf(stderr, "    speech %.1f Hz (table's %.1f): %.1f cycles, exp %.2f\n", f0, st.fr, cyc.back(),
+                             exps.back());
+        }
+    }
+    out->cycles = cyc.empty() ? NAN : median(cyc);
+    out->exp = exps.empty() ? NAN : median(exps);
+    prog(0.55);
+    // the levels over written C1..C7 and the wind at C2..C6: one sweep from
+    // the pitch nearest 250 Hz among them (organ_levels' and wind_response's
+    // sweeps start there; the wind's compass lies inside the levels')
+    vd fs;
+    for (int k : WRITTEN) {
+        double f = key_hz(ratio, k);
+        if (f >= 16.0)
+            fs.push_back(f);
+    }
+    double lstart = nearest_250(fs);
+    vd lg0;                 // (a narrow string reached from the principal here too: organ_bake._sweep)
+    if (s.morph && ref)
+        lg0 = flue_morph(s, *ref, lstart);
+    Table lt = flue_sweep(s, fs.front() * 0.97, fs.back() * 1.03, lstart, lg0.empty() ? nullptr : &lg0, cancel);
+    if (lt.empty() || (cancel && *cancel))
+        return 0;
+    double ltop = table_top(lt);
+    out->n_lvl = (int)fs.size();
+    for (size_t i = 0; i < fs.size(); i++) {
+        out->lvl_hz[i] = fs[i];
+        out->lvl_db[i] = at(lt, std::min(fs[i], ltop)).lvl;
+    }
+    prog(0.75);
+    vd wa, wb, lf, ld;
+    for (int k : WIND_KEYS) {
+        double f = key_hz(ratio, k);
+        if (f > ltop * 1.01)
+            continue;
+        if (cancel && *cancel)
+            return 0;
+        double a, b, draw;
+        if (flue_pressure(s, f, lt, a, b, draw)) {
+            wa.push_back(a), wb.push_back(b);
+            lf.push_back(std::log(f / 261.6)), ld.push_back(std::log(draw));
+        }
+    }
+    if (!wa.empty()) {
+        out->wind_a = median(wa);
+        out->wind_b = median(wb);
+        double e, l0;
+        line_fit(lf, ld, e, l0);
+        out->draw_exp = e;
+        out->draw_at_unit = std::exp(l0);
+    }
+    prog(1.0);
+    out->ok = 1;
+    out->seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
+    return 1;
+}
+
+// organ_bake._reed, wind_response and organ_levels.simulate for a reed
+int nv_ps_bake_reed(const NvReedStop *sp, double ratio, const double *anchors, int n_anch, NvBakedStop *out,
+                    void (*progress)(void *, double), void *ctx, const volatile int *cancel)
+{
+    auto t0 = std::chrono::steady_clock::now();
+    Progress prog{progress, ctx};
+    const NvReedStop &s = *sp;
+    std::memset(out, 0, sizeof *out);
+    int na = std::min(n_anch, 8);
+    out->n_pts = na;
+    for (int i = 0; i < na; i++) {
+        if (cancel && *cancel)
+            return 0;
+        double a = anchors[i], f = a;
+        ReedTone r = reed_tuned(s, f, 0.8);
+        while (r.lvl < -100 && f > 60) {
+            f /= std::pow(2.0, 1 / 12.0);
+            r = reed_tuned(s, f, 0.8);
+        }
+        out->pts_hz[i] = a;
+        for (int k = 0; k < NH; k++)
+            out->pts_g[i][k] = std::round(std::pow(10.0, r.db[k] / 20.0) * 1e5) / 1e5;
+        prog(0.3 * (i + 1) / na);
+    }
+    vd cyc, exps;
+    for (int i = 0; i < 6; i++) {
+        double f0 = key_hz(ratio, 36 + 12 * i);
+        if (f0 > 4200)
+            continue;
+        if (cancel && *cancel)
+            return 0;
+        ReedTone r = reed_tuned(s, f0, 0.6);
+        if (r.lvl < -100)
+            continue;
+        vd tt;
+        std::vector<vd> env;
+        double fp;
+        reed_envelopes(r.s, f0, std::max(0.4, 40.0 / f0), tt, env, fp);
+        SpeechFit sf = speech_fit(tt, env, fp, 3);
+        if (!(std::isfinite(sf.cycles) && sf.cycles > 0))
+            continue;
+        cyc.push_back((sf.rises[0] / 0.608 - SPEECH_FLOOR_S) * fp);
+        exps.push_back(sf.exp);
+        out->cyc_hz[out->n_cyc] = f0, out->cyc_all[out->n_cyc] = cyc.back(), out->exp_all[out->n_cyc++] = sf.exp;
+    }
+    out->cycles = cyc.empty() ? NAN : median(cyc);
+    out->exp = exps.empty() ? NAN : median(exps);
+    prog(0.5);
+    int nl = 0;
+    double last = NAN;
+    for (int k : WRITTEN) {
+        double f = key_hz(ratio, k);
+        if (f < 16.0)
+            continue;
+        if (cancel && *cancel)
+            return 0;
+        double lvl = reed_tuned(s, f, 0.8).lvl;
+        if (lvl < -100)
+            lvl = last;
+        if (!std::isnan(lvl)) {
+            out->lvl_hz[nl] = f;
+            out->lvl_db[nl] = lvl;
+            nl++;
+            last = lvl;
+        }
+    }
+    out->n_lvl = nl;
+    prog(0.7);
+    vd wa, wb, lf, ld;
+    for (int k : WIND_KEYS) {
+        double f = key_hz(ratio, k);
+        if (f > 4200)
+            continue;
+        if (cancel && *cancel)
+            return 0;
+        double a, b, draw;
+        if (reed_pressure(s, f, a, b, draw)) {
+            wa.push_back(a), wb.push_back(b);
+            lf.push_back(std::log(f / 261.6)), ld.push_back(std::log(draw));
+        }
+    }
+    if (!wa.empty()) {
+        out->wind_a = median(wa);
+        out->wind_b = median(wb);
+        double e, l0;
+        line_fit(lf, ld, e, l0);
+        out->draw_exp = e;
+        out->draw_at_unit = std::exp(l0);
+    }
+    prog(1.0);
+    out->ok = 1;
+    out->seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
+    return 1;
+}
+
+}  // extern "C"
