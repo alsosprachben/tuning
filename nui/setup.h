@@ -327,7 +327,7 @@ inline void draw_setup(App &a)
                 do_key = "gpu_spl", do_val = h == 0 ? "\"auto\"" : std::to_string(SP[h - 1]);
         }
         if (flag(dv, "gpu_have")) {             // BLOCKS PER GPU TRIP: several blocks set up and launched at once
-            static const int TP[4] = {1, 2, 4, 8};
+            static const int TP[3] = {1, 2, 4};       // (8 x 128 is past a GPU block's 512 samples: host.cpp)
             const bool s_auto = is_auto("gpu_trip");
             const int setn = s_auto ? 0 : (int)num(set, "gpu_trip"), nown = (int)num(now, "gpu_trip"), want = s_auto ? 1 : setn;
             const J *cpu = dv->get("cpu");

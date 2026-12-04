@@ -2094,6 +2094,9 @@ struct nv_host {
     // the device (the rubato's render thread, or a test's): a callback that must answer each block
     // in its own time could not carry N at once
     int gpu_trip = 1;                       // (asked: 1, 2, 4 or 8)
+    bool trip_test = false;                 // (--test: its blocks made ahead by the test itself -- else only the
+                                            //  rubato's render thread may trip: an app's callback must not make
+                                            //  N blocks in one call -- Android garbled, BORROW TIME off)
     long long trip_n0 = -1, trip_len = 0;   // (the trip being handed out: its first frame, its frames)
     std::vector<float> trip_buf;            // (its samples, interleaved)
     std::atomic<long> trips_made{0};

@@ -1347,6 +1347,14 @@ int nv_host::open(int argc, char **argv)
         {                                       // (BLOCKS PER GPU TRIP: --gpu-trip, device.json's through nvlive.cpp)
             const int t = atoi(opt(argc, argv, "gpu-trip", "1").c_str());
             gpu_trip = t == 2 || t == 4 || t == 8 ? t : 1;
+            // ...AT MOST 512 SAMPLES A TRIP: a GPU block's partials carry their carrier re-anchored
+            // every 128 samples to 512 (voicedesc.h's za, V_SUB) -- past it the kernel read beyond
+            // them: a trip of 8 x 128 garbled and went to NaN on the GPU (Ben's brother's Android)
+            const long long most = 512 / BLK > 0 ? 512 / BLK : 1;
+            if (gpu_trip > most) {
+                fprintf(stderr, "nvlive: GPU trips of %d blocks asked: %lld (a GPU block reaches 512 samples)\n", gpu_trip, most);
+                gpu_trip = (int)most;
+            }
             trip_buf.assign(2 * (size_t)(gpu_trip * BLK), 0.0f);
         }
         spl_now = atoi(opt(argc, argv, "gpu-spl", "1").c_str());
@@ -1418,6 +1426,7 @@ int nv_host::open(int argc, char **argv)
             bool test_ = false;
             for (int q = 1; q < argc; q++)
                 test_ = test_ || !strcmp(argv[q], "--test");
+            trip_test = test_;
             nv_part_gpu_span(part, atol(opt(argc, argv, "gpu-span", test_ ? "0" : "2048").c_str()));
             if (math_fast)
                 fprintf(stderr, "nvlive: GPU maths FAST: 32-bit noise draws, native sin and cos, relaxed maths\n");
@@ -2675,7 +2684,7 @@ void nv_host::render_block(long long n0, float *buf, bool step)
     }
     trip_len = 0;
     // ...or a trip begun: N blocks at once, where the GPU is open and the blocks are made ahead
-    const long long TB = gpu_trip > 1 && gpu_have.load(std::memory_order_relaxed) && (rub_on || !soft_locks)
+    const long long TB = gpu_trip > 1 && gpu_have.load(std::memory_order_relaxed) && (rub_on || trip_test)
                          && n0 % ((long long)gpu_trip * BLK) == 0 ? (long long)gpu_trip * BLK : BLK;
     const int TK = (int)(TB / BLK);
     double cu0 = 0.0, cs0 = 0.0;
@@ -4070,8 +4079,8 @@ bool nv_host::device_set(const std::string &key, const sess::J &v, std::string &
         post([this, t](long long) { nv_part_cpu_threads(part, t); });
     } else if (key == "gpu_trip") {
         const long n = isnum ? (long)v.d() : 0;
-        if (!au && !(isnum && (n == 1 || n == 2 || n == 4 || n == 8) && (double)n == v.d())) {
-            err = "gpu_trip: \"auto\", 1, 2, 4 or 8";
+        if (!au && !(isnum && (n == 1 || n == 2 || n == 4) && (double)n == v.d())) {   // (8: past a GPU block's 512 samples)
+            err = "gpu_trip: \"auto\", 1, 2 or 4";
             return false;
         }
         dev_set.trip = au ? -1 : (int)n;   // (from the next start: the trip's buffers and the pipeline are made then)

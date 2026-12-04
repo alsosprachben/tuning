@@ -344,10 +344,11 @@ def main(argv):
     prev = json.load(open(dj))
     with open(dj, "w") as f:
         json.dump(dict(prev, starts_unfinished=0), f)
-    rc, text, rp = run(nvx, d, "run16", ["wait 3000", call("gpu_trip", 4), call("gpu_trip", 3)])
-    if len(rp) >= 2:
+    rc, text, rp = run(nvx, d, "run16", ["wait 3000", call("gpu_trip", 4), call("gpu_trip", 3), call("gpu_trip", 8)])
+    if len(rp) >= 3:
         want(dev(rp[0]).get("set", {}).get("gpu_trip") == 4 and dev(rp[0]).get("now", {}).get("gpu_trip") == 1, "4 set, from the next start")
         want(refused(rp[1]), "3 refused")
+        want(refused(rp[2]), "8 refused (past a GPU block's 512 samples)")
     prev = json.load(open(dj))
     with open(dj, "w") as f:
         json.dump(dict(prev, starts_unfinished=0), f)
