@@ -210,30 +210,29 @@ def bake(L, want_classes):
             want(miss <= 1, "  table at %.1f Hz: worst h%d at %.2f of its tolerance (%.1f dB, bake's %.1f)"
                  % (a, at, miss, mine[at - 1] if at else 0, theirs[at - 1] if at else 0))
         if speech is True:
-            # the onset's speech against TODAY'S Python bake, run here (a few seconds a
-            # stop): the principals' speech in tonelib is an earlier simulator's (before
-            # JET_PHASE_MAX), which the cache's keys show
-            import tempfile
-            keep = OB.CACHE
-            OB.CACHE = os.path.join(tempfile.gettempdir(), "pipesim_fresh_%d.json" % os.getpid())
-            try:
-                py = OB.simulate(name, {})
-            finally:
-                if os.path.exists(OB.CACHE):
-                    os.remove(OB.CACHE)
-                OB.CACHE = keep
-            # key by key: below written C3 the onset is a RACE of the harmonics (Python's own
-            # values there run -0.1..85 cycles), its outcome moved by the steady solution's
-            # last digits, and the bake's median of six can flip on one such key; so at
-            # least 5 of the 6 keys within 5 % (or 0.5 cycles), the medians reported
+            # the onset's speech against the Python bake's own result for today's simulator: the
+            # cache's entry under its exact key (organ_bake.simulate's), else a fresh run (minutes)
+            k = OB._key(F, stop) + name + "|onset%d|%s|%s|%g" % (F.ONSET_STEPS_PER_PERIOD, F.ONSET_LOSS, F.ONSET_PULSE,
+                                                               OB.SETTLED_WOBBLE)
+            py = cache.get(k)
+            if py is None:
+                import tempfile
+                keep = OB.CACHE
+                OB.CACHE = os.path.join(tempfile.gettempdir(), "pipesim_fresh_%d.json" % os.getpid())
+                try:
+                    py = OB.simulate(name, {})
+                finally:
+                    if os.path.exists(OB.CACHE):
+                        os.remove(OB.CACHE)
+                    OB.CACHE = keep
+            # key by key: a key whose onset is a race can flip the median of six (5 of 6 must agree)
             mine = list(out.cyc_all[:out.n_cyc])
             theirs = py["cycles_all"]
             agree = sum(1 for a, b in zip(mine, theirs) if abs(a - b) <= max(0.5, 0.05 * abs(b)))
             want(len(mine) == len(theirs) and agree >= len(theirs) - 1,
-                 "  speech key by key %s cycles (today's Python %s): %d of %d agree; medians %.2f, exp %.3f "
-                 "(Python %.2f, %.3f; tonelib %.2f, %.3f)"
+                 "  speech key by key %s cycles (Python %s): %d of %d agree; medians %.2f, exp %.3f (Python %.2f, %.3f)"
                  % ([round(x, 1) for x in mine], [round(x, 1) for x in theirs], agree, len(theirs), out.cycles,
-                    out.exp, py["cycles"], py["exp"], cls.speech_cycles, cls.speech_harmonic_exp))
+                    out.exp, py["cycles"], py["exp"]))
         elif speech:
             want(abs(out.cycles / cls.speech_cycles - 1) < 0.05 and abs(out.exp - cls.speech_harmonic_exp) < 0.05,
                  "  speech %.2f cycles, exp %.3f (tonelib %.2f, %.3f)" % (out.cycles, out.exp, cls.speech_cycles,
@@ -249,9 +248,9 @@ def bake(L, want_classes):
                  "  wind: pitch exp %.5f, level exp %.4f, draw %.4g units, exp %.4f (tonelib %.5f, %.4f, %.4g, %.4f)"
                  % (out.wind_a, out.wind_b, du, out.draw_exp, cls.wind_pitch_exp, cls.wind_level_exp,
                     cls.wind_draw_units, cls.wind_draw_exp))
-        lk = [k for k in cache if k.startswith("K|") and k.endswith(name + json.dumps([24, 36, 48, 60, 72, 84, 96]))]
-        if lk:
-            py = {float(a): b for a, b in cache[lk[0]].items()}
+        lkey = "K|" + OB._key(F, stop) + name + json.dumps([24, 36, 48, 60, 72, 84, 96])     # (today's simulator's entry)
+        if lkey in cache:
+            py = {float(a): b for a, b in cache[lkey].items()}
             worst = max(abs(out.lvl_db[i] - py[min(py, key=lambda f: abs(f - out.lvl_hz[i]))]) for i in range(out.n_lvl))
             want(worst < 0.3, "  levels C1..C7: worst miss %.2f dB against organ_levels' cache" % worst)
 

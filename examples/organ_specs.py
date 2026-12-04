@@ -60,6 +60,36 @@ ORGANS = {
         # THE VOICING SCHOOL (organ_regulate): the reference loudness, phons an
         # octave up the compass, how far a voicer can move a pipe
         ref_spl=72.0, treble_ascendancy_db=0.0, reg_max_db=12.0,
+        # THE BALANCE (organ_bake --balance, the build's last step; 2026-12-03, from the organ Ben
+        # approved): the principal 8's level where its balance is held (its render alone, dB, over
+        # organ_levels.level_keys), and every other rank's re it there -- the Vox Humana's 20 dB
+        # under, Ben's ear's, among them. A rank left out takes the physics's (its simulated pipe
+        # against the principal's on full chest wind)
+        reference_db=-34.641,
+        balance_db={
+        "PrincipalOctave4Properties": -4.705,
+        "PrincipalOctave2Properties": -2.257,
+        "OrganQuintProperties": -6.903,
+        "OrganPrincipal16Properties": 6.902,
+        "OrganQuint513Properties": -8.179,
+        "OrganGedaktProperties": -0.854,
+        "OrganBourdonProperties": 3.927,
+        "OrganKoppelfluteProperties": -18.821,
+        "OrganWaldfluteProperties": -15.900,
+        "OrganNazardProperties": -17.990,
+        "OrganTierceProperties": -15.979,
+        "OrganSubbassProperties": 12.850,
+        "OrganGambaProperties": -17.555,
+        "OrganCelesteProperties": -7.439,
+        "OrganTrumpetProperties": 1.499,
+        "OrganClarionProperties": -3.429,
+        "OrganCromorneProperties": 1.594,
+        "OrganBassonProperties": 1.789,
+        "OrganTrompetteProperties": -5.498,
+        "OrganOboeProperties": -10.699,
+        "OrganContrabassoonProperties": 8.541,
+        "OrganVoxHumanaProperties": -19.726,
+        },
     ),
 }
 

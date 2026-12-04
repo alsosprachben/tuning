@@ -230,8 +230,8 @@ def sim_level(name, cache):
     return cache[k]
 
 
-def render_level(rank):
-    """GM 19 with this one rank drawn: mean power over LEVEL_KEYS, dB."""
+def render_level(rank, keys=None):
+    """GM 19 with this one rank drawn: mean power over LEVEL_KEYS (or keys), dB."""
     import mido
     import blockrender as B
     import tonelib as T
@@ -241,7 +241,7 @@ def render_level(rank):
     host.default_stops = 1 << names.index(rank)
     vals = []
     try:
-        for key in LEVEL_KEYS:
+        for key in (keys or LEVEL_KEYS):
             m = mido.MidiFile(type=1, ticks_per_beat=480)
             t = mido.MidiTrack()
             m.tracks.append(t)
@@ -256,6 +256,74 @@ def render_level(rank):
     finally:
         host.default_stops = keep
     return 10 * np.log10(np.mean(vals))
+
+
+# THE ORGAN'S BALANCE (2026-12-03: the build made reproducible -- a whole rebuild had moved the
+# levels of stops it never touched, the Vox Humana +34 dB): each rank's level where its balance is
+# held (organ_levels.level_keys: the manuals' C3-C5, the Pedal's C2-C3) is an INPUT of the organ's
+# description -- organ_specs' reference_db (the principal 8's, dB of its render alone) and
+# balance_db (each other rank's, dB re it) -- set from the organ as Ben approved it. A rank with no
+# entry (a user's organ: the builder card's) takes its level from the physics: its simulated pipe
+# against the reference's, both on full chest wind (the toe off: the throttle is each pipe's own
+# voicing, not the stops' balance). Every gain starts from GAIN0 and is solved to its target:
+# the build a function of its inputs alone.
+GAIN0 = 0.05
+
+
+def balance_target(name, cache):
+    """The rank's level at its held keys, dB of its render alone."""
+    ref = SPEC["reference_class"]
+    if name == ref:
+        return SPEC["reference_db"]
+    bal = SPEC.get("balance_db") or {}
+    if name in bal:
+        return SPEC["reference_db"] + bal[name]
+    import fluepipe_sim as F
+    keep = F.VOICE_ISING
+    F.VOICE_ISING = False
+    try:
+        return SPEC["reference_db"] + sim_level(name, cache) - sim_level(ref, cache)
+    finally:
+        F.VOICE_ISING = keep
+
+
+def set_balance(names, cache, rounds=3):
+    """Each rank's initial_gain solved to its balance_target, rendered alone at its held keys
+    (from GAIN0, rounds times): {class: gain}, set on the classes in this process."""
+    import native as N
+    import tonelib as T
+    import organ_levels as OL
+    out = {}
+    order = sorted(names, key=lambda n: n != SPEC["reference_class"])
+    for n in order:
+        cls = getattr(T, n)
+        keys = tuple(OL.level_keys(n))
+        want = balance_target(n, cache)
+        cls.initial_gain = GAIN0
+        for r in range(rounds):
+            N.forget()
+            now = render_level(CLASSES[n][1], keys)
+            cls.initial_gain = float("%.10g" % (cls.initial_gain * 10 ** ((want - now) / 20.0)))
+        out[n] = cls.initial_gain
+        print("  %s: %.2f dB at %s -> initial_gain %.10g" % (n, want, keys, cls.initial_gain), flush=True)
+    return out
+
+
+def write_gains(gains, why="the organ's balance (organ_specs)"):
+    """Splice the classes' initial_gain lines into tonelib's source."""
+    p = os.path.join(ROOT, "tonelib.py")
+    src = open(p).read()
+    for n, g in gains.items():
+        i = src.index("\nclass %s(" % n) + 1
+        j = src.find("\nclass ", i + 1)
+        j = len(src) if j < 0 else j
+        body = src[i:j]
+        line = "    initial_gain = %.10g     # (organ_bake: %s)\n" % (g, why)
+        body, k = re.subn(r"\n    initial_gain = [^\n]*\n", lambda _m: "\n" + line, body, count=1)
+        if k != 1:
+            raise SystemExit("%s: no initial_gain of its own" % n)
+        src = src[:i] + body + src[j:]
+    open(p, "w").write(src)
 
 
 def _fmt_points(pts):
@@ -412,6 +480,11 @@ def write_wind(src, name, res, unit):
 def main(argv):
     want = [a for a in argv[1:] if not a.startswith("--")] or list(CLASSES)
     cache = json.load(open(CACHE)) if os.path.exists(CACHE) else {}
+    if "--balance" in argv:
+        # (the build's last step: every rank at its balance, its tables final)
+        write_gains(set_balance(want, cache))
+        print("  tonelib.py written (balance)")
+        return 0
     if "--speech-only" in argv:
         # (--speech-only [--write]: the speech alone, re-baked and spliced in; run the
         #  principals' first -- the flutes' and strings' are scaled from theirs)
@@ -447,9 +520,10 @@ def main(argv):
         return 0
     import native as N
     import tonelib as T
-    old = {n: render_level(CLASSES[n][1]) for n in want}
+    balanced = "reference_db" in SPEC
+    old = {n: render_level(CLASSES[n][1]) for n in want} if not balanced else {}
     target = dict(old)
-    if any(CLASSES[n][3] == "sim" for n in want):
+    if not balanced and any(CLASSES[n][3] == "sim" for n in want):
         p8 = render_level(SPEC["reference_rank"])
         sp8 = sim_level(SPEC["reference_class"], cache)
         for n in want:
@@ -466,7 +540,9 @@ def main(argv):
     if SPEC["host"] in want:
         getattr(T, SPEC["host"]).bellows_push_gain = 0.0
     gains = {}
-    order = sorted(want, key=lambda n: n != SPEC["host"])     # the host first: the rest inherit its gain
+    order = sorted(want, key=lambda n: n != SPEC["host"]) if not balanced else []
+    if balanced:                    # (the bare tables at their balance: the build's final step sets it again)
+        gains = {n: "%.10g" % g for n, g in set_balance(want, cache).items()}
     for n in order:
         cls = getattr(T, n)
         N.forget()

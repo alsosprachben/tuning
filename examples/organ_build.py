@@ -27,6 +27,12 @@ script of its own, run in this order, each reading what the one before wrote
             its loudness by ISO 226 made even across its compass within
             +-12 dB (examples/organ_regulation.json, committed: the record of
             what the voicer did), folded in by organ_levels
+  balance   examples/organ_bake.py --balance
+            each rank at its level where its balance is held -- the organ's
+            description's (organ_specs: reference_db, balance_db; set from the
+            organ Ben approved), else its simulated pipe's against the
+            principal's on full chest wind -- every gain solved from the same
+            start: the build a function of its inputs, rerun from any step
 
 Settings that are not steps, all in tonelib.py by name (each set by ear or
 from a source, the comment beside it says which): the divisions and their
@@ -51,6 +57,7 @@ STEPS = [
     ("wind", ["organ_bake.py", "--wind", "--write"]),
     ("levels", ["organ_levels.py", "--simulate", "--write"]),
     ("regulate", ["organ_regulate.py", "--rounds=4"]),
+    ("balance", ["organ_bake.py", "--balance"]),
 ]
 
 
@@ -78,7 +85,7 @@ def main(argv):
     import organ_specs as OS
     spec = OS.current()
     first = opt.get("from", "levels" if "--check" in argv else "bake")
-    last = opt.get("to", "regulate")
+    last = opt.get("to", "balance")
     if "--check" not in argv:
         run(first, last)
         return 0
