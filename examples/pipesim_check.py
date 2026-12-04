@@ -61,6 +61,27 @@ class Baked(ctypes.Structure):
 ENDS = {"open": 0, "stopped": 1, "chimney": 2, "conical": 3}
 
 
+class FluePipe(ctypes.Structure):
+    _fields_ = [("at_hz", ctypes.c_double), ("d", ctypes.c_double), ("end", ctypes.c_int),
+                ("chim_l", ctypes.c_double), ("chim_r", ctypes.c_double), ("taper", ctypes.c_double),
+                ("wood", ctypes.c_int), ("mouth", ctypes.c_double), ("mouths", ctypes.c_double),
+                ("cutup", ctypes.c_double), ("flue", ctypes.c_double), ("offset", ctypes.c_double),
+                ("sat", ctypes.c_double), ("vent", ctypes.c_double), ("morph", ctypes.c_int)]
+
+
+class ReedPipe(ctypes.Structure):
+    _fields_ = [("form", ctypes.c_int), ("at_hz", ctypes.c_double), ("a_top", ctypes.c_double),
+                ("a_in", ctypes.c_double), ("a_cyl", ctypes.c_double), ("length", ctypes.c_double),
+                ("tune_to", ctypes.c_double), ("st_hilaire", ctypes.c_double), ("tongue_tune", ctypes.c_double),
+                ("beat", ctypes.c_double), ("tongue_scale", ctypes.c_double), ("tune_tongue", ctypes.c_int),
+                ("untuned", ctypes.c_int)]
+
+
+class RankScale(ctypes.Structure):
+    _fields_ = [("halve", ctypes.c_double), ("harmonic_from", ctypes.c_double), ("mouths_from", ctypes.c_double),
+                ("voice_lower", ctypes.c_int)]
+
+
 def flue_of(d):
     """fluepipe_sim.STOPS' dict as the C struct"""
     cl, cr = d.get("chimney", (0.0, 0.0))
@@ -81,6 +102,57 @@ def reed_of(d):
                 tune_tongue=int(bool(d.get("tune_tongue"))), untuned=int(bool(d.get("untuned"))))
 
 
+def layers_of(lay):
+    """pipe_layers' layers as the C structs (the flat structs' defaults: flue_of's, reed_of's)"""
+    p, r, c = lay["pipe"], lay["rank"], lay["chest"]
+    rank = RankScale(halve=r["halve"], harmonic_from=r.get("harmonic_from", 0.0),
+                     mouths_from=r.get("mouths_from", 0.0), voice_lower=int(r.get("voice_lower", True)))
+    if lay["kind"] == "flue":
+        cl, cr = p.get("chimney", (0.0, 0.0))
+        pipe = FluePipe(at_hz=p["at_hz"], d=p["d"], end=ENDS[p["end"]], chim_l=cl, chim_r=cr,
+                        taper=p.get("taper", 0.0), wood=int(bool(p.get("wood", False))), mouth=p["mouth"],
+                        mouths=p.get("mouths", 0.0), cutup=p["cutup"], flue=p["flue"], offset=p.get("offset", 0.1),
+                        sat=p.get("sat", -1.0), vent=p.get("vent", 0.0), morph=int(bool(p.get("morph"))))
+    else:
+        pipe = ReedPipe(form=0 if p["form"] == "cone" else 1, at_hz=p["at_hz"], a_top=p.get("a_top", 0.0),
+                        a_in=p.get("a_in", 0.0), a_cyl=p.get("a_cyl", 0.0), length=p["length"],
+                        tune_to=p.get("tune_to", 0.0), st_hilaire=p.get("st_hilaire", 0.0),
+                        tongue_tune=p.get("tongue_tune", 0.0), beat=p.get("beat", 0.0),
+                        tongue_scale=p.get("tongue_scale", 0.0), tune_tongue=int(bool(p.get("tune_tongue"))),
+                        untuned=int(bool(p.get("untuned"))))
+    return pipe, rank, c["pressure"]
+
+
+def layers(L):
+    """A STOP IN ITS LAYERS: every built-in stop split (pipe_layers), composed in C, is the
+    flat stop byte for byte; and drawn at other pitches, C's compose is Python's."""
+    import fluepipe_sim as F
+    import reedpipe_sim as R
+    import pipe_layers as PL
+    print("a stop in its layers (pipe, rank, chest)")
+    for kind, stops, flat_of, Out, fn in (("flue", F.STOPS, flue_of, Flue, L.nv_ps_compose_flue),
+                                          ("reed", R.STOPS, reed_of, Reed, L.nv_ps_compose_reed)):
+        bad = []
+        moved = 0
+        for name, s in stops.items():
+            lay = PL.split(s, kind)
+            out = Out()
+            pipe, rank, pr = layers_of(lay)
+            fn(ctypes.byref(pipe), ctypes.byref(rank), pr, ctypes.byref(out))
+            if bytes(out) != bytes(flat_of(s)):
+                bad.append(name)
+            # ...drawn an octave and a fifth up (Audsley's CC of a 4' or 2 2/3'), carried back
+            for f in (2 * PL.REF_HZ, 196.0):
+                m = dict(lay, pipe=dict(lay["pipe"], at_hz=f))
+                pipe, rank, pr = layers_of(m)
+                fn(ctypes.byref(pipe), ctypes.byref(rank), pr, ctypes.byref(out))
+                if bytes(out) != bytes(flat_of(PL.compose(m))):
+                    bad.append("%s@%g" % (name, f))
+                moved += 1
+        want(not bad, "%d %s stops composed in C as Python, %d drawn elsewhere%s"
+             % (len(stops), kind, moved, (": " + ", ".join(bad[:6])) if bad else ""))
+
+
 def load(path):
     L = ctypes.CDLL(path)
     P = ctypes.c_void_p
@@ -92,6 +164,8 @@ def load(path):
     L.nv_ps_bake_flue.argtypes = [ctypes.POINTER(Flue), D, P, ctypes.c_int, ctypes.c_int, ctypes.POINTER(Flue),
                                   D, D, ctypes.POINTER(Baked), P, P, P]
     L.nv_ps_bake_reed.argtypes = [ctypes.POINTER(Reed), D, P, ctypes.c_int, ctypes.POINTER(Baked), P, P, P]
+    L.nv_ps_compose_flue.argtypes = [ctypes.POINTER(FluePipe), ctypes.POINTER(RankScale), D, ctypes.POINTER(Flue)]
+    L.nv_ps_compose_reed.argtypes = [ctypes.POINTER(ReedPipe), ctypes.POINTER(RankScale), D, ctypes.POINTER(Reed)]
     return L
 
 
@@ -275,7 +349,9 @@ def main(argv):
         lib = N.lib()._name
     L = load(lib)
     rest = [a for a in argv[1:] if not a.startswith("--")]
-    if "--pieces" in argv or "--bake" not in argv:
+    if "--layers" in argv or "--bake" not in argv:
+        layers(L)
+    if "--pieces" in argv or ("--bake" not in argv and "--layers" not in argv):
         pieces(L)
     if "--bake" in argv:
         import organ_specs as OS

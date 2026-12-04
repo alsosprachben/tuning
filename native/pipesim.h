@@ -48,6 +48,34 @@ typedef struct {
     int tune_tongue, untuned;
 } NvReedStop;
 
+// ---- A STOP IN ITS LAYERS (examples/pipe_layers.py; the ORGAN BUILDER's pipe -> rank ->
+// stop -> organ): the voicer's ONE PIPE, drawn at a pitch of its own (at_hz sounding, 0:
+// NV_PS_REF_HZ) with its dimensions THERE; the RANK's scaling over the compass; the CHEST's
+// pressure. compose gives the flat stop above -- the simulators' input -- a dimension
+// carried to NV_PS_REF_HZ by the rank's halving (exactly itself where at_hz is REF).
+#define NV_PS_REF_HZ 65.406
+typedef struct {
+    double at_hz, d;            // drawn at (sounding Hz), its diameter there (m)
+    int end;                    // NV_PS_OPEN ..
+    double chim_l, chim_r, taper;
+    int wood;
+    double mouth, mouths, cutup, flue, offset, sat, vent;
+    int morph;
+} NvFluePipe;
+typedef struct {
+    int form;                   // NV_PS_CONE, NV_PS_CYLINDER
+    double at_hz, a_top, a_in, a_cyl;   // drawn at, the resonator's radii there (m)
+    double length, tune_to, st_hilaire, tongue_tune, beat, tongue_scale;
+    int tune_tongue, untuned;
+} NvReedPipe;
+typedef struct {
+    double halve;               // semitones the scale halves over
+    double harmonic_from;       // sounding Hz a harmonic length starts (0: none)
+    double mouths_from;         // (flue) sounding Hz the mouths start (0: every pipe)
+    int voice_lower;            // (flue) the voicer's treble cut-up (1 as fluepipe_sim's default)
+} NvRankScale;
+void nv_ps_compose_flue(const NvFluePipe *pipe, const NvRankScale *rank, double pressure, NvFlueStop *out);
+void nv_ps_compose_reed(const NvReedPipe *pipe, const NvRankScale *rank, double pressure, NvReedStop *out);
 // ---- the pieces, for the check against Python ----
 // Z(f) of a chain of cylinders (L, a, loss each) from its driven end, the far
 // end 0 open, 1 closed, 2 a chimney (end_l, end_a); out: n complex (re, im)

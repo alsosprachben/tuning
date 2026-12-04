@@ -1581,6 +1581,62 @@ struct Progress {
 
 extern "C" {
 
+// A STOP FROM ITS LAYERS (pipe_layers.compose): the pipe's dimensions carried from where it
+// is drawn to NV_PS_REF_HZ by the rank's halving
+static double ps_carry(double at_hz, double halve)
+{
+    if (at_hz <= 0.0 || at_hz == NV_PS_REF_HZ)
+        return 1.0;
+    const double semis = 12 * std::log2(at_hz / NV_PS_REF_HZ);
+    return 1.0 / std::pow(0.5, semis / halve);
+}
+
+void nv_ps_compose_flue(const NvFluePipe *p, const NvRankScale *r, double pressure, NvFlueStop *o)
+{
+    const double k = ps_carry(p->at_hz, r->halve);
+    *o = NvFlueStop{};
+    o->d_c = k != 1.0 ? p->d * k : p->d;
+    o->halve = r->halve;
+    o->mouth = p->mouth;
+    o->cutup = p->cutup;
+    o->flue = p->flue;
+    o->pressure = pressure;
+    o->end = p->end;
+    o->chim_l = p->chim_l;
+    o->chim_r = p->chim_r;
+    o->taper = p->taper;
+    o->wood = p->wood;
+    o->offset = p->offset;
+    o->sat = p->sat;
+    o->voice_lower = r->voice_lower;
+    o->morph = p->morph;
+    o->harmonic_from = r->harmonic_from;
+    o->mouths = p->mouths;
+    o->vent = p->vent;
+    o->mouths_from = r->mouths_from;
+}
+
+void nv_ps_compose_reed(const NvReedPipe *p, const NvRankScale *r, double pressure, NvReedStop *o)
+{
+    const double k = ps_carry(p->at_hz, r->halve);
+    *o = NvReedStop{};
+    o->form = p->form;
+    o->length = p->length;
+    o->a_top_c = k != 1.0 ? p->a_top * k : p->a_top;
+    o->a_in_c = k != 1.0 ? p->a_in * k : p->a_in;
+    o->a_cyl_c = k != 1.0 ? p->a_cyl * k : p->a_cyl;
+    o->halve = r->halve;
+    o->pressure = pressure;
+    o->harmonic_from = r->harmonic_from;
+    o->tune_to = p->tune_to;
+    o->st_hilaire = p->st_hilaire;
+    o->tongue_tune = p->tongue_tune;
+    o->beat = p->beat;
+    o->tongue_scale = p->tongue_scale;
+    o->tune_tongue = p->tune_tongue;
+    o->untuned = p->untuned;
+}
+
 void nv_ps_impedance(const double *f, int n, const double *secs, int nsec, int end, double end_l, double end_a,
                      double *out)
 {
