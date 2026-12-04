@@ -208,7 +208,7 @@ def main(argv):
                 rnd + 1, n, " ".join("%d:%.2f" % (k, lv[k] / nt) for k in sorted(lv))), flush=True)
     cache = json.load(open(OB.CACHE)) if os.path.exists(OB.CACHE) else {}
     OL.write(names, cache)
-    print("  examples/organ_regulation.json and tonelib.py written")
+    print("  %s and tonelib.py written" % os.path.relpath(REG, os.path.dirname(HERE)))
 
 
 if __name__ == "__main__":

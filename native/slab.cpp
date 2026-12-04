@@ -9135,7 +9135,10 @@ struct Part {
             qf.push_back(w);
             qd.push_back(w * (ri < (int)dr.size() && dr[ri] ? 1.0 : 0.0));
         }
-        double rr = pysum(qd.data(), (int)qd.size()) / (og->groove_margin * pysum(qf.data(), (int)qf.size()));
+        double sf = pysum(qf.data(), (int)qf.size());
+        if (!(sf != 0.0))
+            return 1.0;                         // (no pipe of this chest on the key)
+        double rr = pysum(qd.data(), (int)qd.size()) / (og->groove_margin * sf);
         return 1.0 / (1.0 + rr * rr);
     }
 

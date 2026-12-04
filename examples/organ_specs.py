@@ -150,7 +150,12 @@ ORGANS = {
         #  regulation as GM 19's, until Ben's ear says otherwise)
         ref_spl=72.0, treble_ascendancy_db=0.0, reg_max_db=12.0,
         reference_db=-34.641,       # (the Major Principal where GM 19's principal 8 stands)
-        balance_db={},
+        balance_db={
+        # the reed model radiates the Vox Humana's short capped tube ~20 dB too loud (GM 19's
+        # build notes the same, "+34 dB"): it takes the place Ben gave GM 19's by ear, re the
+        # principal 8. Every other stop: its physics, against the Major Principal's.
+        "AudsleyVoxHumanaProperties": -19.726,
+        },
     ),
 }
 

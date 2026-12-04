@@ -3270,7 +3270,9 @@ int nv_song_organ_note(void *s, int i, int family, NoteIn *n)
                 qf.push_back(w);
                 qd.push_back(w * cur);
             }
-            double rr = pysum(qd.data(), (int)qd.size()) / (gs->groove_margin * pysum(qf.data(), (int)qf.size()));
+            double sf = pysum(qf.data(), (int)qf.size());
+            if (!(sf != 0.0)) { n->organ_groove[dv] = 1.0; continue; }   // (no pipe of this chest on the key)
+            double rr = pysum(qd.data(), (int)qd.size()) / (gs->groove_margin * sf);
             n->organ_groove[dv] = 1.0 / (1.0 + rr * rr);
         }
     }
