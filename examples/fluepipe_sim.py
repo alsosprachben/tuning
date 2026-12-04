@@ -98,6 +98,40 @@ def jet_law(w, h, uj, W, disp=None):
     return np.exp(np.minimum(mu * W, JET_EXP_MAX)), W / cp
 
 
+# THE JET'S FORM (2026-12-03, Ben: "rebake the stops"): "verge" -- the jet's deflection at the lip
+# the flue's acoustic VELOCITY carried and grown, (h / Uj) e^(mu W) v(t - tau) (Verge, Auvray; the
+# organ as built); "nolle" -- the acoustic DISPLACEMENT's, Fletcher's and Nolle's form as the
+# recorder study (arXiv 1502.02170, eqn. 7) fits it to measured jets: eta = g (v / i w)
+# (1 - e^(mu W) e^(-i w W / c_p)) -- the jet starts where the air beside it moves (the 1) and
+# its sinuous wave grows from there; its 1/w favours the low modes. JET_SIGN its sense against
+# the drive's (the one in which the pipe speaks on its fundamental); JET_G its gain g
+# TRIED (2026-12-03, Ben: "rebake the stops"): with the dispersion and sign +1 a fundamental steady
+# tone exists C2..C7 (reached by JET_MODEL "blend" from verge's, JET_BLEND 0 -> 1), brighter (C4 h4/h5
+# +8..16 dB) at a like level with no gain fitted -- but it is the UNSTABLE branch: the onset started on
+# it dies to silence at every key, and from cold nothing speaks; JET_G 2, 4, 8 alike (the jet's
+# saturation sets its swing). Not a re-bake: a deeper jet model's question. Off; verge as built
+JET_MODEL = "verge"
+JET_BLEND = 0.0
+JET_G = 1.0
+JET_SIGN = 1.0
+
+
+def jet_eta(vh, m, w, h, uj, W):
+    """The jet's deflection at the lip, harmonic by harmonic, from the flue's acoustic
+    velocity's harmonics vh (m = 1..)."""
+    if JET_MODEL == "blend":                # (a continuation's: JET_BLEND of the way from verge to nolle)
+        a = JET_BLEND
+        g0, t0 = jet_law(m * w, h, uj, W, disp=False)
+        gm, taum = jet_law(m * w, h, uj, W)
+        ev = h / uj * g0 * vh * np.exp(-1j * m * w * t0)
+        en = JET_SIGN * JET_G * vh / (1j * m * w) * (1.0 - gm * np.exp(-1j * m * w * taum))
+        return (1 - a) * ev + a * en
+    gm, taum = jet_law(m * w, h, uj, W)
+    if JET_MODEL == "nolle":
+        return JET_SIGN * JET_G * vh / (1j * m * w) * (1.0 - gm * np.exp(-1j * m * w * taum))
+    return h / uj * gm * vh * np.exp(-1j * m * w * taum)
+
+
 ONSET_PULSE = True             # the onset driven by the jet's arrival (onset())
 ONSET_LOSS = "exact"            # the onset's vortex loss: "exact" (the steady solver's) or "df" (onset())
 ONSET_STEPS_PER_PERIOD = 1000  # the onset's step: at most this share of the note's period -- coarser, its speech
@@ -431,7 +465,7 @@ def steady(stop, f0, pressure=None, nh=32, npts=512, gain=None, guess=None):
         Q, fr = unpack(x)
         w = 2 * math.pi * fr
         v = Q / Sm
-        eh = jg * v * np.exp(-1j * m * w * tau)
+        eh = jg * v * np.exp(-1j * m * w * tau) if gain is not None else jet_eta(v, m, w, h, uj, W)
         sat = g["s"].get("sat", ETA_SAT)
         if sat:
             # the jet's AMPLITUDE saturates (it rolls up), its waveform kept:
@@ -547,9 +581,7 @@ def onset(stop, f0, vel=100, secs=0.6, nh=16, npts=256, seed_rel=1e-3, steady_so
         if p <= 1.0:
             return np.zeros(nh, complex)
         uj = math.sqrt(2 * p / RHO)
-        _jgm, tau = jet_law(m * w, h, uj, W)
-        jg = h / uj * _jgm
-        eh = jg * (Q / Sm) * np.exp(-1j * m * w * tau)
+        eh = jet_eta(Q / Sm, m, w, h, uj, W)
         sat = g["s"].get("sat", ETA_SAT)
         if sat:
             a1 = 2 * math.sqrt(float(np.sum(np.abs(eh) ** 2))) + 1e-30
