@@ -13062,7 +13062,8 @@ FlueOrganProperties.swell_floor = 1.0
 # of swell_divisions' boxes (0 the first: the constants above), swell_box_ccs
 # each box's pedal (box 0's CC7), swellbox_more each further box's constants
 # where they differ ({'surface_m2': .., ...}). The NATIVE engine keeps the
-# boxes apart; Python's renderers hear every boxed division in box 0 on CC7.
+# boxes apart, and so do Python's renderers (2026-12-04: Ben, "the swell boxes
+# should also match between python and native").
 FlueOrganProperties.swell_box_of = None
 FlueOrganProperties.swell_box_ccs = (7,)
 FlueOrganProperties.swellbox_more = ()
@@ -28142,17 +28143,29 @@ def division_tremulant(cls, d):
     return td is None or d in td
 
 
-def organ_box_t(cls, o, f):
-    """The share of the Swell's sound leaving its box, shutters open by o, at
-    f Hz: (gap + o x shutters + walls' transmission) over that plus the
+def swellbox_param(cls, name, box=0):
+    """Box `box`'s constant `name` (surface_m2, alpha, alpha_hz, gap_m2,
+    shutter_m2, wall_kg_m2): the class's swellbox_<name>, a further box's
+    swellbox_more entry where it gives one (native.organ's export, alike)."""
+    if box:
+        more = tuple(getattr(cls, 'swellbox_more', ()) or ())
+        if box - 1 < len(more) and name in more[box - 1]:
+            return more[box - 1][name]
+    return getattr(cls, 'swellbox_' + name)
+
+
+def organ_box_t(cls, o, f, box=0):
+    """The share of a boxed division's sound leaving its box, shutters open by
+    o, at f Hz: (gap + o x shutters + walls' transmission) over that plus the
     lining's absorption -- the walls by the mass law, tau = (rho c / (pi f m))^2."""
-    al = cls.swellbox_alpha * (1.0 + (f / cls.swellbox_alpha_hz) ** 2)
+    sa, sw = swellbox_param(cls, 'surface_m2', box), swellbox_param(cls, 'wall_kg_m2', box)
+    al = swellbox_param(cls, 'alpha', box) * (1.0 + (f / swellbox_param(cls, 'alpha_hz', box)) ** 2)
     al = 1.0 if al > 1.0 else al
     ff = f if f > 1.0 else 1.0
-    tw = (1.204 * 343.2 / (_pi * ff * cls.swellbox_wall_kg_m2)) ** 2
+    tw = (1.204 * 343.2 / (_pi * ff * sw)) ** 2
     tw = 1.0 if tw > 1.0 else tw
-    a = cls.swellbox_gap_m2 + o * cls.swellbox_shutter_m2 + cls.swellbox_surface_m2 * tw
-    return a / (a + cls.swellbox_surface_m2 * al)
+    a = swellbox_param(cls, 'gap_m2', box) + o * swellbox_param(cls, 'shutter_m2', box) + sa * tw
+    return a / (a + sa * al)
 
 
 def organ_box_open(s):
@@ -28164,11 +28177,11 @@ def organ_box_open(s):
     return 1.0 - _cos(0.5 * _pi * s)
 
 
-def organ_box_gain(cls, f, o):
-    """A Swell partial's gain at f Hz, the shutters open by o, re open."""
+def organ_box_gain(cls, f, o, box=0):
+    """A boxed partial's gain at f Hz, its box's shutters open by o, re open."""
     if o >= 1.0:
         return 1.0
-    return (organ_box_t(cls, o, f) / organ_box_t(cls, 1.0, f)) ** 0.5
+    return (organ_box_t(cls, o, f, box) / organ_box_t(cls, 1.0, f, box)) ** 0.5
 
 
 def organ_box_band(cls, f):
@@ -28286,9 +28299,37 @@ def organ_case_gain(cls, division, f):
 
 
 def swell_division(cls, rank):
-    """Whether a rank speaks inside the Swell's box."""
-    sd = getattr(cls, 'swell_divisions', None)
-    return bool(sd) and rank_division(cls, rank) in sd
+    """Whether a rank speaks inside a swell box."""
+    return swell_box(cls, rank) is not None
+
+
+def division_box(cls, d):
+    """The swell box division d speaks into (0, 1, 2: swell_box_of's; every
+    boxed division box 0 where the class names none), None unboxed."""
+    sd = tuple(getattr(cls, 'swell_divisions', None) or ())
+    if d not in sd:
+        return None
+    bo = getattr(cls, 'swell_box_of', None)
+    return int(bo[sd.index(d)]) if bo else 0
+
+
+def swell_box(cls, rank):
+    """The swell box a rank speaks into, None where it stands open."""
+    return division_box(cls, rank_division(cls, rank))
+
+
+def n_swell_boxes(cls):
+    """How many swell boxes the class has (0 none)."""
+    sd = tuple(getattr(cls, 'swell_divisions', None) or ())
+    if not sd:
+        return 0
+    bo = getattr(cls, 'swell_box_of', None)
+    return (max(bo) + 1) if bo else 1
+
+
+def box_cc(cls, b):
+    """Box b's pedal: its controller (swell_box_ccs; box 0's CC7)."""
+    return int(tuple(getattr(cls, 'swell_box_ccs', (7,)))[b])
 
 
 def pallet_time(cls, vel):

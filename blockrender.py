@@ -2315,7 +2315,7 @@ LAST_DRONES = []        # see prepare(): the drone notes it last inserted
 GM_DEFAULT_REVERB = 40
 
 
-def registration_blocks(ch, prop, ccs, nblk, amp=None, recalls=()):
+def registration_blocks(ch, prop, ccs, nblk, amp=None, recalls=(), boxes=None):
     ranks = prop.stop_ranks; order = getattr(prop, 'crescendo_order', [r[0] for r in ranks])
     # 14-bit stop word: CC11 (low 7 bits 0..6) | CC43 (high bits 7..13) -- lets a
     # Mixtur and other stops past bit 6 be drawn. CC43=0 -> the old 7-bit behaviour.
@@ -2330,8 +2330,14 @@ def registration_blocks(ch, prop, ccs, nblk, amp=None, recalls=()):
     wccs = tuple(getattr(prop, 'stop_word_ccs', (11, 43)))
     ev = in_order(ccs.get(ch, [])); ds = getattr(prop,'default_stops',1); cres = 0.0; vol = 1.0
     wbytes = [(ds >> (7 * i)) & 0x7F for i in range(len(wccs))]
-    swells = wccs[0] == 11
+    # (CC7 the swell where the stop word is on CC11, or the first swell box's pedal is CC7:
+    #  native.organ's swells)
+    nbox = T.n_swell_boxes(prop)
+    swells = wccs[0] == 11 or (nbox > 0 and T.box_cc(prop, 0) == 7)
     rank_ev = {r[0]: [] for r in ranks}; swell_ev = []
+    # THE SWELL BOXES' PEDALS (tonelib.box_cc): a row each, emitted with the swell's
+    # events (one box on CC7: the swell's row exactly, as native's box_ev)
+    bccs = [T.box_cc(prop, b) for b in range(nbox)]; boxv = [1.0] * nbox; box_ev = [[] for _ in range(nbox)]
     lvl = bool(getattr(prop, 'level_stops', None))
     # THE COUPLER SWITCHES (tonelib.couple_divider, COUPLER_CC): the ranks that
     # sound from those drawn, through coupler_gate -- a copy its tab and its
@@ -2352,6 +2358,8 @@ def registration_blocks(ch, prop, ccs, nblk, amp=None, recalls=()):
         for i, r in enumerate(ranks):
             k = r[0]; rank_ev[k].append((t, (T.level_gain(prop, k, on) if lvl else 1.0) if k in on else 0.0))
         swell_ev.append((t, vol))
+        for b in range(nbox):
+            box_ev[b].append((t, boxv[b]))
     emit(0.0)
     # ...and a PROGRAM CHANGE recalls its tone's registration (recalls: [(t,
     # default_stops)], a different tone of this organ on the channel -- GS's
@@ -2366,6 +2374,10 @@ def registration_blocks(ch, prop, ccs, nblk, amp=None, recalls=()):
             wbytes = [(val >> (7 * i)) & 0x7F for i in range(len(wccs))]
         elif cc in wccs: wbytes[wccs.index(cc)] = val
         elif cc == T.COUPLER_CC and cgate: cpl[0] = int(val)
+        elif cc in bccs:                    # (a swell box's pedal; CC7 the swell's too)
+            boxv[bccs.index(cc)] = val / 127.0
+            if cc == 7 and swells:
+                vol = val / 127.0
         elif cc==4: cres=val/127.0
         elif cc==7 and swells: vol=val/127.0
         else: continue
@@ -2379,6 +2391,8 @@ def registration_blocks(ch, prop, ccs, nblk, amp=None, recalls=()):
         ac = onepole_blocks(list(amp), nblk, 1.0)
         gate = {k: v * ac for k, v in gate.items()}
     swell = onepole_blocks(swell_ev[1:], nblk, swell_ev[0][1])
+    if boxes is not None:
+        boxes[:] = [onepole_blocks(box_ev[b][1:], nblk, box_ev[b][0][1]) for b in range(nbox)]
     return gate, swell, rank_ev   # rank_ev = per-rank [(t, target 0/1)] for draw-time (speak) lookup
 
 def rank_speak_sec(events, on_sec, aj):
@@ -3102,14 +3116,15 @@ def _prep_organ_rows(_CMXEV, ccs, ch_progs, nblk, notes):
                         if _d != _ds:
                             _rcl.append((_e[2] - 1e-4, _d)); _ds = _d
                         break
+            _bxr = []
             pr = pc(261.6,0,1,1); g,s,rev = registration_blocks(ch, pr, ccs, nblk, _CMXEV['amp'].get(ch),
-                                                                recalls=_rcl)
+                                                                recalls=_rcl, boxes=_bxr)
             rankev_of[_orgk]=rev
             if getattr(pr, 'swell_divisions', None):
-                # THE SWELL'S BOX (_prep_chest_wind): the pedal's travel kept for
+                # THE SWELL BOXES (_prep_chest_wind): each pedal's travel kept for
                 # its box, the kernel's whole-organ shutter left open (a row of
-                # ones, no law): only the enclosed division swells
-                rev['swellbox'] = np.asarray(s, np.float32).copy()
+                # ones, no law): only the enclosed divisions swell
+                rev['swellbox'] = [np.asarray(_b, np.float32).copy() for _b in _bxr]
                 s = np.ones_like(s)
             crow_of[_orgk]=len(Srows); Srows.append(s)
             for r in pr.stop_ranks: k=r[0]; grow_of[(_orgk,k)]=len(Grows); Grows.append(g[k])
@@ -3267,7 +3282,10 @@ def _prep_chest_wind(Grows, ch_progs, grow_of, nblk, notes, rankev_of, ccs=None,
             continue                            # not a pipe organ (nor a divider organ's vibrato)
         _wk = (ch, organ_family(pc))
         _tr = rankev_of[_wk].get('tremulant', ())
-        _trem_on = any(tg >= 0.5 for _t, tg in _tr) and pc.tremulant_depth > 0.0
+        # (MORE TREMULANTS, tonelib.tremulant_more: (its stop, its divisions) each -- native's trem_more)
+        _tmore = [(rankev_of[_wk].get(_n, ()), tuple(_dv)) for _n, _dv in getattr(pc, 'tremulant_more', ())]
+        _trem_on = (any(tg >= 0.5 for _t, tg in _tr) or any(tg >= 0.5 for _e, _ in _tmore for _t, tg in _e)) \
+            and pc.tremulant_depth > 0.0
         _wsc = wind_scale_for(pc)
         # (the Swell's box rides these rows too: a swell pedal that moves needs them)
         _sbx = rankev_of[_wk].get('swellbox')
@@ -3279,6 +3297,12 @@ def _prep_chest_wind(Grows, ch_progs, grow_of, nblk, notes, rankev_of, ccs=None,
         _trem = np.zeros(nblk)
         for _t, tg in _tr:                      # the stop's draw, a step per block
             _trem[_bt >= _t] = tg
+        _tml = []
+        for _e, _dv in _tmore:
+            _tm = np.zeros(nblk)
+            for _t, tg in _e:
+                _tm[_bt >= _t] = tg
+            _tml.append((_tm, _dv))
         # A CHEST PER DIVISION (tonelib.divisions): each its own ranks' demand
         _ndiv = T.n_divisions(pc)
         _dem = np.zeros((_ndiv, nblk + 1))
@@ -3300,14 +3324,19 @@ def _prep_chest_wind(Grows, ch_progs, grow_of, nblk, notes, rankev_of, ccs=None,
         for _d in range(_ndiv):
             # (the first chest keeps the channel's seed; the Tremulant only on its divisions)
             _wd = _WND.Wind(pc, BLK / SR, seed=ch + 7919 * _d, scale=_wsc, wander_scale=(1.0 if _wsc else 0.0))
-            _ps.append(_wd.blocks(_dem[_d, :nblk], _trem if T.division_tremulant(pc, _d) else np.zeros(nblk)))
+            _tw = _trem if T.division_tremulant(pc, _d) else np.zeros(nblk)
+            _on = [_tm for _tm, _dv in _tml if _d in _dv or _ndiv == 1]
+            if _on:                             # (a chest shaken while any of its tremulants is drawn)
+                _tw = np.maximum.reduce([_tw] + _on)
+            _ps.append(_wd.blocks(_dem[_d, :nblk], _tw))
         _WROWS[ch] = {}
         for r in _ranks:
             _wc = T.rank_wind_class(pc, r)
             _ab = (float(_wc.wind_pitch_exp), float(_wc.wind_level_exp))
             _d = T.rank_division(pc, r)
             _key = _ab if _ndiv == 1 else (_d,) + _ab
-            _boxed = _sbx is not None and T.swell_division(pc, r)
+            _bxi = T.swell_box(pc, r) if _sbx is not None else None
+            _boxed = _bxi is not None
             wrow_key[(ch, r[0])] = _key + (0,) if _boxed else _key
             if not _boxed and _key not in _WROWS[ch]:
                 _WROWS[ch][_key] = _WND.pitch_level(_ps[_d], *_ab)
@@ -3317,9 +3346,9 @@ def _prep_chest_wind(Grows, ch_progs, grow_of, nblk, notes, rankev_of, ccs=None,
                 # the pedal's opening each block (its swell row, float32 as the
                 # native's), each edge its block's
                 _rr, _lv = _WND.pitch_level(_ps[_d], *_ab)
-                _op = [T.organ_box_open(float(_sbx[min(e, nblk - 1)])) for e in range(nblk + 1)]
+                _op = [T.organ_box_open(float(_sbx[_bxi][min(e, nblk - 1)])) for e in range(nblk + 1)]
                 for _k, _fc in enumerate(pc.swellbox_band_hz):
-                    _WROWS[ch][_key + (_k,)] = (_rr, _lv * np.array([T.organ_box_gain(pc, _fc, _o) for _o in _op]))
+                    _WROWS[ch][_key + (_k,)] = (_rr, _lv * np.array([T.organ_box_gain(pc, _fc, _o, _bxi) for _o in _op]))
         if _VERBOSE_WIND:
             for _d, _p in enumerate(_ps):
                 print("  wind ch%d chest %d: pressure %.4f..%.4f, peak draw %.1f units%s"
@@ -7438,13 +7467,16 @@ READING_STATS = [0, 0]  # files whose check song is the engine's own reading; wh
 
 
 def _note_sbox(nt, rev):
-    """The Swell's shutters at a note's onset (tonelib.organ_box_open of its
-    swell row's block), or None where open or no box."""
+    """Each swell box's shutters at a note's onset (tonelib.organ_box_open of
+    its pedal row's block, None where open), or None with no box."""
     sb = rev.get('swellbox')
     if sb is None:
         return None
-    o = T.organ_box_open(float(sb[min(len(sb) - 1, int(nt.on * SR / BLK))]))
-    return o if o < 1.0 else None
+    out = []
+    for row in sb:
+        o = T.organ_box_open(float(row[min(len(row) - 1, int(nt.on * SR / BLK))]))
+        out.append(o if o < 1.0 else None)
+    return tuple(out)
 
 
 def _note_groove(nt, rev):
@@ -7562,8 +7594,9 @@ def _note_native_begin(em, props, nt, stops, onsets, seats, mls, _als, _sir, st,
         n.organ_box, n.organ_meta = (harmonium_note_box(em, nt, rev) if 'forte fixe B' in rev
                                      else (0.0, False))
         n.organ_perc = int(_pe is not None and T.stop_drawn_at(_pe, nt.on))
-    _sbo = getattr(nt, 'sbox', None)                    # (the Swell's shutters at its onset: 1 open)
-    n.organ_sbox = _sbo if _sbo is not None else 1.0
+    _sbo = getattr(nt, 'sbox', None) or ()             # (each box's shutters at its onset: 1 open)
+    for _b in range(len(n.organ_sbox)):
+        n.organ_sbox[_b] = _sbo[_b] if _b < len(_sbo) and _sbo[_b] is not None else 1.0
     _gv = getattr(nt, 'groove', (1.0,))                 # (its key's grooves at its onset, a chest each)
     for _d in range(4):
         n.organ_groove[_d] = _gv[_d] if _d < len(_gv) else 1.0
@@ -8096,11 +8129,12 @@ def _note_stops_py(em, props, nt, A, B, _CBW, _DL, _PUSH_SEG, _SPANNED, _TB, _TB
             # ...AND THE SWELL'S BOX, on the enclosed ranks: each partial on its
             # octave band's row, its colour corrected at the onset from the
             # band's centre to its own frequency
-            _sbw = (nt.organ and (nt.ch, key) in wrow_of and getattr(nt.pc, 'swell_divisions', None)
-                    and T.swell_division(nt.pc, key))
+            _sbx = (T.swell_box(nt.pc, key) if nt.organ and (nt.ch, key) in wrow_of
+                    and getattr(nt.pc, 'swell_divisions', None) else None)
+            _sbw = _sbx is not None
             # ...AND ITS DIVISION'S CASE (tonelib.organ_case_gain): the planes about its mouths
             _cdv = T.rank_division(nt.pc, key) if nt.organ and getattr(nt.pc, 'case_spread', None) else None
-            _sbo = getattr(nt, 'sbox', None) if _sbw else None
+            _sbo = (getattr(nt, 'sbox', None) or (None,) * (_sbx + 1))[_sbx] if _sbw else None
             _gxl = 1.0
             if _gx != 1.0:
                 _gwc = T.rank_wind_class(nt.pc, (key, ratio, gain) + tuple(rest))
@@ -8178,7 +8212,8 @@ def _note_stops_py(em, props, nt, A, B, _CBW, _DL, _PUSH_SEG, _SPANNED, _TB, _TB
                     _bk = T.organ_box_band(nt.pc, hf)
                     em.bend_row = _wbase + _bk
                     if _sbo is not None:
-                        gM *= float(T.organ_box_gain(nt.pc, hf, _sbo) / T.organ_box_gain(nt.pc, nt.pc.swellbox_band_hz[_bk], _sbo))
+                        gM *= float(T.organ_box_gain(nt.pc, hf, _sbo, _sbx)
+                                    / T.organ_box_gain(nt.pc, nt.pc.swellbox_band_hz[_bk], _sbo, _sbx))
                 if _cdv is not None:             # (its case's planes, and its open front's projection)
                     gM *= T.organ_case_gain(nt.pc, _cdv, hf)
                     em.case_q = T.organ_case_q(nt.pc, _cdv, hf)

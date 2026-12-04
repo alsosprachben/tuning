@@ -9204,23 +9204,36 @@ class Live:
         UP. Both renderers read tonelib's constant so they cannot drift.
         """
         # (a harmonium's CC11 is its wind, wind.HarmoniumWind: its level rides the wind's rows)
-        e = 127 if self._wind11(ch) else self.expr.get(ch, T.GM_DEFAULT_EXPRESSION)
-        # (a pipe organ with a Swell box: its CC7 is the box's pedal, as the file's)
-        v = 127 if self._sbox7(ch) else self.vol.get(ch, T.GM_DEFAULT_VOLUME)
+        e = 127 if (self._wind11(ch) or self._sbox_cc(ch, 11)) else self.expr.get(ch, T.GM_DEFAULT_EXPRESSION)
+        # (a pipe organ with a swell box on CC7 or CC11: that controller is the box's pedal, as the file's)
+        v = 127 if self._sbox_cc(ch, 7) else self.vol.get(ch, T.GM_DEFAULT_VOLUME)
         g = ((v / 127.0) * (e / 127.0)) ** 2
         cm = self.cmx_now.get(ch)
         return g * cm['amp'] if cm and cm['amp'] != 1.0 else g     # (the matrix's amplitude)
 
-    def _sbox7(self, ch):
-        """Is this channel's CC7 a Swell box's pedal (a pipe organ part on it
-        with a box: tonelib.organ_box_t), not a level?"""
-        return any(getattr(p.patch.wind_pc, "swell_divisions", None) for p in self.parts
-                   if p.patch.wind_pc is not None and self._listens(p, ch))
+    def _sbox_cc(self, ch, cc):
+        """Is this channel's controller cc a swell box's pedal (a pipe organ
+        part on it with a box on that controller: tonelib.box_cc), not a level?"""
+        for p in self.parts:
+            pc = p.patch.wind_pc
+            if pc is None or not self._listens(p, ch):
+                continue
+            if any(T.box_cc(pc, b) == cc for b in range(T.n_swell_boxes(pc))):
+                return True
+        return False
 
-    def _sbox_target(self, part):
-        """The Swell's pedal for a part now (CC7 / 127; open until moved)."""
+    def _sbox_target(self, part, b=0):
+        """Swell box b's pedal for a part now (its controller / 127, tonelib.box_cc:
+        CC7 the volume's, CC11 the expression's; open until moved)."""
         ch = part.channel if part.channel is not None else 0
-        return self.vol.get(ch, 127) / 127.0
+        cc = T.box_cc(part.patch.wind_pc, b)
+        if cc == 7:
+            v = self.vol.get(ch, 127)
+        elif cc == 11:
+            v = self.expr.get(ch, 127)
+        else:
+            v = self.ccv.get((ch, cc), 127)
+        return v / 127.0
 
     def _wind11(self, ch):
         """Is this channel's CC11 a harmonium's wind (a part on it whose voice
@@ -12588,19 +12601,20 @@ class Live:
         if _gx != 1.0:
             self._groove_stamp(part, rank, _gx)
         _wpc = part.patch.wind_pc
-        if _wpc is not None and getattr(_wpc, "swell_divisions", None) and T.swell_division(_wpc, rank):
-            # THE SWELL'S BOX at its onset: each slot's colour from its band's
+        _bxi = T.swell_box(_wpc, rank) if _wpc is not None and getattr(_wpc, "swell_divisions", None) else None
+        if _bxi is not None:
+            # ITS SWELL BOX at its onset: each slot's colour from its band's
             # centre (its row's, below) to its own frequency
             _st = self.wind_st.get(part.pid)
-            _o = T.organ_box_open(_st["box_s"] if _st and "box_s" in _st else self._sbox_target(part))
+            _o = T.organ_box_open(_st["box_s"][_bxi] if _st and "box_s" in _st else self._sbox_target(part, _bxi))
             _sl = self.slab.last_slots
             if _o < 1.0 and _sl is not None and len(_sl):
                 _om = self.slab.a["om"][np.fromiter(_sl, np.int64, len(_sl))].astype(np.float64)
                 _g = []
                 for w in _om:
                     _f = float(w) * (self.rate / (2.0 * math.pi))
-                    _g.append(T.organ_box_gain(_wpc, _f, _o)
-                              / T.organ_box_gain(_wpc, _wpc.swellbox_band_hz[T.organ_box_band(_wpc, _f)], _o))
+                    _g.append(T.organ_box_gain(_wpc, _f, _o, _bxi)
+                              / T.organ_box_gain(_wpc, _wpc.swellbox_band_hz[T.organ_box_band(_wpc, _f)], _o, _bxi))
                 self.slab.channel_gain(_sl, np.array(_g, np.float32))
         if part.patch.wind_pc is not None and getattr(part.patch.wind_pc, 'pallet_gentle_s', None):
             self._touch_stamp(part, note, rank, self.hvel.get((ch, note), 100))
@@ -12706,17 +12720,19 @@ class Live:
             st = dict(winds=[_WND.Wind(pc, B.BLK / float(self.rate), seed=part.pid + 7919 * _d,
                                        scale=_wsc, wander_scale=(1.0 if _wsc else 0.0)) for _d in range(_nd)],
                       rows={}, rank_row={}, acc={}, ratios={}, laws={}, divs={})
-            if getattr(pc, "swell_divisions", None):      # (the Swell's box: its pedal's travel)
-                st["box_s"] = self._sbox_target(part)
+            if getattr(pc, "swell_divisions", None):      # (the swell boxes: each pedal's travel)
+                st["box_s"] = [self._sbox_target(part, _b) for _b in range(T.n_swell_boxes(pc))]
             for r in part.patch.stop_ranks:
                 if r[1] is None:
                     continue
                 wc = T.rank_wind_class(pc, r)
                 _dv = T.rank_division(pc, r) if _nd > 1 else 0
                 ab = (_dv, float(wc.wind_pitch_exp), float(wc.wind_level_exp))
-                # (a Swell rank: a row an octave band, organ_box_band -- all nine or none)
-                keys = ([ab + (_k,) for _k in range(len(pc.swellbox_band_hz))]
-                        if "box_s" in st and T.swell_division(pc, r) else [ab])
+                # (a boxed rank: a row an octave band, organ_box_band -- all nine or none;
+                #  its division names its box, so the band keys carry it)
+                _bx = T.swell_box(pc, r) if "box_s" in st else None
+                keys = ([ab + (_k, _bx) for _k in range(len(pc.swellbox_band_hz))]
+                        if _bx is not None else [ab])
                 for kk in keys:
                     if kk in st["rows"]:
                         continue
@@ -13059,27 +13075,35 @@ class Live:
                     demd[st["divs"][k[3]]] += sum(_WND.rank_draw(law, f * q) for q in ratios[k[3]])
             trem = 1.0 if "tremulant" in part.drawn else 0.0
             pc = part.patch.wind_pc
-            ps = [st["winds"][_d].blocks((demd[_d],), ((trem if (_nd == 1 or T.division_tremulant(pc, _d)) else 0.0),))[0]
-                  for _d in range(_nd)]
+            # (MORE TREMULANTS, tonelib.tremulant_more: each its stop, its divisions -- native's trem_more)
+            _tm = [(_dv, 1.0 if _n in part.drawn else 0.0) for _n, _dv in getattr(pc, "tremulant_more", ())]
+
+            def _tw(_d):
+                t0 = trem if (_nd == 1 or T.division_tremulant(pc, _d)) else 0.0
+                return max([t0] + [v for _dv, v in _tm if _nd == 1 or _d in _dv])
+            ps = [st["winds"][_d].blocks((demd[_d],), (_tw(_d),))[0] for _d in range(_nd)]
             _bx = None
             if "box_s" in st:
                 # THE SWELL'S BOX (tonelib.organ_box_gain): the pedal through the
                 # fader's one pole, its opening at the block's two edges
-                _tg = self._sbox_target(part)
-                _s0 = st["box_s"]
-                _s1 = _tg + (_s0 - _tg) * math.exp(-frames / (B.TAU * float(self.rate)))
-                st["box_s"] = _s1
-                _bx = (T.organ_box_open(_s0), T.organ_box_open(_s1))
+                _bx = []
+                _dk = math.exp(-frames / (B.TAU * float(self.rate)))
+                for _b, _s0 in enumerate(st["box_s"]):
+                    _tg = self._sbox_target(part, _b)
+                    _s1 = _tg + (_s0 - _tg) * _dk
+                    st["box_s"][_b] = _s1
+                    _bx.append((T.organ_box_open(_s0), T.organ_box_open(_s1)))
             for key, row in st["rows"].items():
                 dv, a, b = key[:3]
                 p = ps[dv]
                 r, lv = _WND.pitch_level(p[None, :], a, b)
                 sl.BR[row, 0] = r[0]
                 sl.BC[row, 0] = st["acc"][row]
-                if len(key) > 3:                # (a Swell band's: the box's gain at its centre)
+                if len(key) > 3:                # (a box band's: its box's gain at its centre)
                     _fc = pc.swellbox_band_hz[key[3]]
-                    sl.BL[row, 0] = lv[0] * T.organ_box_gain(pc, _fc, _bx[0])
-                    sl.BL[row, 1] = lv[1] * T.organ_box_gain(pc, _fc, _bx[1])
+                    _ob = _bx[key[4]]
+                    sl.BL[row, 0] = lv[0] * T.organ_box_gain(pc, _fc, _ob[0], key[4])
+                    sl.BL[row, 1] = lv[1] * T.organ_box_gain(pc, _fc, _ob[1], key[4])
                 else:
                     sl.BL[row, 0] = lv[0]
                     sl.BL[row, 1] = lv[1]
