@@ -1272,14 +1272,26 @@ static int run(int argc, char **argv)
     };
     std::vector<ConH> con_holds;
     {
+        // a program's organ AT ITS BANK: a variation's (its program class's, as
+        // ent_organ below), else the capital's -- a console organ may be a
+        // variation (Audsley's, GM 19 bank 40)
+        auto organ_at = [&](int p, int bs) -> const OrganSpec * {
+            if (p < 0 || p > 127)
+                return nullptr;
+            if (const int en = ent_of(p, bs)) {
+                if (en >= (int)E.vents.size() || E.vents[en].pcls < 0)
+                    return nullptr;
+                const int oi = E.cls_organ[E.vents[en].pcls];
+                return oi >= 0 ? &E.organs[oi] : nullptr;
+            }
+            return E.prog_organ[p] >= 0 ? &E.organs[E.prog_organ[p]] : nullptr;
+        };
         std::map<int, std::pair<const OrganSpec *, std::set<int>>> cons;     // family -> organ, channels
         for (int i = 0, n = nv_midi_n_chprogs(midi); i < n; i++) {
             int iv[2];
             nv_midi_chprog(midi, i, iv);
-            if (iv[1] < 0 || iv[1] > 127 || E.prog_organ[iv[1]] < 0)
-                continue;
-            const OrganSpec *og = &E.organs[E.prog_organ[iv[1]]];
-            if (!og->console)
+            const OrganSpec *og = organ_at(iv[1], nv_midi_chprog_bsel(midi, i));
+            if (!og || !og->console)
                 continue;
             auto &c = cons[og->family];
             if (!c.first)
@@ -1414,9 +1426,11 @@ static int run(int argc, char **argv)
                 int iv[5];
                 double dv[5];
                 nv_midi_note(midi, i, iv, dv);
-                if (iv[4] || iv[3] < 0 || iv[3] > 127 || E.prog_organ[iv[3]] < 0 || nv_midi_note_bsel(midi, i))
+                if (iv[4])
                     continue;
-                const OrganSpec *og = &E.organs[E.prog_organ[iv[3]]];
+                const OrganSpec *og = organ_at(iv[3], nv_midi_note_bsel(midi, i));
+                if (!og)
+                    continue;
                 auto c = cons.find(og->family);
                 if (!og->console || c == cons.end() || !c->second.second.count(iv[0]))
                     continue;
