@@ -235,6 +235,11 @@ void nv_song_channel(void *s, long long ch, double btun, const double *otun, int
 void nv_song_finish(void *s, double total);
 void nv_song_harmonium_pre(void *s, long nblk, int blk, double sr, double tau);
 void nv_midi_prolong(void *p, int n, const int *chs, const int *ccb, const int *sh, const int *d0, int lo, int hi);
+void nv_midi_renote(void *p, int n, const int *src, const int *ch, const int *key, const double *on, const double *off);
+void nv_midi_cc_copy(void *p, int i, int ch);
+void nv_song_console_hold(void *s, long long home, int pkey, double on, double off, int prank, int stop, int tab,
+                          double h0, double h1);
+void nv_song_console_prep(void *s);
 long long nv_prepare(void *song, const NoteClass *const *K, const NoteIn *tmpl, const double *br, int nbr,
                      PyRandom *rs, double **rowsp, double *qacc, double *azimuth, const int *kind, double scale,
                      double full_db_s, double residual, double beta, long long blk, double total, double ring_floor,
@@ -1250,6 +1255,232 @@ static int run(int argc, char **argv)
         if (!pch.empty())
             nv_midi_prolong(midi, (int)pch.size(), pch.data(), pcc.data(), psh.data(), pd0.data(), plo, phi);
     }
+    // THE ORGAN CONSOLE (blockrender's _prep_console_notes): the channels a file
+    // plays one console organ from, each a keyboard (its KEYBOARD_CC 110, else
+    // its place), are one console on its home channel -- the first -- their
+    // registration controllers copied there; each key press is ROUTES
+    // (nv_console_routes) to PIPES, those never open while the key is down
+    // dropped, and each pipe key's holders' overlapping spans ONE NOTE (a pipe
+    // speaks once); the holders go to the song (nv_song_console_hold) for the
+    // notes' own gates
+    struct ConH {
+        long long home;
+        int pkey;
+        double on, off;
+        int prank, stop, tab;
+        double h0, h1;
+    };
+    std::vector<ConH> con_holds;
+    {
+        std::map<int, std::pair<const OrganSpec *, std::set<int>>> cons;     // family -> organ, channels
+        for (int i = 0, n = nv_midi_n_chprogs(midi); i < n; i++) {
+            int iv[2];
+            nv_midi_chprog(midi, i, iv);
+            if (iv[1] < 0 || iv[1] > 127 || E.prog_organ[iv[1]] < 0)
+                continue;
+            const OrganSpec *og = &E.organs[E.prog_organ[iv[1]]];
+            if (!og->console)
+                continue;
+            auto &c = cons[og->family];
+            if (!c.first)
+                c.first = og;
+            c.second.insert(iv[0]);
+        }
+        if (!cons.empty()) {
+            struct Hold {
+                int src;
+                double on, off;
+                int stop, tab, prank;
+            };
+            const int nn = nv_midi_n_notes(midi);
+            std::vector<char> taken((size_t)nn, 0);
+            std::vector<int> osrc, och, okey;
+            std::vector<double> oon, ooff;
+            std::vector<std::pair<std::pair<int, int>, std::vector<Hold>>> bykey;     // (home, pipe key), in order
+            std::map<std::pair<int, int>, size_t> kat;
+            std::map<int, int> home_of, kbd_of;     // channel -> its console's home, its keyboard
+            std::map<int, std::vector<std::vector<std::pair<double, double>>>> rev;      // home -> its ranks' events
+            for (auto &kv : cons) {
+                const OrganSpec *og = kv.second.first;
+                std::vector<int> chs(kv.second.second.begin(), kv.second.second.end());
+                const int home = chs[0];
+                std::set<int> reg;
+                for (int q = 0; q < og->n_wccs; q++)
+                    reg.insert(og->wccs[q]);
+                reg.insert(4);
+                reg.insert(87);
+                for (int b = 0; b < og->n_box && b < NV_MAX_BOX; b++)
+                    reg.insert(og->box_cc[b]);
+                const int ncc = nv_midi_n_ccs(midi);
+                for (size_t q = 0; q < chs.size(); q++) {
+                    double bt = INFINITY;
+                    int bv = -1;
+                    for (int i = 0; i < ncc; i++) {
+                        int cv[3];
+                        double t;
+                        nv_midi_cc(midi, i, cv, &t);
+                        if (cv[0] == chs[q] && cv[1] == 110 && t < bt) {
+                            bt = t;
+                            bv = cv[2];
+                        }
+                    }
+                    home_of[chs[q]] = home;
+                    kbd_of[chs[q]] = bv >= 0 ? bv : (int)q;
+                }
+                for (size_t q = 1; q < chs.size(); q++)         // (their registration, on the home channel)
+                    for (int i = 0; i < ncc; i++) {
+                        int cv[3];
+                        double t;
+                        nv_midi_cc(midi, i, cv, &t);
+                        if (cv[0] == chs[q] && reg.count(cv[1]))
+                            nv_midi_cc_copy(midi, i, home);
+                    }
+                // the registration's events on the home channel (registration_blocks, no recalls):
+                // what each rank's target is, to know a route open or not
+                struct Ce {
+                    double t;
+                    int cc, v;
+                };
+                std::vector<Ce> ev;
+                for (int i = 0, n = nv_midi_n_ccs(midi); i < n; i++) {
+                    int cv[3];
+                    double t;
+                    nv_midi_cc(midi, i, cv, &t);
+                    if (cv[0] == home)
+                        ev.push_back(Ce{t, cv[1], cv[2]});
+                }
+                std::stable_sort(ev.begin(), ev.end(), [](const Ce &a, const Ce &b) { return a.t < b.t; });
+                const int nr = og->n_rank, nw = og->n_wccs;
+                int wb[NV_MAX_WCC];
+                for (int i = 0; i < nw; i++)
+                    wb[i] = (og->default_stops >> (7 * i)) & 0x7F;
+                double cres = 0.0;
+                int cpl = og->cpl_default;
+                auto &re = rev[home];
+                re.assign(nr, {});
+                auto emit = [&](double t) {
+                    long long mask = 0;
+                    for (int i = 0; i < nw; i++)
+                        mask |= (long long)wb[i] << (7 * i);
+                    const int nd = (int)(cres * og->n_order + 1e-9);
+                    std::vector<char> base(nr, 0);
+                    for (int ri = 0; ri < nr; ri++) {
+                        bool d = false;
+                        for (int q = 0; q < nd && q < og->n_order; q++)
+                            d = d || og->order[q] == ri;
+                        base[ri] = ((mask >> ri) & 1) || d;
+                    }
+                    if (og->gj_rank >= 0 && base[og->gj_rank])
+                        for (int ri = 0; ri < nr; ri++)
+                            if ((og->gj_mask >> ri) & 1)
+                                base[ri] = 1;
+                    for (int ri = 0; ri < nr; ri++) {
+                        bool on = base[ri];
+                        if (og->has_cpl && og->cpl_tab[ri] >= 0)
+                            on = base[og->cpl_tab[ri]] && (((cpl >> og->cpl_bit[ri]) & 1) != 0) == (og->cpl_want[ri] != 0);
+                        re[ri].push_back(std::make_pair(t, on ? 1.0 : 0.0));
+                    }
+                };
+                emit(0.0);
+                for (const Ce &e : ev) {
+                    int wi = -1;
+                    for (int i = 0; i < nw; i++)
+                        if (og->wccs[i] == e.cc)
+                            wi = i;
+                    if (wi >= 0)
+                        wb[wi] = e.v;
+                    else if (e.cc == 87 && og->has_cpl)
+                        cpl = e.v;
+                    else if (e.cc == 4)
+                        cres = e.v / 127.0;
+                    else
+                        continue;
+                    emit(e.t);
+                }
+            }
+            auto live_in = [](const std::vector<std::pair<double, double>> &evs, double on, double off) {
+                double cur = 0.0;               // (is the target up anywhere in [on, off)?)
+                for (auto &x : evs) {
+                    if (x.first > on && cur > 0.0)
+                        return true;
+                    if (x.first >= off)
+                        break;
+                    cur = x.second;
+                }
+                return cur > 0.0;
+            };
+            int rt[512][4];
+            for (int i = 0; i < nn; i++) {
+                int iv[5];
+                double dv[5];
+                nv_midi_note(midi, i, iv, dv);
+                if (iv[4] || iv[3] < 0 || iv[3] > 127 || E.prog_organ[iv[3]] < 0 || nv_midi_note_bsel(midi, i))
+                    continue;
+                const OrganSpec *og = &E.organs[E.prog_organ[iv[3]]];
+                auto c = cons.find(og->family);
+                if (!og->console || c == cons.end() || !c->second.second.count(iv[0]))
+                    continue;
+                taken[(size_t)i] = 1;
+                const int home = home_of[iv[0]];
+                const auto &re = rev[home];
+                const int n = std::min(512, nv_console_routes(c->second.first, kbd_of[iv[0]], iv[1], nullptr, rt, 512));
+                for (int q = 0; q < n; q++) {
+                    if (!live_in(re[rt[q][0]], dv[0], dv[1]) || (rt[q][1] >= 0 && !live_in(re[rt[q][1]], dv[0], dv[1])))
+                        continue;               // (a route never open while the key is down: none)
+                    auto k = std::make_pair(home, rt[q][3]);
+                    auto it = kat.find(k);
+                    if (it == kat.end()) {
+                        it = kat.emplace(k, bykey.size()).first;
+                        bykey.push_back(std::make_pair(k, std::vector<Hold>{}));
+                    }
+                    bykey[it->second].second.push_back(Hold{i, dv[0], dv[1], rt[q][0], rt[q][1], rt[q][2]});
+                }
+            }
+            for (int i = 0; i < nn; i++)        // (the notes no console plays, as they were)
+                if (!taken[(size_t)i]) {
+                    int iv[5];
+                    double dv[5];
+                    nv_midi_note(midi, i, iv, dv);
+                    osrc.push_back(i);
+                    och.push_back(iv[0]);
+                    okey.push_back(iv[1]);
+                    oon.push_back(dv[0]);
+                    ooff.push_back(dv[1]);
+                }
+            for (auto &bk : bykey) {
+                auto &lst = bk.second;
+                std::stable_sort(lst.begin(), lst.end(), [](const Hold &a, const Hold &b) { return a.on < b.on; });
+                std::vector<Hold> grp;
+                auto flush = [&]() {
+                    double off = grp[0].off;
+                    for (auto &g : grp)
+                        off = std::max(off, g.off);
+                    osrc.push_back(grp[0].src);
+                    och.push_back(bk.first.first);
+                    okey.push_back(bk.first.second);
+                    oon.push_back(grp[0].on);
+                    ooff.push_back(off);
+                    for (auto &g : grp)
+                        con_holds.push_back(ConH{bk.first.first, bk.first.second, grp[0].on, off, g.prank, g.stop,
+                                                 g.tab, g.on, g.off});
+                    grp.clear();
+                };
+                for (const Hold &h : lst) {
+                    if (!grp.empty()) {
+                        double mo = grp[0].off;
+                        for (auto &g : grp)
+                            mo = std::max(mo, g.off);
+                        if (h.on >= mo)
+                            flush();
+                    }
+                    grp.push_back(h);
+                }
+                if (!grp.empty())
+                    flush();
+            }
+            nv_midi_renote(midi, (int)osrc.size(), osrc.data(), och.data(), okey.data(), oon.data(), ooff.data());
+        }
+    }
     if (nv_midi_banked(midi) && E.vgs.empty()) {
         fprintf(stderr, "nvrender: %s is an export from before bank select (native_export.py again)\n", argv[1]);
         return 1;
@@ -1473,6 +1704,8 @@ static int run(int argc, char **argv)
     // THE SONG
     void *song = nv_song_new();
     nv_song_tuning(song, -1, 0.0, E.freq.data());
+    for (const ConH &h : con_holds)             // (the consoles' pipe-key notes' holders)
+        nv_song_console_hold(song, h.home, h.pkey, h.on, h.off, h.prank, h.stop, h.tab, h.h0, h.h1);
     // THE `gm2` TUNER'S STORE (_prep_gm2_store, mts.TuningStore): the file's
     // MTS and RPN 0/3, 0/4 and GM System On, in message order, each channel's
     // table at each step -- a new one where its selection or its table moved
@@ -1818,6 +2051,7 @@ static int run(int argc, char **argv)
             }
         }
     }
+    nv_song_console_prep(song);                 // (the consoles' pipe-key notes' own gates: _prep_console_rows)
     // THE BEND PASSES (native/bend.cpp): each channel's tuning, from its wheel
     // and RPNs, into its notes' f0; a fader moving under its notes, a row --
     // its notes at unity, each riding it (br)

@@ -7865,8 +7865,11 @@ def _note_native_begin(em, props, nt, stops, onsets, seats, mls, _als, _sir, st,
                 SONG_STATS[1] += 1
                 print("  native channel DIFFERS (ch %d note %d at %.3f s): slur %r vs %r"
                       % (nt.ch, nt.note, nt.on, (bool(slurred), bool(slur_out)), got))
-        if nt.organ and NATIVE_TONE == 'check' and nt.song_index is not None:
-            # ...and an organ note's ranks, as the engine's song would give them
+        if (nt.organ and NATIVE_TONE == 'check' and nt.song_index is not None
+                and nt.organ_key not in _CONSOLE_HOLD):
+            # ...and an organ note's ranks, as the engine's song would give them (not a
+            # console's pipe-key note: nvrender's console is checked whole against this
+            # renderer, examples/organ_console_check.py)
             _n2 = _NV.NoteIn.from_buffer_copy(n)
             _og = _NV.organ(nt.pc)
             if _NV.lib().nv_song_organ_note(song.p, nt.song_index, _og.family, ctypes.byref(_n2)):

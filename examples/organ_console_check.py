@@ -146,7 +146,8 @@ def eng_py(mid, wav, d, native):
 
 
 def nvx(d, live):
-    p = os.path.join(d, "test%s.nvx" % ("_live" if live else ""))
+    p = os.path.join(d, "test%s%s.nvx" % ("_" + os.environ["CONSOLE_KIND"] if os.environ.get("CONSOLE_KIND") else "",
+                                            "_live" if live else ""))
     if not os.path.exists(p):
         run_self([os.path.join(HERE, "examples", "native_export.py"), p] + (["--live"] if live else []))
     return p
@@ -336,7 +337,7 @@ def console(opt):
                     got[side] = (np.load(npy), SR)
                     continue
                 wav = os.path.join(d, "%s_%s_%s.wav" % (tag, side, eng))
-                got[side] = eng_py(mid, wav, d, eng == "pynative")
+                got[side] = eng_nvrender(mid, wav, d) if eng == "nvrender" else eng_py(mid, wav, d, eng == "pynative")
             xs = got["X"][0].astype(float)
             if eng == "live" and xs.ndim > 1:
                 xs = xs.mean(axis=1)
@@ -385,7 +386,8 @@ def console(opt):
                     got[side] = (np.load(npy), SR)
                 else:
                     wav = os.path.join(d, "%s_%s_%s.wav" % (tag, side, eng))
-                    got[side] = eng_py(mid, wav, d, eng == "pynative")
+                    got[side] = (eng_nvrender(mid, wav, d) if eng == "nvrender"
+                                 else eng_py(mid, wav, d, eng == "pynative"))
             lx, ly = (levels_in(got[k], win) for k in ("X", "Y"))
             ok = abs(lx - ly) < LEVEL_DB and ly > HELD_DB
             bad += not ok

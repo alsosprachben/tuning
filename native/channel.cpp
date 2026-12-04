@@ -462,6 +462,33 @@ struct Song {
     };
     std::vector<Organ> organs;
     int n_grows = 0;
+    // THE ORGAN CONSOLE's PIPE-KEY NOTES (nvrender's console pass; blockrender's
+    // _prep_console_rows): each by (home channel, pipe key, onset) -- its
+    // holders (each its pipe's rank, the route's stop and coupler tab, -1
+    // none, its key's span); then each rank's gate row (-1 unheld: skipped),
+    // whether that row is its own to fill (the largest of its holders'), and
+    // its events (rank_speak_sec's: _route_events)
+    struct ConHold {
+        int prank, stop, tab;
+        double h0, h1;
+    };
+    struct ConNote {
+        long long home;
+        int pkey;
+        double on, off;
+        std::vector<ConHold> h;
+        int org = -1;
+        std::vector<int> gr;
+        std::vector<char> fill, has_ev;
+        std::vector<std::vector<std::pair<double, double>>> ev;
+    };
+    std::vector<ConNote> cons;
+    std::map<NoteKey, size_t> con_of;
+    const ConNote *con_find(long long ch, int note, double on) const
+    {
+        auto it = con_of.find(NoteKey{ch, note, on});
+        return it == con_of.end() ? nullptr : &cons[it->second];
+    }
     // A HARMONIUM'S WIND (_prep_harmonium_wind): each channel's halves'
     // pressures at the block edges ((nblk + 1) x 2, Pa), what its notes read
     std::map<long long, std::vector<double>> hedge;
@@ -2457,6 +2484,115 @@ void nv_song_organ(void *s, long long ch, const OrganSpec *spec, const OrganSpec
 
 int nv_song_n_organs(void *s) { return (int)((nv::Song *)s)->organs.size(); }
 
+// THE ORGAN CONSOLE (nvrender's console pass): one holder of pipe-key note
+// (home, pkey, on) -- its pipe's rank, the route's stop and tab (-1 none),
+// its key's span; the note's own span (on, off)
+void nv_song_console_hold(void *s, long long home, int pkey, double on, double off, int prank, int stop, int tab,
+                          double h0, double h1)
+{
+    nv::Song *S = (nv::Song *)s;
+    nv::NoteKey k{home, pkey, on};
+    auto it = S->con_of.find(k);
+    if (it == S->con_of.end()) {
+        nv::Song::ConNote c;
+        c.home = home;
+        c.pkey = pkey;
+        c.on = on;
+        c.off = off;
+        it = S->con_of.emplace(k, S->cons.size()).first;
+        S->cons.push_back(c);
+    }
+    S->cons[it->second].h.push_back(nv::Song::ConHold{prank, stop, tab, h0, h1});
+}
+
+// _prep_console_rows, the organs made: each pipe-key note's ranks -- unheld
+// (skipped), one holder on its own stop over the note's span (that stop's
+// row), else a row of its own (filled by nv_song_organ_rows) -- and their
+// events (_route_events). Before nv_song_n_grows is read.
+void nv_song_console_prep(void *s)
+{
+    nv::Song *S = (nv::Song *)s;
+    for (auto &cn : S->cons) {
+        for (size_t oi = 0; oi < S->organs.size(); oi++)
+            if (S->organs[oi].ch == cn.home && S->organs[oi].spec->console) {
+                cn.org = (int)oi;
+                break;
+            }
+        if (cn.org < 0)
+            continue;
+        const nv::Song::Organ &o = S->organs[(size_t)cn.org];
+        const int nr = o.spec->n_rank;
+        cn.gr.assign(nr, -1);
+        cn.fill.assign(nr, 0);
+        cn.has_ev.assign(nr, 0);
+        cn.ev.assign(nr, {});
+        for (int ri = 0; ri < nr; ri++) {
+            if (o.spec->rank[ri].n_ratio == 0) {
+                cn.gr[ri] = o.g0 + ri;          // (a pipeless stop -- a Tremulant, a coupler's tab: the console's)
+                continue;
+            }
+            std::vector<const nv::Song::ConHold *> hs;
+            for (const auto &h : cn.h)
+                if (h.prank == ri)
+                    hs.push_back(&h);
+            if (hs.empty()) {
+                cn.has_ev[ri] = 1;
+                cn.ev[ri].push_back(std::make_pair(0.0, 0.0));
+                continue;                       // (unheld: skipped, gate -1)
+            }
+            if (hs.size() == 1 && hs[0]->stop == ri && hs[0]->tab < 0 && hs[0]->h0 <= cn.on && hs[0]->h1 >= cn.off) {
+                cn.gr[ri] = o.g0 + ri;          // (one holder on its own stop, the note's span: its row)
+                continue;
+            }
+            cn.gr[ri] = S->n_grows++;
+            cn.fill[ri] = 1;
+            cn.has_ev[ri] = 1;
+            // _route_events: its holders' largest target at every change in the note
+            std::vector<double> ts{cn.on};
+            for (auto *h : hs) {
+                for (auto &x : o.rank_ev[h->stop])
+                    if (cn.on < x.first && x.first < cn.off)
+                        ts.push_back(x.first);
+                if (h->tab >= 0)
+                    for (auto &x : o.rank_ev[h->tab])
+                        if (cn.on < x.first && x.first < cn.off)
+                            ts.push_back(x.first);
+                if (h->h0 > cn.on)
+                    ts.push_back(h->h0);
+                if (h->h1 < cn.off)
+                    ts.push_back(h->h1);
+            }
+            std::sort(ts.begin(), ts.end());
+            ts.erase(std::unique(ts.begin(), ts.end()), ts.end());
+            auto at = [](const std::vector<std::pair<double, double>> &ev, double t) {
+                double cur = 0.0;
+                for (auto &x : ev) {
+                    if (x.first > t)
+                        break;
+                    cur = x.second;
+                }
+                return cur;
+            };
+            auto &out = cn.ev[ri];
+            for (double t : ts) {
+                double v = 0.0;
+                for (auto *h : hs) {
+                    if ((h->h0 > cn.on && t < h->h0) || (h->h1 < cn.off && t >= h->h1))
+                        continue;
+                    double g = at(o.rank_ev[h->stop], t);
+                    if (h->tab >= 0)
+                        g *= at(o.rank_ev[h->tab], t);
+                    v = std::max(v, g);
+                }
+                if (out.empty() || out.back().second != v)
+                    out.push_back(std::make_pair(t, v));
+            }
+            if (!out.empty() && out[0].first > 0.0)
+                out[0].first = 0.0;             // (from time 0, as registration's events)
+        }
+    }
+}
+
 // whether an organ's tremolo would sound -- its Tremolo stop drawn at any
 // time, or its wheel's on a channel that moves CC1 (tremolo.expand, Python's)
 int nv_song_organ_tremolo(void *s)
@@ -2533,6 +2669,46 @@ int nv_song_organ_rows(void *s, long nblk, int blk, double sr, double tau, float
         laws.emplace_back((long)o.cr, law);
         if (!first && law[0] < 1.0)
             first = law;
+    }
+    // THE CONSOLE's PIPE-KEY NOTES' OWN GATES (_prep_console_rows): each the
+    // largest of its holders' -- the stop's row times its tab's, times its
+    // key's window (a one-pole) where that edge is not the note's -- in float,
+    // as numpy's float32 rows
+    for (const auto &cn : Sg->cons) {
+        if (cn.org < 0)
+            continue;
+        const nv::Song::Organ &o = Sg->organs[(size_t)cn.org];
+        std::vector<float> w((size_t)nblk);
+        for (int ri = 0; ri < (int)cn.fill.size(); ri++) {
+            if (!cn.fill[ri])
+                continue;
+            float *row = G + (long)cn.gr[ri] * nblk;
+            bool firsth = true;
+            for (const auto &h : cn.h) {
+                if (h.prank != ri)
+                    continue;
+                const float *gs = G + (long)(o.g0 + h.stop) * nblk;
+                const float *gt = h.tab >= 0 ? G + (long)(o.g0 + h.tab) * nblk : nullptr;
+                const bool win = h.h0 > cn.on || h.h1 < cn.off;
+                if (win) {
+                    std::vector<std::pair<double, double>> we{std::make_pair(0.0, h.h0 > cn.on ? 0.0 : 1.0)};
+                    if (h.h0 > cn.on)
+                        we.push_back(std::make_pair(h.h0, 1.0));
+                    if (h.h1 < cn.off)
+                        we.push_back(std::make_pair(h.h1, 0.0));
+                    nv::Song::onepole(we, nblk, blk, sr, tau, w.data());
+                }
+                for (long b = 0; b < nblk; b++) {
+                    float g = gs[b];
+                    if (gt)
+                        g = g * gt[b];
+                    if (win)
+                        g = g * w[(size_t)b];
+                    row[b] = firsth ? g : std::max(row[b], g);
+                }
+                firsth = false;
+            }
+        }
     }
     const double *use = first ? first : law;
     if (use) {
@@ -2773,15 +2949,19 @@ void nv_song_organ_wind(void *s, long nblk, int blk, double sr, const float *G, 
             long b0 = std::min(nblk, (long)(e.on * sr / blk)), b1 = std::min(nblk, (long)(e.off * sr / blk) + 1);
             if (b1 <= b0)
                 continue;
+            // (a console's pipe-key note: its own gates, its pipes alone -- a pipe draws once)
+            const nv::Song::ConNote *cn = Sg->con_find(e.ch, e.note, e.on);
+            if (cn && cn->org < 0)
+                cn = nullptr;
             for (int ri = 0; ri < sp->n_rank; ri++) {
                 const OrganRank &rk = sp->rank[ri];
-                if (rk.n_ratio == 0)
+                if (rk.n_ratio == 0 || (cn && cn->gr[ri] < 0))
                     continue;
                 double d[8];
                 for (int q = 0; q < rk.n_ratio; q++)
                     d[q] = sp->draw_u[ri] * pow(std::max(f * rk.ratio[q], 8.0) / sp->unit_hz, sp->draw_e[ri]);
                 double w = pysum(d, rk.n_ratio);
-                const float *g = G + (long)(o.g0 + ri) * nblk;
+                const float *g = G + (long)(cn ? cn->gr[ri] : o.g0 + ri) * nblk;
                 float wf = (float)w;        // (numpy: a Python float times a float32 row is float32)
                 std::vector<double> &dem = demd[nd > 1 ? sp->rank_div[ri] : 0];
                 for (long b = b0; b < b1; b++)
@@ -2981,9 +3161,16 @@ int nv_song_organ_note(void *s, int i, int family, NoteIn *n)
     // (its own row -- per-note pitch, MPE, a meend, the gesture, the breath --
     // not the fader's: a chest's wind row multiplies it, _prep_wind_combos)
     const long long bnote = n->br != n->fbr && n->br >= 0.0 ? (long long)n->br : -1;
+    // (a console's pipe-key note: each rank its own gate and events, an unheld one skipped)
+    const nv::Song::ConNote *cn = S->con_find(e.ch, e.note, e.on);
+    if (cn && cn->org < 0)
+        cn = nullptr;
+    auto rev = [&](int ri) -> const std::vector<std::pair<double, double>> & {
+        return cn && cn->has_ev[ri] ? cn->ev[ri] : o->rank_ev[ri];
+    };
     for (int ri = 0; ri < o->spec->n_rank; ri++) {
-        const auto &ev = o->rank_ev[ri];
-        n->rank_gr[ri] = o->g0 + ri;
+        const auto &ev = rev(ri);
+        n->rank_gr[ri] = cn && cn->gr[ri] >= 0 ? cn->gr[ri] : o->g0 + ri;
         // rank_speak_sec(events, on, 0.0)
         double cur = 0.0;
         for (auto &x : ev) {
@@ -3010,6 +3197,8 @@ int nv_song_organ_note(void *s, int i, int family, NoteIn *n)
             if (!any)
                 n->rank_skip[ri] = 1;
         }
+        if (cn && o->spec->rank[ri].n_ratio && cn->gr[ri] < 0)
+            n->rank_skip[ri] = 1;               // (a pipe this pipe-key note does not hold)
         double doff = 0.0;                      // (drawn at the key-up: its jack clicks)
         for (auto &x : ev) {
             if (x.first <= koff)
@@ -3072,7 +3261,7 @@ int nv_song_organ_note(void *s, int i, int family, NoteIn *n)
                     d[q] = gs->draw_u[ri] * pow(std::max(f * rk.ratio[q], 8.0) / gs->unit_hz, gs->draw_e[ri]);
                 double w = pysum(d, rk.n_ratio);
                 double cur = 0.0;
-                for (auto &x : o->rank_ev[ri]) {
+                for (auto &x : rev(ri)) {
                     if (x.first <= on)
                         cur = x.second;
                     else
