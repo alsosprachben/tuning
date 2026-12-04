@@ -66,6 +66,38 @@ MAX_HZ = 16000.0              # the highest mode kept
 JET_PHASE_MAX = 1.9           # the jet's transit at most this many radians of the period (the voicer's cut)
 VOICE_REF_HZ = 261.63          # where a stop's own cut-up ratio holds; above it the jet keeps its timing
 MIN_Q = 4.0                   # a resonance, not the radiation's slope
+# THE JET'S DISPERSION (2026-12-03, for the bass): a Bickley jet's sinuous disturbance grows and
+# travels at rates that depend on its frequency -- Mattingly & Criminale (1971), Nolle's tables, as
+# Fig. 5 of Ernoult/Fletcher/Wolfe's recorder study draws them (arXiv 1502.02170): mu b and
+# c_p / U0 against omega b / U0, b the Bickley width 2h/5 at the flue. Off: JET_MU / h and JET_CP
+# for every harmonic, as the organ was built. TRIED ON (2026-12-03): every principal fell silent,
+# C4 too -- an organ pipe's fundamental sits at omega b / U0 ~ 0.01-0.05, where the growth is
+# small (C4's gain e^2.5 against the flat law's capped e^5), so the loop never reached threshold.
+# Jet models of this form are semi-empirical (the recorder study fits a gain g); using the law
+# means re-calibrating the jet's gain and re-voicing every flue table -- parked until the
+# microphone fit has real bass pipes to hold it to
+JET_DISPERSION = False
+JET_STB = (0.0, 0.01, 0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0, 1.1, 1.2, 1.33)
+JET_MUB = (0.0, 0.04, 0.13, 0.20, 0.245, 0.27, 0.278, 0.275, 0.255, 0.225, 0.19, 0.16, 0.13, 0.105, 0.08, 0.055,
+           0.03, 0.0)
+JET_CPU = (0.28, 0.30, 0.35, 0.37, 0.375, 0.385, 0.39, 0.40, 0.43, 0.465, 0.50, 0.525, 0.555, 0.575, 0.60, 0.62,
+           0.64, 0.665)
+
+
+def jet_law(w, h, uj, W, disp=None):
+    """Each angular frequency's jet: (gain over (h / Uj): e^(mu W), capped; its delay over the
+    cut-up W, s) -- the dispersion's where it is on, else the flat JET_MU / h and JET_CP."""
+    w = np.asarray(w, float)
+    if not (JET_DISPERSION if disp is None else disp):
+        g = math.exp(min(JET_MU / h * W, JET_EXP_MAX))
+        return np.full(w.shape, g), np.full(w.shape, W / (JET_CP * uj))
+    b0 = 0.4 * h
+    stb = np.minimum(w * b0 / uj, JET_STB[-1])
+    mu = np.interp(stb, JET_STB, JET_MUB) / b0
+    cp = np.interp(stb, JET_STB, JET_CPU) * uj
+    return np.exp(np.minimum(mu * W, JET_EXP_MAX)), W / cp
+
+
 ONSET_PULSE = True             # the onset driven by the jet's arrival (onset())
 ONSET_LOSS = "exact"            # the onset's vortex loss: "exact" (the steady solver's) or "df" (onset())
 ONSET_STEPS_PER_PERIOD = 1000  # the onset's step: at most this share of the note's period -- coarser, its speech
@@ -370,9 +402,12 @@ def steady(stop, f0, pressure=None, nh=32, npts=512, gain=None, guess=None):
     dd = 4 / math.pi * math.sqrt(2 * h * W)
     kdrv = RHO * dd / Sm
     kv = 0.5 * RHO / (ALPHA_VC * Sm) ** 2
-    jg = h / uj * math.exp(min(JET_MU / h * W, JET_EXP_MAX)) if gain is None else h / uj * gain
-    tau = W / (JET_CP * uj)
     m = np.arange(1, nh + 1)
+    # (the jet at each harmonic: the dispersion's gain and delay where JET_DISPERSION; the delay's
+    #  frequency the guess's -- the solve's own pitch moves it a few cents at most)
+    _jgm, _taum = jet_law(m * 2 * math.pi * f0, h, uj, W)
+    jg = h / uj * _jgm if gain is None else h / uj * gain
+    tau = _taum
     am = math.sqrt(Sm / math.pi)
 
     def Yof(fr):
@@ -512,8 +547,8 @@ def onset(stop, f0, vel=100, secs=0.6, nh=16, npts=256, seed_rel=1e-3, steady_so
         if p <= 1.0:
             return np.zeros(nh, complex)
         uj = math.sqrt(2 * p / RHO)
-        tau = W / (JET_CP * uj)
-        jg = h / uj * math.exp(min(JET_MU / h * W, JET_EXP_MAX))
+        _jgm, tau = jet_law(m * w, h, uj, W)
+        jg = h / uj * _jgm
         eh = jg * (Q / Sm) * np.exp(-1j * m * w * tau)
         sat = g["s"].get("sat", ETA_SAT)
         if sat:
