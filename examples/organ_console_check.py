@@ -39,17 +39,31 @@ WINDOWS = ((0.6, 1.4), (2.4, 3.4), (4.4, 5.4), (6.4, 7.4))  # before, after each
 # (1.25: nvlive's gamba closes 12.7 dB to live.py's 14.3 on the plain church
 #  organ too -- one box, CC7, as it always was: --plain shows it)
 TOL_DB = 1.25
+SAME_DB = -100.0
 SR = 48000
+
+
+COUPLERS = (("swell to great", (2,), 0, 0), ("swell to great 4", (2,), 0, 12), ("great to pedal", (0,), 3, 0))
+DERIVED = ("octave 4 derived", "principal 8", 12)       # (Great: the principal's pipes an octave up)
 
 
 def test_organ():
     """Make the church organ the test organ, in this process (not with
     CONSOLE_PLAIN=1: the church organ as it is, to tell the boxes' doing from
-    what the engines already differ by)."""
+    what the engines already differ by). CONSOLE_KIND=console: a console
+    as well -- a keyboard a division (Great, Positive, Swell, Pedal), three
+    coupler tabs, and a derived Octave 4 on the Principal's pipes."""
     if os.environ.get("CONSOLE_PLAIN") == "1":
         return
     import tonelib as T
     c = T.FlueOrganProperties
+    if os.environ.get("CONSOLE_KIND") == "console":
+        src = next(r for r in c.stop_ranks if r[0] == DERIVED[1])
+        c.stop_ranks = list(c.stop_ranks) + [(DERIVED[0],) + tuple(src[1:])] + [(t, None, 0.0) for t, *_ in COUPLERS]
+        c.rank_divisions = dict(c.rank_divisions, **{DERIVED[0]: 0})
+        c.keyboards = (("Great", (0,)), ("Positive", (1,)), ("Swell", (2,)), ("Pedal", (3,)))
+        c.couplers = COUPLERS
+        c.rank_pipes = {DERIVED[0]: (DERIVED[1], DERIVED[2])}
     c.stop_word_ccs = WORD_CCS
     c.swell_divisions = (2, 1, 3)
     c.swell_box_of = (0, 1, 2)
@@ -222,6 +236,94 @@ def boxes(opt):
     return 1 if bad else 0
 
 
+def score_multi(path, stops, holds, end=4.0):
+    """A console score: program 19 on the four keyboards' channels, the stop
+    word drawing `stops` (names) on the first, and holds [(channel, key, on,
+    off)]."""
+    import mido
+    import tonelib as T
+    names = [r[0] for r in T.FlueOrganProperties.stop_ranks]
+    word = sum(1 << names.index(n) for n in stops)
+    ev = [(0.0, mido.Message("program_change", channel=c, program=19)) for c in range(4)]
+    ev += [(0.0, mido.Message("control_change", channel=0, control=cc, value=(word >> (7 * i)) & 0x7F))
+           for i, cc in enumerate(WORD_CCS)]
+    for c, k, on, off in holds:
+        ev.append((on, mido.Message("note_on", channel=c, note=k, velocity=100)))
+        ev.append((off, mido.Message("note_off", channel=c, note=k, velocity=0)))
+    ev.append((end, mido.Message("control_change", channel=0, control=WORD_CCS[0], value=word & 0x7F)))
+    ev.sort(key=lambda e: e[0])
+    m = mido.MidiFile(ticks_per_beat=480)
+    t = mido.MidiTrack()
+    m.tracks.append(t)
+    now = 0
+    for at, msg in ev:
+        tk = int(round(at * 960))
+        msg.time = tk - now
+        now = tk
+        t.append(msg)
+    m.save(path)
+
+
+# (name, X: stops and holds, Y: stops and holds the same pipes plainly -- or None: X silent)
+CASES = (
+    ("derived stop", (("principal 8", DERIVED[0]), ((0, 60, 0.2, 3.0), (0, 72, 0.2, 3.0))),
+     (("principal 8",), ((0, 60, 0.2, 3.0), (0, 72, 0.2, 3.0), (0, 84, 0.2, 3.0)))),
+    ("octave coupler", (("gamba 8", "swell to great 4"), ((0, 60, 0.2, 3.0), (2, 72, 0.2, 3.0))),
+     (("gamba 8",), ((2, 72, 0.2, 3.0),))),
+    ("handover", (("gamba 8", "swell to great 4"), ((0, 60, 0.2, 2.0), (2, 72, 1.0, 3.0))),
+     (("gamba 8",), ((2, 72, 0.2, 3.0),))),
+    ("unison coupler", (("gamba 8", "swell to great"), ((0, 72, 0.2, 3.0),)),
+     (("gamba 8",), ((2, 72, 0.2, 3.0),))),
+    ("great to pedal", (("principal 8", "great to pedal"), ((3, 48, 0.2, 3.0), (0, 48, 0.2, 3.0))),
+     (("principal 8",), ((0, 48, 0.2, 3.0),))),
+    ("keyboards apart", (("gamba 8",), ((0, 60, 0.2, 3.0),)), None),
+)
+
+
+def console(opt):
+    """Each case's X against its Y, byte for byte, in each engine."""
+    os.environ["CONSOLE_KIND"] = "console"
+    test_organ()
+    engines = opt.get("engines", "py,pynative").split(",")
+    d = opt.get("keep") or tempfile.mkdtemp(prefix="console_")
+    os.makedirs(d, exist_ok=True)
+    bad = 0
+    for name, x, y in CASES:
+        tag = name.replace(" ", "_")
+        for eng in engines:
+            got = {}
+            for side, case in (("X", x), ("Y", y)):
+                if case is None:
+                    continue
+                mid = os.path.join(d, "%s_%s.mid" % (tag, side))
+                score_multi(mid, *case)
+                wav = os.path.join(d, "%s_%s_%s.wav" % (tag, side, eng))
+                got[side] = eng_py(mid, wav, d, eng == "pynative")
+            xs = got["X"][0].astype(float)
+            if y is None:
+                lv_ = 10 * np.log10(np.mean(xs ** 2) + 1e-30) if xs.size else -np.inf   # (no note at all: empty)
+                ok = lv_ < -100.0
+                print("  %-16s %-9s %s (%.0f dB)" % (name, eng, "silent" if ok else "SOUNDS  WRONG", lv_))
+            else:
+                ys = got["Y"][0].astype(float)
+                same = xs.shape == ys.shape and np.array_equal(xs, ys)
+                n = min(len(xs), len(ys))
+                dd = 10 * np.log10(np.mean((xs[:n] - ys[:n]) ** 2) + 1e-30) - 10 * np.log10(np.mean(ys ** 2) + 1e-30)
+                # (the same pipes to the last bits -- a doubled pipe would be near 0 dB; a gate
+                #  through a coupler's tab is its stop's row times the tab's, rounded once more)
+                ok = same or (xs.shape == ys.shape and dd < SAME_DB)
+                if not ok:
+                    lx, ly = (10 * np.log10(np.mean(v ** 2) + 1e-30) for v in (xs, ys))
+                    print("  %-16s %-9s DIFFERS: X %.2f dB, Y %.2f dB, difference %.1f dB re Y  WRONG"
+                          % (name, eng, lx, ly, dd))
+                else:
+                    print("  %-16s %-9s the same pipes, %s" % (name, eng, "bit-identical" if same
+                                                                  else "%.0f dB apart" % dd))
+            bad += not ok
+    print("console: %d wrong (renders in %s)" % (bad, d))
+    return 1 if bad else 0
+
+
 def main(argv):
     if len(argv) > 1 and argv[1] == "run":
         if argv[2] == "--live-npy":            # (live.py on the test organ, its output saved)
@@ -238,6 +340,8 @@ def main(argv):
     opt = dict(a[2:].split("=", 1) if "=" in a else (a[2:], "") for a in argv[1:] if a.startswith("--"))
     if args and args[0] == "boxes":
         return boxes(opt)
+    if args and args[0] == "console":
+        return console(opt)
     print(__doc__)
     return 2
 

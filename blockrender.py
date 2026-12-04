@@ -2333,7 +2333,7 @@ def registration_blocks(ch, prop, ccs, nblk, amp=None, recalls=(), boxes=None):
     # (CC7 the swell where the stop word is on CC11, or the first swell box's pedal is CC7:
     #  native.organ's swells)
     nbox = T.n_swell_boxes(prop)
-    swells = wccs[0] == 11 or (nbox > 0 and T.box_cc(prop, 0) == 7)
+    swells = T.organ_swells(prop) or wccs[0] == 11
     rank_ev = {r[0]: [] for r in ranks}; swell_ev = []
     # THE SWELL BOXES' PEDALS (tonelib.box_cc): a row each, emitted with the swell's
     # events (one box on CC7: the swell's row exactly, as native's box_ev)
@@ -3088,6 +3088,194 @@ def _prep_choir_parts(notes, path):
     return (_lyr, _parts, _tess)
 
 
+# THE ORGAN CONSOLE (tonelib.keyboards / couplers / rank_pipes): the channels
+# a file plays one console organ from, each a keyboard, sound one organ -- its
+# stops, chests and pipes the console's. A key press is ROUTES (tonelib.
+# console_routes) to PIPES, and a pipe speaks once however many routes hold
+# it. _prep_console_notes (before the organ's rows) puts the console on its
+# home channel -- the first -- its registration controllers merged there, and
+# turns the presses into PIPE-KEY NOTES: each pipe key's holders' overlapping
+# spans one note. _prep_console_rows (after them) gives each such note its own
+# organ key: each rank it holds its gate, the largest of its holders' routes
+# (the stop drawn, the coupler's tab drawn, the holder's key down); a rank it
+# does not hold, skipped. One holder on its own stop: that stop's own row.
+_CONSOLE_KEY = {}       # (home channel, pipe key, on) -> the note's organ key
+_CONSOLE_HOLD = {}      # that organ key -> {pipe stop: [(stop, tab, on, off)]}
+_CONSOLE_SKIP = {}      # that organ key -> the ranks it does not hold
+KEYBOARD_CC = 110       # a channel's keyboard on a console (its index), where a file names it
+
+
+def _console_kbd(ccs, chans):
+    """Each console channel's keyboard: its KEYBOARD_CC where the file sends
+    one, else its place among the console's channels."""
+    out = {}
+    for i, c in enumerate(chans):
+        v = next((val for _t, cc, val in in_order(ccs.get(c, [])) if cc == KEYBOARD_CC), None)
+        out[c] = i if v is None else int(v)
+    return out
+
+
+def _prep_console_notes(ccs, ch_progs, notes, nblk):
+    """The consoles' presses as pipe-key notes on each console's home
+    channel, its channels' registration controllers merged there (see
+    _CONSOLE_KEY). Notes of no console organ pass as they were."""
+    _CONSOLE_KEY.clear(); _CONSOLE_HOLD.clear(); _CONSOLE_SKIP.clear()
+    cons = {}                       # family -> (class, [channels])
+    for c, plist in ch_progs.items():
+        for q in uniq_programs(plist):
+            for k in voice_classes(q):
+                if getattr(k, 'registerable', False) and T.is_console(k):
+                    cons.setdefault(organ_family(k), (k, set()))[1].add(c)
+    if not cons:
+        return notes
+    out = []
+    held = {}                       # family -> [(home, pipe key, holder)]
+    # (the routes a key opens, a class and keyboard and key: the same for every press)
+    _rt = {}
+    for fam, (pc, chs) in cons.items():
+        chs = sorted(chs); home = chs[0]
+        kbd = _console_kbd(ccs, chs)
+        # (the registration: every console channel's stop word, couplers, crescendo
+        #  and pedals, on the home channel)
+        reg = set(getattr(pc, 'stop_word_ccs', (11, 43))) | {4, T.COUPLER_CC} \
+            | {T.box_cc(pc, b) for b in range(T.n_swell_boxes(pc))}
+        merged = list(ccs.get(home, []))
+        for c in chs[1:]:
+            merged += [e for e in ccs.get(c, []) if e[1] in reg]
+        ccs[home] = sorted(merged, key=lambda e: e[0])
+        pr = pc(261.6, 0, 1, 1)
+        _g, _s, rev = registration_blocks(home, pr, ccs, nblk)
+        cons[fam] = (pc, chs, home, kbd, rev)
+    for n in notes:
+        c, key, on, off, v, cvv, pg = n
+        k = property_class_for_note(pg, key) if pg is not None and not isinstance(pg, DrumProgram) else None
+        fam = organ_family(k) if k is not None and getattr(k, 'registerable', False) else None
+        if fam not in cons or c not in cons[fam][1]:
+            out.append(n)
+            continue
+        pc, chs, home, kbd, rev = cons[fam]
+
+        def live_in(evs):
+            """Is the target up anywhere in [on, off)?"""
+            cur = 0.0
+            for t, tg in evs:
+                if t > on and cur > 0.0:
+                    return True
+                if t >= off:
+                    break
+                cur = tg
+            return cur > 0.0
+        _rk = (fam, kbd[c], key)
+        if _rk not in _rt:
+            _rt[_rk] = T.console_routes(pc, kbd[c], key)
+        for stop, tab, pstop, pkey in _rt[_rk]:
+            if not live_in(rev.get(stop, ())) or (tab is not None and not live_in(rev.get(tab, ()))):
+                continue                # (a route never open while the key is down: none)
+            held.setdefault(fam, []).append((home, pkey, (on, off, v, cvv, pg, stop, tab, pstop)))
+    for fam, hs in held.items():
+        bykey = {}
+        for home, pkey, h in hs:
+            bykey.setdefault((home, pkey), []).append(h)
+        for (home, pkey), lst in bykey.items():
+            lst.sort(key=lambda h: h[0])
+            grp = []
+            for h in lst + [None]:
+                if grp and (h is None or h[0] >= max(g[1] for g in grp)):
+                    on = grp[0][0]; off = max(g[1] for g in grp)
+                    out.append((home, pkey, on, off, grp[0][2], grp[0][3], grp[0][4]))
+                    okey = ('console', home, pkey, on)
+                    _CONSOLE_KEY[(home, pkey, on)] = okey
+                    hold = {}
+                    for g in grp:
+                        hold.setdefault(g[7], []).append((g[5], g[6], g[0], g[1]))
+                    _CONSOLE_HOLD[okey] = (fam, home, off, hold, cons[fam][0])
+                    grp = []
+                if h is not None:
+                    grp.append(h)
+    out.sort(key=lambda n: n[2])
+    return out
+
+
+def _route_events(rev, hs, on, off):
+    """A pipe's gate targets in a pipe-key note [on, off): the largest of its
+    holders' -- each its stop's target times its coupler tab's, while its key
+    is down (a holder's own edges only where they are not the note's)."""
+    ts = {on}
+    for stop, tab, h0, h1 in hs:
+        ts.update(t for t, _ in rev.get(stop, ()) if on < t < off)
+        if tab is not None:
+            ts.update(t for t, _ in rev.get(tab, ()) if on < t < off)
+        if h0 > on:
+            ts.add(h0)
+        if h1 < off:
+            ts.add(h1)
+
+    def at(evs, t):
+        cur = 0.0
+        for et, tg in evs:
+            if et > t:
+                break
+            cur = tg
+        return cur
+    out = []
+    for t in sorted(ts):
+        v = 0.0
+        for stop, tab, h0, h1 in hs:
+            if (h0 > on and t < h0) or (h1 < off and t >= h1):
+                continue
+            g = at(rev.get(stop, ()), t)
+            if tab is not None:
+                g *= at(rev.get(tab, ()), t)
+            v = max(v, g)
+        if not out or out[-1][1] != v:
+            out.append((t, v))
+    # (from time 0, as registration_blocks' events: the note's onset value before it)
+    return [(0.0, out[0][1])] + out[1:] if out and out[0][0] > 0.0 else out
+
+
+def _prep_console_rows(Grows, grow_of, crow_of, rankev_of, nblk):
+    """Each pipe-key note's organ key (_CONSOLE_KEY): its ranks' gates."""
+    zero = None
+    for okey, (fam, home, off, hold, pc) in _CONSOLE_HOLD.items():
+        hk = (home, fam)
+        rev = rankev_of[hk]
+        on = okey[3]
+        nrev = dict(rev)                # (its swell boxes, its tremulants: the console's)
+        skip = set()
+        for r in [r[0] for r in pc.stop_ranks if r[1] is None]:
+            grow_of[(okey, r)] = grow_of[(hk, r)]   # (a pipeless stop -- a Tremulant, a coupler's tab: the console's)
+        for r in [r[0] for r in pc.stop_ranks if r[1] is not None]:
+            hs = hold.get(r)
+            if not hs:
+                skip.add(r)
+                if zero is None:
+                    zero = len(Grows); Grows.append(np.zeros(nblk, np.float32))
+                grow_of[(okey, r)] = zero; nrev[r] = [(0.0, 0.0)]
+                continue
+            if len(hs) == 1 and hs[0][0] == r and hs[0][1] is None:
+                grow_of[(okey, r)] = grow_of[(hk, r)]   # (one holder on its own stop: its row)
+                continue
+            # (its gate: the largest of its holders' -- each its stop's row times its
+            #  tab's, times its key's window where that edge is not the note's -- the
+            #  rows themselves, so a fade begun before the onset carries on as it does)
+            row = None
+            for stop, tab, h0, h1 in hs:
+                g = Grows[grow_of[(hk, stop)]]
+                if tab is not None:
+                    g = g * Grows[grow_of[(hk, tab)]]
+                if h0 > on or h1 < off:
+                    w = [(h0, 1.0)] if h0 > on else []
+                    w += [(h1, 0.0)] if h1 < off else []
+                    g = g * onepole_blocks(w, nblk, 0.0 if h0 > on else 1.0)
+                row = g if row is None else np.maximum(row, g)
+            grow_of[(okey, r)] = len(Grows)
+            Grows.append(np.asarray(row, np.float32))
+            nrev[r] = _route_events(rev, hs, on, off)
+        rankev_of[okey] = nrev
+        crow_of[okey] = crow_of[hk]
+        _CONSOLE_SKIP[okey] = skip
+
+
 def _prep_organ_rows(_CMXEV, ccs, ch_progs, nblk, notes):
     """ORGAN REGISTRATION ROWS, keyed by (channel, organ): the gate and swell
     rows each registered organ's ranks and swell pedal ride. Returns (Grows,
@@ -3314,12 +3502,17 @@ def _prep_chest_wind(Grows, ch_progs, grow_of, nblk, notes, rankev_of, ccs=None,
             _b0 = min(nblk, int(_n[2] * SR / BLK)); _b1 = min(nblk, int(_n[3] * SR / BLK) + 1)
             if _b1 <= _b0:
                 continue
+            # (a console's pipe-key note: its own gates, its pipes alone -- a pipe draws once)
+            _ok = _CONSOLE_KEY.get((ch, _n[1], _n[2]), _wk)
+            _skp = _CONSOLE_SKIP.get(_ok, ())
             for r in _ranks:
+                if r[0] in _skp:
+                    continue
                 _rat = r[1] if isinstance(r[1], (list, tuple)) else [r[1]]
                 # each rank its own pipes' draw (wind.draw_law: the simulated pipe's)
                 _law = _WND.draw_law(T.rank_wind_class(pc, r))
                 _w = sum(_WND.rank_draw(_law, _f * q) for q in _rat)
-                _dem[T.rank_division(pc, r), _b0:_b1] += _w * Grows[grow_of[(_wk, r[0])]][_b0:_b1]
+                _dem[T.rank_division(pc, r), _b0:_b1] += _w * Grows[grow_of[(_ok, r[0])]][_b0:_b1]
         _ps = []
         for _d in range(_ndiv):
             # (the first chest keeps the channel's seed; the Tremulant only on its divisions)
@@ -4041,8 +4234,7 @@ def _prep_channel_fader(BCrows, BRrows, _BLrows, _CMXEV, _MPE_AT, _PN_AT, _SCAN_
         _k = (_pg, getattr(_pg, 'variation', 0), getattr(_pg, 'layer', None), _nt)
         if _k not in _org:
             _pc = property_class_for_note(_pg, _nt)
-            _org[_k] = (not (getattr(_pc, 'registerable', False)
-                             and tuple(getattr(_pc, 'stop_word_ccs', (11, 43)))[0] == 11),
+            _org[_k] = (not T.organ_swells(_pc),
                         bool(getattr(_pc, 'harmonium_wind', False)))
         return _org[_k]
     _spans = {}
@@ -5786,12 +5978,14 @@ def _note_class_and_pitch(nt, FREQ, FREQ_E, _BTUN, _DRONE_PC, _F, _MEEND_AT, _MP
         # its lower right), the part's pan turning it
         _seat += getattr(nt.pc, 'seat_pan', 0.0) or 0.0
         nt.organ = getattr(nt.pc,'registerable',False)
-        nt.organ_key = (nt.ch, organ_family(nt.pc)) if nt.organ else None   # its registration tables' key
+        nt.organ_key = ((_CONSOLE_KEY.get((nt.ch, nt.note, nt.on)) or (nt.ch, organ_family(nt.pc)))
+                        if nt.organ else None)   # its registration tables' key (a console's pipe-key note: its own)
         # An organ's CC7 is its swell shutter and its CC11 half the stop
-        # word, so its channel gain is 1 and the swell row does the rest; a
+        # word (or a box's pedal: tonelib.organ_swells, native's swells), so
+        # its channel gain is 1 and the swell row does the rest; a
         # voice whose stop word lives elsewhere (the harmonium) keeps the
         # volume and expression every other voice has.
-        nt.chan_vol = (1.0 if nt.organ and tuple(getattr(nt.pc, 'stop_word_ccs', (11, 43)))[0] == 11
+        nt.chan_vol = (1.0 if nt.organ and T.organ_swells(nt.pc)
                     else nt.v7**2 if getattr(nt.pc, 'harmonium_wind', False)    # (its CC11 the wind's)
                     else (nt.v7*nt.v11)**2)
         nt.freq = _F(nt.ch, nt.on)
@@ -7417,6 +7611,9 @@ def _organ_rows_check(song, rankev_of, Grows, Srows, sh, wrow_of, BRrows, BCrows
     its gates, swells and law (nv_song_organ_rows) and its chests' wind
     (nv_song_organ_wind) against Python's, with ==."""
     import native as _NV
+    if _CONSOLE_HOLD:
+        print("  native organ rows: a console organ, not checked (the engine has none yet)")
+        return
     d = _NV.lib()
     po = (ctypes.c_void_p * 128)()
     for _p in range(128):
@@ -7577,6 +7774,8 @@ def _note_native_begin(em, props, nt, stops, onsets, seats, mls, _als, _sir, st,
             if (len(_r) > 1 and _r[1] is not None and getattr(_r[1], 'rank_only_when_drawn', False)
                     and not any(v >= 0.5 for _t, v in ev)):
                 n.rank_skip[i] = 1
+            if key in _CONSOLE_SKIP.get(nt.organ_key, ()):
+                n.rank_skip[i] = 1              # (a console's pipe-key note: a pipe it does not hold)
             _drawn_off = 0.0
             for _t, _tg in ev:
                 if _t <= nt.key_off:
@@ -7865,6 +8064,8 @@ def _note_stops_py(em, props, nt, A, B, _CBW, _DL, _PUSH_SEG, _SPANNED, _TB, _TB
             continue
         if len(rest) > 3 and rest[3] is not None and not (rest[3][0] <= nt.note <= rest[3][1]):
             continue
+        if key in _CONSOLE_SKIP.get(nt.organ_key, ()):
+            continue                    # (a console's pipe-key note: a pipe it does not hold)
         # A RANK THAT IS NOTHING UNTIL DRAWN (rank_only_when_drawn: the
         # tonewheel's percussion taps): on a channel that never draws it,
         # not emitted at all -- gated shut, its rows still moved the voice
@@ -8633,8 +8834,10 @@ def _prepare(path, tuner='hybrid440', sink=None, natural=None):
         return max(0.0, min(1.0, acc / (off - on)))
     N = int(total*SR) + SR; nblk = N // BLK + 2
     (_lyr, _parts, _tess) = _prep_choir_parts(notes, path)
+    notes = _prep_console_notes(ccs, ch_progs, notes, nblk)      # (a console organ: pipe-key notes)
     (Grows, Srows, _laws, crow_of, grow_of, rankev_of, sh) = _prep_organ_rows(_CMXEV, ccs, ch_progs, nblk,
         notes)
+    _prep_console_rows(Grows, grow_of, crow_of, rankev_of, nblk)
     sh = _prep_swell_law(Srows, _laws, sh)
     em.hwind = {}                   # (the harmonium's halves' pressures, Pa at block edges: note-on reads them)
     (_WROWS, wrow_key) = _prep_chest_wind(Grows, ch_progs, grow_of, nblk, notes, rankev_of, ccs, em.hwind)
@@ -9578,7 +9781,7 @@ def _prepare(path, tuner='hybrid440', sink=None, natural=None):
         T.soft_pedal_down = _soft_at(nt.ch, nt.on)
         # ...and on a channel whose fader moves under its notes, the note is
         # at unity and the fader is its row (THE CHANNEL FADER, above)
-        if not (nt.organ and tuple(getattr(nt.pc, 'stop_word_ccs', (11, 43)))[0] == 11):
+        if not (nt.organ and T.organ_swells(nt.pc)):
             _lk = _mpe_member.get((nt.ch, nt.note, nt.on), nt.ch)
             if _lk in _LROW:
                 nt.chan_vol = 1.0

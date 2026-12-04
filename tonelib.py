@@ -13064,6 +13064,19 @@ FlueOrganProperties.swell_floor = 1.0
 # where they differ ({'surface_m2': .., ...}). The NATIVE engine keeps the
 # boxes apart, and so do Python's renderers (2026-12-04: Ben, "the swell boxes
 # should also match between python and native").
+# THE CONSOLE (Audsley's: keyboards, couplers, stops sharing pipes; 2026-12-04,
+# Ben: one organ part listening on several channels, a keyboard each).
+# keyboards: ((name, (divisions its keys open)), ...); None one keyboard
+# opening every division (every organ before: GM 19 is one). couplers: ((its
+# tab, (the divisions it takes), the keyboard it brings them to, semitones),
+# ...), the tab a pipeless stop (ratio None, as the Tremulant) drawn like any
+# other. rank_pipes: {a stop: (the stop whose pipes it plays, semitones)} -- a
+# derived or borrowed stop (Audsley's Pedal Octave from the Grand Principal's
+# pipes, his Auxiliary Pedal's from the manuals'). A PIPE is (its stop, its
+# key) and speaks once however many routes hold it (console_routes).
+FlueOrganProperties.keyboards = None
+FlueOrganProperties.couplers = ()
+FlueOrganProperties.rank_pipes = {}
 FlueOrganProperties.swell_box_of = None
 FlueOrganProperties.swell_box_ccs = (7,)
 FlueOrganProperties.swellbox_more = ()
@@ -28325,6 +28338,83 @@ def n_swell_boxes(cls):
         return 0
     bo = getattr(cls, 'swell_box_of', None)
     return (max(bo) + 1) if bo else 1
+
+
+def console_keyboards(cls):
+    """An organ's keyboards: ((name, (divisions)), ...) -- one opening every
+    division where the class names none."""
+    kb = getattr(cls, 'keyboards', None)
+    return tuple(kb) if kb else (("", tuple(range(n_divisions(cls)))),)
+
+
+def is_console(cls):
+    """Does an organ have a console (keyboards, couplers or shared pipes)?
+    One that doesn't sounds as every organ did: a key, every drawn rank."""
+    return bool(getattr(cls, 'keyboards', None) or getattr(cls, 'couplers', None)
+                or getattr(cls, 'rank_pipes', None))
+
+
+def rank_compass(cls, key):
+    """A stop's key range (lo, hi), or None where it has every key."""
+    for r in cls.stop_ranks:
+        if r[0] == key:
+            return r[6] if len(r) > 6 and r[6] is not None else None
+    return None
+
+
+def pipe_of(cls, key, note):
+    """The pipe a stop's key plays: (its pipe's stop, its key), through
+    rank_pipes; None where the stop has no pipe there (its own compass, or the
+    stop it borrows from lacks the key)."""
+    cp = rank_compass(cls, key)
+    if cp is not None and not (cp[0] <= note <= cp[1]):
+        return None
+    src = (getattr(cls, 'rank_pipes', None) or {}).get(key)
+    if src is not None:
+        key, note = src[0], note + int(src[1])
+        cp = rank_compass(cls, key)
+        if cp is not None and not (cp[0] <= note <= cp[1]):
+            return None
+    if not 0 <= note <= 127:
+        return None
+    return key, note
+
+
+def console_routes(cls, kbd, note, drawn=None):
+    """The routes a key on keyboard kbd opens: [(stop, coupler tab or None,
+    pipe stop, pipe key)] -- each drawn stop of the keyboard's divisions at the
+    key, and each coupler to this keyboard (its tab drawn) bringing its
+    divisions' drawn stops at the key + its interval. drawn None: every stop
+    that could (a file's pass, the gates saying when). A pipe two routes reach
+    is one pipe: the engines hold it while any route does."""
+    rk = [r for r in cls.stop_ranks if r[1] is not None]
+    kbs = console_keyboards(cls)
+    out = []
+    if not 0 <= kbd < len(kbs):
+        return out
+    own = set(kbs[kbd][1])
+
+    def take(divs, n, tab):
+        for r in rk:
+            if (drawn is None or r[0] in drawn) and rank_division(cls, r) in divs:
+                p = pipe_of(cls, r[0], n)
+                if p is not None:
+                    out.append((r[0], tab, p[0], p[1]))
+    take(own, note, None)
+    for tab, divs, to, semis in (getattr(cls, 'couplers', None) or ()):
+        if int(to) == kbd and (drawn is None or tab in drawn):
+            take(set(divs), note + int(semis), tab)
+    return out
+
+
+def organ_swells(cls):
+    """Is an organ's CC7 its swell, its channel's levels its own (native's
+    OrganSpec.swells): its stop word on CC11 (CC7 the swell), or its first
+    swell box's pedal CC7. Its notes then sit at unity, its rows do the rest."""
+    if not getattr(cls, 'registerable', False):
+        return False
+    return (tuple(getattr(cls, 'stop_word_ccs', (11, 43)))[0] == 11
+            or (n_swell_boxes(cls) > 0 and box_cc(cls, 0) == 7))
 
 
 def box_cc(cls, b):
