@@ -9114,7 +9114,7 @@ struct Part {
     // THE KEY'S GROOVE at its onset (tonelib.groove_pressure, line for line):
     // the stops sounding, each its draw on this key, against the key's draw
     // with every stop out; 1 / (1 + r^2). 1 where the organ has none
-    std::map<std::pair<int, int>, std::array<double, 4>> note_groove;
+    std::map<std::pair<int, int>, std::array<double, NV_MAX_DIV>> note_groove;
     double groove_now(const OrganSpec *og, int note, const std::vector<char> &dr, int dv)
     {
         if (!og || !(og->groove_margin > 0.0))
@@ -9238,8 +9238,9 @@ struct Part {
             for (const auto &w : want)
                 if (w.first.second == pkey)
                     on[(size_t)w.first.first] = 1;
-            std::array<double, 4> gv{1.0, 1.0, 1.0, 1.0};
-            for (int dv = 0; dv < (og->n_div > 1 ? og->n_div : 1) && dv < 4; dv++)
+            std::array<double, NV_MAX_DIV> gv;
+            gv.fill(1.0);
+            for (int dv = 0; dv < (og->n_div > 1 ? og->n_div : 1) && dv < NV_MAX_DIV; dv++)
                 gv[dv] = groove_now(og, pkey, on, dv);
             note_groove[std::make_pair(PIPE_CH, pkey)] = gv;
             draw_rank(*T, PIPE_CH, pkey, pstop, n0, home);
@@ -9255,7 +9256,8 @@ struct Part {
         const std::vector<char> dr = coupled(patches[cur].organ, patches[cur].drawn, patches[cur].cpl);   // (what sounds)
         // (a stop drawn while the key is held takes this one, as the file's note does)
         {
-            std::array<double, 4> gv{1.0, 1.0, 1.0, 1.0};
+            std::array<double, NV_MAX_DIV> gv;
+            gv.fill(1.0);
             const OrganSpec *ogg = patches[cur].organ;
             if (ogg->wind)
                 for (int dv = 0; dv < (ogg->n_div > 1 ? ogg->n_div : 1) && dv < NV_MAX_DIV; dv++)
