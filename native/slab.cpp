@@ -9111,7 +9111,7 @@ struct Part {
             std::array<double, 4> gv{1.0, 1.0, 1.0, 1.0};
             const OrganSpec *ogg = patches[cur].organ;
             if (ogg->wind)
-                for (int dv = 0; dv < (ogg->n_div > 1 ? ogg->n_div : 1) && dv < 4; dv++)
+                for (int dv = 0; dv < (ogg->n_div > 1 ? ogg->n_div : 1) && dv < NV_MAX_DIV; dv++)
                     gv[dv] = groove_now(ogg, note, dr, dv);
             note_groove[std::make_pair(ch, note)] = gv;
         }

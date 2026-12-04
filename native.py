@@ -34,6 +34,7 @@ LL = ctypes.c_longlong
 
 # an organ's ranks at most (native/nv.h NV_MAX_RANK: the divider organ's upper manual is 39 with its couplers' copies)
 NV_MAX_RANK = 64
+NV_MAX_PIPE, NV_MAX_WCC, NV_MAX_DIV = 48, 8, 8     # (nv.h's: an organ's pipes, stop-word CCs, divisions)
 
 
 class VoiceSnap(ctypes.Structure):
@@ -362,7 +363,7 @@ class NoteIn(ctypes.Structure):
                    ('seat', C), ('held', C), ('rnd_draws', C * 4), ('stroke_tilt', C), ('stroke_mouth', C),
                    ('stroke_morph', C), ('snd_at', C), ('snd_rt', C), ('rank_gr', C * NV_MAX_RANK), ('rank_sp', C * NV_MAX_RANK),
                    ('rank_skip', I * NV_MAX_RANK), ('rank_rel1', I * NV_MAX_RANK), ('organ_cr', C), ('rank_br', C * NV_MAX_RANK),
-                   ('carry_radius', C), ('organ_hx', C), ('organ_perc', I), ('organ_box', C), ('organ_meta', I), ('organ_groove', C * 4), ('organ_sbox', C),
+                   ('carry_radius', C), ('organ_hx', C), ('organ_perc', I), ('organ_box', C), ('organ_meta', I), ('organ_groove', C * NV_MAX_DIV), ('organ_sbox', C),
                    ('bbr_set', I), ('bbr', C),
                    ('rank_drawn_off', I * NV_MAX_RANK), ('snd_moog', I), ('snd_d', C * 8),
                    ('sung_hz', C), ('part', I), ('dist', C), ('gliss_lv', C),
@@ -3455,11 +3456,11 @@ class OrganRank(ctypes.Structure):
 
 class OrganSpec(ctypes.Structure):
     """native/nv.h's OrganSpec: a registered organ's pipes and ranks."""
-    _fields_ = ([('n_pipe', I), ('n_rank', I), ('spiral', I), ('own_pitch', I), ('pipe', OrganPipe * 24),
+    _fields_ = ([('n_pipe', I), ('n_rank', I), ('spiral', I), ('own_pitch', I), ('pipe', OrganPipe * NV_MAX_PIPE),
                 ('rank', OrganRank * NV_MAX_RANK), ('spiral_m', C), ('spiral_phase', C), ('drift_m', C),
                 ('spatial_default', C * 2), ('pipe_scale_divisor', C), ('sound_speed', C),
                 ('mode_lock_spread', C), ('mode_lock_knee', C), ('mode_lock_time', C),
-                ('n_wccs', I), ('wccs', I * 4), ('default_stops', I), ('n_order', I), ('order', I * NV_MAX_RANK), ('swells', I),
+                ('n_wccs', I), ('wccs', I * NV_MAX_WCC), ('default_stops', ctypes.c_longlong), ('n_order', I), ('order', I * NV_MAX_RANK), ('swells', I),
                 ('family', I), ('swell_law', C * 4),
                 ('wind', I), ('trem_rank', I), ('has_ra', I)]
                 + [(f, C) for f in ('wsc', 'trem_class_depth', 'wander_rms', 'wa', 'wgain', 'ra', 'reg_restore',
@@ -3471,7 +3472,7 @@ class OrganSpec(ctypes.Structure):
                    ('has_vra', I), ('v_ra', C),
                    ('sbox_div', I), ('sb_surf', C), ('sb_alpha', C), ('sb_alpha_hz', C), ('sb_gap', C),
                    ('sb_shutter', C), ('sb_wall', C), ('sb_fc', C * 9), ('sb_edge', C * 8),
-                   ('has_case', I), ('case_db', (C * 156) * 4), ('has_caseq', I), ('caseq_db', (C * 156) * 4),
+                   ('has_case', I), ('case_db', (C * 156) * NV_MAX_DIV), ('has_caseq', I), ('caseq_db', (C * 156) * NV_MAX_DIV),
                    ('touch_cyc', C * NV_MAX_RANK), ('touch_att', C * NV_MAX_RANK), ('expr_rank', I), ('perc_rank', I), ('htrem_rank', I),
                    ('perc_attack_s', C), ('afm', C), ('pipe_radius', I), ('wheel_trem', C),
                    ('wtrem_hz', C), ('htrem_depth', C), ('htrem_hz', C), ('wtrem_stereo', I),
@@ -3880,7 +3881,7 @@ def organ(cls):
     def pipe_of(k):
         rk = k if k is cls else T.rank_spectrum(k)
         if rk not in pipes:
-            if len(pipes) >= 24:
+            if len(pipes) >= NV_MAX_PIPE:
                 raise ValueError
             pipes.append(rk)
         return pipes.index(rk)

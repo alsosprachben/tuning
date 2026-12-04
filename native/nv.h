@@ -793,13 +793,18 @@ struct OrganPipe {
 /* AN ORGAN's RANKS AT MOST: the divider organ's upper manual is 39 with its
    couplers' copies (tonelib.couple_divider); native.py's NV_MAX_RANK */
 #define NV_MAX_RANK 64
+/* ...ITS PIPES, ITS STOP WORD'S CCs, ITS DIVISIONS AT MOST (2026-12-03: Audsley's Hoboken organ --
+   40 stops, five subdivisions in three boxes -- past GM 19's 23 pipes, 4 CCs, 4 chests) */
+#define NV_MAX_PIPE 48
+#define NV_MAX_WCC 8
+#define NV_MAX_DIV 8
 
 /* A REGISTERED ORGAN: its pipes (pipe[0] the host's own), its ranks, the
    case's spiral (rank_position_x), the pipes' scale (pipe_radius), the mode
    lock (mode_lock_*), and whether each rank speaks at its own pitch */
 typedef struct OrganSpec {
     int n_pipe, n_rank, spiral, own_pitch;
-    OrganPipe pipe[24];
+    OrganPipe pipe[NV_MAX_PIPE];
     OrganRank rank[NV_MAX_RANK];
     double spiral_m, spiral_phase, drift_m, spatial_default[2];
     double pipe_scale_divisor, sound_speed, mode_lock_spread, mode_lock_knee, mode_lock_time;
@@ -807,7 +812,9 @@ typedef struct OrganSpec {
        (wccs; the first 11 for an organ whose CC7 is its swell: swells), its
        default, the crescendo's order (rank indices), the swell's law
        (floor, power, hf_max, hf_ref); its family (organ_family's id) */
-    int n_wccs, wccs[4], default_stops, n_order;
+    int n_wccs, wccs[NV_MAX_WCC];
+    long long default_stops;
+    int n_order;
     NV_OUT(int, order, NV_MAX_RANK, );
     int swells, family;
     double swell_law[4];
@@ -850,10 +857,10 @@ typedef struct OrganSpec {
     NV_OUT(double, sb_edge, 8, );    // (its octave bands' centres and edges: organ_box_band)
     // THE CASE (tonelib.organ_case_db): each division's gain, dB, at 10 Hz x 2^(i/12)
     int has_case;
-    NV_OUT(double, case_db, 4, [156]);
+    NV_OUT(double, case_db, NV_MAX_DIV, [156]);
     // ...and its projection (tonelib.organ_case_q_db): 10 log10 Q, the same grid
     int has_caseq;
-    NV_OUT(double, caseq_db, 4, [156]);
+    NV_OUT(double, caseq_db, NV_MAX_DIV, [156]);
     NV_OUT(double, touch_cyc, NV_MAX_RANK, );
     NV_OUT(double, touch_att, NV_MAX_RANK, );   // (live's: each rank's wind class's speech)
     /* A REED ORGAN'S EFFECT STOPS (the harmonium's): its Expression,
@@ -1126,7 +1133,7 @@ static inline double nv_obox_gain(const OrganSpec *og, double f, double o)
    its table read linearly in dB along semitones from 10 Hz */
 static inline double nv_ocase_gain(const OrganSpec *og, int dv, double f)
 {
-    const double *row = og->case_db[dv < 4 ? dv : 0];
+    const double *row = og->case_db[dv < NV_MAX_DIV ? dv : 0];
     double x = 12.0 * log((f > 10.0 ? f : 10.0) / 10.0) / log(2.0);
     int i = (int)x;
     double db = i >= 156 - 1 ? row[156 - 1] : row[i] + (x - i) * (row[i + 1] - row[i]);
@@ -1135,7 +1142,7 @@ static inline double nv_ocase_gain(const OrganSpec *og, int dv, double f)
 /* tonelib.organ_case_q: the case's projection (Q) at f on division dv */
 static inline double nv_ocase_q(const OrganSpec *og, int dv, double f)
 {
-    const double *row = og->caseq_db[dv < 4 ? dv : 0];
+    const double *row = og->caseq_db[dv < NV_MAX_DIV ? dv : 0];
     double x = 12.0 * log((f > 10.0 ? f : 10.0) / 10.0) / log(2.0);
     int i = (int)x;
     double db = i >= 156 - 1 ? row[156 - 1] : row[i] + (x - i) * (row[i + 1] - row[i]);
@@ -1975,7 +1982,7 @@ typedef struct {
     int organ_meta;
     // ...and its key's groove at its onset (tonelib.groove_pressure): the
     // groove's pressure over the chest's, 0 / 1 none
-    double organ_groove[4];     // (one a division's chest: tonelib.groove_pressures)
+    double organ_groove[NV_MAX_DIV];     // (one a division's chest: tonelib.groove_pressures)
     double organ_sbox;          // (the Swell's shutters at its onset: 1 open)
     // THE BREATH'S OWN ROW (bbr_set: the player's breath noise wobbling on
     // its own, bbrow_of's second); else the note's

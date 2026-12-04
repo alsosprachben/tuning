@@ -490,8 +490,8 @@ struct Song {
             if (notes[i].ch == ch)
                 idx.push_back((int)i);
         std::stable_sort(idx.begin(), idx.end(), [&](int a, int b) { return notes[a].on < notes[b].on; });
-        std::vector<std::pair<double, int>> recalls;
-        int ds = spec->default_stops;
+        std::vector<std::pair<double, long long>> recalls;
+        long long ds = spec->default_stops;
         for (int i : idx) {
             const Ev &e = notes[i];
             // (voice_classes' first of this family: a layer's organ too)
@@ -510,7 +510,7 @@ struct Song {
             }
         }
         int nw = spec->n_wccs;
-        int wb[4];
+        int wb[NV_MAX_WCC];
         for (int i = 0; i < nw; i++)
             wb[i] = (spec->default_stops >> (7 * i)) & 0x7F;
         double cres = 0.0, vol = 1.0;
@@ -574,7 +574,8 @@ struct Song {
         emit(0.0);
         struct Ce {
             double t;
-            int cc, v;
+            int cc;
+            long long v;        // (a CC's value, or a recall's whole stop word: past 31 ranks)
         };
         std::vector<Ce> ev;
         const Channel *C = get(ch);
@@ -3004,7 +3005,7 @@ int nv_song_organ_note(void *s, int i, int family, NoteIn *n)
     // THE KEY'S GROOVE at its onset (tonelib.groove_pressure, line for line):
     // each rank's draw on this key, under its state at the onset, against the
     // key's draw with every stop out; 1 / (1 + r^2)
-    for (int dv = 0; dv < 4; dv++)
+    for (int dv = 0; dv < NV_MAX_DIV; dv++)
         n->organ_groove[dv] = 1.0;
     n->organ_sbox = 1.0;            // (the Swell's shutters at its onset: _note_sbox)
     if (o->spec->sbox_div >= 0 && !o->box.empty()) {
@@ -3016,7 +3017,7 @@ int nv_song_organ_note(void *s, int i, int family, NoteIn *n)
         const OrganSpec *gs = o->spec;
         const int nd = gs->n_div > 1 ? gs->n_div : 1;
         double f = 440.0 * pow(2.0, (e.note - 69) / 12.0);
-        for (int dv = 0; dv < nd && dv < 4; dv++) {
+        for (int dv = 0; dv < nd && dv < NV_MAX_DIV; dv++) {
             std::vector<double> qd, qf;
             for (int ri = 0; ri < gs->n_rank; ri++) {
                 const OrganRank &rk = gs->rank[ri];

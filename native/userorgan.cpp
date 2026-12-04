@@ -83,12 +83,12 @@ OrganSpec *nv_uorgan_take(const OrganSpec *base, const int *take, int n, const c
     for (int i = 0; i < n; i++)
         to[(size_t)take[i]] = i;
     // the pipes the ranks use (the host's, 0, always), compacted in their old order
-    std::vector<int> pto(24, -1);
+    std::vector<int> pto(NV_MAX_PIPE, -1);
     std::vector<int> pipes = {0};
     pto[0] = 0;
     for (int i = 0; i < n; i++)
         for (int p : {base->rank[take[i]].spec, base->rank[take[i]].pipe})
-            if (p > 0 && p < 24 && pto[(size_t)p] < 0) {
+            if (p > 0 && p < NV_MAX_PIPE && pto[(size_t)p] < 0) {
                 pto[(size_t)p] = (int)pipes.size();
                 pipes.push_back(p);
             }
@@ -99,7 +99,7 @@ OrganSpec *nv_uorgan_take(const OrganSpec *base, const int *take, int n, const c
     nv::own::own_all(o);
     // pipes and ranks moved (their tables o's own, as own_all left them, shared where moved)
     {
-        std::vector<OrganPipe> pk(o->pipe, o->pipe + 24);
+        std::vector<OrganPipe> pk(o->pipe, o->pipe + NV_MAX_PIPE);
         for (size_t k = 0; k < pipes.size(); k++)
             o->pipe[k] = pk[(size_t)pipes[k]];
         o->n_pipe = (int)pipes.size();
@@ -172,7 +172,7 @@ OrganSpec *nv_uorgan_take(const OrganSpec *base, const int *take, int n, const c
         o->fexpr_rank[k] = remap(to, base->fexpr_rank[k]);
         o->meta_rank[k] = remap(to, base->meta_rank[k]);
     }
-    o->default_stops = (int)remap_mask(to, (long long)(unsigned)base->default_stops);
+    o->default_stops = remap_mask(to, base->default_stops);
     o->siren_up = (int)remap_mask(to, (long long)(unsigned)base->siren_up);
     o->gj_mask = remap_mask(to, base->gj_mask);
     say(err, errlen, "");
@@ -310,7 +310,7 @@ extern "C" int nv_uorgan_selftest(const char *export_path, char *out, int outlen
                  "the tremulant's rank " + std::to_string(base->trem_rank) + " -> " + std::to_string(o->trem_rank));
             int dflt = 0;
             for (int k = 0; k < 4; k++)
-                dflt |= ((base->default_stops >> take[k]) & 1) << k;
+                dflt |= (int)((base->default_stops >> take[k]) & 1) << k;
             want(o->default_stops == dflt, "the default stops moved (" + std::to_string(o->default_stops) + ")");
             nv_uorgan_free(o);
         }

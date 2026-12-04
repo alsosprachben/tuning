@@ -123,7 +123,7 @@ int nv_organ_tone(const OrganSpec *og, const VoiceSnap *host, const ToneIn *t, c
     /* each pipe's voice at the key (rank_spectrum(cls)(f0, pan, av, chan_vol)) */
     VoiceSnap *pv = (VoiceSnap *)malloc(sizeof(VoiceSnap) * (og->n_pipe > 0 ? og->n_pipe : 1));
     VoiceOwn *po = (VoiceOwn *)malloc(sizeof(VoiceOwn) * (og->n_pipe > 0 ? og->n_pipe : 1));   /* (each voice's own tables) */
-    char built[24] = {0};
+    char built[NV_MAX_PIPE] = {0};
     double av = (og->pipe[0].init.touch_sensitive || !n->fixed_touch) ? pow(n->vel / 127.0, 2.0) : 1.0;
     int seg_row[33];
     const OrganPipe *seg_pipe[33];
