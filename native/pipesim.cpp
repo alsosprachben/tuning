@@ -607,6 +607,7 @@ LmOut lm(F &&fcn, vd &xv, int m, int maxfev, double ftol, double xtol, double gt
 const double JET_CP = 0.40, JET_MU = 0.40, JET_SPREAD = 0.05, JET_EXP_MAX = 5.0, ETA_SAT = 3.0, ALPHA_VC = 0.6;
 const double FOOT_RISE_S = 0.012, PALLET_GENTLE_S = 0.015, PALLET_SHARP_S = 0.004, LIP_THICK_M = 0.0005;
 const double MAX_HZ = 16000.0, JET_PHASE_MAX = 1.9, VOICE_REF_HZ = 261.63, MIN_Q = 4.0;
+const double ONSET_STEPS_PER_PERIOD = 1000, SETTLED_WOBBLE = 0.02;      // (fluepipe_sim's, organ_bake's)
 const int SR = 96000;
 const double PRESSURES[5] = {0.75, 0.875, 1.0, 1.125, 1.25};
 
@@ -971,7 +972,7 @@ double pallet_s(int vel)
 
 struct SpeechFit {
     vd rises;
-    double cycles, exp;
+    double cycles, exp, wobble;
 };
 
 // speech_fit(): each harmonic's 10-90% rise, the fundamental's as cycles, the
@@ -1012,12 +1013,21 @@ SpeechFit speech_fit(const vd &tt, const std::vector<vd> &env, double f0, int nf
         line_fit(lx, ly, sl, ic);
     sf.exp = lx.size() > 2 ? -sl : 0.0;
     sf.cycles = full1 * f0;
+    // has it settled: the fundamental's wobble over the last fifth (np.std / mean)
+    const vd &e0 = env[0];
+    double mu = 0, var = 0;
+    for (size_t i = n - tail; i < n; i++)
+        mu += e0[i];
+    mu /= tail;
+    for (size_t i = n - tail; i < n; i++)
+        var += (e0[i] - mu) * (e0[i] - mu);
+    sf.wobble = std::sqrt(var / tail) / (mu + 1e-30);
     return sf;
 }
 
 // onset(): the speech in the frequency domain; (t, amplitude per harmonic, Hz)
 void flue_onset(const NvFlueStop &s, double f0, const Steady &st, double secs, vd &tt, std::vector<vd> &env,
-                double &fr_out, int vel = 100, int nh_max = 16, int npts = 256, double seed_rel = 1e-3)
+                double &fr_out, int vel = 100, int nh_max = 16, int npts = 256, double seed_rel = 1e-3, double dt_in = 0)
 {
     Geo g = geometry(s, f0);
     double fr = st.fr;
@@ -1067,14 +1077,15 @@ void flue_onset(const NvFlueStop &s, double f0, const Steady &st, double secs, v
         Q[k] = seed_rel * qmx / (k + 1) * std::exp(J * (2 * PI_ * nv_npy_uniform(rng)));
     nv_npy_free(rng);
     double lmax = *std::max_element(lam.begin(), lam.end());
-    double dt = std::min(0.1 / lmax, 2e-4);
+    double dt = dt_in > 0 ? dt_in : std::min(std::min(0.1 / lmax, 2e-4), 1.0 / (ONSET_STEPS_PER_PERIOD * fr));
     long n = (long)(secs / dt);
     tt.resize(n);
     env.assign(nh, vd(n));
     Fft fft(npts);
-    vc work(npts), eh(nh), qh(nh), dj(nh), Z = Q;
-    vd xt(npts), qin(npts);
+    vc work(npts), eh(nh), qh(nh), dj(nh), Z = Q, lh(nh), rvk(nh);
+    vd xt(npts), qin(npts), lt(npts);
     double sat = sat_of(s);
+    double q0_prev = 0.0;
     for (long i = 0; i < n; i++) {
         double t = (double)i * dt;
         tt[i] = t;
@@ -1083,7 +1094,17 @@ void flue_onset(const NvFlueStop &s, double f0, const Steady &st, double secs, v
         for (double q : xt)
             qmax = std::max(qmax, std::fabs(q));
         double rv = 8.0 / (3.0 * PI_) * kv * qmax;
+        // the vortex loss, exactly: each harmonic's own resistance (fluepipe_sim ONSET_LOSS "exact")
+        for (int j = 0; j < npts; j++)
+            lt[j] = kv * xt[j] * std::fabs(xt[j]);
+        fft.harm(lt.data(), nh, lh.data(), work.data());
+        double qabs = 0;
+        for (auto &q : Q)
+            qabs = std::max(qabs, std::abs(q));
+        for (int k = 0; k < nh; k++)
+            rvk[k] = std::abs(Q[k]) > 1e-6 * (qabs + 1e-300) ? lh[k] / Q[k] : cx(rv);
         double p = g.p * (0.5 - 0.5 * std::cos(PI_ * std::min(t / rise, 1.0)));
+        double q0 = 0.0;
         if (p <= 1.0)
             std::fill(dj.begin(), dj.end(), cx(0.0));
         else {
@@ -1103,14 +1124,20 @@ void flue_onset(const NvFlueStop &s, double f0, const Steady &st, double secs, v
             fft.synth(eh.data(), nh, xt.data(), work.data());
             for (int j = 0; j < npts; j++)
                 qin[j] = B * b * uj * (1 + std::tanh((xt[j] - y0) / b));
+            for (int j = 0; j < npts; j++)
+                q0 += qin[j];
+            q0 /= npts;
             fft.harm(qin.data(), nh, qh.data(), work.data());
             for (int k = 0; k < nh; k++)
                 dj[k] = J * ((k + 1) * w * kdrv) * qh[k];
         }
+        // the jet's arrival: kdrv dQ0/dt rings each mode (fluepipe_sim ONSET_PULSE)
+        double u = kdrv * (q0 - q0_prev) / dt;
+        q0_prev = q0;
         for (int k = 0; k < nh; k++) {
-            cx den = 1.0 + Yrest[k] * rv;
-            cx a = arot[k] - r1[k] * rv / den;
-            cx fz = r1[k] * dj[k] / den;
+            cx den = 1.0 + Yrest[k] * rvk[k];
+            cx a = arot[k] - r1[k] * rvk[k] / den;
+            cx fz = (r1[k] * dj[k] + 2.0 * r1[k] * u * std::exp(-J * ((k + 1) * w * t))) / den;
             cx ea = std::exp(a * dt);
             Z[k] = Z[k] * ea + fz * (ea - 1.0) / a;
             Q[k] = (Z[k] + Yrest[k] * dj[k]) / den;
@@ -1561,12 +1588,13 @@ void nv_ps_reed_tone(const NvReedStop *s, double f0, double secs, double *fr, do
 
 // a flue's speech at f0 from its cold steady solution (fluepipe_sim.onset +
 // speech_fit, nfit 3): the rises of h1..h4 (s), cycles, exponent, the played Hz
-void nv_ps_flue_speech(const NvFlueStop *s, double f0, double *rises, double *cycles, double *exp, double *fr)
+void nv_ps_flue_speech(const NvFlueStop *s, double f0, double dt, double *rises, double *cycles, double *exp,
+                       double *fr)
 {
     Steady st = flue_steady(*s, f0, 0, nullptr);
     vd tt;
     std::vector<vd> env;
-    flue_onset(*s, f0, st, std::max(0.5, 60.0 / f0), tt, env, *fr);
+    flue_onset(*s, f0, st, std::max(0.5, 60.0 / f0), tt, env, *fr, 100, 16, 256, 1e-3, dt);
     SpeechFit sf = speech_fit(tt, env, *fr, 3);
     for (int k = 0; k < 4; k++)
         rises[k] = k < (int)sf.rises.size() ? sf.rises[k] : NAN;
@@ -1648,6 +1676,11 @@ int nv_ps_bake_flue(const NvFlueStop *sp, double ratio, const double *anchors, i
             double fr;
             flue_onset(s, f0, st, std::max(0.5, 60.0 / f0), tt, env, fr);
             SpeechFit sf = speech_fit(tt, env, fr, 3);
+            if (sf.wobble > SETTLED_WOBBLE) {
+                if (std::getenv("NV_PS_DEBUG"))
+                    std::fprintf(stderr, "    speech %.1f Hz: not settled (%.0f %%)\n", f0, 100 * sf.wobble);
+                continue;
+            }
             cyc.push_back((sf.rises[0] / 0.608 - SPEECH_FLOOR_S) * fr);
             exps.push_back(sf.exp);
             out->cyc_hz[out->n_cyc] = f0, out->cyc_all[out->n_cyc] = cyc.back(), out->exp_all[out->n_cyc++] = sf.exp;

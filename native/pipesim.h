@@ -59,7 +59,7 @@ int nv_ps_flue_steady(const NvFlueStop *s, double f0, double pressure, const dou
 void nv_ps_reed_tone(const NvReedStop *s, double f0, double secs, double *fr, double *db, double *lvl,
                      double *closed);
 
-void nv_ps_flue_speech(const NvFlueStop *s, double f0, double *rises, double *cycles, double *exp, double *fr);
+void nv_ps_flue_speech(const NvFlueStop *s, double f0, double dt, double *rises, double *cycles, double *exp, double *fr);
 
 // ---- a stop baked (organ_bake.simulate / wind_response / organ_levels.simulate) ----
 typedef struct {

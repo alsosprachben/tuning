@@ -66,6 +66,10 @@ MAX_HZ = 16000.0              # the highest mode kept
 JET_PHASE_MAX = 1.9           # the jet's transit at most this many radians of the period (the voicer's cut)
 VOICE_REF_HZ = 261.63          # where a stop's own cut-up ratio holds; above it the jet keeps its timing
 MIN_Q = 4.0                   # a resonance, not the radiation's slope
+ONSET_PULSE = True             # the onset driven by the jet's arrival (onset())
+ONSET_LOSS = "exact"            # the onset's vortex loss: "exact" (the steady solver's) or "df" (onset())
+ONSET_STEPS_PER_PERIOD = 1000  # the onset's step: at most this share of the note's period -- coarser, its speech
+                              # was the step's (C4's 38 cycles at 0.2 ms, 25 converged: 2026-12-03)
 
 
 # ---- a stop's construction (Audsley; organ_notes.md) -----------------------
@@ -423,7 +427,8 @@ def steady(stop, f0, pressure=None, nh=32, npts=512, gain=None, guess=None):
     return fr, db, 10 * np.log10(pw.sum() + 1e-30), dict(sol=sol, Q=Q, L=L, cost=sol.cost, g=g)
 
 
-def onset(stop, f0, vel=100, secs=0.6, nh=16, npts=256, seed_rel=1e-3, steady_sol=None, dt=None):
+def onset(stop, f0, vel=100, secs=0.6, nh=16, npts=256, seed_rel=1e-3, steady_sol=None, dt=None, start=None, rise_s=None,
+          loss=None, pulse=None):
     """THE SPEECH, IN THE FREQUENCY DOMAIN: each harmonic's complex amplitude
     Q_m(t) relaxes toward what the pipe's admittance makes of the drive,
     Y(m w) dp_m(Q), at the rate the pipe answers there -- the bandwidth of
@@ -480,14 +485,16 @@ def onset(stop, f0, vel=100, secs=0.6, nh=16, npts=256, seed_rel=1e-3, steady_so
     lam = wn / (2 * qn)
     er = end_ratio(secs_, end, fm)
     pal = PALLET_GENTLE_S * (PALLET_SHARP_S / PALLET_GENTLE_S) ** ((max(1, min(127, vel)) - 1) / 126.0)
-    rise = pal + FOOT_RISE_S
+    rise = pal + FOOT_RISE_S if rise_s is None else rise_s      # (rise_s: a test's own, 1e-9 = the full wind at once)
     rng = np.random.default_rng(1)
     # the start: the jet switching on is a STEP of flow, whose spectrum falls as
     # 1/m -- the low harmonics get the head start the turbulence alone would not
     Q = seed_rel * np.abs(Qss).max() / m * np.exp(2j * np.pi * rng.random(nh))
+    if start is not None:                   # (a test: started from a state of its own, the steady one's)
+        Q = np.asarray(start, complex)[:nh].copy()
     # the drive is explicit: a step must not move a harmonic by more than its loop
     # gain (x10-20) can undo -- lam dt well under 1/G
-    dt = dt or min(0.1 / lam.max(), 2e-4)
+    dt = dt or min(0.1 / lam.max(), 2e-4, 1.0 / (ONSET_STEPS_PER_PERIOD * fr))
     n = int(secs / dt)
     tt = np.arange(n) * dt
     out = np.zeros((n, nh))
@@ -513,20 +520,43 @@ def onset(stop, f0, vel=100, secs=0.6, nh=16, npts=256, seed_rel=1e-3, steady_so
             a1 = 2 * math.sqrt(float(np.sum(np.abs(eh) ** 2))) + 1e-30
             eh = eh * (sat * b * math.tanh(a1 / (sat * b)) / a1)
         qin = B * b * uj * (1 + np.tanh((synth(eh) - y0) / b))
+        mean_in[0] = float(np.mean(qin))
         return 1j * m * w * kdrv * harm(qin)
 
     Z = Q.copy()            # the resonant parts (the seed in them)
+    # THE JET'S ARRIVAL (2026-12-03): as the foot fills, the jet's mean flow into
+    # the mouth rises from nothing -- a pulse of pressure across it, kdrv dQ0/dt,
+    # that rings each of the pipe's modes by its own spectrum there (a slow fill
+    # kicks the fundamental, hardly the upper modes): the flue pipe's start
+    # (Verge et al. 1994). In the harmonics' rotating frame: 2 r1 u e^(-j m w t)
+    mean_in = [0.0]
+    q0_prev = 0.0
+    use_pulse = ONSET_PULSE if pulse is None else pulse
     for i in range(n):
         t = tt[i]
-        # the vortex loss IMPLICITLY, as the resistance it presents to the flow's
-        # swing (its describing function, 8/3pi kv |q|max) -- stiff where the
-        # mouth is small; the jet's drive explicit
-        qmax = np.abs(synth(Q)).max()
+        # the vortex loss IMPLICITLY -- stiff where the mouth is small; the jet's
+        # drive explicit. ONSET_LOSS "exact" (2026-12-03): the steady solver's own
+        # loss, harm(kv q|q|), each harmonic as the resistance it presents to that
+        # harmonic (its harmonic of the loss over its harmonic of the flow), so at
+        # rest the onset IS the harmonic balance; "df" the describing function of
+        # a sine (8/3pi kv |q|max on every harmonic), which held the steady tone
+        # nowhere: from it, C4 settled 12 % under it, C2 never
+        qt = synth(Q)
+        qmax = np.abs(qt).max()
         rv = 8.0 / (3.0 * math.pi) * kv * qmax
+        if (loss or ONSET_LOSS) == "exact":
+            lh = harm(kv * qt * np.abs(qt))
+            big = np.abs(Q) > 1e-6 * (np.abs(Q).max() + 1e-300)
+            rv = np.where(big, lh / np.where(big, Q, 1.0), rv)
+        mean_in[0] = 0.0
         dj = drive(Q, t)
         den = 1.0 + Yrest * rv
         a = arot - r1 * rv / den
         fz = r1 * dj / den
+        if use_pulse:
+            u = kdrv * (mean_in[0] - q0_prev) / dt
+            q0_prev = mean_in[0]
+            fz = fz + 2.0 * r1 * u * np.exp(-1j * m * w * t) / den
         ea = np.exp(a * dt)
         Z = Z * ea + fz * (ea - 1.0) / a
         Q = (Z + Yrest * dj) / den
@@ -574,7 +604,12 @@ def speech_fit(tt, env, f0, nfit=4):
     mm = np.arange(1, nfit + 1)[ok]
     ex = -np.polyfit(np.log(mm), np.log(rises[:nfit][ok] / rises[0]), 1)[0] if ok.sum() > 2 else 0.0
     peak = env.max(0) / (np.median(env[-len(env) // 5:], 0) + 1e-30)
-    return dict(rises=rises, cycles=full1 * f0, exp=ex, overshoot_db=20 * np.log10(peak))
+    # HAS IT SETTLED: the fundamental's wobble over the last fifth (its std over its
+    # mean) -- a bass principal's onset in this model never reaches the steady tone
+    # (C2, C3: 14-27 %), and a rise read off it is no speech
+    tail = env[-len(env) // 5:, 0]
+    wobble = float(np.std(tail) / (np.mean(tail) + 1e-30))
+    return dict(rises=rises, cycles=full1 * f0, exp=ex, overshoot_db=20 * np.log10(peak), wobble=wobble)
 
 
 def morph(stop_to, f0, stop_from="principal", steps=12):

@@ -40,6 +40,8 @@ sys.path[:0] = [ROOT, HERE]
 CACHE = os.path.join(ROOT, ".organ_bake_cache.json")
 SPEECH_FLOOR_S = 0.004          # the pallet and the foot's first fill
 SPEECH_KEYS = 6                 # written keys C2..C7 the speech is measured at (each rank at its own pitch)
+SETTLED_WOBBLE = 0.02           # a key's onset counts where its fundamental has settled (fluepipe_sim.speech_fit's
+                                # wobble under this): the bass principals' never do in the model
 # THE ORGAN BEING BUILT (examples/organ_specs.py): its stops, class ->
 # (fluepipe_sim.STOPS key, its rank, writes speech?, its level: "hold" = where
 # the console has it, set by ear; "sim" = the simulated pipe's against the
@@ -83,6 +85,11 @@ def simulate(name, cache):
     import tonelib as T
     stop, rank = CLASSES[name][:2]
     k = _key(F, stop) + name
+    if CLASSES[name][2] is True:            # (the onset's speech: its step, loss, arrival and the settled keys, 2026-12-03)
+        k += "|onset%d|%s|%s|%g" % (F.ONSET_STEPS_PER_PERIOD, F.ONSET_LOSS, F.ONSET_PULSE, SETTLED_WOBBLE)
+    elif CLASSES[name][2] == "modes":       # (scaled from the reference principal's speech: its values in the key)
+        P = getattr(T, SPEC["reference_class"])
+        k += "|ref%.4f|%.4f" % (P.speech_cycles, P.speech_harmonic_exp)
     if k in cache:
         return cache[k]
     cls = getattr(T, name)
@@ -114,6 +121,10 @@ def simulate(name, cache):
         st = F.at(tab, f0)
         tt, env, fr = F.onset(stop, f0, steady_sol=st, secs=max(0.5, 60.0 / f0))
         sf = F.speech_fit(tt, env, fr, nfit=3)
+        if sf["wobble"] > SETTLED_WOBBLE:
+            print("    %s %.1f Hz: not settled (its fundamental wobbles %.0f %%): left out" % (name, f0, 100 * sf["wobble"]),
+                  flush=True)
+            continue
         cyc.append((sf["rises"][0] / 0.608 - SPEECH_FLOOR_S) * fr)
         exps.append(sf["exp"])
         print("    %s %.1f Hz: %.1f cycles, exp %.2f" % (name, f0, cyc[-1], exps[-1]), flush=True)
@@ -285,19 +296,7 @@ def write_class(src, name, res, gain_expr):
     body = re.sub(r"(?:    # SIMULATED \(examples/organ_bake\.py[^\n]*\n(?:    #[^\n]*\n)*)?    mode_gains_points = \(\n.*?\n    \)\n",
                   lambda _m: marker + _fmt_points(res["points"]) + "\n", body, count=1, flags=re.S)
     if speech:
-        how = ("the principal's scaled by\n    # its modes' time constants (fluepipe_sim.mode_times)" if speech == "modes"
-               else "the tongue's attack in\n    # reedpipe_sim" if speech == "reed"
-               else "fluepipe_sim.onset over\n    # the compass")
-        sp = ("    # ITS SPEECH, SIMULATED (examples/organ_bake.py: " + how + ", %s cycles): periods of\n"
-              "    # its own pitch, how far its upper harmonics lead (rise ~ m^-exp), the\n"
-              "    # pallet's floor\n"
-              "    speech_cycles = %.2f\n    speech_harmonic_exp = %.3f\n    attack_time = %.3f\n"
-              % ("/".join("%.0f" % c for c in res["cycles_all"]), res["cycles"], res["exp"], SPEECH_FLOOR_S))
-        pat = r"(?:    # ITS SPEECH[^\n]*\n(?:    #[^\n]*\n)*)?    speech_cycles = [^\n]*\n    speech_harmonic_exp = [^\n]*\n(?:    attack_time = [^\n]*\n)?"
-        if re.search(pat, body):
-            body = re.sub(pat, lambda _m: sp, body, count=1)
-        else:
-            body = body.replace("    mode_gains_low = None\n", "    mode_gains_low = None\n" + sp, 1)
+        body = _speech_into(body, name, res)
     if gain_expr:
         why = ("the simulated pipe's level against the principal's" if CLASSES[name][3] == "sim"
                else "the console's level re-held")
@@ -307,6 +306,35 @@ def write_class(src, name, res, gain_expr):
         else:
             body = body.replace("    mode_gains_low = None\n", "    mode_gains_low = None\n" + line, 1)
     return src[:i] + body + src[j:]
+
+
+def _speech_into(body, name, res):
+    """A class's body with its speech block (speech_cycles, speech_harmonic_exp,
+    attack_time) replaced by res's."""
+    speech = CLASSES[name][2]
+    how = ("the principal's scaled by\n    # its modes' time constants (fluepipe_sim.mode_times)" if speech == "modes"
+           else "the tongue's attack in\n    # reedpipe_sim" if speech == "reed"
+           else "fluepipe_sim.onset over\n    # the compass")
+    sp = ("    # ITS SPEECH, SIMULATED (examples/organ_bake.py: " + how + ", %s cycles): periods of\n"
+          "    # its own pitch, how far its upper harmonics lead (rise ~ m^-exp), the\n"
+          "    # pallet's floor\n"
+          "    speech_cycles = %.2f\n    speech_harmonic_exp = %.3f\n    attack_time = %.3f\n"
+          % ("/".join("%.0f" % c for c in res["cycles_all"]), res["cycles"], res["exp"], SPEECH_FLOOR_S))
+    pat = r"(?:    # ITS SPEECH[^\n]*\n(?:    #[^\n]*\n)*)?    speech_cycles = [^\n]*\n    speech_harmonic_exp = [^\n]*\n(?:    attack_time = [^\n]*\n)?"
+    if re.search(pat, body):
+        body = re.sub(pat, lambda _m: sp, body, count=1)
+    else:
+        body = body.replace("    mode_gains_low = None\n", "    mode_gains_low = None\n" + sp, 1)
+    return body
+
+
+def write_speech(src, name, res):
+    """Splice ONLY a class's speech into tonelib's source (--speech-only): its
+    tables, levels and gain as they are."""
+    i = src.index("\nclass %s(" % name) + 1
+    j = src.find("\nclass ", i + 1)
+    j = len(src) if j < 0 else j
+    return src[:i] + _speech_into(src[i:j], name, res) + src[j:]
 
 
 WIND_KEYS = (36, 48, 60, 72, 84)       # written keys the wind response is read at (each rank at its pitch)
@@ -384,6 +412,21 @@ def write_wind(src, name, res, unit):
 def main(argv):
     want = [a for a in argv[1:] if not a.startswith("--")] or list(CLASSES)
     cache = json.load(open(CACHE)) if os.path.exists(CACHE) else {}
+    if "--speech-only" in argv:
+        # (--speech-only [--write]: the speech alone, re-baked and spliced in; run the
+        #  principals' first -- the flutes' and strings' are scaled from theirs)
+        res = {n: simulate(n, cache) for n in want if CLASSES[n][2]}
+        for n, r in res.items():
+            print("  %s: %.2f cycles, exp %.3f (keys %s)" % (n, r["cycles"], r["exp"],
+                                                          " ".join("%.1f" % c for c in r["cycles_all"])), flush=True)
+        if "--write" in argv:
+            p = os.path.join(ROOT, "tonelib.py")
+            src = open(p).read()
+            for n, r in res.items():
+                src = write_speech(src, n, r)
+            open(p, "w").write(src)
+            print("  tonelib.py written (speech)")
+        return 0
     if "--wind" in argv:
         res = {n: wind_response(n, cache) for n in want}
         unit = wind_response(SPEC["reference_class"], cache)["draw_at_unit"]

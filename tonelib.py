@@ -9315,10 +9315,11 @@ class FlueOrganProperties(OrganProperties):
     # overshoot over the middle keys (a few dB on h3-h4 in the bass only), so
     # the push is off. The speech is the release's ramp too.
     # ITS SPEECH, SIMULATED (examples/organ_bake.py: fluepipe_sim.onset over
-    # the compass, 51/53/30/25/16/9 cycles): periods of its own pitch, how far its
-    # upper harmonics lead (rise ~ m^-exp), the pallet's floor
-    speech_cycles = 27.28
-    speech_harmonic_exp = 1.251
+    # the compass, 26/15/13/5 cycles): periods of
+    # its own pitch, how far its upper harmonics lead (rise ~ m^-exp), the
+    # pallet's floor
+    speech_cycles = 14.00
+    speech_harmonic_exp = 1.465
     attack_time = 0.004
     # ...each rank by its OWN pipe: a 4' over a key speaks as the 4' does, and
     # a rank whose class says rank_speech (the Gedakt) speaks as that class
@@ -11703,11 +11704,11 @@ class OrganGedaktProperties(StoppedPipeProperties):
     # LEVEL: where the console has it, set by ear (organ_bake re-holds it)
     initial_gain = 0.07388274183     # (organ_bake: the console's level re-held)
     # ITS SPEECH, SIMULATED (examples/organ_bake.py: the principal's scaled by
-    # its modes' time constants (fluepipe_sim.mode_times), 31/33/36/39/43/47 cycles): periods of
+    # its modes' time constants (fluepipe_sim.mode_times), 16/17/18/20/22/24 cycles): periods of
     # its own pitch, how far its upper harmonics lead (rise ~ m^-exp), the
     # pallet's floor
-    speech_cycles = 37.53
-    speech_harmonic_exp = 1.070
+    speech_cycles = 19.26
+    speech_harmonic_exp = 1.253
     attack_time = 0.004
     rank_speech = True
     bellows_push_gain = 0.0
@@ -11776,11 +11777,11 @@ class OrganBourdonProperties(OrganGedaktProperties):
     # LEVEL: where the console has it, set by ear (organ_bake re-holds it)
     initial_gain = 0.05642918985     # (organ_bake: the console's level re-held)
     # ITS SPEECH, SIMULATED (examples/organ_bake.py: the principal's scaled by
-    # its modes' time constants (fluepipe_sim.mode_times), 18/20/22/25/28/32 cycles): periods of
+    # its modes' time constants (fluepipe_sim.mode_times), 9/10/11/13/14/16 cycles): periods of
     # its own pitch, how far its upper harmonics lead (rise ~ m^-exp), the
     # pallet's floor
-    speech_cycles = 23.33
-    speech_harmonic_exp = 0.844
+    speech_cycles = 11.98
+    speech_harmonic_exp = 0.988
     attack_time = 0.004
 
 
@@ -12088,10 +12089,11 @@ class OrganQuintProperties(FlueOrganProperties):
     # LEVEL: where the console has it, set by ear (organ_bake re-holds it)
     initial_gain = 0.05899030693     # (organ_bake: the console's level re-held)
     # ITS SPEECH, SIMULATED (examples/organ_bake.py: fluepipe_sim.onset over
-    # the compass, 73/29/26/15/7/-2 cycles): periods of its own pitch, how far its
-    # upper harmonics lead (rise ~ m^-exp), the pallet's floor
-    speech_cycles = 20.64
-    speech_harmonic_exp = 1.450
+    # the compass, 63/19/21/8/2/11 cycles): periods of
+    # its own pitch, how far its upper harmonics lead (rise ~ m^-exp), the
+    # pallet's floor
+    speech_cycles = 15.32
+    speech_harmonic_exp = 0.128
     attack_time = 0.004
     rank_speech = True
 
@@ -12212,11 +12214,11 @@ class OrganKoppelfluteProperties(OrganGedaktProperties):
     # simulated principal 8's on the same wind (organ_bake.sim_level)
     initial_gain = 0.05157371636     # (organ_bake: the simulated pipe's level against the principal's)
     # ITS SPEECH, SIMULATED (examples/organ_bake.py: the principal's scaled by
-    # its modes' time constants (fluepipe_sim.mode_times), 30/32/35/39/42/47 cycles): periods of
+    # its modes' time constants (fluepipe_sim.mode_times), 15/17/18/20/22/24 cycles): periods of
     # its own pitch, how far its upper harmonics lead (rise ~ m^-exp), the
     # pallet's floor
-    speech_cycles = 37.15
-    speech_harmonic_exp = 0.986
+    speech_cycles = 19.07
+    speech_harmonic_exp = 1.154
     attack_time = 0.004
     rank_speech = True
 
@@ -12278,11 +12280,11 @@ class OrganWaldfluteProperties(OrganGedaktProperties):
     # simulated principal 8's on the same wind (organ_bake.sim_level)
     initial_gain = 0.0366047095     # (organ_bake: the simulated pipe's level against the principal's)
     # ITS SPEECH, SIMULATED (examples/organ_bake.py: the principal's scaled by
-    # its modes' time constants (fluepipe_sim.mode_times), 27/29/31/32/33 cycles): periods of
+    # its modes' time constants (fluepipe_sim.mode_times), 14/15 cycles): periods of
     # its own pitch, how far its upper harmonics lead (rise ~ m^-exp), the
     # pallet's floor
-    speech_cycles = 30.80
-    speech_harmonic_exp = 1.101
+    speech_cycles = 14.23
+    speech_harmonic_exp = 1.249
     attack_time = 0.004
     rank_speech = True
 
@@ -12345,11 +12347,11 @@ class OrganNazardProperties(OrganGedaktProperties):
     # simulated principal 8's on the same wind (organ_bake.sim_level)
     initial_gain = 0.05284316874     # (organ_bake: the simulated pipe's level against the principal's)
     # ITS SPEECH, SIMULATED (examples/organ_bake.py: the principal's scaled by
-    # its modes' time constants (fluepipe_sim.mode_times), 31/34/37/41/45/51 cycles): periods of
+    # its modes' time constants (fluepipe_sim.mode_times), 16/17/19/21/23/26 cycles): periods of
     # its own pitch, how far its upper harmonics lead (rise ~ m^-exp), the
     # pallet's floor
-    speech_cycles = 39.14
-    speech_harmonic_exp = 1.000
+    speech_cycles = 20.09
+    speech_harmonic_exp = 1.171
     attack_time = 0.004
     rank_speech = True
 
@@ -12411,11 +12413,11 @@ class OrganTierceProperties(OrganGedaktProperties):
     # simulated principal 8's on the same wind (organ_bake.sim_level)
     initial_gain = 0.04354199698     # (organ_bake: the simulated pipe's level against the principal's)
     # ITS SPEECH, SIMULATED (examples/organ_bake.py: the principal's scaled by
-    # its modes' time constants (fluepipe_sim.mode_times), 36/40/42/46/49 cycles): periods of
+    # its modes' time constants (fluepipe_sim.mode_times), 19/20/22/23/25 cycles): periods of
     # its own pitch, how far its upper harmonics lead (rise ~ m^-exp), the
     # pallet's floor
-    speech_cycles = 42.47
-    speech_harmonic_exp = 1.131
+    speech_cycles = 21.79
+    speech_harmonic_exp = 1.324
     attack_time = 0.004
     rank_speech = True
 
@@ -12477,11 +12479,11 @@ class OrganSubbassProperties(OrganBourdonProperties):
     # simulated principal 8's on the same wind (organ_bake.sim_level)
     initial_gain = 0.1056274226     # (organ_bake: the simulated pipe's level against the principal's)
     # ITS SPEECH, SIMULATED (examples/organ_bake.py: the principal's scaled by
-    # its modes' time constants (fluepipe_sim.mode_times), 21/22/24/25/26/27 cycles): periods of
+    # its modes' time constants (fluepipe_sim.mode_times), 11/11/12/13/13/14 cycles): periods of
     # its own pitch, how far its upper harmonics lead (rise ~ m^-exp), the
     # pallet's floor
-    speech_cycles = 24.26
-    speech_harmonic_exp = 1.127
+    speech_cycles = 12.45
+    speech_harmonic_exp = 1.320
     attack_time = 0.004
     rank_speech = True
 
@@ -12610,11 +12612,11 @@ class OrganGambaProperties(FlueOrganProperties):
     # simulated principal 8's on the same wind (organ_bake.sim_level)
     initial_gain = 0.02489686321     # (organ_bake: the simulated pipe's level against the principal's)
     # ITS SPEECH, SIMULATED (examples/organ_bake.py: the principal's scaled by
-    # its modes' time constants (fluepipe_sim.mode_times), 29/33/36/40/43/45 cycles): periods of
+    # its modes' time constants (fluepipe_sim.mode_times), 15/17/19/20/22/23 cycles): periods of
     # its own pitch, how far its upper harmonics lead (rise ~ m^-exp), the
     # pallet's floor
-    speech_cycles = 37.90
-    speech_harmonic_exp = 1.065
+    speech_cycles = 19.45
+    speech_harmonic_exp = 1.247
     attack_time = 0.004
     rank_speech = True
 
@@ -12678,11 +12680,11 @@ class OrganCelesteProperties(OrganGambaProperties):
     # simulated principal 8's on the same wind (organ_bake.sim_level)
     initial_gain = 0.02793051793     # (organ_bake: the simulated pipe's level against the principal's)
     # ITS SPEECH, SIMULATED (examples/organ_bake.py: the principal's scaled by
-    # its modes' time constants (fluepipe_sim.mode_times), 29/33/36/40/43/45 cycles): periods of
+    # its modes' time constants (fluepipe_sim.mode_times), 15/17/19/20/22/23 cycles): periods of
     # its own pitch, how far its upper harmonics lead (rise ~ m^-exp), the
     # pallet's floor
-    speech_cycles = 37.89
-    speech_harmonic_exp = 1.066
+    speech_cycles = 19.49
+    speech_harmonic_exp = 1.250
     attack_time = 0.004
     rank_speech = True
 
@@ -12921,10 +12923,11 @@ class OrganPrincipal16Properties(FlueOrganProperties):
     # LEVEL: where the console had it by ear, -1.4 dB re our principal 8
     initial_gain = 0.06032462932     # (organ_bake: the console's level re-held)
     # ITS SPEECH, SIMULATED (examples/organ_bake.py: fluepipe_sim.onset over
-    # the compass, 78/51/53/30/25/16 cycles): periods of its own pitch, how far its
-    # upper harmonics lead (rise ~ m^-exp), the pallet's floor
-    speech_cycles = 40.29
-    speech_harmonic_exp = 1.251
+    # the compass, 25/15/13 cycles): periods of
+    # its own pitch, how far its upper harmonics lead (rise ~ m^-exp), the
+    # pallet's floor
+    speech_cycles = 15.12
+    speech_harmonic_exp = 1.262
     attack_time = 0.004
     rank_speech = True
 
@@ -12985,10 +12988,11 @@ class OrganQuint513Properties(FlueOrganProperties):
     # LEVEL: where the console had it by ear, -9.5 dB re our principal 8
     initial_gain = 0.05863900491     # (organ_bake: the console's level re-held)
     # ITS SPEECH, SIMULATED (examples/organ_bake.py: fluepipe_sim.onset over
-    # the compass, 57/73/29/26/15/7 cycles): periods of its own pitch, how far its
-    # upper harmonics lead (rise ~ m^-exp), the pallet's floor
-    speech_cycles = 27.60
-    speech_harmonic_exp = 1.450
+    # the compass, 64/19/21/8/2 cycles): periods of
+    # its own pitch, how far its upper harmonics lead (rise ~ m^-exp), the
+    # pallet's floor
+    speech_cycles = 19.19
+    speech_harmonic_exp = 0.005
     attack_time = 0.004
     rank_speech = True
 
