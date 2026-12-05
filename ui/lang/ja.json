@@ -1149,5 +1149,12 @@
  "OTHER LENGTHS: ANY CAN START NEW PIPE": "他のフィート：どれでも新しいパイプの元にできます",
  "NEW PIPE AT {0}": "{0}で新しいパイプ",
  "Saved: {0}": "保存しました：{0}",
- "Still voicing: press it again when VOICING is done.": "整音中です。整音中の表示が終わったらもう一度押してください。"
+ "Still voicing: press it again when VOICING is done.": "整音中です。整音中の表示が終わったらもう一度押してください。",
+ "THE PIPE's NAME": "パイプの名前",
+ "THE RANK's NAME": "ランクの名前",
+ "THE DIVISION's NAME": "鍵盤部の名前",
+ "{0} is in the user bank at 019.{1}: on RANKS, ADD TO ORGAN puts stops on it.": "{0}はユーザーバンクの019.{1}にあります。ランクでオルガンに追加を押すとストップを載せます。",
+ "{0} ({1})": "{0}（{1}）",
+ "An organ of yours first: its name, and the rank goes on it.": "まず自分のオルガンを作ります。名前を付けると、ランクがそこに載ります。",
+ "An organ of yours first: its name, and the division goes on it.": "まず自分のオルガンを作ります。名前を付けると、鍵盤部がそこに加わります。"
 }

@@ -634,6 +634,33 @@ bool nv_host::b_rank_set(const std::string &id, const sess::J &changes, std::str
 }
 
 // ---- DIVISIONS ----
+// a pipe's or a rank's of the player's own name (a division's: b_division_set's "name")
+bool nv_host::b_layer_name(const std::string &id, const std::string &name, std::string &err)
+{
+    if (id.compare(0, 3, "my:") != 0 || id.size() < 5 || (id[3] != 'p' && id[3] != 'r')) {
+        err = "only a pipe or a rank of yours is named here";
+        return false;
+    }
+    if (name.empty()) {
+        err = "no name";
+        return false;
+    }
+    std::lock_guard<std::mutex> lk(lib_mu);
+    sess::J &lib = id[3] == 'p' ? mine.pipes : mine.ranks;
+    auto it = lib.o.find(id);
+    if (it == lib.o.end()) {
+        err = "no " + id;
+        return false;
+    }
+    for (auto &kv : lib.o)
+        if (kv.first != id && jstr_of(&kv.second, "name") == name) {
+            err = "another of yours is named " + name;
+            return false;
+        }
+    it->second.o["name"] = sess::str(name);
+    return true;
+}
+
 bool nv_host::b_division_new(const std::string &from, std::string &id, std::string &err)
 {
     olib::Libs L = lib_with_mine();

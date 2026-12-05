@@ -4228,24 +4228,24 @@
   "t": "NUEVO TUBO"
  },
  "builder/terms/8/1": {
-  "en": "With a length chosen: a pipe of yours at that length, from the pipe chosen, or (none chosen) from the type's base pipe -- the middle of the published scales. This is the only place a length is asked.",
-  "t": "Con una altura elegida: un tubo tuyo a esa altura, a partir del tubo elegido o (sin elegir) del tubo base del tipo -- el centro de las escalas publicadas. Es el único lugar donde se pide una altura."
+  "en": "With a length chosen: a pipe of yours at that length, from the pipe chosen, or (none chosen) from the type's base pipe -- the middle of the published scales. This is the only place a length is asked. Its name is asked when it is made.",
+  "t": "Con una altura elegida: un tubo tuyo a esa altura, a partir del tubo elegido o (sin elegir) del tubo base del tipo -- el centro de las escalas publicadas. Es el único lugar donde se pide una altura. Al crearlo se pide su nombre."
  },
  "builder/terms/9/0": {
   "en": "NEW RANK",
   "t": "NUEVA HILERA"
  },
  "builder/terms/9/1": {
-  "en": "A rank of yours from the pipe chosen: its level, scaling and regulation from that pipe's own rank, or the nearest one of its type, carried to its length.",
-  "t": "Una hilera tuya del tubo elegido: su nivel, escala y regulación de la hilera de ese tubo, o de la más cercana de su tipo, llevadas a su altura."
+  "en": "A rank of yours from the pipe chosen: its level, scaling and regulation from that pipe's own rank, or the nearest one of its type, carried to its length. Its name is asked when it is made.",
+  "t": "Una hilera tuya del tubo elegido: su nivel, escala y regulación de la hilera de ese tubo, o de la más cercana de su tipo, llevadas a su altura. Al crearla se pide su nombre."
  },
  "builder/terms/10/0": {
   "en": "DELETE",
   "t": "BORRAR"
  },
  "builder/terms/10/1": {
-  "en": "One of yours, when no rank uses it.",
-  "t": "Uno tuyo, si ninguna hilera lo usa."
+  "en": "One of yours, when no rank uses it. RENAME… beside it changes its name.",
+  "t": "Uno tuyo, si ninguna hilera lo usa. RENOMBRAR… a su lado cambia su nombre."
  },
  "builder/terms/12/0": {
   "en": "Scale",
@@ -4364,8 +4364,8 @@
   "t": "AÑADIR AL ÓRGANO"
  },
  "builder/terms/33/1": {
-  "en": "Gives your organ that division: its keyboard, its wind, its swell box.",
-  "t": "Da a tu órgano esa división: su teclado, su viento, su caja expresiva."
+  "en": "Gives your organ that division: its keyboard, its wind, its swell box. With no organ of yours open, the new organ's name is asked first.",
+  "t": "Da a tu órgano esa división: su teclado, su viento, su caja expresiva. Sin un órgano tuyo abierto, primero se pide el nombre del nuevo órgano."
  },
  "builder/terms/34/0": {
   "en": "REMOVE",
@@ -4432,8 +4432,8 @@
   "t": "AÑADIR AL ÓRGANO"
  },
  "builder/terms/27/1": {
-  "en": "Puts the rank chosen on a division of your organ (the key beside it): the only question. Its pitch is its pipe's length. On a chest of other wind it is voiced for that wind.",
-  "t": "Pone la hilera elegida en una división de tu órgano (la tecla de al lado): la única pregunta. Su altura es la de su tubo. En un secreto de otro viento se armoniza para ese viento."
+  "en": "Puts the rank chosen on a division (the key beside it): one of your organ's, or any other, which joins the organ with it. With no organ of yours open, the new organ's name is asked first. Its pitch is its pipe's length. On a chest of other wind it is voiced for that wind.",
+  "t": "Pone la hilera elegida en una división (la tecla de al lado): una de tu órgano, u otra, que entra en el órgano con ella. Sin un órgano tuyo abierto, primero se pide el nombre del nuevo órgano. Su altura es la de su tubo. En un secreto de otro viento se armoniza para ese viento."
  },
  "builder/terms/32": {
   "en": "DIVISIONS",
@@ -4444,8 +4444,8 @@
   "t": "NUEVA DIVISIÓN"
  },
  "builder/terms/35/1": {
-  "en": "One of yours from a built-in one: then set its wind, keyboard and swell box.",
-  "t": "Una tuya a partir de una incorporada: luego ajusta su viento, teclado y caja expresiva."
+  "en": "One of yours from a built-in one, its name asked: then set its wind, keyboard and swell box.",
+  "t": "Una tuya a partir de una incorporada, con su nombre: luego ajusta su viento, teclado y caja expresiva."
  },
  "builder/terms/36": {
   "en": "ORGAN",

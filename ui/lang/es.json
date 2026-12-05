@@ -1149,5 +1149,12 @@
  "OTHER LENGTHS: ANY CAN START NEW PIPE": "OTRAS ALTURAS: CUALQUIERA PUEDE INICIAR UN NUEVO TUBO",
  "NEW PIPE AT {0}": "NUEVO TUBO A {0}",
  "Saved: {0}": "Guardado: {0}",
- "Still voicing: press it again when VOICING is done.": "Aún armonizando: púlsalo de nuevo cuando termine ARMONIZANDO."
+ "Still voicing: press it again when VOICING is done.": "Aún armonizando: púlsalo de nuevo cuando termine ARMONIZANDO.",
+ "THE PIPE's NAME": "NOMBRE DEL TUBO",
+ "THE RANK's NAME": "NOMBRE DE LA HILERA",
+ "THE DIVISION's NAME": "NOMBRE DE LA DIVISIÓN",
+ "{0} is in the user bank at 019.{1}: on RANKS, ADD TO ORGAN puts stops on it.": "{0} está en el banco de usuario en 019.{1}: en HILERAS, AÑADIR AL ÓRGANO pone registros en él.",
+ "{0} ({1})": "{0} ({1})",
+ "An organ of yours first: its name, and the rank goes on it.": "Primero un órgano tuyo: su nombre, y la hilera va en él.",
+ "An organ of yours first: its name, and the division goes on it.": "Primero un órgano tuyo: su nombre, y la división va en él."
 }

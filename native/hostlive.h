@@ -2452,6 +2452,7 @@ struct nv_host {
     bool b_rank_new(const std::string &pipe, std::string &id, std::string &err);
     bool b_rank_set(const std::string &id, const sess::J &changes, std::string &err);
     bool b_division_new(const std::string &from, std::string &id, std::string &err);
+    bool b_layer_name(const std::string &id, const std::string &name, std::string &err);
     bool b_division_set(const std::string &id, const sess::J &changes, std::string &err);
     bool b_organ_division(const std::string &add, int remove_at, std::string &err);
     bool b_stop_add(const std::string &rid, int division, std::string &name, std::string &err);

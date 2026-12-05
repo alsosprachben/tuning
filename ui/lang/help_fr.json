@@ -4228,24 +4228,24 @@
   "t": "NOUVEAU TUYAU"
  },
  "builder/terms/8/1": {
-  "en": "With a length chosen: a pipe of yours at that length, from the pipe chosen, or (none chosen) from the type's base pipe -- the middle of the published scales. This is the only place a length is asked.",
-  "t": "Une hauteur choisie : un tuyau à vous à cette hauteur, depuis le tuyau choisi ou (aucun choisi) le tuyau de base du type -- le milieu des tailles publiées. C'est le seul endroit où une hauteur est demandée."
+  "en": "With a length chosen: a pipe of yours at that length, from the pipe chosen, or (none chosen) from the type's base pipe -- the middle of the published scales. This is the only place a length is asked. Its name is asked when it is made.",
+  "t": "Une hauteur choisie : un tuyau à vous à cette hauteur, depuis le tuyau choisi ou (aucun choisi) le tuyau de base du type -- le milieu des tailles publiées. C'est le seul endroit où une hauteur est demandée. Son nom est demandé à sa création."
  },
  "builder/terms/9/0": {
   "en": "NEW RANK",
   "t": "NOUVEAU RANG"
  },
  "builder/terms/9/1": {
-  "en": "A rank of yours from the pipe chosen: its level, scaling and regulation from that pipe's own rank, or the nearest one of its type, carried to its length.",
-  "t": "Un rang à vous depuis le tuyau choisi : son niveau, sa progression de taille et son égalisation viennent du rang de ce tuyau, ou du plus proche de son type, portés à sa hauteur."
+  "en": "A rank of yours from the pipe chosen: its level, scaling and regulation from that pipe's own rank, or the nearest one of its type, carried to its length. Its name is asked when it is made.",
+  "t": "Un rang à vous depuis le tuyau choisi : son niveau, sa progression de taille et son égalisation viennent du rang de ce tuyau, ou du plus proche de son type, portés à sa hauteur. Son nom est demandé à sa création."
  },
  "builder/terms/10/0": {
   "en": "DELETE",
   "t": "SUPPRIMER"
  },
  "builder/terms/10/1": {
-  "en": "One of yours, when no rank uses it.",
-  "t": "Un des vôtres, quand aucun rang ne l'utilise."
+  "en": "One of yours, when no rank uses it. RENAME… beside it changes its name.",
+  "t": "Un des vôtres, quand aucun rang ne l'utilise. RENOMMER… à côté change son nom."
  },
  "builder/terms/12/0": {
   "en": "Scale",
@@ -4364,8 +4364,8 @@
   "t": "AJOUTER À L'ORGUE"
  },
  "builder/terms/33/1": {
-  "en": "Gives your organ that division: its keyboard, its wind, its swell box.",
-  "t": "Donne ce plan à votre orgue : son clavier, son vent, sa boîte expressive."
+  "en": "Gives your organ that division: its keyboard, its wind, its swell box. With no organ of yours open, the new organ's name is asked first.",
+  "t": "Donne ce plan à votre orgue : son clavier, son vent, sa boîte expressive. Sans orgue à vous ouvert, le nom du nouvel orgue est demandé d'abord."
  },
  "builder/terms/34/0": {
   "en": "REMOVE",
@@ -4432,8 +4432,8 @@
   "t": "AJOUTER À L'ORGUE"
  },
  "builder/terms/27/1": {
-  "en": "Puts the rank chosen on a division of your organ (the key beside it): the only question. Its pitch is its pipe's length. On a chest of other wind it is voiced for that wind.",
-  "t": "Place le rang choisi sur un plan de votre orgue (la touche à côté) : la seule question. Sa hauteur est celle de son tuyau. Sur un sommier d'un autre vent, il est harmonisé pour ce vent."
+  "en": "Puts the rank chosen on a division (the key beside it): one of your organ's, or any other, which joins the organ with it. With no organ of yours open, the new organ's name is asked first. Its pitch is its pipe's length. On a chest of other wind it is voiced for that wind.",
+  "t": "Place le rang choisi sur un plan (la touche à côté) : un de votre orgue, ou un autre, qui entre dans l'orgue avec lui. Sans orgue à vous ouvert, le nom du nouvel orgue est demandé d'abord. Sa hauteur est celle de son tuyau. Sur un sommier d'un autre vent, il est harmonisé pour ce vent."
  },
  "builder/terms/32": {
   "en": "DIVISIONS",
@@ -4444,8 +4444,8 @@
   "t": "NOUVEAU PLAN"
  },
  "builder/terms/35/1": {
-  "en": "One of yours from a built-in one: then set its wind, keyboard and swell box.",
-  "t": "Un des vôtres depuis un plan intégré : réglez ensuite son vent, son clavier et sa boîte expressive."
+  "en": "One of yours from a built-in one, its name asked: then set its wind, keyboard and swell box.",
+  "t": "Un des vôtres depuis un plan intégré, son nom demandé : réglez ensuite son vent, son clavier et sa boîte expressive."
  },
  "builder/terms/36": {
   "en": "ORGAN",

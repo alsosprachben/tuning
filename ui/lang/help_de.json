@@ -4228,24 +4228,24 @@
   "t": "NEUE PFEIFE"
  },
  "builder/terms/8/1": {
-  "en": "With a length chosen: a pipe of yours at that length, from the pipe chosen, or (none chosen) from the type's base pipe -- the middle of the published scales. This is the only place a length is asked.",
-  "t": "Mit gewählter Fußlage: eine eigene Pfeife in dieser Fußlage, aus der gewählten Pfeife oder (keine gewählt) aus der Grundpfeife der Art -- der Mitte der veröffentlichten Mensuren. Nur hier wird nach einer Fußlage gefragt."
+  "en": "With a length chosen: a pipe of yours at that length, from the pipe chosen, or (none chosen) from the type's base pipe -- the middle of the published scales. This is the only place a length is asked. Its name is asked when it is made.",
+  "t": "Mit gewählter Fußlage: eine eigene Pfeife in dieser Fußlage, aus der gewählten Pfeife oder (keine gewählt) aus der Grundpfeife der Art -- der Mitte der veröffentlichten Mensuren. Nur hier wird nach einer Fußlage gefragt. Beim Erstellen wird nach ihrem Namen gefragt."
  },
  "builder/terms/9/0": {
   "en": "NEW RANK",
   "t": "NEUE REIHE"
  },
  "builder/terms/9/1": {
-  "en": "A rank of yours from the pipe chosen: its level, scaling and regulation from that pipe's own rank, or the nearest one of its type, carried to its length.",
-  "t": "Eine eigene Reihe aus der gewählten Pfeife: Lautstärke, Mensurverlauf und Regulierung aus der Reihe dieser Pfeife oder der nächsten ihrer Art, auf ihre Fußlage übertragen."
+  "en": "A rank of yours from the pipe chosen: its level, scaling and regulation from that pipe's own rank, or the nearest one of its type, carried to its length. Its name is asked when it is made.",
+  "t": "Eine eigene Reihe aus der gewählten Pfeife: Lautstärke, Mensurverlauf und Regulierung aus der Reihe dieser Pfeife oder der nächsten ihrer Art, auf ihre Fußlage übertragen. Beim Erstellen wird nach ihrem Namen gefragt."
  },
  "builder/terms/10/0": {
   "en": "DELETE",
   "t": "LÖSCHEN"
  },
  "builder/terms/10/1": {
-  "en": "One of yours, when no rank uses it.",
-  "t": "Eine eigene, wenn keine Reihe sie nutzt."
+  "en": "One of yours, when no rank uses it. RENAME… beside it changes its name.",
+  "t": "Eine eigene, wenn keine Reihe sie nutzt. UMBENENNEN… daneben ändert ihren Namen."
  },
  "builder/terms/12/0": {
   "en": "Scale",
@@ -4364,8 +4364,8 @@
   "t": "ZUR ORGEL"
  },
  "builder/terms/33/1": {
-  "en": "Gives your organ that division: its keyboard, its wind, its swell box.",
-  "t": "Gibt Ihrer Orgel dieses Werk: seine Klaviatur, seinen Wind, seinen Schwellkasten."
+  "en": "Gives your organ that division: its keyboard, its wind, its swell box. With no organ of yours open, the new organ's name is asked first.",
+  "t": "Gibt Ihrer Orgel dieses Werk: seine Klaviatur, seinen Wind, seinen Schwellkasten. Ist keine eigene Orgel offen, wird zuerst nach dem Namen der neuen Orgel gefragt."
  },
  "builder/terms/34/0": {
   "en": "REMOVE",
@@ -4432,8 +4432,8 @@
   "t": "ZUR ORGEL"
  },
  "builder/terms/27/1": {
-  "en": "Puts the rank chosen on a division of your organ (the key beside it): the only question. Its pitch is its pipe's length. On a chest of other wind it is voiced for that wind.",
-  "t": "Setzt die gewählte Reihe auf ein Werk Ihrer Orgel (die Taste daneben): die einzige Frage. Ihre Tonhöhe ist die Fußlage ihrer Pfeife. Auf einer Lade mit anderem Wind wird sie für diesen Wind intoniert."
+  "en": "Puts the rank chosen on a division (the key beside it): one of your organ's, or any other, which joins the organ with it. With no organ of yours open, the new organ's name is asked first. Its pitch is its pipe's length. On a chest of other wind it is voiced for that wind.",
+  "t": "Setzt die gewählte Reihe auf ein Werk (die Taste daneben): eines Ihrer Orgel oder ein anderes, das mit ihr in die Orgel kommt. Ist keine eigene Orgel offen, wird zuerst nach dem Namen der neuen Orgel gefragt. Ihre Tonhöhe ist die Fußlage ihrer Pfeife. Auf einer Lade mit anderem Wind wird sie für diesen Wind intoniert."
  },
  "builder/terms/32": {
   "en": "DIVISIONS",
@@ -4444,8 +4444,8 @@
   "t": "NEUES WERK"
  },
  "builder/terms/35/1": {
-  "en": "One of yours from a built-in one: then set its wind, keyboard and swell box.",
-  "t": "Ein eigenes aus einem eingebauten: dann Wind, Klaviatur und Schwellkasten einstellen."
+  "en": "One of yours from a built-in one, its name asked: then set its wind, keyboard and swell box.",
+  "t": "Ein eigenes aus einem eingebauten, mit Namensabfrage: dann Wind, Klaviatur und Schwellkasten einstellen."
  },
  "builder/terms/36": {
   "en": "ORGAN",

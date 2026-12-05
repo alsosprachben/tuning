@@ -217,7 +217,7 @@ static bool builder_call(nv_host *h, const std::string &call, const J &q, int ro
 {
     static const std::set<std::string> B = {"organ_new", "pipe_new", "pipe_set", "layer_delete", "rank_new", "rank_set",
                                             "division_new", "division_set", "organ_division", "stop_add", "stop_remove",
-                                            "stops_clear", "undo", "stop_solo", "stop_label"};
+                                            "stops_clear", "undo", "stop_solo", "stop_label", "layer_name"};
     if (!B.count(call))
         return false;
     auto S = [&](const char *k) {
@@ -256,7 +256,9 @@ static bool builder_call(nv_host *h, const std::string &call, const J &q, int ro
         good = h->b_solo((size_t)row, S("stop"), err);
     else if (call == "stop_label")
         good = h->b_label(S("stop"), S("label"), err);
-    if (good && (call == "pipe_new" || call == "rank_new" || call == "division_new"))
+    else if (call == "layer_name")
+        good = h->b_layer_name(S("id"), S("name"), err);
+    if (good && (call == "pipe_new" || call == "rank_new" || call == "division_new" || call == "layer_name"))
         h->mine_write();
     if (!good)
         r.o["error"] = sess::str(err.empty() ? "not done" : err);

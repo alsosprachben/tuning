@@ -4228,24 +4228,24 @@
   "t": "新しいパイプ"
  },
  "builder/terms/8/1": {
-  "en": "With a length chosen: a pipe of yours at that length, from the pipe chosen, or (none chosen) from the type's base pipe -- the middle of the published scales. This is the only place a length is asked.",
-  "t": "フィートを選ぶと、選んだパイプから（選んでいなければ種類の基本パイプ＝公表された寸法の中央から）そのフィートの自分のパイプを作ります。フィートを尋ねるのはここだけです。"
+  "en": "With a length chosen: a pipe of yours at that length, from the pipe chosen, or (none chosen) from the type's base pipe -- the middle of the published scales. This is the only place a length is asked. Its name is asked when it is made.",
+  "t": "フィートを選ぶと、選んだパイプから（選んでいなければ種類の基本パイプ＝公表された寸法の中央から）そのフィートの自分のパイプを作ります。フィートを尋ねるのはここだけです。作るときに名前を尋ねます。"
  },
  "builder/terms/9/0": {
   "en": "NEW RANK",
   "t": "新しいランク"
  },
  "builder/terms/9/1": {
-  "en": "A rank of yours from the pipe chosen: its level, scaling and regulation from that pipe's own rank, or the nearest one of its type, carried to its length.",
-  "t": "選んだパイプから自分のランクを作ります。音量・スケーリング・整調は、そのパイプのランク（なければ同じ種類で最も近いもの）から、フィートに合わせて引き継ぎます。"
+  "en": "A rank of yours from the pipe chosen: its level, scaling and regulation from that pipe's own rank, or the nearest one of its type, carried to its length. Its name is asked when it is made.",
+  "t": "選んだパイプから自分のランクを作ります。音量・スケーリング・整調は、そのパイプのランク（なければ同じ種類で最も近いもの）から、フィートに合わせて引き継ぎます。作るときに名前を尋ねます。"
  },
  "builder/terms/10/0": {
   "en": "DELETE",
   "t": "削除"
  },
  "builder/terms/10/1": {
-  "en": "One of yours, when no rank uses it.",
-  "t": "どのランクも使っていない自分のものを削除します。"
+  "en": "One of yours, when no rank uses it. RENAME… beside it changes its name.",
+  "t": "どのランクも使っていない自分のものを削除します。隣の名前を変える…で名前を変えます。"
  },
  "builder/terms/12/0": {
   "en": "Scale",
@@ -4364,8 +4364,8 @@
   "t": "オルガンに追加"
  },
  "builder/terms/33/1": {
-  "en": "Gives your organ that division: its keyboard, its wind, its swell box.",
-  "t": "その鍵盤部（鍵盤・風圧・スウェルボックス）をオルガンに加えます。"
+  "en": "Gives your organ that division: its keyboard, its wind, its swell box. With no organ of yours open, the new organ's name is asked first.",
+  "t": "その鍵盤部（鍵盤・風圧・スウェルボックス）をオルガンに加えます。自分のオルガンが開いていなければ、まず新しいオルガンの名前を尋ねます。"
  },
  "builder/terms/34/0": {
   "en": "REMOVE",
@@ -4432,8 +4432,8 @@
   "t": "オルガンに追加"
  },
  "builder/terms/27/1": {
-  "en": "Puts the rank chosen on a division of your organ (the key beside it): the only question. Its pitch is its pipe's length. On a chest of other wind it is voiced for that wind.",
-  "t": "選んだランクを自分のオルガンの鍵盤部（隣のキー）に載せます。尋ねるのはそれだけです。音高はパイプのフィートで決まり、風圧の違う風箱ではその風圧に合わせて整音します。"
+  "en": "Puts the rank chosen on a division (the key beside it): one of your organ's, or any other, which joins the organ with it. With no organ of yours open, the new organ's name is asked first. Its pitch is its pipe's length. On a chest of other wind it is voiced for that wind.",
+  "t": "選んだランクを鍵盤部（隣のキー）に載せます。自分のオルガンのものでも、ほかのものでもよく、ほかのものはランクと一緒にオルガンに加わります。自分のオルガンが開いていなければ、まず新しいオルガンの名前を尋ねます。音高はパイプのフィートで決まり、風圧の違う風箱ではその風圧に合わせて整音します。"
  },
  "builder/terms/32": {
   "en": "DIVISIONS",
@@ -4444,8 +4444,8 @@
   "t": "新しい鍵盤部"
  },
  "builder/terms/35/1": {
-  "en": "One of yours from a built-in one: then set its wind, keyboard and swell box.",
-  "t": "内蔵のものから自分の鍵盤部を作り、風圧・鍵盤・スウェルボックスを設定します。"
+  "en": "One of yours from a built-in one, its name asked: then set its wind, keyboard and swell box.",
+  "t": "内蔵のものから名前を付けて自分の鍵盤部を作り、風圧・鍵盤・スウェルボックスを設定します。"
  },
  "builder/terms/36": {
   "en": "ORGAN",

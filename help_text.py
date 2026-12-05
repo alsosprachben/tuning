@@ -1135,10 +1135,10 @@ HELP['builder'] = {
                          '(32′ to 1′, mutations too). The list shows only those, yours first.'],
         ['NEW PIPE', 'With a length chosen: a pipe of yours at that length, from the pipe chosen, or (none '
                      'chosen) from the type\'s base pipe -- the middle of the published scales. This is the '
-                     'only place a length is asked.'],
+                     'only place a length is asked. Its name is asked when it is made.'],
         ['NEW RANK', 'A rank of yours from the pipe chosen: its level, scaling and regulation from that pipe\'s '
-                     'own rank, or the nearest one of its type, carried to its length.'],
-        ['DELETE', 'One of yours, when no rank uses it.'],
+                     'own rank, or the nearest one of its type, carried to its length. Its name is asked when it is made.'],
+        ['DELETE', 'One of yours, when no rank uses it. RENAME… beside it changes its name.'],
         'PIPE (a flue)',
         ['Scale', "The pipe's diameter at 8′ C. Wider is rounder and fuller; narrower is keener, stringier."],
         ['Mouth', "The mouth's width, as a share of the pipe's circumference."],
@@ -1156,17 +1156,20 @@ HELP['builder'] = {
         ['Tongue drive', "St Hilaire's drive: how hard the wind pushes the tongue."],
         ['Tongue length', 'The tongue scaled longer or shorter.'],
         'RANKS',
-        ['ADD TO ORGAN', 'Puts the rank chosen on a division of your organ (the key beside it): the only '
-                         'question. Its pitch is its pipe\'s length. On a chest of other wind it is voiced for '
-                         'that wind.'],
+        ['ADD TO ORGAN', 'Puts the rank chosen on a division (the key beside it): one of your organ\'s, or any '
+                         'other, which joins the organ with it. With no organ of yours open, the new organ\'s '
+                         'name is asked first. Its pitch is its pipe\'s length. On a chest of other wind it is '
+                         'voiced for that wind.'],
         ['Halving', 'The note at which the scale is half as wide: lower numbers make the treble narrower faster.'],
         ['Two mouths from, harmonic from', 'Where the second mouth or the double-length pipes begin.'],
         ['Level, treble', 'The regulation: the whole rank up or down, and its treble tilted against its bass.'],
         ['Treble cut-up', "The voicer's rule of a lower cut-up in the treble."],
         'DIVISIONS',
-        ['ADD TO ORGAN', 'Gives your organ that division: its keyboard, its wind, its swell box.'],
+        ['ADD TO ORGAN', 'Gives your organ that division: its keyboard, its wind, its swell box. With no organ '
+                         'of yours open, the new organ\'s name is asked first.'],
         ['REMOVE', 'Press twice: the division leaves the organ, with its stops (UNDO puts them back).'],
-        ['NEW DIVISION', 'One of yours from a built-in one: then set its wind, keyboard and swell box.'],
+        ['NEW DIVISION', 'One of yours from a built-in one, its name asked: then set its wind, keyboard and '
+                         'swell box.'],
         'ORGAN',
         ['SOLO', 'Draws the stop chosen and pushes every other in: hear it alone. A new stop is pushed in '
                  'until you draw it.'],

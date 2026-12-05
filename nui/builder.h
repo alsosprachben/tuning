@@ -34,7 +34,9 @@ struct BuilderUi {
     J base, edit;                       // (its record as it is; as the knobs have it)
     float lvl = 0, tilt = 0;            // (a rank's regulation moved: dB, dB an octave about middle C)
     float scroll[4] = {};
-    std::string naming, name, msg;      // (a name being typed: "organ" new, "save", "label")
+    std::string naming, name, msg;      // (a name being typed: "organ" new, "save", "label"; "pipe", "rank", "division"
+                                        //  one of yours; "organ_stop" a new organ, then the rank on its division)
+    std::string name_for, pend_rank, pend_div;   // (the one named; ADD TO ORGAN's rank and division, its organ being named)
     double msg_until = 0, del_armed = 0, rm_armed = 0, wait_until = 0;
     bool was_busy = false;
     int add_div = 0;                    // (ADD TO ORGAN's division)
@@ -62,6 +64,12 @@ inline void bd_say(const std::string &m)
 {
     g_bd.msg = m;
     g_bd.msg_until = ImGui::GetTime() + 6;
+}
+inline void bd_name_it(const char *kind, const std::string &id, const std::string &name)   // (one of yours, just made: its name asked)
+{
+    g_bd.naming = kind;
+    g_bd.name_for = id;
+    g_bd.name = name;
 }
 
 inline std::string bd_len(double r)            // (a length's name: 8' at 1)
@@ -274,6 +282,42 @@ inline void bd_apply(App &a)
     C.wait_until = ImGui::GetTime() + 30;
 }
 
+// ADD TO ORGAN: the rank on that division of the open organ -- the division added first when it is
+// not one of the organ's; then the ORGAN page on the stop
+inline void bd_place(App &a, const std::string &rank, const std::string &div)
+{
+    BuilderUi &C = g_bd;
+    int at = -1;
+    const J *dv = C.d.get("divisions");
+    if (dv && dv->is(J::ARR))
+        for (size_t i = 0; i < dv->a.size(); i++)
+            if (str(&dv->a[i], "id") == div)
+                at = (int)i;
+    if (at < 0) {
+        J r = call(a, "{\"call\":\"organ_division\",\"add\":" + jstr(div) + "}");
+        if (r.get("error")) {
+            bd_say(str(&r, "error"));
+            return;
+        }
+        bd_take(r);
+        dv = C.d.get("divisions");
+        at = dv && dv->is(J::ARR) ? (int)dv->a.size() - 1 : -1;
+    }
+    std::string dn = at >= 0 ? str(&dv->a[(size_t)at], "name") : std::string();
+    J r = call(a, "{\"call\":\"stop_add\",\"rank\":" + jstr(rank) + ",\"division\":" + std::to_string(at) + "}");
+    if (r.get("error")) {
+        bd_say(str(&r, "error"));
+        return;
+    }
+    bd_take(r);
+    bd_layers(a);
+    bd_say(TF("{0} added to the {1}: SOLO draws it alone.", {str(&r, "name"), dn}));
+    C.page = 3;
+    C.sel[3] = str(&r, "name");
+    C.detail[3] = true;
+    C.wait_until = ImGui::GetTime() + 60;
+}
+
 // (a read-only record's values: two columns of "label  value" -- a built-in's, not to be turned)
 inline void bd_values(App &a, const std::vector<std::pair<std::string, std::string>> &v, float x, float y, float w, int cols = 2)
 {
@@ -303,6 +347,7 @@ inline void bd_new_pipe(App &a)
     bd_layers(a);
     const J *np = bd_find("pipes", str(&r, "id"));
     bd_say(TF("Made {0}: yours to voice. NEW RANK puts it in a rank.", {np ? str(np, "name") : str(&r, "id")}));
+    bd_name_it("pipe", str(&r, "id"), np ? str(np, "name") : std::string());
     C.f_type = -1;                      // (its type as built: the list shows it)
     for (int i = 0; np && i < N_PIPE_TYPE; i++)
         if (str(np, "type") == PIPE_TYPE[i].id)
@@ -373,7 +418,9 @@ inline void draw_builder(App &a)
         look::module(a, x - 20, NTOP, W + 40, Y1 - NTOP, 10);
         const float NY = PH ? NTOP + 26 : Y0 + (IP ? 30 : 44), NH = PH ? 40 : IP ? 48 : 56, NW = PH ? W - 112 : W;
         text(a, a.bold, 14, x, PH ? NTOP + 6 : Y0 + (IP ? 10 : 16), SILK,
-             C.naming == "organ" ? T("THE NEW ORGAN's NAME") : C.naming == "save" ? T("SAVE THIS ORGAN AS") : T("THE STOP's NAME"));
+             C.naming == "organ" || C.naming == "organ_stop" || C.naming == "organ_div" ? T("THE NEW ORGAN's NAME") : C.naming == "save" ? T("SAVE THIS ORGAN AS")
+             : C.naming == "pipe" ? T("THE PIPE's NAME") : C.naming == "rank" ? T("THE RANK's NAME")
+             : C.naming == "division" ? T("THE DIVISION's NAME") : T("THE STOP's NAME"));
         look::lcd_window(a, x, NY, NW, NH, true);
         look::lcd_text(a, PH ? 21 : 28, x + 14, NY + (NH - a.lh(PH ? 21 : 28)) / 2, LCD, C.name + "_");
         look::glass(a, x, NY, NW, NH);
@@ -406,7 +453,32 @@ inline void draw_builder(App &a)
             const std::string what = C.naming;
             C.naming.clear();
             J r;
-            if (what == "organ") {
+            if (what == "pipe" || what == "rank" || what == "division") {
+                r = what == "division" ? call(a, "{\"call\":\"division_set\",\"id\":" + jstr(C.name_for) + ",\"changes\":{\"name\":" + jstr(nm) + "}}")
+                                       : call(a, "{\"call\":\"layer_name\",\"id\":" + jstr(C.name_for) + ",\"name\":" + jstr(nm) + "}");
+                if (!r.get("error"))
+                    bd_say(TF("Saved as {0}.", {nm}));
+                bd_layers(a);
+                C.edit_for.clear();
+                if (!r.get("draft"))
+                    r = J();
+            } else if (what == "organ_div") {
+                r = call(a, "{\"call\":\"organ_new\",\"name\":" + jstr(nm) + ",\"row\":" + std::to_string(a.row) + "}");
+                if (!r.get("error")) {
+                    bd_take(r);
+                    r = call(a, "{\"call\":\"organ_division\",\"add\":" + jstr(C.pend_div) + "}");
+                    if (!r.get("error"))
+                        bd_say(TF("{0} is in the user bank at 019.{1}: on RANKS, ADD TO ORGAN puts stops on it.",
+                                  {nm, std::to_string((int)num(&C.d, "bank", 100))}));
+                }
+            } else if (what == "organ_stop") {
+                r = call(a, "{\"call\":\"organ_new\",\"name\":" + jstr(nm) + ",\"row\":" + std::to_string(a.row) + "}");
+                if (!r.get("error")) {
+                    bd_take(r);
+                    bd_place(a, C.pend_rank, C.pend_div);
+                    return;
+                }
+            } else if (what == "organ") {
                 r = call(a, "{\"call\":\"organ_new\",\"name\":" + jstr(nm) + ",\"row\":" + std::to_string(a.row) + "}");
                 if (!r.get("error")) {
                     bd_say(TF("{0} is in the user bank at 019.{1}: add a division, then stops.",
@@ -725,7 +797,9 @@ inline void draw_builder(App &a)
         }
     };
     // (its keys: from beside BACK on the phone, else under the words; on to the next row where full)
-    float kx = 0, ky = 0;
+    // (sx_: a key's x -- slot() run before ky is read, as an argument's order is not fixed;
+    //  lab_gap: a key's label under it, the next row below that)
+    float kx = 0, ky = 0, lab_gap = 0, sx_ = 0;
     auto keys_from = [&]() {
         kx = PH ? RX + 124 : RX + 12;
         ky = PH ? rowY : y;
@@ -733,7 +807,7 @@ inline void draw_builder(App &a)
     auto slot = [&](float w) {
         if (kx + w > RX + RW - 8) {
             kx = RX + 12;
-            ky += KH + 8;
+            ky += KH + 8 + lab_gap;
         }
         const float x = kx;
         kx += w + 6;
@@ -759,15 +833,15 @@ inline void draw_builder(App &a)
         }
         keys_from();
         if (s) {
-            if (button(a, "bdsolo", slot(kbw), ky, kbw, KH, T("SOLO"), false, true, BS)) {
+            if ((sx_ = slot(kbw), true) && button(a, "bdsolo", sx_, ky, kbw, KH, T("SOLO"), false, true, BS)) {
                 J r = call(a, "{\"call\":\"stop_solo\",\"row\":" + std::to_string(a.row) + ",\"stop\":" + jstr(id) + "}");
                 bd_say(r.get("error") ? str(&r, "error") : TF("{0} drawn alone.", {lb}));
             }
-            if (button(a, "bdlabel", slot(kbw), ky, kbw, KH, T("RENAME\xe2\x80\xa6"), false, !busy, BS)) {
+            if ((sx_ = slot(kbw), true) && button(a, "bdlabel", sx_, ky, kbw, KH, T("RENAME\xe2\x80\xa6"), false, !busy, BS)) {
                 C.naming = "label";
                 C.name = lb;
             }
-            if (button(a, "bdremove", slot(kbw), ky, kbw, KH, T("REMOVE"), false, !busy, BS)) {
+            if ((sx_ = slot(kbw), true) && button(a, "bdremove", sx_, ky, kbw, KH, T("REMOVE"), false, !busy, BS)) {
                 J r = call(a, "{\"call\":\"stop_remove\",\"stop\":" + jstr(id) + "}");
                 bd_say(r.get("error") ? str(&r, "error") : TF("{0} removed: UNDO puts it back.", {lb}));
                 bd_take(r);
@@ -781,7 +855,7 @@ inline void draw_builder(App &a)
                 kx = RX + 12;
                 ky += KH + 16;
             }
-            if (button(a, "bdclear", slot(kbw), ky, kbw, KH, fit(a, a.bold, BS, TF("CLEAR {0}", {dn}), kbw - 10), false, !busy, BS)) {
+            if ((sx_ = slot(kbw), true) && button(a, "bdclear", sx_, ky, kbw, KH, fit(a, a.bold, BS, TF("CLEAR {0}", {dn}), kbw - 10), false, !busy, BS)) {
                 J r = call(a, "{\"call\":\"stops_clear\",\"division\":" + std::to_string((int)num(s, "division", 0)) + "}");
                 bd_say(r.get("error") ? str(&r, "error") : TF("Every stop of the {0} out: UNDO puts them back.", {dn}));
                 bd_take(r);
@@ -796,7 +870,7 @@ inline void draw_builder(App &a)
                 kx = RX + 12;
                 ky += KH + 16;
             }
-            if (button(a, "bdundo", slot(kbw), ky, kbw, KH, T("UNDO"), false, flag(&C.d, "can_undo") && !busy, BS)) {
+            if ((sx_ = slot(kbw), true) && button(a, "bdundo", sx_, ky, kbw, KH, T("UNDO"), false, flag(&C.d, "can_undo") && !busy, BS)) {
                 J r = call(a, "{\"call\":\"undo\"}");
                 if (r.get("error"))
                     bd_say(str(&r, "error"));
@@ -838,13 +912,13 @@ inline void draw_builder(App &a)
             // (a pipe of another length: the start of one of yours at the length chosen)
             const std::string nl = TF("NEW PIPE AT {0}", {std::string(LENGTH[C.f_len].name) + "\xe2\x80\xb2"});
             const float w = std::max(kbw, text_w(a, a.bold, BS, nl) + 24);
-            if (button(a, "bdnewpipe2", slot(w), ky, w, KH, nl, true, true, BS)) {
+            if ((sx_ = slot(w), true) && button(a, "bdnewpipe2", sx_, ky, w, KH, nl, true, true, BS)) {
                 bd_new_pipe(a);
                 return;
             }
         }
         if (C.page == 0) {
-            if (button(a, "bdnewrank", slot(kbw), ky, kbw, KH, T("NEW RANK"), false, true, BS)) {
+            if ((sx_ = slot(kbw), true) && button(a, "bdnewrank", sx_, ky, kbw, KH, T("NEW RANK"), false, true, BS)) {
                 J r = call(a, "{\"call\":\"rank_new\",\"pipe\":" + jstr(id) + "}");
                 if (r.get("error"))
                     bd_say(str(&r, "error"));
@@ -853,15 +927,25 @@ inline void draw_builder(App &a)
                     C.page = 1;
                     choose(str(&r, "id"));
                     bd_say(T("A rank of it made: ADD TO ORGAN places it on a division."));
+                    const J *nr = bd_find("ranks", str(&r, "id"));
+                    bd_name_it("rank", str(&r, "id"), nr ? str(nr, "name") : std::string());
                     return;
                 }
             }
         } else if (C.page == 1) {
-            const J *dv = C.d.get("divisions");
-            std::vector<std::string> dn;
-            if (on && dv && dv->is(J::ARR))
-                for (const J &x2 : dv->a)
+            // (the divisions: the organ's own, then every other -- one of them added with the stop)
+            std::vector<std::string> did, dn;
+            if (const J *dv = C.d.get("divisions"); on && dv && dv->is(J::ARR))
+                for (const J &x2 : dv->a) {
+                    did.push_back(str(&x2, "id"));
                     dn.push_back(str(&x2, "name"));
+                }
+            if (const J *all = bd_list("divisions"); all && all->is(J::ARR))
+                for (const J &x2 : all->a)
+                    if (std::find(did.begin(), did.end(), str(&x2, "id")) == did.end()) {
+                        did.push_back(str(&x2, "id"));
+                        dn.push_back(TF("{0} ({1})", {str(&x2, "name"), bd_src(x2)}));
+                    }
             if (C.add_div >= (int)dn.size())
                 C.add_div = 0;
             if (!dn.empty()) {
@@ -873,20 +957,20 @@ inline void draw_builder(App &a)
                 } else {
                     bd_choice(a, "bdadddiv", dx + dw / 2, ky + KH / 2, dw, KH, T("Division"), dn, C.add_div, C.add_div, [&](int i) { C.add_div = i; });
                     labelled = true;
+                    lab_gap = a.lh(14) + 6;
                 }
-                const int room = (int)num(&C.d, "room", 0);
-                if (button(a, "bdaddstop", slot(kbw), ky, kbw, KH, fit(a, a.bold, BS, T("ADD TO ORGAN"), kbw - 10), false, room > 0, BS)) {
-                    J r = busy ? J() : call(a, "{\"call\":\"stop_add\",\"rank\":" + jstr(id) + ",\"division\":" + std::to_string(C.add_div) + "}");
+                const int room = on ? (int)num(&C.d, "room", 0) : 1;
+                if ((sx_ = slot(kbw), true) && button(a, "bdaddstop", sx_, ky, kbw, KH, fit(a, a.bold, BS, T("ADD TO ORGAN"), kbw - 10), false, room > 0, BS)) {
                     if (busy)
                         bd_say(T("Still voicing: press it again when VOICING is done."));
-                    else if (r.get("error"))
-                        bd_say(str(&r, "error"));
-                    else {
-                        bd_take(r);
-                        bd_say(TF("{0} added to the {1}: SOLO draws it alone.", {str(&r, "name"), dn[(size_t)C.add_div]}));
-                        C.page = 3;
-                        choose(str(&r, "name"));
-                        C.wait_until = ImGui::GetTime() + 60;
+                    else if (!on) {             // (no organ of yours: its name first, then the stop on it)
+                        C.naming = "organ_stop";
+                        C.name = T("My organ");
+                        C.pend_rank = id;
+                        C.pend_div = did[(size_t)C.add_div];
+                        bd_say(T("An organ of yours first: its name, and the rank goes on it."));
+                    } else {
+                        bd_place(a, id, did[(size_t)C.add_div]);
                         return;
                     }
                 }
@@ -898,7 +982,14 @@ inline void draw_builder(App &a)
                     if (str(&dv->a[i], "id") == id)
                         at = (int)i;
             if (at < 0) {
-                if (button(a, "bdadddv", slot(kbw), ky, kbw, KH, fit(a, a.bold, BS, T("ADD TO ORGAN"), kbw - 10), false, on, BS)) {
+                if ((sx_ = slot(kbw), true) && button(a, "bdadddv", sx_, ky, kbw, KH, fit(a, a.bold, BS, T("ADD TO ORGAN"), kbw - 10), false, true, BS)) {
+                    if (!on) {                  // (no organ of yours: its name first, then this division on it)
+                        C.naming = "organ_div";
+                        C.name = T("My organ");
+                        C.pend_div = id;
+                        bd_say(T("An organ of yours first: its name, and the division goes on it."));
+                        return;
+                    }
                     J r = busy ? J() : call(a, "{\"call\":\"organ_division\",\"add\":" + jstr(id) + "}");
                     bd_say(busy ? T("Still voicing: press it again when VOICING is done.") : r.get("error") ? str(&r, "error") : TF("The {0} added: on RANKS, ADD TO ORGAN puts stops on it.", {str(rec, "name")}));
                     bd_take(r);
@@ -908,7 +999,7 @@ inline void draw_builder(App &a)
                 const bool armed = ImGui::GetTime() < C.rm_armed;
                 if (armed)
                     a.animate = true;
-                if (button(a, "bdrmdv", slot(kbw), ky, kbw, KH, armed ? T("AGAIN") : T("REMOVE"), armed && std::fmod(ImGui::GetTime(), 0.8) < 0.4, !busy, BS)) {
+                if ((sx_ = slot(kbw), true) && button(a, "bdrmdv", sx_, ky, kbw, KH, armed ? T("AGAIN") : T("REMOVE"), armed && std::fmod(ImGui::GetTime(), 0.8) < 0.4, !busy, BS)) {
                     if (armed) {
                         C.rm_armed = 0;
                         J r = call(a, "{\"call\":\"organ_division\",\"remove\":" + std::to_string(at) + "}");
@@ -921,7 +1012,7 @@ inline void draw_builder(App &a)
                     }
                 }
             }
-            if (!mine && button(a, "bdnewdv", slot(kbw), ky, kbw, KH, fit(a, a.bold, BS, T("NEW DIVISION"), kbw - 10), false, true, BS)) {
+            if (!mine && (sx_ = slot(kbw), true) && button(a, "bdnewdv", sx_, ky, kbw, KH, fit(a, a.bold, BS, T("NEW DIVISION"), kbw - 10), false, true, BS)) {
                 J r = call(a, "{\"call\":\"division_new\",\"from\":" + jstr(id) + "}");
                 if (r.get("error"))
                     bd_say(str(&r, "error"));
@@ -929,11 +1020,17 @@ inline void draw_builder(App &a)
                     bd_layers(a);
                     choose(str(&r, "id"));
                     bd_say(T("A division of yours made: its wind, keyboard and box are yours to set."));
+                    const J *nd = bd_find("divisions", str(&r, "id"));
+                    bd_name_it("division", str(&r, "id"), nd ? str(nd, "name") : std::string());
                     return;
                 }
             }
         }
-        if (mine && button(a, "bddel", slot(kbw), ky, kbw, KH, T("DELETE"), false, true, BS)) {
+        if (mine && C.page < 3 && (sx_ = slot(kbw), true) && button(a, "bdrename", sx_, ky, kbw, KH, T("RENAME\xe2\x80\xa6"), false, true, BS)) {
+            bd_name_it(C.page == 0 ? "pipe" : C.page == 1 ? "rank" : "division", id, str(rec, "name"));
+            return;
+        }
+        if (mine && (sx_ = slot(kbw), true) && button(a, "bddel", sx_, ky, kbw, KH, T("DELETE"), false, true, BS)) {
             J r = call(a, "{\"call\":\"layer_delete\",\"id\":" + jstr(id) + "}");
             if (r.get("error"))
                 bd_say(str(&r, "error"));

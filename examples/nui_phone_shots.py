@@ -78,6 +78,7 @@ STATES = [  # (shot, patch, card, taps after opening)
         'call {"call":"stop_add","rank":"my:r1","division":0}', 'wait 4000', 'tap 81 78', 'wait 300', card('parts'), 'wait 300', 'tap 81 78', 'wait 300', card('builder'), 'wait 500', 'page 3']),
     ('builder_pipe_mine', dict(pick=0x10000), 'builder', ['page 0', (414, 316)]),
     ('builder_rank_mine', dict(pick=0x10000), 'builder', ['page 1', (414, 316)]),
+    ('builder_rank_builtin', dict(program=19, variation=40), 'builder', ['page 1', (414, 316)]),
     ('builder_divisions', dict(pick=0x10000), 'builder', ['page 2']),
     ('builder_division', dict(pick=0x10000), 'builder', ['page 2', (414, 264)]),
     ('builder_stop', dict(pick=0x10000), 'builder', ['page 3', (414, 304)]),
