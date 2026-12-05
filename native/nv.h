@@ -2555,6 +2555,11 @@ int nv_voicing_id(const double *t, nv_vkmask mask);
 /* ...and with a part's own tuning (a tuner name's id, nv_tuner_id; 0 none):
    the part's settings, knobs and tuning, one id */
 int nv_voicing_id_t(const double *t, nv_vkmask mask, int tid);
+/* ...and a USER ORGAN (nv_uorgan_register's oid, 0 none) in place of the part's pipe organ */
+int nv_voicing_id_o(const double *t, nv_vkmask mask, int tid, int oid);
+int nv_voicing_oid(int vid);
+int nv_uorgan_register(const struct OrganSpec *o);     /* a built user organ's oid, for as long as the process runs */
+const struct OrganSpec *nv_uorgan_of(int oid);
 int nv_voicing_tid(int vid);
 /* setting vid's LAYERS (NV_VK_LAYER1 ...): each layer's gain, NV_VK_NLAYER of them, 0 off */
 void nv_voicing_layer_gains(int vid, double *lg);

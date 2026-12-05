@@ -307,6 +307,14 @@ J patches_of(nv_host *h)
         o.o["drums"] = sess::boolean(p.drums != 0);
         o.o["pick"] = sess::integer(p.pick);
         o.o["name"] = sess::str(p.name);
+        if (p.pick >= nv_host::UORG_PICK) {     // (the player's own organ: its id)
+            std::lock_guard<std::mutex> lk(h->uorg_mu);
+            const size_t ui = (size_t)(p.pick - nv_host::UORG_PICK);
+            if (ui < h->uorgs.size()) {
+                o.o["user"] = sess::boolean(true);
+                o.o["organ"] = sess::str(h->uorgs[ui]->id);
+            }
+        }
         a.a.push_back(o);
     }
     return a;
@@ -1501,7 +1509,12 @@ J stops_of(nv_host *h, int row, bool all = false)
     n = nv_host_parts(h, ps.data(), n);
     const bool has = row >= 0 && row < n;
     int prog = has && !ps[(size_t)row].drums ? ps[(size_t)row].program : -1;
-    const int var = has && !ps[(size_t)row].drums ? ps[(size_t)row].variation : 0;   // (a bank's own organ: its stops)
+    int var = has && !ps[(size_t)row].drums ? ps[(size_t)row].variation : 0;   // (a bank's own organ: its stops)
+    if (has && !ps[(size_t)row].drums) {        // (...a user organ's: its whole key, the organ in its voicing id)
+        const std::vector<panel::PartRow> rr = h->part_rows();
+        if ((size_t)row < rr.size() && (rr[(size_t)row].var >> 20))
+            var = rr[(size_t)row].var & ~(0xFF000);     // (its cabinet/pickup bits dropped, its vid kept)
+    }
     std::vector<char> nb(16384), lb(16384);
     const int nr = prog >= 0 ? nv_host_stop_names_v(h, prog, var, nb.data(), (int)nb.size(), 0) : 0;
     if (nr > 0)
@@ -1529,7 +1542,7 @@ J stops_of(nv_host *h, int row, bool all = false)
         // tabs alone -- the stops of its divisions and the couplers onto it --
         // unless the whole jamb is asked for (all); names and drawn stay the organ's
         const int kb = has ? ps[(size_t)row].keyboard : -1;
-        const OrganSpec *og = kb >= 0 ? h->organ_of(prog & 127, var & 4095) : nullptr;
+        const OrganSpec *og = kb >= 0 ? h->organ_of(prog & 127, var) : nullptr;
         if (og && og->console && og->n_kbd > 1 && kb < og->n_kbd) {
             o.o["keyboard"] = sess::integer(kb);
             o.o["keyboards"] = sess::integer(og->n_kbd);
@@ -2006,6 +2019,69 @@ extern "C" char *nv_ui_call(nv_host *h, nv_ui_watch *w, const char *req)
             for (const J &x : d->a)
                 want.push_back(x.i(0) != 0);
             nv_host_part_set_drawn(h, row, want.data(), (int)want.size());
+        }
+    } else if (call == "organs") {             // THE PLAYER's OWN ORGANS (organs.json): id, name, frame, pick
+        h->uorgs_load();
+        J a = sess::arr();
+        std::lock_guard<std::mutex> lk(h->uorg_mu);
+        for (size_t j = 0; j < h->uorgs.size(); j++) {
+            const auto &u = *h->uorgs[j];
+            if (u.gone)
+                continue;
+            J o = sess::obj(), fr = sess::arr();
+            o.o["id"] = sess::str(u.id);
+            o.o["name"] = sess::str(u.name);
+            fr.a.push_back(sess::integer(u.fp));
+            fr.a.push_back(sess::integer(u.fv));
+            o.o["frame"] = fr;
+            o.o["built"] = sess::boolean(u.og != nullptr);
+            if (u.og)
+                o.o["pick"] = sess::integer(nv_host::UORG_PICK + (long)j);
+            o.o["stops"] = sess::integer((long)u.st.names.size());
+            a.a.push_back(o);
+        }
+        r.o["organs"] = a;
+    } else if (call == "organ_get") {          // one's description, as saved
+        const J *id = q.get("id");
+        const nv_host::UOrgan *u = id && id->is(J::STR) ? h->uorg_by_id(id->s) : nullptr;
+        if (!u) {
+            ok = false;
+            r.o["error"] = sess::str("no such organ");
+        } else {
+            J de;
+            sess::parse(u->desc, de);
+            r.o["id"] = sess::str(u->id);
+            r.o["name"] = sess::str(u->name);
+            J fr = sess::arr();
+            fr.a.push_back(sess::integer(u->fp));
+            fr.a.push_back(sess::integer(u->fv));
+            r.o["frame"] = fr;
+            r.o["desc"] = de;
+        }
+    } else if (call == "organ_save") {         // {id? (none: a new one), name, frame [program, variation], desc}
+        const J *id = q.get("id"), *nm = q.get("name"), *fr = q.get("frame"), *de = q.get("desc");
+        int fp = 19, fv = 0;
+        if (fr && fr->is(J::ARR) && fr->a.size() == 2) {
+            fp = fr->a[0].i(19);
+            fv = fr->a[1].i(0);
+        }
+        std::string err, got;
+        if (!de || !de->is(J::OBJ)) {
+            ok = false;
+            r.o["error"] = sess::str("no description");
+        } else if (!h->uorg_save(id && id->is(J::STR) ? id->s : "", nm && nm->is(J::STR) ? nm->s : "", fp, fv,
+                                 sess::dump(*de), err, got)) {
+            ok = false;
+            r.o["error"] = sess::str(err.empty() ? "not saved" : err);
+        } else {
+            r.o["id"] = sess::str(got);
+            r.o["pick"] = sess::integer(h->uorg_pick(got));
+        }
+    } else if (call == "organ_delete") {
+        const J *id = q.get("id");
+        if (!id || !id->is(J::STR) || !h->uorg_delete(id->s)) {
+            ok = false;
+            r.o["error"] = sess::str("no such organ");
         }
     } else if (call == "piano") {              // the card opened (or shut: open false)
         if (w) {

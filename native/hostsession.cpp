@@ -135,10 +135,16 @@ static std::string beside(const std::string &path, const char *name)
 }
 // THE ORGAN a program plays under a GS variation (live._organ_class): the
 // variation's entry's where it has one, else the program's; null none
+extern "C" OrganSpec *nv_uorgan_build(const OrganSpec *console, const OrganSpec *kinds, const char *json, char *err, int errlen);
+
 const OrganSpec *nv_host::organ_of(int prog, int var) const
 {
     if (prog < 0 || prog > 127)
         return nullptr;
+    if (const int oid = var >> 20 ? nv_voicing_oid((var >> 20) & 2047) : 0)   // (a user organ, on its frame's key)
+        if (const OrganSpec *u = nv_uorgan_of(oid))
+            return u;
+    var &= 4095;
     const int msb = var & 127, mp = var >> 7;
     if (msb && !E.vgs.empty()) {
         const int en = E.vgs[((size_t)(mp >= 1 && mp <= 4 ? mp : 0) * 128 + prog) * 128 + msb];
@@ -146,6 +152,235 @@ const OrganSpec *nv_host::organ_of(int prog, int var) const
             return &E.organs[E.cls_organ[E.vents[en].pcls]];
     }
     return (size_t)prog < E.prog_organ.size() && E.prog_organ[prog] >= 0 ? &E.organs[E.prog_organ[prog]] : nullptr;
+}
+
+const Export::Stops *nv_host::stops_for(int prog, int var) const
+{
+    if (const int oid = var >> 20 ? nv_voicing_oid((var >> 20) & 2047) : 0)
+        if (const UOrgan *u = uorg_by_oid(oid))
+            return &u->st;
+    return E.stops_for(prog, var & 4095);
+}
+
+// ---- USER ORGANS: organs.json beside the session ----
+// {"organs": [{"id", "name", "frame": [program, variation], "desc": {...}}, ...]}
+std::string nv_host::uorgs_path() const { return session_path.empty() ? std::string() : beside(session_path, "organs.json"); }
+
+// (built on its frame's organ -- console, divisions, wind, boxes -- with GM 19's
+//  ranks as the kinds; its card's stops: its ranks' keys, the description's labels
+//  and rows, live.py's rows of nine where the rows are not every tab once)
+bool nv_host::uorg_build(UOrgan &u, std::string &err)
+{
+    const OrganSpec *frame = organ_of(u.fp & 127, u.fv & 4095);
+    const OrganSpec *kinds = E.prog_organ.size() > 19 && E.prog_organ[19] >= 0 ? &E.organs[E.prog_organ[19]] : nullptr;
+    if (!frame || !kinds || !frame->wind || frame->hwind) {
+        err = "its frame is not a pipe organ";
+        return false;
+    }
+    char e[512] = {};
+    OrganSpec *og = nv_uorgan_build(frame, kinds, u.desc.c_str(), e, sizeof e);
+    if (!og) {
+        err = e[0] ? e : "not built";
+        return false;
+    }
+    const int oid = nv_uorgan_register(og);
+    if (oid <= 0) {
+        err = "too many organs built this run";
+        return false;
+    }
+    sess::J d;
+    sess::parse(u.desc, d);
+    Export::Stops st;
+    std::map<std::string, std::string> lab;
+    if (const sess::J *ss = d.get("stops"); ss && ss->is(sess::J::ARR))
+        for (const sess::J &x : ss->a)
+            if (const sess::J *n = x.get("name"), *l = x.get("label"); n && l && n->is(sess::J::STR) && l->is(sess::J::STR))
+                lab[n->s] = l->s;
+    std::map<std::string, int> idx;
+    for (int i = 0; i < og->n_rank; i++) {
+        st.names.push_back(og->rank[i].key);
+        st.labels.push_back(lab.count(og->rank[i].key) ? lab[og->rank[i].key] : std::string(og->rank[i].key));
+        idx[og->rank[i].key] = i;
+    }
+    std::vector<int> seen;
+    if (const sess::J *rs = d.get("stop_rows"); rs && rs->is(sess::J::ARR))
+        for (const sess::J &r : rs->a) {
+            std::vector<int> row, brk;
+            if (r.is(sess::J::ARR))
+                for (const sess::J &x : r.a) {
+                    if (!x.is(sess::J::STR))
+                        continue;
+                    if (x.s == "|") {
+                        if (!row.empty())
+                            brk.push_back((int)row.size());
+                    } else if (idx.count(x.s)) {
+                        row.push_back(idx[x.s]);
+                        seen.push_back(idx[x.s]);
+                    }
+                }
+            st.rows.push_back(row);
+            st.breaks.push_back(brk);
+        }
+    std::sort(seen.begin(), seen.end());
+    bool every = (int)seen.size() == og->n_rank;
+    for (int i = 0; every && i < og->n_rank; i++)
+        every = seen[(size_t)i] == i;
+    if (!every) {                               // (live.py's: rows of nine, in rank order)
+        st.rows.clear();
+        st.breaks.clear();
+        for (int i = 0; i < og->n_rank; i += 9) {
+            std::vector<int> row;
+            for (int k = i; k < og->n_rank && k < i + 9; k++)
+                row.push_back(k);
+            st.rows.push_back(row);
+            st.breaks.push_back({});
+        }
+    }
+    std::lock_guard<std::mutex> lk(uorg_mu);
+    u.og = og;
+    u.oid = oid;
+    u.st = std::move(st);
+    return true;
+}
+
+void nv_host::uorgs_load()
+{
+    {
+        std::lock_guard<std::mutex> lk(uorg_mu);
+        if (uorgs_read)
+            return;
+        uorgs_read = true;
+    }
+    sess::J d;
+    const std::string path = uorgs_path();
+    if (path.empty() || !sess::load(path, d))
+        return;
+    if (const sess::J *os = d.get("organs"); os && os->is(sess::J::ARR))
+        for (const sess::J &x : os->a) {
+            auto u = std::make_unique<UOrgan>();
+            const sess::J *id = x.get("id"), *nm = x.get("name"), *fr = x.get("frame"), *de = x.get("desc");
+            if (!id || !id->is(sess::J::STR) || !de || !de->is(sess::J::OBJ))
+                continue;
+            u->id = id->s;
+            u->name = nm && nm->is(sess::J::STR) ? nm->s : id->s;
+            if (fr && fr->is(sess::J::ARR) && fr->a.size() == 2) {
+                u->fp = (int)fr->a[0].d();
+                u->fv = (int)fr->a[1].d();
+            }
+            u->desc = sess::dump(*de);
+            std::string err;
+            if (!uorg_build(*u, err))
+                fprintf(stderr, "nvlive: my organ %s not built: %s\n", u->id.c_str(), err.c_str());
+            std::lock_guard<std::mutex> lk(uorg_mu);
+            uorgs.push_back(std::move(u));
+        }
+}
+
+bool nv_host::uorgs_write() const
+{
+    const std::string path = uorgs_path();
+    if (path.empty())
+        return false;
+    sess::J d = sess::obj(), os = sess::arr();
+    {
+        std::lock_guard<std::mutex> lk(uorg_mu);
+        for (const auto &u : uorgs) {
+            if (u->gone)
+                continue;
+            sess::J o = sess::obj(), fr = sess::arr(), de;
+            o.o["id"] = sess::str(u->id);
+            o.o["name"] = sess::str(u->name);
+            fr.a.push_back(sess::integer(u->fp));
+            fr.a.push_back(sess::integer(u->fv));
+            o.o["frame"] = fr;
+            sess::parse(u->desc, de);
+            o.o["desc"] = de;
+            os.a.push_back(o);
+        }
+    }
+    d.o["organs"] = os;
+    return sess::save(path, d);
+}
+
+const nv_host::UOrgan *nv_host::uorg_by_id(const std::string &id)
+{
+    uorgs_load();
+    std::lock_guard<std::mutex> lk(uorg_mu);
+    for (const auto &u : uorgs)
+        if (!u->gone && u->id == id)
+            return u.get();
+    return nullptr;
+}
+
+const nv_host::UOrgan *nv_host::uorg_by_oid(int oid) const
+{
+    std::lock_guard<std::mutex> lk(uorg_mu);
+    for (const auto &u : uorgs)
+        if (u->oid == oid && oid > 0)
+            return u.get();
+    return nullptr;
+}
+
+int nv_host::uorg_pick(const std::string &id)
+{
+    uorgs_load();
+    std::lock_guard<std::mutex> lk(uorg_mu);
+    for (size_t i = 0; i < uorgs.size(); i++)
+        if (!uorgs[i]->gone && uorgs[i]->id == id && uorgs[i]->og)
+            return UORG_PICK + (int)i;
+    return -1;
+}
+
+// (a new organ, or one edited: built first -- refused with the builder's words --
+//  then kept, and organs.json written; an edited organ is a new build, a new oid:
+//  the parts on the old one keep playing it until picked again)
+bool nv_host::uorg_save(const std::string &id, const std::string &name, int fp, int fv, const std::string &desc,
+                        std::string &err, std::string &id_out)
+{
+    uorgs_load();
+    auto u = std::make_unique<UOrgan>();
+    u->name = name.empty() ? std::string("My organ") : name;
+    u->fp = fp;
+    u->fv = fv;
+    u->desc = desc;
+    if (!uorg_build(*u, err))
+        return false;
+    {
+        std::lock_guard<std::mutex> lk(uorg_mu);
+        std::string nid = id;
+        if (nid.empty()) {                      // (a new one: "organ-N", the first N free)
+            for (int n = 1;; n++) {
+                nid = "organ-" + std::to_string(n);
+                bool taken = false;
+                for (const auto &o : uorgs)
+                    taken = taken || (!o->gone && o->id == nid);
+                if (!taken)
+                    break;
+            }
+        }
+        for (auto &o : uorgs)
+            if (!o->gone && o->id == nid)
+                o->gone = true;                 // (the old build kept for the parts still on it)
+        u->id = nid;
+        id_out = nid;
+        uorgs.push_back(std::move(u));
+    }
+    return uorgs_write() || session_path.empty();
+}
+
+bool nv_host::uorg_delete(const std::string &id)
+{
+    uorgs_load();
+    bool found = false;
+    {
+        std::lock_guard<std::mutex> lk(uorg_mu);
+        for (auto &o : uorgs)
+            if (!o->gone && o->id == id) {
+                o->gone = true;
+                found = true;
+            }
+    }
+    return found && (uorgs_write() || session_path.empty());
 }
 
 // THE MOOG a program plays under a GS variation (live._moog_class): its
@@ -784,8 +1019,19 @@ void nv_host::apply_setup(const sess::J &setup, bool at_start)
                 if (const sess::J *ot = sp.drums ? nullptr : pd.get("own_tuner"))
                     if (ot->is(sess::J::STR))
                         sp.own = ot->s;
-                if (sp.vmask || !sp.own.empty()) {
-                    const int vid = voicing_vid(sp.program, sp.var, sp.vk, sp.vmask, sp.own, sp.drums);
+                // ...AND A USER ORGAN (organs.json's, by id) in place of its frame's: in the same id
+                int oid = 0;
+                if (const sess::J *og = sp.drums ? nullptr : pd.get("organ"); og && og->is(sess::J::STR)) {
+                    const UOrgan *u = uorg_by_id(og->s);
+                    if (u && u->og && u->fp == (sp.program & 127) && u->fv == (sp.var & 4095))
+                        oid = u->oid;
+                    else
+                        fprintf(stderr, "nvlive: my organ %s: %s -- its frame plays\n", og->s.c_str(),
+                                u ? "built on another frame" : "not in organs.json");
+                }
+                sp.oid = oid;
+                if (sp.vmask || !sp.own.empty() || oid) {
+                    const int vid = voicing_vid(sp.program, sp.var, sp.vk, sp.vmask, sp.own, sp.drums, oid);
                     if (vid > 0)
                         sp.var = with_voice(sp.var, vid);
                 }
@@ -838,6 +1084,13 @@ void nv_host::apply_setup(const sess::J &setup, bool at_start)
                         post([this, l, mk, v](long long) { nv_part_synth_set_later(part, pats[0].pi, l, mk, v); });
                     }
             }
+            if (k == 0 && sp.oid && at_start) { // (a user organ: its whole key asked, knobs and organ in its id)
+                const int p = sp.program, v = sp.var;
+                post([this, p, v](long long) {
+                    if (!pats.empty() && !pats[0].is(p, false, v))
+                        ask(0, p, false, v);
+                });
+            }
             if (k == 0) {                       // (at the start its program is the part's already)
                 part_set(0, sp.channel, sp.lo, sp.hi, sp.tr, sp.level, sp.muted);
                 part_keyboards(0, sp.kbd);
@@ -867,6 +1120,8 @@ void nv_host::apply_setup(const sess::J &setup, bool at_start)
                     for (size_t j = 0; j < E.vpv.size() && sp.var && !sp.drums; j++)
                         if (E.vpv[j][0] == sp.program && E.vpv[j][1] == (sp.var & 4095))
                             code = 256 + (int)j;
+                    if (const UOrgan *u = sp.oid ? uorg_by_oid(sp.oid) : nullptr)    // (a user organ: its own pick)
+                        code = std::max(code, uorg_pick(u->id));
                     pick_row(0, code, sp.drums && sp.map > 0 ? sp.map : -1);
                     if (sp.cab >= 0 && !sp.drums)       // (posted after the pick: its program on its way)
                         set_cabinet(0, sp.cab);
@@ -902,7 +1157,7 @@ void nv_host::apply_setup(const sess::J &setup, bool at_start)
             if (const sess::J *dn = sp.drums ? nullptr : pd.get("drawn"))     // (its stops: once its organ is in)
                 if (dn->is(sess::J::ARR)) {
                     std::vector<std::string> rk;    // (its ranks' names today: an old name renamed, rank_rename)
-                    if (const OrganSpec *og = organ_of(sp.program & 127, sp.var & 4095))
+                    if (const OrganSpec *og = organ_of(sp.program & 127, sp.var))
                         for (int r = 0; r < og->n_rank; r++)
                             rk.push_back(og->rank[r].key);
                     for (const sess::J &n : dn->a)
@@ -921,13 +1176,19 @@ void nv_host::apply_setup(const sess::J &setup, bool at_start)
         const sess::J *bk = parts->a[0].get("bank");
         const int want_v = bk && bk->is(sess::J::NUM) ? (int)bk->i() & 4095 : 0;
         const auto *wst = want_p >= 0 ? E.stops_for(want_p, want_v) : nullptr;
+        bool mine = false;                      // (a user organ's: its own stops, once it is swapped in)
+        if (const sess::J *og = parts->a[0].get("organ"); og && og->is(sess::J::STR))
+            if (const UOrgan *u = uorg_by_id(og->s); u && u->og && u->fp == want_p && u->fv == want_v) {
+                wst = &u->st;
+                mine = true;
+            }
         if (dn && dn->is(sess::J::ARR) && wst && !(dv && dv->d() != 0.0) && !wst->names.empty()) {
             const auto &names = wst->names;
             std::vector<char> want(names.size(), 0);
             for (size_t ri = 0; ri < names.size(); ri++)
                 for (const sess::J &n : dn->a)
                     want[ri] = want[ri] || (n.is(sess::J::STR) && rank_rename(n.s, names) == names[ri]);   // (old names too)
-            if (want_p == shown_program)
+            if (want_p == shown_program && !mine)
                 post([this, want](long long) { nv_part_set_drawn(part, 0, want.data(), (int)want.size()); });
             // ...and its COUPLER SWITCHES (live's from_dict "couplers"), its organ in
             const sess::J *cj = parts->a[0].get("couplers");
@@ -935,7 +1196,7 @@ void nv_host::apply_setup(const sess::J &setup, bool at_start)
                 const int cv = (int)cj->i() & 15;
                 post([this, cv](long long n0) { nv_part_set_couplers(part, 0, cv, n0); });
             }
-            if (!at_start || want_p != shown_program) {
+            if (!at_start || want_p != shown_program || mine) {
                 std::vector<std::string> w;
                 for (size_t ri = 0; ri < names.size(); ri++)
                     if (want[ri])
@@ -1111,7 +1372,7 @@ sess::J nv_host::session_state(const std::vector<std::array<int, 7>> &routes)
     // audio does not answer
     auto put_drawn = [this](sess::J &pd, int pi, int prog, int var) {
         sess::J dn = sess::arr();
-        const auto *st = prog >= 0 && prog < 128 ? E.stops_for(prog, var & 4095) : nullptr;   // (a variation's own: the 60's organs)
+        const auto *st = prog >= 0 && prog < 128 ? stops_for(prog, var) : nullptr;   // (a variation's own: the 60's organs; a user organ's)
         if (st && !st->names.empty()) {
             const auto &names = st->names;
             std::vector<char> d;
@@ -1215,6 +1476,12 @@ sess::J nv_host::session_state(const std::vector<std::array<int, 7>> &routes)
             pd.o["own_tuner"] = sess::str(pa.own);
         else
             pd.o.erase("own_tuner");
+        // (a USER ORGAN: its id in organs.json -- its program and bank its frame's, so an
+        //  older build plays the frame)
+        if (const UOrgan *u = pa.drums || !(pa.var >> 20) ? nullptr : uorg_by_oid(nv_voicing_oid((pa.var >> 20) & 2047)))
+            pd.o["organ"] = sess::str(u->id);
+        else
+            pd.o.erase("organ");
         if (pa.rot_mode >= 0)                   // (its rotary heard, live's likewise: only when set)
             pd.o["rotary"] = sess::str(pa.rot_mode ? "mics" : "room");
         else
@@ -1306,7 +1573,7 @@ sess::J nv_host::session_state(const std::vector<std::array<int, 7>> &routes)
         p0.o["bank"] = sess::integer(sv);
     else
         p0.o.erase("bank");
-    put_drawn(p0, rows.empty() ? 0 : rows[0].pi, sp < 128 ? sp : -1, sv);
+    put_drawn(p0, rows.empty() ? 0 : rows[0].pi, sp < 128 ? sp : -1, sp < 128 ? shown_var.load() : 0);
     // A MODULE MODE ON (module.h): what it changes -- the parts, the
     // standard, each channel's mix, the insertion effect, the user drum sets,
     // the room (a sequencer's GS reverb sets it) -- are the module's, not the player's: the setup it set aside is what
@@ -1820,7 +2087,7 @@ int nv_host_session_save(nv_host *h)
 // AN ORGAN's STOPS (the export's LSTOP: livetui's stop rows)
 int nv_host_stop_names_v(nv_host *h, int program, int variation, char *names, int cap, int labels)
 {
-    const auto *st = h->E.stops_for(program, variation);
+    const auto *st = h->stops_for(program, variation);
     if (!st)
         return 0;
     const auto &nm = labels && st->labels.size() == st->names.size() ? st->labels : st->names;
@@ -1838,7 +2105,7 @@ int nv_host_stop_names(nv_host *h, int program, char *names, int cap)
 
 int nv_host_stop_rows_v(nv_host *h, int program, int variation, int *out, int cap)
 {
-    const auto *stp = h->E.stops_for(program, variation);
+    const auto *stp = h->stops_for(program, variation);
     if (!stp)
         return 0;
     const auto &st = *stp;

@@ -35,6 +35,7 @@
 #include <sys/syscall.h>
 #endif
 #include <sys/wait.h>
+#include <memory>
 #include <mutex>
 #include "lfqueue.h"
 #include "rtsem.h"
@@ -1840,6 +1841,7 @@ struct nv_host {
         bool metro = false;                 // (the metronome's own drum part: no row, no key)
         std::vector<int> kbd;               // (an organ console's keyboards' channels, the first its own)
         int keyboard = -1;                  // (a keyboard part's keyboard on another part's console: -1 none)
+        int oid = 0;                        // (a user organ in its var's voicing id: a session's, organs.json's)
         std::map<int, double> syn[2];       // (its knobs, layers A and B: a session's or preset's)
         int fixed = -1;                     // (its fixed touch)
         int rot_mode = -1;                  // (its rotary heard: -1 its own way, 0 room, 1 mics)
@@ -1897,7 +1899,7 @@ struct nv_host {
     // (variation key v of program p through knob values vk, vmask: the setting's
     //  id against its key-60 class -- 0 none, -1 no more ids)
     int voicing_vid(int p, int v, const std::array<double, NV_VK_N> &vk, nv_vkmask vmask, const std::string &own = "",
-                    bool dr = false) const;
+                    bool dr = false, int oid = 0) const;     // (oid: a user organ in place of its pipe organ)
     static int with_voice(int v, int vid) { return (v & 0xFFFFF) | (vid > 0 ? vid << 20 : 0); }
     void rotary_refresh();                          // (the host's copies from the parts': a CC82 may have moved them)
     std::chrono::steady_clock::time_point rotary_read{};
@@ -2315,7 +2317,38 @@ struct nv_host {
     // session), the player's winning a name both have; d an object of them
     std::string presets_default_path() const;
     bool presets_read(sess::J &d, std::set<std::string> *defaults = nullptr, std::set<std::string> *mine = nullptr) const;
+    // (var the part's whole key: a USER ORGAN rides its voicing id -- var >> 20 -- in place of the frame's)
     const OrganSpec *organ_of(int prog, int var) const;      // (live._organ_class)
+    // THE STOPS a voice shows (the export's LSTOP; a user organ's from its description)
+    const Export::Stops *stops_for(int prog, int var) const;
+    // USER ORGANS (the organ builder's): organs.json beside the session, each built
+    // on the device (nv_uorgan_build) on a built-in organ's FRAME -- its console,
+    // divisions, wind, boxes -- and played on the frame's program and variation by a
+    // voicing id naming it (oid). Kept for the run (pointers stay: never erased,
+    // a deleted one marked gone); an edited one built again (a new oid)
+    struct UOrgan {
+        std::string id, name;
+        int fp = 19, fv = 0;                // (its frame: program, variation)
+        std::string desc;                   // (its description, JSON: organ_construct.describe_organ's)
+        OrganSpec *og = nullptr;
+        int oid = 0;
+        bool gone = false;
+        Export::Stops st;                   // (its card's: names = its ranks' keys, labels, rows)
+    };
+    mutable std::mutex uorg_mu;
+    std::vector<std::unique_ptr<UOrgan>> uorgs;
+    bool uorgs_read = false;
+    std::string uorgs_path() const;
+    void uorgs_load();                      // (once: organs.json read, each built)
+    bool uorgs_write() const;
+    bool uorg_build(UOrgan &u, std::string &err);
+    const UOrgan *uorg_by_id(const std::string &id);
+    const UOrgan *uorg_by_oid(int oid) const;
+    int uorg_pick(const std::string &id);   // (its pick code: UORG_PICK + its index; -1 none)
+    static constexpr int UORG_PICK = 0x10000;
+    bool uorg_save(const std::string &id, const std::string &name, int fp, int fv, const std::string &desc, std::string &err,
+                   std::string &id_out);
+    bool uorg_delete(const std::string &id);
     bool moog_pn_of(int prog, int var, double *pn) const;    // (live._moog_class)
     std::vector<std::string> pending_drawn; // a preset's stops (names), for its organ once it is swapped in
     int pending_drawn_prog = -1;

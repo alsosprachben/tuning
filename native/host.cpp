@@ -2094,7 +2094,7 @@ int nv_host::open(int argc, char **argv)
                 continue;
             // (its cabinet and pickup back to the voice's own -- live's on_midi:
             //  a program change is another instrument; CC83, CC85 after it choose again)
-            if (pa.cab >= 0 || pa.pk >= 0 || pa.vmask || !pa.own.empty()) {     // (...and its knobs and tuning: another instrument's)
+            if (pa.cab >= 0 || pa.pk >= 0 || pa.vmask || pa.vid || !pa.own.empty()) {     // (...its knobs, tuning, user organ: another instrument's)
                 std::lock_guard<std::mutex> lk(parts_mu);
                 pats[i].cab = pats[i].pk = -1;
                 pats[i].vmask = pats[i].vid = 0;
@@ -2121,7 +2121,7 @@ int nv_host::open(int argc, char **argv)
         for (size_t i = 0; i < pats.size(); i++) {
             if (pats[i].gone)
                 continue;
-            if (pats[i].cab >= 0 || pats[i].pk >= 0 || pats[i].vmask || !pats[i].own.empty()) {     // (its cabinet, pickup, knobs and tuning the voice's own)
+            if (pats[i].cab >= 0 || pats[i].pk >= 0 || pats[i].vmask || pats[i].vid || !pats[i].own.empty()) {     // (its cabinet, pickup, knobs, tuning, user organ the voice's own)
                 std::lock_guard<std::mutex> lk(parts_mu);
                 pats[i].cab = pats[i].pk = -1;
                 pats[i].vmask = pats[i].vid = 0;
@@ -4544,7 +4544,28 @@ void nv_host::pick_row(size_t row, int sp, int mp)
                 default_apply(row, p, v);
             }
         };
-        if (sp >= 256) {                        // (a variation: its program under its bank)
+        if (sp >= UORG_PICK) {                  // (A USER ORGAN: its frame's program and variation, its oid in the voicing id)
+            int fp = -1, fv = 0, oid = 0;
+            {
+                std::lock_guard<std::mutex> lk(uorg_mu);
+                const size_t ui = (size_t)(sp - UORG_PICK);
+                if (ui < uorgs.size() && !uorgs[ui]->gone && uorgs[ui]->og) {
+                    fp = uorgs[ui]->fp;
+                    fv = uorgs[ui]->fv;
+                    oid = uorgs[ui]->oid;
+                }
+            }
+            if (fp < 0)
+                return;
+            const int vid = voicing_vid(fp, fv, pats[row].vk, 0, "", false, oid);
+            if (vid <= 0)
+                return;
+            {
+                std::lock_guard<std::mutex> lk(parts_mu);
+                pats[row].vid = vid;
+            }
+            pick(fp, false, with_voice(with_cab(fp, fv, 0, 0), vid));
+        } else if (sp >= 256) {                 // (a variation: its program under its bank)
             int p = E.vpv[sp - 256][0], v = with_cab(E.vpv[sp - 256][0], E.vpv[sp - 256][1], 0, 0);
             pick(p, false, v);
         } else {
@@ -4887,7 +4908,7 @@ nv_vkmask nv_host::layer_knobs(int prog, int var, double *v0) const
 }
 
 int nv_host::voicing_vid(int p, int v, const std::array<double, NV_VK_N> &vk, nv_vkmask vmask, const std::string &own,
-                         bool dr) const
+                         bool dr, int oid) const
 {
     double v0[NV_VK_N], t[NV_VK_N] = {0};
     const NoteClass *k = dr || !cls60 ? nullptr : cls60(p & 127, v & 4095);
@@ -4906,7 +4927,7 @@ int nv_host::voicing_vid(int p, int v, const std::array<double, NV_VK_N> &vk, nv
             continue;
         m |= NV_VK_BIT(i);
     }
-    return nv_voicing_id_t(t, m, nv_tuner_id(own.c_str()));      // (...and the part's own tuning, by name)
+    return nv_voicing_id_o(t, m, nv_tuner_id(own.c_str()), dr ? 0 : oid);   // (...the part's own tuning, by name; its user organ)
 }
 
 void nv_host::set_voicing(size_t row, int knob, double v, bool forget)
@@ -5100,7 +5121,7 @@ void nv_host::voicing_apply(size_t row, const std::array<double, NV_VK_N> &vk, n
         const bool w = pa.want >= 0;
         const int p = w ? pa.want : pa.program, cur = w ? pa.want_var : pa.var;
         const bool dr = w ? pa.want_dr : pa.drums;
-        const int vid = voicing_vid(p, cur, vk, vmask, pa.own, dr);
+        const int vid = voicing_vid(p, cur, vk, vmask, pa.own, dr, nv_voicing_oid(pa.vid));   // (its user organ kept)
         if (vid < 0)
             return;                             // (no more ids: as it was)
         {
@@ -5429,6 +5450,9 @@ std::string nv_host::patch_name(int program, int var, bool drums) const
     program &= 127;
     if (drums)
         return kit_name(program);
+    if (const int oid = var >> 20 ? nv_voicing_oid((var >> 20) & 2047) : 0)   // (a user organ: its own name)
+        if (const UOrgan *u = uorg_by_oid(oid))
+            return u->name;
     std::string n = E.prog[program].name;
     var &= 4095;                // (the GS variation: a cabinet's, a pickup's, a voicing's bits ride above it)
     for (size_t j = 0; j < E.vpv.size() && var; j++)
@@ -6668,6 +6692,25 @@ int nv_host_patches(nv_host *h, nv_host_patch *out, int cap)
             o.native = h->vnative[j];
             o.pick = 256 + (int)j;
             snprintf(o.name, sizeof o.name, "%s", j < h->E.vnames.size() ? h->E.vnames[j].c_str() : "");
+        }
+        n++;
+    }
+    // ...and the player's OWN ORGANS (organs.json): their frame's program and
+    // variation, picked by nv_host::UORG_PICK + their index
+    h->uorgs_load();
+    std::lock_guard<std::mutex> lk(h->uorg_mu);
+    for (size_t j = 0; j < h->uorgs.size(); j++) {
+        const auto &u = *h->uorgs[j];
+        if (u.gone || !u.og)
+            continue;
+        if (out && n < cap) {
+            nv_host_patch &o = out[n];
+            o.program = u.fp & 127;
+            o.variation = u.fv & 4095;
+            o.drums = 0;
+            o.native = 1;
+            o.pick = nv_host::UORG_PICK + (int)j;
+            snprintf(o.name, sizeof o.name, "%s", u.name.c_str());
         }
         n++;
     }

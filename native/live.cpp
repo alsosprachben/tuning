@@ -4342,8 +4342,38 @@ struct VcSet {
     std::array<double, NV_VK_N> t;
     nv_vkmask mask;
     int tid;
+    int oid = 0;                            // (a USER ORGAN in place of the part's pipe organ: nv_uorgan_register's; 0 none)
 };
 static std::vector<VcSet> g_vc_set(1);      // ([0] none)
+// USER ORGANS (the organ builder's, built on the device: nv_uorgan_build): each
+// registered once, for as long as the process runs -- a part plays one by a
+// voicing id whose oid names it, on its frame's program and variation, so every
+// cache, template and swap carries it as it carries knobs. An edited organ is
+// registered again (a new oid): a copy is never freed, as voice_organ's
+static std::vector<const OrganSpec *> g_uorg(1);    // ([0] none)
+int nv_uorgan_register(const OrganSpec *o)
+{
+    if (!o)
+        return 0;
+    std::lock_guard<std::mutex> lk(g_vc_mu);
+    for (size_t i = 1; i < g_uorg.size(); i++)
+        if (g_uorg[i] == o)
+            return (int)i;
+    if (g_uorg.size() >= 1024)
+        return 0;
+    g_uorg.push_back(o);
+    return (int)g_uorg.size() - 1;
+}
+const OrganSpec *nv_uorgan_of(int oid)
+{
+    std::lock_guard<std::mutex> lk(g_vc_mu);
+    return oid > 0 && (size_t)oid < g_uorg.size() ? g_uorg[(size_t)oid] : nullptr;
+}
+int nv_voicing_oid(int vid)
+{
+    std::lock_guard<std::mutex> lk(g_vc_mu);
+    return vid > 0 && (size_t)vid < g_vc_set.size() ? g_vc_set[(size_t)vid].oid : 0;
+}
 static std::vector<std::string> g_tn_set(1);    // (tuner names by id: [0] "")
 int nv_tuner_id(const char *name)
 {
@@ -4361,10 +4391,12 @@ const char *nv_tuner_name(int tid)
     std::lock_guard<std::mutex> lk(g_vc_mu);
     return tid > 0 && (size_t)tid < g_tn_set.size() ? g_tn_set[(size_t)tid].c_str() : "";
 }
-int nv_voicing_id_t(const double *t, nv_vkmask mask, int tid)
+int nv_voicing_id_t(const double *t, nv_vkmask mask, int tid) { return nv_voicing_id_o(t, mask, tid, 0); }
+int nv_voicing_id_o(const double *t, nv_vkmask mask, int tid, int oid)
 {
     mask &= NV_VK_N >= NV_VKMASK_BITS ? ~(nv_vkmask)0 : NV_VK_BIT(NV_VK_N) - 1;
-    if (!mask && tid <= 0)
+    oid = std::max(0, oid);
+    if (!mask && tid <= 0 && !oid)
         return 0;
     std::array<double, NV_VK_N> a{};
     for (int i = 0; i < NV_VK_N; i++)
@@ -4372,11 +4404,11 @@ int nv_voicing_id_t(const double *t, nv_vkmask mask, int tid)
     tid = std::max(0, tid);
     std::lock_guard<std::mutex> lk(g_vc_mu);
     for (size_t i = 1; i < g_vc_set.size(); i++)
-        if (g_vc_set[i].mask == mask && g_vc_set[i].tid == tid && g_vc_set[i].t == a)
+        if (g_vc_set[i].mask == mask && g_vc_set[i].tid == tid && g_vc_set[i].oid == oid && g_vc_set[i].t == a)
             return (int)i;
     if (g_vc_set.size() >= 2048)
         return -1;                          // (full: the caller keeps what it had)
-    g_vc_set.push_back(VcSet{a, mask, tid});
+    g_vc_set.push_back(VcSet{a, mask, tid, oid});
     return (int)g_vc_set.size() - 1;
 }
 int nv_voicing_id(const double *t, nv_vkmask mask) { return nv_voicing_id_t(t, mask, 0); }
@@ -4492,6 +4524,12 @@ void nv_voicing_apply_organ(OrganSpec *o, const double *t, nv_vkmask mask)
 // (the lock held: the organ o as setting vid has it)
 static const OrganSpec *voice_organ(const OrganSpec *o, int vid)
 {
+    // (a user organ in place of a pipe organ: the setting's oid -- then its knobs on it, as on any)
+    if (o && o->wind && !o->hwind && vid > 0 && (size_t)vid < g_vc_set.size()) {
+        const int oid = g_vc_set[(size_t)vid].oid;
+        if (oid > 0 && (size_t)oid < g_uorg.size())
+            o = g_uorg[(size_t)oid];
+    }
     const bool pipe = o && o->wind && !o->hwind && o->wsc > 0.0;
     const bool wheel = o && o->n_cn > 0 && o->leak && !o->wind;
     if (!o || (o->n_choir <= 0 && !o->hwind && !pipe && !wheel && !o->hit) || vid <= 0 || (size_t)vid >= g_vc_set.size())
@@ -4535,8 +4573,8 @@ const NoteClass *nv_voice_variant(const NoteClass *k, int vid)
     if (!k || vid <= 0)
         return k;
     std::lock_guard<std::mutex> lk(g_vc_mu);
-    if ((size_t)vid >= g_vc_set.size() || !g_vc_set[(size_t)vid].mask)
-        return k;                           // (a tuning alone moves no class: its cache's table)
+    if ((size_t)vid >= g_vc_set.size() || (!g_vc_set[(size_t)vid].mask && !g_vc_set[(size_t)vid].oid))
+        return k;                           // (a tuning alone moves no class: its cache's table; a user organ does)
     VoicedClass &e = g_vc_made[std::make_pair(k, vid)];
     if (e.made && nv::own::same(e.base, *k))
         return e.made.get();
