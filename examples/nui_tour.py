@@ -207,7 +207,8 @@ def tour(nvx, out, layout, session, ps, keep_ppm):
               'call {"call":"pipe_new","type":"trumpet","length":0.25,"from":"audsley:AudsleyTrumpetProperties"}',
               'call {"call":"rank_new","pipe":"my:p1"}',
               'call {"call":"organ_division","add":"audsley:div6"}',
-              'call {"call":"stop_add","rank":"my:r1","division":0}', "wait 4000",
+              'call {"call":"stop_add","rank":"my:r1","division":0}',
+              'call {"call":"division_new","from":"audsley:div0"}', "wait 4000",
               parts, "wait 300", builder, "wait 500", "page 0", "wait 300", "tap %.0f %.0f" % B["row"][:2], "wait 400"]
     shot("pipe_mine")
     steps += ["page 1", "wait 300", "tap %.0f %.0f" % B["row"][:2], "wait 400"]

@@ -42,6 +42,11 @@ struct BuilderUi {
     bool was_busy = false;
     std::string add_div;                // (ADD TO ORGAN's division: the one last made or looked at, else the organ's first)
     bool div_open = false;              // (its choices open over the rank's values)
+    // (a choice key's menu, open over the chosen one's page: its key, page and one; its words; the
+    //  one tapped, for the key to take on its next drawing)
+    std::string pick_id, pick_label, pick_sel, pick_done_for;
+    int pick_page = -1, pick_now = 0, pick_done = -1;
+    std::vector<std::string> pick_names;
     int f_type = -1, f_len = -1;        // (the filter: PIPE_TYPE, LENGTH -- -1 any)
     int finding = 0;                    // (its choices open over the list: 1 the types, 2 the lengths)
 };
@@ -211,14 +216,30 @@ inline void bd_knob(App &a, const BdKnob &k, float cx, float cy, float ks, float
     }
 }
 
-// A CHOICE OF THE CONSTRUCTION: its value on a key, a tap the next one; its label under it
+// A CHOICE OF THE CONSTRUCTION: its value on a key, a tap its menu (every choice at once, Ben
+// 2026-12-05: "All of the cycling buttons should have a selector menu"); its label under it
 inline void bd_choice(App &a, const char *id, float cx, float cy, float w, float h, const std::string &label,
                       const std::vector<std::string> &names, int now, int was, const std::function<void(int)> &set)
 {
+    BuilderUi &C = g_bd;
     const int n = (int)names.size();
+    if (C.pick_done_for == id) {                // (chosen in its menu)
+        C.pick_done_for.clear();
+        if (C.pick_done >= 0 && C.pick_done < n && C.pick_done != now) {
+            set(C.pick_done);
+            now = C.pick_done;
+        }
+    }
     const float fs = a.tab ? 21 : 14;   // (a long name -- a division's -- fitted to its key)
-    if (button(a, id, cx - w / 2, cy - h / 2, w, h, fit(a, a.bold, fs, now >= 0 && now < n ? names[(size_t)now] : "?", w - 14), false, true, fs))
-        set((now + 1) % n);
+    if (button(a, id, cx - w / 2, cy - h / 2, w, h, fit(a, a.bold, fs, now >= 0 && now < n ? names[(size_t)now] : "?", w - 30) + " \xe2\x96\xbe",
+               false, true, fs)) {
+        C.pick_id = id;
+        C.pick_label = label;
+        C.pick_names = names;
+        C.pick_now = now;
+        C.pick_page = C.page;
+        C.pick_sel = C.sel[C.page];
+    }
     label_c(a, a.bold, 14, cx, cy + h / 2 + 4, SILK_DIM, label, w + 30);
     if (now != was)
         text_c(a, a.font, 14, cx, cy + h / 2 + 6 + a.lh(14), OWN, T("changed"));
@@ -780,6 +801,27 @@ inline void draw_builder(App &a)
     // ---- THE CHOSEN ONE (right; the phone's body: BACK, its keys beside it, its name under them) ----
     look::tray(a, RX, BY, RW, Y1 - BY, 9);
     const float rowY = BY + (PH ? 8 : 10), KH = PH ? 40 : BH;
+    // (a choice key's menu: over the whole page, CANCEL first; a tap chooses and shuts it)
+    if (!C.pick_id.empty() && (C.pick_page != C.page || C.pick_sel != C.sel[C.page]))
+        C.pick_id.clear();
+    if (!C.pick_id.empty()) {
+        text(a, a.bold, 14, RX + 12, rowY, SILK, fit(a, a.bold, 14, C.pick_label, RW - 24));
+        const int n = (int)C.pick_names.size() + 1;
+        const int gc = std::min(n, PH || IP ? 5 : 4);
+        const float cw2 = (RW - 24 - (gc - 1) * 8) / gc, ch = PH ? 40 : IP ? 48 : 56, gy = rowY + a.lh(14) + 10;
+        for (int i = 0; i < n; i++) {
+            const float cx = RX + 12 + (i % gc) * (cw2 + 8), cy = gy + (i / gc) * (ch + 8);
+            const std::string w = i == 0 ? T("CANCEL") : C.pick_names[(size_t)i - 1];
+            if (button(a, (C.pick_id + ":" + std::to_string(i)).c_str(), cx, cy, cw2, ch, fit(a, a.bold, BS, w, cw2 - 12), i - 1 == C.pick_now, true, BS)) {
+                if (i > 0) {
+                    C.pick_done_for = C.pick_id;
+                    C.pick_done = i - 1;
+                }
+                C.pick_id.clear();
+            }
+        }
+        return;
+    }
     const float kbw = PH ? (C.page == 3 ? 128 : 150) : IP ? 180 : 240;
     if (C.page != 1)
         C.div_open = false;
@@ -1087,15 +1129,29 @@ inline void draw_builder(App &a)
         group(T("YOURS"), [&](const J &x2) { return !here(x2) && flag(&x2, "mine"); });
         group(T("AUDSLEY'S ORGAN"), [&](const J &x2) { return !here(x2) && str(&x2, "source") == "audsley"; });
         group(T("THE CHURCH ORGAN"), [&](const J &x2) { return !here(x2) && str(&x2, "source") == "church"; });
-        const int gc = PH || IP ? 5 : 4;
+        const int gc = PH ? 6 : IP ? 5 : 4;   // (the phone's: the groups run on, a heading a cell -- its body is short)
         const float gx = RX + 12, cw2 = (RW - 24 - (gc - 1) * 6) / gc, ch = PH ? 32 : IP ? 34 : 44;
         const float gy = PH ? rowY : y + 4;
         if (PH)                                  // (its keys row covered)
             look::tray(a, RX, BY, RW, Y1 - BY, 9);
+        // (a group's heading starts a row -- unless the rows would run past the page: then they run on)
+        int rows = 0, cc = 0;
+        for (const Cell &c : cells) {
+            if (c.id.empty() && cc) {
+                cc = 0;
+                rows++;
+            }
+            if (++cc == gc) {
+                cc = 0;
+                rows++;
+            }
+        }
+        rows += cc > 0;
+        const bool run_on = PH || gy + rows * (ch + 6) > Y1 - 8;
         int col = 0;
         float yy = gy;
         for (const Cell &c : cells) {
-            if (c.id.empty() && col) {           // (a group's heading starts a row)
+            if (c.id.empty() && col && !run_on) {
                 col = 0;
                 yy += ch + 6;
             }
