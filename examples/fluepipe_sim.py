@@ -365,6 +365,17 @@ STOPS.update({
     "a_compmixture": _a_flue(_a_dc(4.10, 4, 16), 16, 0.25, 0.32, A_PEDAL),
 })
 
+# AUDSLEY'S OPEN WOOD FLUTES VOICED AS THE LITERATURE's FLUTE (Ben 2026-12-05, flute_ear_takes
+# --centred take e: "e sounds perfect"). Fletcher & Douglas (JASA 68, 1980) and Pykett: a flute's
+# upper lip centred on the jet ("zero or thereabouts": the even harmonics weak, the hollow tone),
+# its cut-up high (an open flute's at least 13 mm at middle C, a principal's 9.5), and the jet's
+# swing at the lip where Fletcher's measurements fit, ~2 jet widths (sat; every other stop keeps
+# ETA_SAT's 3, as approved). At 1/3, offset 1.0, swing 3 these came out BRIGHTER than his
+# principals (middle C h2/h3/h4 -3/-10/-15 dB); now -32/-21/-47 (Claribel, Hohlflote measured:
+# h3 25-30 dB down). Audsley leaves these to the voicer: named, by ear.
+for _k in ("a_majorflute8", "a_minorflute4", "a_orchflute4"):
+    STOPS[_k].update(cutup=0.60, offset=0.10, sat=2.0)
+
 
 def geometry(stop, f0, toe=True):
     """The pipe's dimensions at sounding pitch f0: radius, mouth width B,
