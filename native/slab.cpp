@@ -6760,13 +6760,13 @@ struct Part {
             if (console_on()) {             // (a console's key: the pipes its routes open, each once)
                 note_touch[std::make_pair(ch, note)] = tf;
                 bool got = false;
-                for (ConKey &k : con_keys)
+                for (ConKey &k : con_keys_of[pid])
                     if (k.ch == ch && k.note == note) {
                         k.vel = vel, k.tf = tf, got = true;
                         break;
                     }
                 if (!got)
-                    con_keys.push_back(ConKey{ch, note, vel, tf});
+                    con_keys_of[pid].push_back(ConKey{ch, note, vel, tf});
                 con_sync(n0, ch, note);
                 return;
             }
@@ -9159,15 +9159,28 @@ struct Part {
         int ch, note, stop, tab, vel;
         double tf;
     };
-    std::vector<ConKey> con_keys;
-    std::vector<std::pair<int, int>> con_pipes;     // (pipe stop, pipe key) held
+    // A CONSOLE's HELD KEYS AND OPEN PIPES, its part's own (live.console[pid]): the
+    // patch in use's through con_keys_of[pid] / con_pipes_of[pid]. One list for the engine let the
+    // sweep test every pipe against the patch it had in use -- the first part's --
+    // so a console on any other part (a drum part picked to Audsley's organ) had
+    // its pipes let go a block after they spoke (Ben, 2026-12-04: "only an attack")
+    std::map<long long, std::vector<ConKey>> con_keys_of;
+    std::map<long long, std::vector<std::pair<int, int>>> con_pipes_of;     // (pipe stop, pipe key) held
     bool console_on() const { return patches[cur].organ && patches[cur].organ->console; }
     bool con_holds(const Key &k)
     {
-        if (con_pipes.empty() || std::get<0>(k) != pid || !patches[cur].organ)
+        const long long kp = std::get<0>(k);
+        auto it = con_pipes_of.find(kp);
+        if (it == con_pipes_of.end() || it->second.empty())
             return false;
-        for (const auto &pp : con_pipes)
-            if (std::get<2>(k) == pp.second && std::get<3>(k) == rank_layer(patches[cur].organ, pp.first))
+        const OrganSpec *og = nullptr;              // (the pipe's own part's organ, live's console.get(k[0]))
+        for (const Patch &p : patches)
+            if (p.pid == kp && !p.gone && p.organ && p.organ->console)
+                og = p.organ;
+        if (!og)
+            return false;
+        for (const auto &pp : it->second)
+            if (std::get<2>(k) == pp.second && std::get<3>(k) == rank_layer(og, pp.first))
                 return true;
         return false;
     }
@@ -9181,7 +9194,7 @@ struct Part {
         std::vector<std::pair<std::pair<int, int>, std::vector<ConHold>>> want;
         std::map<std::pair<int, int>, size_t> wat;
         static thread_local int rt[1024][4];
-        for (const ConKey &k : con_keys) {
+        for (const ConKey &k : con_keys_of[pid]) {
             const int n = std::min(1024, nv_console_routes(og, kbd_of(patches[cur], k.ch), k.note, su.data(), rt, 1024));
             for (int q = 0; q < n; q++) {
                 auto pk = std::make_pair(rt[q][2], rt[q][3]);
@@ -9193,15 +9206,15 @@ struct Part {
                 want[it->second].second.push_back(ConHold{k.ch, k.note, rt[q][0], rt[q][1], k.vel, k.tf});
             }
         }
-        std::set<std::pair<int, int>> had(con_pipes.begin(), con_pipes.end());
-        for (const auto &pp : con_pipes)
+        std::set<std::pair<int, int>> had(con_pipes_of[pid].begin(), con_pipes_of[pid].end());
+        for (const auto &pp : con_pipes_of[pid])
             if (!wat.count(pp))
                 S.release(Key(pid, PIPE_CH, pp.second, rank_layer(og, pp.first)), n0);
         {
             std::set<int> keys;
             for (const auto &w : want)
                 keys.insert(w.first.second);
-            for (const auto &pp : con_pipes)        // (a pipe key nothing holds: its note's state)
+            for (const auto &pp : con_pipes_of[pid])        // (a pipe key nothing holds: its note's state)
                 if (!keys.count(pp.second)) {
                     note_touch.erase(std::make_pair(PIPE_CH, pp.second));
                     note_groove.erase(std::make_pair(PIPE_CH, pp.second));
@@ -9245,9 +9258,9 @@ struct Part {
             note_groove[std::make_pair(PIPE_CH, pkey)] = gv;
             draw_rank(*T, PIPE_CH, pkey, pstop, n0, home);
         }
-        con_pipes.clear();
+        con_pipes_of[pid].clear();
         for (const auto &w : want)
-            con_pipes.push_back(w.first);
+            con_pipes_of[pid].push_back(w.first);
     }
 
     void organ_strike(const nv::live::Template &T, int ch, int note, int vel, long long n0, double tf = 1.0)
@@ -9931,9 +9944,9 @@ struct Part {
             return;
         }
         if (patches[cur].organ && console_on()) {      // a console's key: its pipes let go where no other route holds them
-            for (size_t i = 0; i < con_keys.size(); i++)
-                if (con_keys[i].ch == ch && con_keys[i].note == note) {
-                    con_keys.erase(con_keys.begin() + (long)i);
+            for (size_t i = 0; i < con_keys_of[pid].size(); i++)
+                if (con_keys_of[pid][i].ch == ch && con_keys_of[pid][i].note == note) {
+                    con_keys_of[pid].erase(con_keys_of[pid].begin() + (long)i);
                     con_sync(n0);
                     break;
                 }
@@ -10708,8 +10721,8 @@ struct Part {
             if (S.i4[I4_fx][q] >= 0 && (double)n0 < S.mp_toff[S.i4[I4_fx][q]])
                 S.mp_toff[S.i4[I4_fx][q]] = (double)n0;
         down.clear();
-        con_keys.clear();                       // (a console's keys and pipes: all let go above)
-        con_pipes.clear();
+        con_keys_of.clear();                    // (a console's keys and pipes, every part's: all let go above)
+        con_pipes_of.clear();
         roll_gen.clear();                       // (a held roll strikes no more)
         pedalled.clear();
         cutting.clear();

@@ -329,6 +329,35 @@ int nv_host::run(int argc, char **argv)
                         }
                     }
                 }
+                {                                       // --pick-at=S:P[.V][@ROW][,...]: a part's tone picked (the first's unless @ROW), as the picker does (P.V a variation; 128+K a kit)
+                    std::string pk = opt(argc, argv, "pick-at", "");
+                    for (size_t a = 0; a < pk.size();) {
+                        size_t z = pk.find(',', a);
+                        std::string one = pk.substr(a, z == std::string::npos ? std::string::npos : z - a);
+                        a = z == std::string::npos ? pk.size() : z + 1;
+                        size_t c = one.find(':');
+                        if (c == std::string::npos || (long long)(atof(one.substr(0, c).c_str()) * SR) / BLK != b)
+                            continue;
+                        std::string t = one.substr(c + 1);
+                        size_t row = 0;
+                        if (t.find('@') != std::string::npos) {
+                            row = (size_t)atoi(t.c_str() + t.find('@') + 1);
+                            t = t.substr(0, t.find('@'));
+                        }
+                        const size_t d = t.find('.');
+                        int sp = atoi(t.c_str());
+                        if (d != std::string::npos) {
+                            const int v = atoi(t.c_str() + d + 1);
+                            sp = -1;
+                            for (size_t j = 0; j < E.vpv.size(); j++)
+                                if (E.vpv[j][0] == atoi(t.c_str()) && (E.vpv[j][1] & 4095) == v)
+                                    sp = 256 + (int)j;
+                        }
+                        if (sp >= 0)
+                            pick_row(row, sp);
+                        fprintf(stderr, "nvlive: pick %s (%d) on row %zu at block %lld\n", t.c_str(), sp, row, b);
+                    }
+                }
                 {                                       // --tuner-at=S:NAME: a tuner switched to, in step
                     std::string ta = opt(argc, argv, "tuner-at", "");
                     size_t c = ta.find(':');
