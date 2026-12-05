@@ -113,7 +113,8 @@ HELP = {
      'intro': 'Every patch, to play on the selected part.',
      'terms': [['Families (left)',
                 "★ Favourites, All, the sixteen General MIDI families, Drum kits, and the MT-32's and CM-64's own "
-                'tones.'],
+                'tones. My organs, once you have one: the organs you have built, each played on the frame of the '
+                'organ it was built on (its keyboards and swell boxes), and saved beside the session.'],
                ['Standards (under the search)',
                 "ALL, or a standard: GM1, GM2, GS1 (the SC-55's), GS2 (SC-88), GS3 (SC-88 Pro), GS4 (SC-8850), or CVT1 "
                 "(Clavitone's own). A standard shows every patch a file written for it can select: GM2 includes GM1's, "

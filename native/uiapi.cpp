@@ -217,11 +217,15 @@ J parts_of(nv_host *h)
     int n = nv_host_parts(h, nullptr, 0);
     std::vector<nv_host_partinfo> ps((size_t)std::max(0, n));
     n = nv_host_parts(h, ps.data(), n);
+    const std::vector<panel::PartRow> rr = h->part_rows();      // (their whole keys: a user organ in the voicing id)
     J a = sess::arr();
     for (int i = 0; i < n && i < (int)ps.size(); i++) {
         const nv_host_partinfo &p = ps[(size_t)i];
         J o = sess::obj();
         o.o["row"] = sess::integer(p.row);
+        if (const int vid = !p.drums && (size_t)i < rr.size() ? (rr[(size_t)i].var >> 20) & 2047 : 0)
+            if (const nv_host::UOrgan *u = h->uorg_by_oid(nv_voicing_oid(vid)))
+                o.o["organ"] = sess::str(u->id);        // (the player's own organ: its id, organs.json's)
         o.o["program"] = sess::integer(p.program);
         o.o["variation"] = sess::integer(p.variation);
         o.o["drums"] = sess::boolean(p.drums != 0);

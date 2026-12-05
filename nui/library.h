@@ -25,6 +25,7 @@ struct Patch {
     std::string name, desc, search;     // (desc: its few words, about.json's; search: its number, name, words and family, lower case)
     std::vector<std::string> stds;      // (the standards it answers to: about.json's std -- GM1, GM2, GS1..GS4, CVT1)
     std::string tag;                    // (...said on its tile: "GS3", "GM2 GS1")
+    std::string organ;                  // (the player's own organ: its id in organs.json; "" a built-in voice)
 };
 
 // THE STANDARDS' FILTERS (Ben 2026-11-25): a standard shows what a file of it can
@@ -64,15 +65,21 @@ static LibUi g_lib;
 
 inline std::string fav_key(const Patch &p)
 {
+    if (!p.organ.empty())
+        return "u:" + p.organ;          // (its frame's program and variation are another voice's)
     return std::string(p.drums ? "1:" : "0:") + std::to_string(p.program) + "." + std::to_string(p.variation);
 }
 inline std::string fam_of(const Patch &p)
 {
+    if (!p.organ.empty())
+        return "mine";
     return p.drums ? "drums" : p.variation == 127 ? "mt32" : p.variation == 126 ? "cm32p" : std::to_string(p.program >> 3);
 }
 inline std::string fam_label(const Patch &p)
 {
     // (English: the search's words, kept as they are; translated where drawn)
+    if (!p.organ.empty())
+        return N_("My organs");
     return p.drums ? N_("Drum kits") : p.variation == 127 ? "MT-32" : p.variation == 126 ? "CM-64 PCM"   // i18n-skip (a product's name)
                                                                                        : FAMILY_NAMES[(p.program >> 3) & 15];
 }
@@ -99,10 +106,15 @@ inline void lib_load(App &a)
             p.variation = (int)num(&x, "variation");
             p.drums = flag(&x, "drums");
             p.name = str(&x, "name");
-            if (const J *d = descs && !p.drums ? descs->get(std::to_string(p.program) + "." + std::to_string(p.variation)) : nullptr;
+            p.organ = str(&x, "organ");
+            if (!p.organ.empty()) {             // (ours: CVT1's, no standard's)
+                p.stds.push_back("CVT1");      // i18n-skip (a standard's name)
+                p.tag = "CVT1";                 // i18n-skip
+            }
+            if (const J *d = descs && !p.drums && p.organ.empty() ? descs->get(std::to_string(p.program) + "." + std::to_string(p.variation)) : nullptr;
                 d && d->is(J::STR))
                 p.desc = d->s;
-            if (const J *sd = p.drums ? (kstd ? kstd->get(std::to_string(p.program)) : nullptr)
+            if (const J *sd = !p.organ.empty() ? nullptr : p.drums ? (kstd ? kstd->get(std::to_string(p.program)) : nullptr)
                                       : (stdm ? stdm->get(std::to_string(p.program) + "." + std::to_string(p.variation)) : nullptr);
                 sd && sd->is(J::ARR))
                 for (const J &e : sd->a)
@@ -130,7 +142,7 @@ inline std::string patch_desc(App &a, const J *part)
     if (!L.loaded)
         lib_load(a);
     const J *d = L.about.get("desc");
-    if (!d || !part || flag(part, "drums"))
+    if (!d || !part || flag(part, "drums") || !str(part, "organ").empty())     // (a user organ: not its frame's words)
         return "";
     const J *e = d->get(std::to_string((int)num(part, "program")) + "." + std::to_string((int)num(part, "variation")));
     return e && e->is(J::STR) ? e->s : "";
@@ -138,6 +150,8 @@ inline std::string patch_desc(App &a, const J *part)
 
 inline bool is_cur(const Patch &p, const J *q)
 {
+    if (q && str(q, "organ") != p.organ)  // (a user organ by its id: its frame's program and variation another voice's)
+        return false;
     return q && flag(q, "drums") == p.drums && (int)num(q, "program") == p.program &&
            (p.drums || (int)num(q, "variation") == p.variation);
 }
@@ -222,6 +236,11 @@ inline void draw_library(App &a)
     fams.push_back({"drums", T("Drum kits")});
     fams.push_back({"mt32", "MT-32"});
     fams.push_back({"cm32p", "CM-64 PCM"});   // i18n-skip (a product's name)
+    for (const Patch &p : L.patches)    // (the player's own organs: once there is one)
+        if (!p.organ.empty()) {
+            fams.push_back({"mine", T("My organs")});
+            break;
+        }
     const bool T = a.tab, PH = a.ph;    // (the iPad's: its card from y 210 to card_y1 + 6; the phone's from 106; nui::T below, past it)
     const float FX = PH ? 14 : T ? 20 : 34, FY = PH ? 112 : T ? 218 : 356, fw = PH ? 140 : 196, fh = PH ? 40 : 44, fg = 6,
                 Y1 = card_y1(a);

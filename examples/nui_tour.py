@@ -37,6 +37,7 @@ STATES = [
     ("drawbar", dict(program=16, variation=0), ["stops", "amp", "piano"]),
     ("church", dict(program=19, variation=0), ["stops"]),
     ("audsley", dict(program=19, variation=40), ["stops", "parts"]),     # (a console organ: the card its part's keyboard's)
+    ("myorgan", dict(pick=0x10000), ["library", "parts", "stops"]),   # (a user organ: organs.json's first, MY ORGANS)
     ("harmonium", dict(program=20, variation=0), ["stops"]),
     ("piano", dict(program=0, variation=0), ["piano", "voice", "amp", "library"]),
     ("upright", dict(program=1, variation=0), ["voice"]),
@@ -118,6 +119,8 @@ def picks(nvx):
 
 
 def pick_for(ps, want):
+    if "pick" in want:                  # (a pick as it is: the player's own organ, organs.json's)
+        return want["pick"]
     for p in ps:
         if "family" in want:
             if want["family"].lower() in json.dumps(p).lower():
@@ -157,6 +160,16 @@ def tour(nvx, out, layout, session, ps, keep_ppm):
     else:
         with open(sess, "w") as fh:
             fh.write("{}\n")
+    # THE PLAYER's OWN ORGAN beside it (the myorgan state's): Audsley's described,
+    # less its Trumpet, on his frame
+    sys.path.insert(0, os.path.join(HERE, "examples"))
+    import organ_construct as OC
+    desc = json.loads(OC.organ_json("audsley"))
+    desc["stops"] = [x for x in desc["stops"] if x["name"] != "trumpet 8"]
+    desc["stop_rows"] = [[n for n in r if n != "trumpet 8"] for r in desc["stop_rows"]]
+    desc["crescendo_order"] = [n for n in desc["crescendo_order"] if n != "trumpet 8"]
+    with open(os.path.join(d, "organs.json"), "w") as fh:
+        json.dump({"organs": [{"id": "organ-1", "name": "Chapel in the attic", "frame": [19, 40], "desc": desc}]}, fh)
     steps = ["wait 3000"]
     shots = []
     for name, want, cards in STATES:
