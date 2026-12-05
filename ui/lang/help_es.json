@@ -4176,8 +4176,8 @@
   "t": "ÓRGANOS…"
  },
  "builder/terms/1/1": {
-  "en": "Back to the organs: a new copy of a built-in organ, or one of yours to voice further.",
-  "t": "De vuelta a los órganos: una copia nueva de un órgano incorporado, o uno de los suyos para seguir armonizándolo."
+  "en": "Back to the organs. COPY: a built-in organ to voice further. EMPTY: only its console (keyboards, divisions, swell boxes, couplers), no ranks: build one from scratch with NEW. Or one of yours.",
+  "t": "De vuelta a los órganos. COPIA: un órgano incorporado para seguir armonizándolo. VACÍO: solo su consola (teclados, divisiones, cajas expresivas, acoplamientos), sin hileras: constrúyalo desde cero con NUEVO. O uno de los suyos."
  },
  "builder/terms/2/0": {
   "en": "SAVE…",
@@ -4420,7 +4420,7 @@
   "t": "Espacio"
  },
  "builder/terms/34/1": {
-  "en": "A console has room for a few more stops (7 to each controller of its stop word); the STOP page says how many.",
-  "t": "Una consola tiene espacio para algunos registros más (7 por cada controlador de su palabra de registros); la página REGISTRO dice cuántos."
+  "en": "An organ holds up to 63 stops (couplers and tremulants among them) and 47 ranks of its own; a copy of a built-in organ is nearly full, an empty one has the room. The STOP page says how many.",
+  "t": "Un órgano admite hasta 63 registros (acoplamientos y trémolos incluidos) y 47 hileras propias; una copia de un órgano incorporado está casi llena, uno vacío tiene el espacio. La página REGISTRO dice cuántos."
  }
 }

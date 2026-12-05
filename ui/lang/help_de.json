@@ -4176,8 +4176,8 @@
   "t": "ORGELN…"
  },
  "builder/terms/1/1": {
-  "en": "Back to the organs: a new copy of a built-in organ, or one of yours to voice further.",
-  "t": "Zurück zu den Orgeln: eine neue Kopie einer eingebauten Orgel, oder eine Ihrer eigenen zum Weiterintonieren."
+  "en": "Back to the organs. COPY: a built-in organ to voice further. EMPTY: only its console (keyboards, divisions, swell boxes, couplers), no ranks: build one from scratch with NEW. Or one of yours.",
+  "t": "Zurück zu den Orgeln. KOPIE: eine eingebaute Orgel zum Weiterintonieren. LEER: nur ihr Spieltisch (Manuale, Werke, Schwellkästen, Koppeln), keine Reihen: mit NEU von Grund auf bauen. Oder eine Ihrer eigenen."
  },
  "builder/terms/2/0": {
   "en": "SAVE…",
@@ -4420,7 +4420,7 @@
   "t": "Platz"
  },
  "builder/terms/34/1": {
-  "en": "A console has room for a few more stops (7 to each controller of its stop word); the STOP page says how many.",
-  "t": "Ein Spieltisch hat Platz für einige weitere Register (7 je Controller seines Registerworts); die Seite REGISTER sagt, wie viele."
+  "en": "An organ holds up to 63 stops (couplers and tremulants among them) and 47 ranks of its own; a copy of a built-in organ is nearly full, an empty one has the room. The STOP page says how many.",
+  "t": "Eine Orgel fasst bis zu 63 Register (Koppeln und Tremulanten mitgezählt) und 47 eigene Reihen; eine Kopie einer eingebauten Orgel ist fast voll, eine leere hat den Platz. Die Seite REGISTER sagt, wie viele."
  }
 }

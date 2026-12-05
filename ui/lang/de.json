@@ -1128,5 +1128,10 @@
  "CHANGE": "ÄNDERN",
  "Voicing it again at {0}.": "Wird bei {0} neu intoniert.",
  "COPY": "KOPIEREN",
- "Copied as {0}: voicing it for its length.": "Kopiert als {0}: wird für seine Fußlage intoniert."
+ "Copied as {0}: voicing it for its length.": "Kopiert als {0}: wird für seine Fußlage intoniert.",
+ "COPY: a built-in organ to voice; the built-in one is never changed. EMPTY: only its console (keyboards, divisions, couplers), no ranks: build it from scratch.": "KOPIE: eine eingebaute Orgel zum Intonieren; die eingebaute bleibt unverändert. LEER: nur ihr Spieltisch (Manuale, Werke, Koppeln), keine Reihen: von Grund auf bauen.",
+ "COPY: AUDSLEY": "KOPIE: AUDSLEY",
+ "COPY: CHURCH": "KOPIE: KIRCHE",
+ "EMPTY: AUDSLEY": "LEER: AUDSLEY",
+ "EMPTY: CHURCH": "LEER: KIRCHE"
 }

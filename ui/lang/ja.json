@@ -1128,5 +1128,10 @@
  "CHANGE": "変更",
  "Voicing it again at {0}.": "{0}で整音し直しています。",
  "COPY": "複製",
- "Copied as {0}: voicing it for its length.": "{0}として複製:そのフィートに整音中。"
+ "Copied as {0}: voicing it for its length.": "{0}として複製:そのフィートに整音中。",
+ "COPY: a built-in organ to voice; the built-in one is never changed. EMPTY: only its console (keyboards, divisions, couplers), no ranks: build it from scratch.": "コピー:内蔵オルガンを複製して整音(内蔵のものは変わりません)。空:そのコンソール(鍵盤、鍵盤部、カプラー)だけで列なし。ゼロから作ります。",
+ "COPY: AUDSLEY": "コピー:オーズリー",
+ "COPY: CHURCH": "コピー:教会",
+ "EMPTY: AUDSLEY": "空:オーズリー",
+ "EMPTY: CHURCH": "空:教会"
 }

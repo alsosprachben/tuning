@@ -4176,8 +4176,8 @@
   "t": "オルガン…"
  },
  "builder/terms/1/1": {
-  "en": "Back to the organs: a new copy of a built-in organ, or one of yours to voice further.",
-  "t": "オルガン一覧に戻る:内蔵オルガンの新しいコピー、または整音を続ける自分のオルガン。"
+  "en": "Back to the organs. COPY: a built-in organ to voice further. EMPTY: only its console (keyboards, divisions, swell boxes, couplers), no ranks: build one from scratch with NEW. Or one of yours.",
+  "t": "オルガン一覧に戻る。コピー:内蔵オルガンを複製して整音。空:そのコンソール(鍵盤、鍵盤部、スウェルボックス、カプラー)だけで列なし。新規でゼロから作ります。または自分のオルガン。"
  },
  "builder/terms/2/0": {
   "en": "SAVE…",
@@ -4420,7 +4420,7 @@
   "t": "空き"
  },
  "builder/terms/34/1": {
-  "en": "A console has room for a few more stops (7 to each controller of its stop word); the STOP page says how many.",
-  "t": "コンソールにはあと数ストップ分の空きがあります(ストップワードのコントローラー1つにつき7つ)。ストップのページに残り数が出ます。"
+  "en": "An organ holds up to 63 stops (couplers and tremulants among them) and 47 ranks of its own; a copy of a built-in organ is nearly full, an empty one has the room. The STOP page says how many.",
+  "t": "オルガンには最大63ストップ(カプラーとトレモロを含む)と固有の列47まで入ります。内蔵オルガンのコピーはほぼ満杯で、空のオルガンなら余裕があります。ストップのページに残り数が出ます。"
  }
 }

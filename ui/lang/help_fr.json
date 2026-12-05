@@ -4176,8 +4176,8 @@
   "t": "ORGUES…"
  },
  "builder/terms/1/1": {
-  "en": "Back to the organs: a new copy of a built-in organ, or one of yours to voice further.",
-  "t": "Retour aux orgues : une nouvelle copie d’un orgue intégré, ou l’un des vôtres à harmoniser encore."
+  "en": "Back to the organs. COPY: a built-in organ to voice further. EMPTY: only its console (keyboards, divisions, swell boxes, couplers), no ranks: build one from scratch with NEW. Or one of yours.",
+  "t": "Retour aux orgues. COPIE : un orgue intégré à harmoniser encore. VIDE : seulement sa console (claviers, plans, boîtes expressives, accouplements), sans rangs : à construire de zéro avec NOUVEAU. Ou l’un des vôtres."
  },
  "builder/terms/2/0": {
   "en": "SAVE…",
@@ -4420,7 +4420,7 @@
   "t": "Place"
  },
  "builder/terms/34/1": {
-  "en": "A console has room for a few more stops (7 to each controller of its stop word); the STOP page says how many.",
-  "t": "Une console a de la place pour quelques jeux de plus (7 par contrôleur de son mot de registres) ; la page JEU dit combien."
+  "en": "An organ holds up to 63 stops (couplers and tremulants among them) and 47 ranks of its own; a copy of a built-in organ is nearly full, an empty one has the room. The STOP page says how many.",
+  "t": "Un orgue contient jusqu’à 63 jeux (accouplements et trémolos compris) et 47 rangs propres ; une copie d’un orgue intégré est presque pleine, un orgue vide a la place. La page JEU dit combien."
  }
 }

@@ -1121,7 +1121,9 @@ HELP['builder'] = {
              'seconds. The part plays the new organ as soon as it is built, with your stops still drawn.',
     'terms': [
         'The organ',
-        ['ORGANS…', 'Back to the organs: a new copy of a built-in organ, or one of yours to voice further.'],
+        ['ORGANS…', 'Back to the organs. COPY: a built-in organ to voice further. EMPTY: only its console '
+                    '(keyboards, divisions, swell boxes, couplers), no ranks: build one from scratch with NEW. '
+                    'Or one of yours.'],
         ['SAVE…', 'Keeps it as one of yours under a name: it is then in the LIBRARY under MY ORGANS, and a '
                   'session that plays it keeps it.'],
         ['REVERT', 'Every rank back to the organ as you opened it.'],
@@ -1161,8 +1163,8 @@ HELP['builder'] = {
         ['CHANGE, COPY', "On the STOP page the length and division keys start at the chosen stop's own. CHANGE "
                          'voices this stop again at the length shown (and moves it to the division shown); COPY '
                          'makes a new stop of its rank there instead, and leaves this one as it is.'],
-        ['Room', "A console has room for a few more stops (7 to each controller of its stop word); the STOP "
-                 'page says how many.'],
+        ['Room', 'An organ holds up to 63 stops (couplers and tremulants among them) and 47 ranks of its own; '
+                 "a copy of a built-in organ is nearly full, an empty one has the room. The STOP page says how many."],
     ],
 }
 

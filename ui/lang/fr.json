@@ -1128,5 +1128,10 @@
  "CHANGE": "CHANGER",
  "Voicing it again at {0}.": "Nouvelle harmonisation à {0}.",
  "COPY": "COPIER",
- "Copied as {0}: voicing it for its length.": "Copié en {0} : harmonisation à sa hauteur."
+ "Copied as {0}: voicing it for its length.": "Copié en {0} : harmonisation à sa hauteur.",
+ "COPY: a built-in organ to voice; the built-in one is never changed. EMPTY: only its console (keyboards, divisions, couplers), no ranks: build it from scratch.": "COPIE : un orgue intégré à harmoniser ; l’orgue intégré n’est jamais modifié. VIDE : seulement sa console (claviers, plans, accouplements), sans rangs : à construire de zéro.",
+ "COPY: AUDSLEY": "COPIE : AUDSLEY",
+ "COPY: CHURCH": "COPIE : ÉGLISE",
+ "EMPTY: AUDSLEY": "VIDE : AUDSLEY",
+ "EMPTY: CHURCH": "VIDE : ÉGLISE"
 }

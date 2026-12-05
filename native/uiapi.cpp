@@ -2102,7 +2102,7 @@ extern "C" char *nv_ui_call(nv_host *h, nv_ui_watch *w, const char *req)
             fv = fr->a[1].i(40);
         }
         std::string err;
-        if (!h->draft_open(id && id->is(J::STR) ? id->s : "", fp, fv, row, err)) {
+        if (!h->draft_open(id && id->is(J::STR) ? id->s : "", fp, fv, row, err, arg_i(q, "empty", 0) != 0)) {
             ok = false;
             r.o["error"] = sess::str(err.empty() ? "not opened" : err);
         } else

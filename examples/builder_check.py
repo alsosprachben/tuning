@@ -21,6 +21,8 @@ Through the host library in step (ctypes, no device, --dry), as the app:
   built up  every stop's pipe type the device's and pipe_types.py's alike; a stopped flute 4'
             from its base pipe (draft_new): voiced, an octave up; changed to 8' in place
             (draft_restop): re-voiced, an octave down, its label 8; removed, the organ as it was;
+  scratch   an empty organ on Audsley's console (its tabs, no ranks, the room left) and a stopped
+            flute 8' built up in it from its type's base pipe, played;
   reference the Major Principal's cut-up raised: every rank whose speech is scaled from its
             ("modes") follows, the rest kept; put back, every rank as opened to the bit.
 
@@ -272,6 +274,34 @@ def main_host(nvx, d):
                 back = all(full["ranks"][k]["gain"] == v["gain"] and not full["ranks"][k]["voiced"]
                            and full["ranks"][k]["build"] == v["build"] for k, v in first["ranks"].items())
                 want(back, "the reference put back (%.0f s): every rank as opened, to the bit" % sec)
+    # FROM SCRATCH: an empty organ on Audsley's console -- its couplers and tremulants, no ranks, the
+    # room the stop word and the pipe kinds leave -- and a stopped flute 8' built up in it, played
+    r = H.call({"call": "organ_draft", "row": 0, "frame": [19, 40], "empty": 1})
+    d = r.get("draft", {})
+    typed = [x for x in d.get("stops", []) if x.get("type")]
+    want(r.get("ok", True) and not typed and d.get("room", 0) >= 40 and len(d.get("stops", [])) > 0,
+         "an empty organ: %d tabs (couplers, tremulants), no ranks, room for %s (%s)"
+         % (len(d.get("stops", [])), d.get("room"), r.get("error", "ok")))
+    H.render(2.0)
+    t0 = time.time()
+    r = H.call({"call": "draft_new", "type": "stopped", "pitch": 1.0, "division": 0})
+    while r.get("ok", True):
+        H.render(0.1)
+        s = H.call({"call": "draft", "full": 0})["draft"]
+        if not s.get("busy") and (s.get("error") or s.get("playing")):
+            break
+        if time.time() - t0 > 300:
+            break
+    full = H.call({"call": "draft"})["draft"]
+    H.call({"call": "part_set", "row": 0, "channel": 0})
+    lv, xs = U.play(H, 0, {r.get("name", "")}, 2.0)
+    y = xs[int(0.25 * H.sr):]
+    P = np.abs(np.fft.rfft(y * np.hanning(len(y))))
+    f = np.fft.rfftfreq(len(y), 1.0 / H.sr)
+    pk = f[np.argmax(P * (f > 100))]
+    want(r.get("name") == "stopped flute 8" and lv > -70 and abs(pk / 261.63 - 1) < 0.03 and full.get("room") == d.get("room", 0) - 1,
+         "built from scratch in %.1f s: %r, drawn alone %.1f dB, its strongest partial %.0f Hz (c' 262), room %s (%s)"
+         % (time.time() - t0, r.get("name"), lv, pk, full.get("room"), r.get("error", s.get("error", "ok"))))
     H.d.nv_host_close(H.h)
     return wrong
 

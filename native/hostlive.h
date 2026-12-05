@@ -2365,6 +2365,7 @@ struct nv_host {
         int fp = 19, fv = 40;
         sess::J desc;                       // (now)
         sess::J first;                      // (as first opened: every rank's "old")
+        sess::J pool;                       // (its frame's built-in organ: the ranks a NEW stop takes its level from)
         std::string saved;                  // (as last saved, JSON: dirty when it differs)
         std::map<std::string, sess::J> base;    // (each rank's first build as the device voices it: the gain rule's "old")
         std::map<std::string, std::pair<double, double>> delta;    // (each voiced rank's balance move and table power move, dB)
@@ -2383,7 +2384,8 @@ struct nv_host {
     Draft draft;
     std::thread voicer;
     std::string ui_file(const char *rel) const;     // (a shipped file under ui/: presets_default_path's place)
-    bool draft_open(const std::string &id, int fp, int fv, size_t row, std::string &err);
+    // empty: the frame's console only (keyboards, divisions, couplers, tremulants), no ranks -- built from scratch
+    bool draft_open(const std::string &id, int fp, int fv, size_t row, std::string &err, bool empty = false);
     bool draft_install(std::string &err);   // (the draft's desc built and played: the parts on it picked to it)
     bool draft_voice(const std::string &rank, const sess::J &build, std::string &err);
     bool draft_stop(const std::string &stop, const std::string *label, bool remove, std::string &err);
@@ -2392,7 +2394,7 @@ struct nv_host {
     // the template's. The new stop's name back in name
     // (pipe: its pipe in place of the template's -- draft_new's; word: the new stop's name's words)
     bool draft_add(const std::string &tmpl, double pitch, int division, std::string &name, std::string &err,
-                   const sess::J *pipe = nullptr, const std::string *word = nullptr);
+                   const sess::J *pipe = nullptr, const std::string *word = nullptr, bool from_frame = false);
     // a new stop BUILT UP from a pipe type (pipe_types.json: principal, flute, stopped ...) at pitch
     // (8' = 1): the type's base pipe, its rank's level, regulation and wind from the organ's rank of
     // the same type nearest that pitch (else of the same kind) -- voiced at once

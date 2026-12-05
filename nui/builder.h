@@ -327,13 +327,14 @@ inline void draw_builder(App &a)
     if (C.choose || !on) {
         look::tray(a, X0, Y0, X1 - X0, Y1 - Y0, 9);
         float y = Y0 + 12;
-        const std::string why = T("A copy to voice, played on this part at once; the built-in organ is never changed.");
+        const std::string why = T("COPY: a built-in organ to voice; the built-in one is never changed. EMPTY: only its console "
+                                  "(keyboards, divisions, couplers), no ranks: build it from scratch.");
         for (const auto &l : wrap(a, a.font, 14, why, X1 - X0 - 24)) {
             text(a, a.font, 14, X0 + 12, y, SILK_DIM, l);
             y += LH;
         }
         y += 6;
-        const float bw = (X1 - X0 - 24 - 8) / 2;
+        const float bw = (X1 - X0 - 24 - 3 * 8) / 4;
         auto open = [&](const std::string &req) {
             J r = call(a, req);
             if (r.get("error"))
@@ -345,10 +346,20 @@ inline void draw_builder(App &a)
                 C.wait_until = ImGui::GetTime() + 30;
             }
         };
-        if (button(a, "bdnewaud", X0 + 12, y, bw, BH, T("NEW FROM AUDSLEY'S ORGAN"), false, true, BS))
-            open("{\"call\":\"organ_draft\",\"row\":" + std::to_string(a.row) + ",\"frame\":[19,40]}");
-        if (button(a, "bdnewch", X0 + 20 + bw, y, bw, BH, T("NEW FROM THE CHURCH ORGAN"), false, true, BS))
-            open("{\"call\":\"organ_draft\",\"row\":" + std::to_string(a.row) + ",\"frame\":[19,0]}");
+        static const struct {
+            const char *id, *label, *frame;
+            bool empty;
+        } NEWS[4] = {{"bdnewaud", N_("COPY: AUDSLEY"), "[19,40]", false}, {"bdnewch", N_("COPY: CHURCH"), "[19,0]", false},
+                     {"bdemptyaud", N_("EMPTY: AUDSLEY"), "[19,40]", true}, {"bdemptych", N_("EMPTY: CHURCH"), "[19,0]", true}};
+        for (int i = 0; i < 4; i++)
+            if (button(a, NEWS[i].id, X0 + 12 + i * (bw + 8), y, bw, BH, fit(a, a.bold, BS, T(NEWS[i].label), bw - 10), false, true, BS)) {
+                open("{\"call\":\"organ_draft\",\"row\":" + std::to_string(a.row) + ",\"frame\":" + NEWS[i].frame +
+                     (NEWS[i].empty ? ",\"empty\":1}" : "}"));
+                if (NEWS[i].empty) {            // (nothing to choose yet: the LIST's FIND row, its types open)
+                    C.ppage = 0;
+                    C.finding = 1;
+                }
+            }
         y += BH + 12;
         text(a, a.bold, 14, X0 + 12, y, SILK, T("MY ORGANS"));
         y += LH + 4;

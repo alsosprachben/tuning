@@ -67,6 +67,7 @@ STATES = [  # (shot, patch, card, taps after opening)
                                                              'drag 480 390 480 170 500', 'wait 300', 'drag 480 390 480 170 500']),
     # (THE ORGAN BUILDER: the organs to open; a copy of Audsley's opened, its stops; the Grand Viol's pipe and rank)
     ('builder_choose', dict(program=19, variation=40), 'builder', []),
+    ('builder_empty', dict(program=19, variation=40), 'builder', [(514, 209), 'wait 3000']),            # (EMPTY: AUDSLEY -- the types to build from)
     ('builder_list', dict(program=19, variation=40), 'builder', ['call {"call":"organ_draft","row":0,"frame":[19,40]}', 'wait 4000',
                                                                  'tap 81 78', 'wait 300', card('parts'), 'wait 300', 'tap 81 78', 'wait 300',
                                                                  card('builder'), 'wait 500', 'page 0']),
