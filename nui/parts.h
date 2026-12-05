@@ -392,37 +392,49 @@ inline void draw_strips_phone(App &a, float X0, float X1, float sy, float Y1, fl
         text(a, a.font, 21, x + 6, sy + 5, dim ? SILK_DIM : LCD, pad2(i + 1));
         const float nw = text_w(a, a.font, 21, pad2(i + 1));
         text(a, a.font, 14, x + 12 + nw, sy + 8, dim ? SILK_DIM : SILK, fit(a, a.font, 14, str(p, "name"), sw - nw - 18));
-        // pan and level
-        const float ky = sy + 44;
+        // pan and level -- above KEY and CH, which stand on the foot's buttons: on
+        // a short strip (the small phone's) the fields go lower first (36 high to
+        // 30), then the knobs smaller (30 across to 22, their tops kept), so a
+        // knob's label and value never run under the fields
+        const float by = sy + sh - 34 - 5, fw = (sw - 14) / 2;
+        float ks = 30, ky = sy + 44, fh = 36;
+        auto knob_foot = [&]() { return ky + ks / 2 + 4 + 2 * (a.lh(14) + 2) + 3; };   // (its value's foot, a gap)
+        if (knob_foot() > by - 4 - fh)
+            fh = std::max(30.0f, by - 4 - knob_foot());
+        if (knob_foot() > by - 4 - fh) {
+            const float top = ky - ks / 2, room = by - 4 - fh - 3 - 4 - 2 * (a.lh(14) + 2) - top;
+            ks = std::max(22.0f, std::min(ks, room));
+            ky = top + ks / 2;
+        }
+        const float fy = by - 4 - fh;
         const int pan = (int)pv(a, i, "pan", 64);
         float pv01 = pan / 127.0f;
         const std::string pid = "pan" + std::to_string(i), lid = "lvl" + std::to_string(i);
-        int f = knob(a, pid.c_str(), x + sw * 0.27f, ky, 30, pv01, T("PAN"), pan_text(pan), true, {64 / 127.0f});
+        int f = knob(a, pid.c_str(), x + sw * 0.27f, ky, ks, pv01, T("PAN"), pan_text(pan), true, {64 / 127.0f});
         if (f & K_CHANGED)
             part_cc(a, i, 10, "pan", (int)std::lround(pv01 * 127));
         if (f & K_RESET)
             part_cc(a, i, 10, "pan", 64);
         const float lv = (float)pv(a, i, "level_db");
         float lv01 = (lv + 30) / 40.0f;
-        f = knob(a, lid.c_str(), x + sw * 0.73f, ky, 30, lv01, console_label(a, i, T("LEVEL")), db_text(lv), false, {30 / 40.0f});
-        console_veil(a, i, x + sw * 0.5f, ky - 20, sw * 0.5f - 2, 64);
+        f = knob(a, lid.c_str(), x + sw * 0.73f, ky, ks, lv01, console_label(a, i, T("LEVEL")), db_text(lv), false, {30 / 40.0f});
+        console_veil(a, i, x + sw * 0.5f, ky - ks / 2 - 4, sw * 0.5f - 2, fy - 2 - (ky - ks / 2 - 4));
         if (f & K_CHANGED)
             part_set(a, i, "level_db", std::round((lv01 * 40 - 30) * 2) / 2);
         if (f & K_RESET)
             part_set(a, i, "level_db", 0);
         // KEY and CH, then MUTE SOLO VEL at the foot
-        const float by = sy + sh - 34 - 5, fy = by - 4 - 36, fw = (sw - 14) / 2;
         float key = (float)pv(a, i, "transpose");
         const std::string kid = "key" + std::to_string(i), cid = "ch" + std::to_string(i);
-        f = lcd_field(a, kid.c_str(), x + 5, fy, fw, 36, key, -24, 24, console_label(a, i, T("KEY")), signed_text((int)key), false,
+        f = lcd_field(a, kid.c_str(), x + 5, fy, fw, fh, key, -24, 24, console_label(a, i, T("KEY")), signed_text((int)key), false,
                       21);
-        console_veil(a, i, x + 5, fy, fw, 36);
+        console_veil(a, i, x + 5, fy, fw, fh);
         if (f & K_CHANGED)
             part_set(a, i, "transpose", key);
         if (f & K_RESET)
             part_set(a, i, "transpose", 0);
         float ch = (float)pv(a, i, "channel", -1) + 1;
-        f = lcd_field(a, cid.c_str(), x + 9 + fw, fy, fw, 36, ch, 0, 16, T("CH"), ch ? std::to_string((int)ch) : T("ALL"), false, 21);
+        f = lcd_field(a, cid.c_str(), x + 9 + fw, fy, fw, fh, ch, 0, 16, T("CH"), ch ? std::to_string((int)ch) : T("ALL"), false, 21);
         if (f & K_CHANGED)
             part_set(a, i, "channel", ch - 1);
         const float bw = (sw - 18) / 3;
