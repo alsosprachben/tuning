@@ -21,6 +21,7 @@
 "A FINGER DRAWN ALONG A HELD KEY"	keys.h:167
 "A KEY (LEARN)"	control.h:375
 "A NEW ROUTE"	control.h:367
+"A copy to voice, played on this part at once; the built-in organ is never changed."	builder.h:310
 "A drifting lane is written as it drifts, so the file will not loop evenly."	seq.h:270
 "A drum set has no amplifier: its drums are heard as they are."	amp.h:266
 "A key held as the sustain pedal: held, the dampers lift; push into it and they come down to the strings."	piano.h:274
@@ -32,13 +33,14 @@
 "ACCENT"	seq.h:196
 "ADD THE ROUTE"	control.h:494
 "AFTERTOUCH"	control.h:377 keys.h:174 matrix.h:75
+"AGAIN"	builder.h:377 builder.h:477
 "AIR"	voice.h:218
 "ALL"	library.h:323 panel.h:85 parts.h:234
 "ALL AS THE PATCH"	voice.h:841
 "ALL AS THE VOICE"	voice.h:892
 "ALL CH"	panel.h:258 panel.h:351 panel.h:416
 "ALL CHANNELS"	channels.h:115
-"AMP"	amp.h:246 nui.cpp:84
+"AMP"	amp.h:246 nui.cpp:85
 "AMPLIFIER"	synth.h:299 synth.h:520
 "ANY NUMBER…"	setup.h:424
 "AS HEARD"	files.h:545
@@ -59,6 +61,7 @@
 "Audio device"	setup.h:553
 "Audio, {0} long · {1} · {2}. It plays beside what you play, at its own level, on the right."	files.h:319
 "Audio, {0} long · {1} · {2}. It plays beside what you play, at its own level: on the PLAY page."	files.h:317
+"BACK"	builder.h:347
 "BACK TO THE PATCH"	sheet.h:122
 "BACK TO THE PATCH'S %.2f"	amp.h:451 stops.h:311
 "BACK TO THE PATCH'S {0}"	amp.h:394
@@ -81,14 +84,18 @@
 "BRASS"	panel.h:35
 "BRIDGE"	amp.h:163
 "BRIDGE THIRD"	tuning.h:633 tuning.h:635 tuning.h:643
+"BUILDER"	nui.cpp:84
 "BUILDING"	panel.h:156
 "BUILDING THE NEW SOUND..."	voice.h:875
 "BUILDING {0}%"	panel.h:154
+"BUILDING…"	builder.h:397
 "BUZZ"	voice.h:209
+"Back to the organ as opened."	builder.h:371
 "Baroque"	tuning.h:191
 "Baroque for pipes"	tuning.h:194
 "Bass"	library.h:18
 "Battery saver"	setup.h:551
+"Bell"	builder.h:549
 "Bell every"	scenes.h:263
 "Bend range"	setup.h:692
 "Bend: drawn sideways, a key's width a semitone, up to the bend range (Setup)."	keys.h:180
@@ -96,15 +103,17 @@
 "Best quality needs the file render's data (file-export.nvx beside the live data); see Help: Files."	files.h:82
 "Best quality needs the file render's data: file-export.nvx in Clavitone's Documents."	files.h:80
 "Blocks late"	setup.h:534
+"Body"	builder.h:536
+"Bore"	builder.h:549
 "Brass"	library.h:19
 "C4 to B4, cents from equal temperament"	tuning.h:992
-"CANCEL"	scenes.h:147
+"CANCEL"	builder.h:275 scenes.h:147
 "CASE"	voice.h:239
 "CATHEDRAL"	amp.h:588
 "CH"	channels.h:138 panel.h:46 parts.h:234
 "CH {0}"	panel.h:258 panel.h:351 panel.h:416
 "CHANNEL {0}"	control.h:473
-"CHANNELS"	channels.h:108 nui.cpp:85
+"CHANNELS"	channels.h:108 nui.cpp:86
 "CHO"	channels.h:124
 "CHOOSE"	files.h:197 files.h:203
 "CHORUS"	effects.h:214 effects.h:461 panel.h:45
@@ -115,7 +124,7 @@
 "CLOSE"	help.h:144 seq.h:235 seq.h:236
 "CLOSED"	voice.h:225
 "CONE ROTOR"	amp.h:299 amp.h:573
-"CONTROL"	control.h:103 nui.cpp:85
+"CONTROL"	control.h:103 nui.cpp:86
 "CONTROLS"	control.h:105 control.h:110
 "COUPLERS"	amp.h:555
 "CPU THREADS"	setup.h:330
@@ -127,12 +136,14 @@
 "Channel aftertouch"	matrix.h:94
 "Choose a MIDI or audio file on the left."	files.h:306
 "Choose a set."	kits.h:137
+"Choose a stop."	builder.h:455
 "Chorton: the North German organs"	tuning.h:801
 "Chorus"	effects.h:375 effects.h:562
 "Chromatic Perc."	library.h:18
 "Clavitone in {0}"	tuning.h:313
 "Clavitone variants"	tuning.h:826
 "Clean at 0, a growl as it turns up."	stops.h:307
+"Cut-up"	builder.h:516
 "Cutoff"	matrix.h:96
 "Cuts"	setup.h:171
 "Cymbals"	drums.h:134 drums.h:179
@@ -140,11 +151,11 @@
 "DAMPERS"	piano.h:135 piano.h:192
 "DEFAULT"	voice.h:747
 "DELAY"	effects.h:214 effects.h:464 panel.h:45
-"DELETE"	files.h:281 scenes.h:189 scenes.h:203
+"DELETE"	builder.h:377 files.h:281 scenes.h:189
 "DEVICE"	setup.h:77 setup.h:84
 "DEVICE BUFFER, IN BURSTS"	setup.h:278
 "DLY"	channels.h:124
-"DONE"	library.h:219
+"DONE"	builder.h:274 builder.h:285 library.h:219
 "DOWN"	piano.h:74 piano.h:178
 "DRIFT"	seq.h:195
 "DRIVE"	amp.h:437 stops.h:283 stops.h:294
@@ -156,10 +167,11 @@
 "DRUM SET %d"	panel.h:254 panel.h:347 panel.h:412
 "Delay"	effects.h:375 effects.h:563 synth.h:294
 "Delay, reverb"	effects.h:19
+"Deleted: the part plays it until another is opened."	builder.h:382
 "Drum kits"	library.h:83 library.h:236
 "EASTERN"	tuning.h:740 tuning.h:746
 "EASTERN TUNING"	tuning.h:1032
-"EFFECTS"	effects.h:209 nui.cpp:84
+"EFFECTS"	effects.h:209 nui.cpp:85
 "ENSEMBLE"	panel.h:35
 "ENV"	synth.h:408
 "ENVELOPE"	synth.h:523
@@ -180,7 +192,7 @@
 "FAST CORES ONLY"	setup.h:501 setup.h:504
 "FELT"	voice.h:188
 "FELT LEFT"	voice.h:189
-"FILES"	files.h:195 nui.cpp:86
+"FILES"	files.h:195 nui.cpp:87
 "FILES…"	files.h:229
 "FILL {0}"	panel.h:160
 "FILTER"	synth.h:299 synth.h:520
@@ -209,12 +221,14 @@
 "HANDS"	voice.h:240
 "HARD END"	touchvel.h:163
 "HEARD"	amp.h:637 effects.h:364
-"HELP"	help.h:114 nui.cpp:199
+"HELP"	help.h:114 nui.cpp:200
 "HITS"	seq.h:189
 "HORNS"	voice.h:476
 "HOW"	control.h:455
 "HOW HARD A TOUCH PLAYS ON THESE KEYS"	keys.h:159
 "HOW HARD A TOUCH PLAYS ON THESE PADS"	drums.h:335
+"Halving"	builder.h:570
+"Harmonic from"	builder.h:573
 "Headroom"	setup.h:691
 "Held by ringing notes"	setup.h:172
 "Helmholtz"	tuning.h:53
@@ -263,6 +277,7 @@
 "Its parts, by their names"	files.h:47
 "JAWARI"	voice.h:177
 "JET OFFSET"	voice.h:217
+"Jet limit"	builder.h:518
 "Just"	tuning.h:325
 "KEEP"	setup.h:405
 "KEEP THE ORIGINAL TOO"	control.h:456
@@ -301,19 +316,20 @@
 "LFO 1"	matrix.h:95 matrix.h:95 matrix.h:95
 "LFO 2"	matrix.h:95 matrix.h:95 matrix.h:95
 "LFO · ENV · DELAY"	synth.h:421
-"LIBRARY"	nui.cpp:82
+"LIBRARY"	nui.cpp:83
 "LID"	voice.h:192
+"LIST"	builder.h:406
 "LOAD"	scenes.h:189
 "Least left as the device asked"	setup.h:543
 "Left hand"	synth.h:293 synth.h:468 synth.h:491
-"Level"	scenes.h:270
+"Level"	builder.h:586 scenes.h:270
 "Limiter knee"	setup.h:691
 "Looked for when the program is a Messenger patch."	setup.h:666
 "Low"	effects.h:491
 "Low gain"	effects.h:492
 "MALLET"	voice.h:226
 "MANUAL {0}"	stops.h:385
-"MATRIX"	matrix.h:70 nui.cpp:85
+"MATRIX"	matrix.h:70 nui.cpp:86
 "MEMORY FOR SOUNDS"	setup.h:301
 "METAPHONE"	voice.h:184
 "METRONOME"	control.h:105 control.h:110 scenes.h:223
@@ -337,18 +353,24 @@
 "MUSETTE"	voice.h:238
 "MUSIC"	files.h:222
 "MUTE"	kits.h:104 panel.h:315 panel.h:442
+"MY ORGANS"	builder.h:333
 "Master"	setup.h:691
+"Material"	builder.h:539
 "Mean"	tuning.h:55
 "Mixer"	synth.h:291 synth.h:464 synth.h:467
 "Mod depth"	setup.h:692
 "Mod rate"	setup.h:692
 "Mod wheel"	matrix.h:94
 "Modelled on the {0}'s VOICE card."	voice.h:782
+"Mouth"	builder.h:515
+"Mouths"	builder.h:543
 "Multi-effects"	effects.h:20
 "My organs"	library.h:82 library.h:241
 "NATURAL VOICE"	voice.h:746
 "NECK"	amp.h:163
 "NEVER"	setup.h:459 setup.h:460
+"NEW FROM AUDSLEY'S ORGAN"	builder.h:328
+"NEW FROM THE CHURCH ORGAN"	builder.h:330
 "NO LIMIT"	setup.h:415
 "NUDGE"	seq.h:194
 "Natural tunings"	tuning.h:816
@@ -372,7 +394,8 @@
 "No valve of its own: turned up, it gains one, a triode stage before the speaker, the edge of breakup at 1."	amp.h:459
 "None set."	setup.h:666
 "None yet: + ADD A CONTROL puts one here."	control.h:174
-"Not built in the native interface yet: the web interface has it (nvlive --ui)."	nui.cpp:333
+"None yet: open a new one, voice it, save it."	builder.h:338
+"Not built in the native interface yet: the web interface has it (nvlive --ui)."	nui.cpp:337
 "Not played live: {0}."	effects.h:280
 "Not saved: {0}"	seq.h:278
 "Not set"	drums.h:179 drums.h:182
@@ -387,8 +410,10 @@
 "ON"	channels.h:180 channels.h:181 channels.h:186
 "ON-SCREEN CONTROLS"	control.h:142 control.h:254
 "ON: the processor is held back"	setup.h:551
+"OPEN…"	builder.h:357
 "ORCHESTRA BY NAMES"	files.h:37
 "ORGAN"	panel.h:34
+"ORGAN BUILDER"	builder.h:214
 "OSC"	synth.h:408
 "OSC 1"	synth.h:297
 "OSC 2"	synth.h:297
@@ -415,13 +440,13 @@
 "PART"	panel.h:248 panel.h:261 panel.h:354
 "PART {0}"	stops.h:404
 "PART ▶"	panel.h:312 panel.h:439 panel.h:508
-"PARTS"	i18n.h:2 nui.cpp:82 parts.h:89
+"PARTS"	i18n.h:2 nui.cpp:83 parts.h:89
 "PATCH'S OWN · {0}"	amp.h:516 amp.h:526
 "PATTERN"	seq.h:165
 "PAUSE"	files.h:431
 "PEDAL"	stops.h:385
 "PEDAL KEY"	piano.h:272
-"PEDALS"	nui.cpp:83 piano.h:130 piano.h:135
+"PEDALS"	nui.cpp:84 piano.h:130 piano.h:135
 "PERC DECAY"	voice.h:167
 "PERCUSSIVE"	panel.h:36
 "PERFORMANCE HINTS"	setup.h:493
@@ -432,7 +457,7 @@
 "PICKUP"	amp.h:293 amp.h:318 voice.h:243
 "PICKUP GAP"	voice.h:196
 "PIN"	voice.h:179
-"PIPE"	panel.h:35
+"PIPE"	builder.h:406 builder.h:447 panel.h:35
 "PITCH"	kits.h:99
 "PLAY"	drums.h:241 files.h:197 files.h:203
 "PLAY AS A MODULE"	setup.h:621
@@ -467,12 +492,14 @@
 "Position: the key's front edge plays hardest. VEL again to play."	keys.h:162
 "Position: the pad's top plays hardest. VEL again to play."	drums.h:338
 "Pure"	tuning.h:54
+"RANK"	builder.h:406 builder.h:447
 "READ ITS KNOBS"	setup.h:669
 "RECALL"	scenes.h:203
 "REED"	panel.h:35 voice.h:186
 "REED OFFSET"	voice.h:195
-"REMOVE"	control.h:203 control.h:307 control.h:356
+"REMOVE"	builder.h:477 control.h:203 control.h:307
 "REMOVE…"	control.h:148
+"RENAME…"	builder.h:470
 "RENDER AS HEARD INSTEAD"	files.h:585
 "RENDER OFFLINE"	files.h:537
 "RENDER WHOLE ANYWAY"	files.h:581
@@ -482,6 +509,7 @@
 "REV"	channels.h:124
 "REVERB"	effects.h:214 effects.h:460 panel.h:44
 "REVERSE"	touchvel.h:166
+"REVERT"	builder.h:368
 "RING"	voice.h:224
 "ROOM"	effects.h:370 setup.h:77
 "ROTARY"	amp.h:299 amp.h:607 stops.h:319
@@ -498,6 +526,9 @@
 "Reading the part…"	synth.h:397
 "Reed"	library.h:19
 "Rendering while you play can cause dropouts: both use the processors. A render that needs more memory than is free is stopped."	files.h:604
+"Resonator"	builder.h:548
+"Resonator form"	builder.h:562
+"Rest gap"	builder.h:552
 "Reverb"	effects.h:375 effects.h:562
 "Romantic Meantone"	tuning.h:192
 "Romantic Meantone for pipes"	tuning.h:195
@@ -510,18 +541,20 @@
 "SAVE THE CONTROLS AS…"	scenes.h:204
 "SAVE THE CONTROLS…"	scenes.h:204
 "SAVE THE PATTERN AS A MIDI FILE"	seq.h:234
+"SAVE THIS ORGAN AS"	builder.h:257
 "SAVE THIS SETUP AS"	scenes.h:129
 "SAVE THIS SETUP AS…"	scenes.h:190
-"SCENES"	nui.cpp:82 scenes.h:113 scenes.h:197
+"SAVE…"	builder.h:363
+"SCENES"	nui.cpp:83 scenes.h:113 scenes.h:197
 "SCREAMER"	brasssizes.h:89
 "SECTIONS"	voice.h:555
 "SEE ALSO"	help.h:311
 "SENDS"	effects.h:434
-"SEQ"	nui.cpp:84 seq.h:91
+"SEQ"	nui.cpp:85 seq.h:91
 "SET"	sheet.h:132 sheet.h:133
 "SET DEFAULT"	voice.h:694
 "SET DEFAULT keeps this synth's panel as it is as its voice's default: any part that picks it starts there. RESET puts the panel back to the default, or to the patch where it has none."	voice.h:762
-"SETUP"	nui.cpp:86 setup.h:74
+"SETUP"	nui.cpp:87 setup.h:74
 "SETUPS"	voice.h:421
 "SHAPE"	tuning.h:740 tuning.h:954
 "SHOW THE {0} CARD"	help.h:331
@@ -551,7 +584,7 @@
 "STICK"	voice.h:221
 "STOP"	amp.h:621 files.h:433 files.h:482
 "STOP RENDER"	files.h:549
-"STOPS"	nui.cpp:83 stops.h:94 stops.h:180
+"STOPS"	nui.cpp:84 stops.h:94 stops.h:180
 "STRIKE POINT"	voice.h:190
 "STRING AGE"	voice.h:200
 "STRINGS"	panel.h:35 voice.h:477
@@ -566,11 +599,14 @@
 "SYNTH LEAD"	panel.h:35
 "SYNTH PAD"	panel.h:36
 "SYSTEM"	effects.h:219
+"Saved as {0}."	builder.h:293
 "Saved to {0}"	files.h:592
 "Saved {0} in the Sequences folder: on the FILES card."	seq.h:277
+"Scale"	builder.h:514
 "Search help"	help.h:123
 "Search patches"	library.h:286
 "Set by a file's GM2 messages (shown, not changed here): "	matrix.h:165
+"Shallot"	builder.h:550
 "Silent partials dropped"	setup.h:539
 "Sixteen parts, one per channel; OFF puts your parts back."	setup.h:645
 "Snares"	drums.h:131 drums.h:179
@@ -593,6 +629,7 @@
 "THE MESSENGER"	setup.h:661
 "THE ROOM"	setup.h:739
 "THE ROOM'S TAIL"	setup.h:732
+"THE STOP's NAME"	builder.h:257
 "THE TUNING"	tuning.h:972
 "THEATER"	amp.h:588
 "THESE KEYS THEIR OWN WAY"	touchvel.h:186
@@ -618,7 +655,7 @@
 "TRUMPETS"	voice.h:478
 "TUNE"	voice.h:219
 "TUNERS"	tuning.h:740 tuning.h:746
-"TUNING"	nui.cpp:85 tuning.h:738
+"TUNING"	nui.cpp:86 tuning.h:738
 "TWO MICS"	amp.h:656 stops.h:339
 "TYPE"	effects.h:214 effects.h:219
 "Tempo"	scenes.h:247
@@ -692,8 +729,9 @@
 "The vowel the choir sings: ee, eh, ah, oh or oo -- the mouth's shape moving from front to back."	voice.h:263
 "The whole render holds the entire song in memory, which a long song may not fit in."	files.h:574
 "The wind's reservoir. Small, the wind sags and breathes as chords draw on it; large, it stays steady."	voice.h:264
-"This card's iPad layout is still to come; the laptop's has it."	nui.cpp:292
+"This card's iPad layout is still to come; the laptop's has it."	nui.cpp:294
 "This part"	drums.h:285 piano.h:198 stops.h:103
+"This stop has no pipes of its own to voice."	builder.h:493
 "This voice has no physical knobs yet. Pianos, electric pianos, electric guitars and basses, and harpsichords have them first; other families follow."	voice.h:879
 "This voice plays through no amplifier or speaker of its own -- an acoustic instrument is heard as it is. The electric pianos, the organs, the electric guitars and basses have one."	amp.h:267
 "Thru: the parts on it play dry. Choose a type."	effects.h:390
@@ -701,8 +739,14 @@
 "Time returned"	setup.h:170
 "Toms"	drums.h:132 drums.h:179
 "Tone colour"	effects.h:19
+"Tongue drive"	builder.h:553
+"Tongue length"	builder.h:554
+"Tongue tuning"	builder.h:551
 "Touch a stop for what it is."	stops.h:430
 "Touch a type for what it is."	effects.h:554
+"Treble"	builder.h:593
+"Treble cut-up"	builder.h:602
+"Two mouths from"	builder.h:576
 "UNDERRUNS {0}"	panel.h:163
 "UNISON"	voice.h:191
 "UP"	piano.h:74 piano.h:178
@@ -713,11 +757,14 @@
 "VEL {0}"	drums.h:272 keys.h:116
 "VELOCITY"	touchvel.h:158
 "VIBRATO"	voice.h:208
-"VOICE"	control.h:443 control.h:446 nui.cpp:84
+"VOICE"	control.h:443 control.h:446 nui.cpp:85
 "VOICES"	panel.h:190 panel.h:201
+"VOICING {0}%"	builder.h:395
 "VOL"	channels.h:123
 "VOWEL"	voice.h:185
 "Value"	effects.h:139 effects.h:139 widgets.h:111
+"Vent"	builder.h:520
+"Voiced in {0} s."	builder.h:230
 "Voices at once"	setup.h:431
 "WHEEL DOWN"	control.h:377
 "WHEEL EITHER"	control.h:377
@@ -742,6 +789,8 @@
 "Where the string is plucked. Toward its end, bright and thin; toward the middle, round and hollow."	voice.h:235 voice.h:278
 "Where the tangent meets the string, by the anvil. Further along, darker and rounder; at the very end, the buzz."	voice.h:270
 "Which parts"	tuning.h:812
+"Wind"	builder.h:571
+"Windway"	builder.h:517
 "Worth trying {0}: {1}."	files.h:352
 "a controller"	control.h:489
 "a fifth up, two octaves down"	tuning.h:680
@@ -766,21 +815,29 @@
 "bridge"	amp.h:228
 "bridge {0}; {1}"	tuning.h:314
 "brightness"	channels.h:239
+"builder|STOP"	builder.h:406 builder.h:447
+"builder|VOICE"	builder.h:393
 "building the patches in {0}…"	tuning.h:765
 "cannot read the file"	fileplay.h:251 fileplay.h:505
 "ch {0}"	control.h:200 control.h:305 piano.h:287
 "chamber"	setup.h:20
+"changed"	builder.h:186
 "channel {0}"	channels.h:206 matrix.h:87 seq.h:113
 "channel {0} (part {1}'s)"	control.h:154 control.h:320
 "chapel"	setup.h:21
+"chimney"	builder.h:527
 "chorus"	channels.h:231
 "church"	setup.h:21
 "clarinet"	voice.h:707
 "col|BEND"	channels.h:123 channels.h:142
+"cone"	builder.h:562
+"conical"	builder.h:527
 "controller on a choice"	efxchain.cpp:904
+"coupler"	builder.h:425
 "curve|HARD"	touchvel.h:166
 "curve|LINEAR"	touchvel.h:166
 "curve|SOFT"	touchvel.h:166
+"cylinder"	builder.h:562
 "decay"	channels.h:239
 "deep"	brasssizes.h:15 brasssizes.h:16 brasssizes.h:41
 "deep V"	brasssizes.h:31 brasssizes.h:34
@@ -835,6 +892,7 @@
 "medium V"	brasssizes.h:32
 "medium+"	brasssizes.h:18
 "medium, open"	brasssizes.h:25
+"metal"	builder.h:539
 "mod range"	channels.h:237
 "mod wheel"	channels.h:221
 "mono"	channels.h:233 files.h:313
@@ -844,7 +902,7 @@
 "no limit"	setup.h:290 setup.h:414 setup.h:426
 "no organ of its family on its channel"	engine.cpp:1388
 "no program change heard: the part's own"	channels.h:209
-"no such file"	uiapi.cpp:2653
+"no such file"	uiapi.cpp:2705
 "no such mode"	module.h:309
 "none"	scenes.h:259
 "none of its own: the rig's"	tuning.h:791
@@ -852,18 +910,21 @@
 "none since the start, or since a reset"	channels.h:267
 "none: the lane rests"	seq.h:310
 "none: three octaves join the chains (on pure octaves, Helmholtz's)"	tuning.h:634
-"not a MIDI or audio file"	uiapi.cpp:2671
-"not a file"	uiapi.cpp:2675
-"not in the app's own folders"	uiapi.cpp:2673
+"not a MIDI or audio file"	uiapi.cpp:2723
+"not a file"	uiapi.cpp:2727
+"not in the app's own folders"	uiapi.cpp:2725
 "not low latency"	setup.h:555
-"off"	channels.h:226 channels.h:227 channels.h:228
+"not saved"	builder.h:240
+"off"	builder.h:602 channels.h:226 channels.h:227
 "off: the thread was refused its priority"	setup.h:477
-"on"	channels.h:226 channels.h:227 channels.h:228
+"on"	builder.h:602 channels.h:226 channels.h:227
 "on pure octaves the routes are one tuning (but three octaves: Helmholtz's bridge)"	tuning.h:699
+"on the {0}th"	builder.h:570
+"open"	builder.h:527
 "outdoors"	setup.h:21
 "pan"	channels.h:220
 "pan delay"	setup.h:22
-"part {0}"	amp.h:249 control.h:123 effects.h:212
+"part {0}"	amp.h:249 builder.h:243 control.h:123
 "part {0} · {1}"	drums.h:278 keys.h:84 matrix.h:85
 "pedals on channel {0}"	piano.h:147
 "pedals on every channel"	piano.h:147
@@ -905,27 +966,28 @@
 "sostenuto"	channels.h:226
 "stereo"	files.h:313
 "still changing modes"	module.h:313
-"stopped"	fileplay.h:697
+"stopped"	builder.h:527 fileplay.h:697
 "stopped: not enough memory beside the engine playing"	fileplay.h:1020 fileplay.h:1079
 "stretched octaves: read from C4 to C5"	tuning.h:611
 "studio"	setup.h:20
 "sustain"	channels.h:225
-"tab|AMP"	nui.cpp:90
-"tab|CHANNELS"	nui.cpp:91
-"tab|CONTROL"	nui.cpp:91
-"tab|EFFECTS"	nui.cpp:90
-"tab|FILES"	nui.cpp:91
-"tab|LIBRARY"	nui.cpp:89
-"tab|MATRIX"	nui.cpp:91
-"tab|PARTS"	nui.cpp:89
-"tab|PEDALS"	nui.cpp:90
-"tab|PLAY"	nui.cpp:90
-"tab|SCENES"	nui.cpp:89
-"tab|SEQ"	nui.cpp:90
-"tab|SETUP"	nui.cpp:91
-"tab|STOPS"	nui.cpp:89
-"tab|TUNING"	nui.cpp:91
-"tab|VOICE"	nui.cpp:90
+"tab|AMP"	nui.cpp:91
+"tab|BUILDER"	nui.cpp:90
+"tab|CHANNELS"	nui.cpp:92
+"tab|CONTROL"	nui.cpp:92
+"tab|EFFECTS"	nui.cpp:91
+"tab|FILES"	nui.cpp:92
+"tab|LIBRARY"	nui.cpp:90
+"tab|MATRIX"	nui.cpp:92
+"tab|PARTS"	nui.cpp:90
+"tab|PEDALS"	nui.cpp:91
+"tab|PLAY"	nui.cpp:91
+"tab|SCENES"	nui.cpp:90
+"tab|SEQ"	nui.cpp:91
+"tab|SETUP"	nui.cpp:92
+"tab|STOPS"	nui.cpp:90
+"tab|TUNING"	nui.cpp:92
+"tab|VOICE"	nui.cpp:91
 "tap a channel for all of it"	channels.h:119
 "tap a variant or a key to play it on every part"	tuning.h:621
 "tap a variant or a key to play it on this part"	tuning.h:621
@@ -950,6 +1012,7 @@
 "this part plays {0}"	tuning.h:764
 "this tuner has no fixed table (it follows the file or the music)"	tuning.h:988
 "three octaves, no bridge"	tuning.h:680
+"tremulant"	builder.h:426
 "trumpet"	voice.h:707
 "tuning"	channels.h:235
 "two chains of pure fifths"	tuning.h:518
@@ -961,8 +1024,10 @@
 "vibrato depth"	channels.h:240
 "vibrato rate"	channels.h:239
 "violin"	voice.h:707
+"voiced"	builder.h:425
 "volume"	channels.h:218
 "wanted, not open"	setup.h:603
+"wood"	builder.h:539
 "x-deep"	brasssizes.h:72
 "x-deep V"	brasssizes.h:35
 "x-large"	brasssizes.h:52
@@ -984,6 +1049,7 @@
 "{0} controls"	control.h:126
 "{0} dB"	setup.h:443 setup.h:446
 "{0} dB under the loudest"	setup.h:449
+"{0} dB/oct"	builder.h:593
 "{0} found"	help.h:182
 "{0} frames, {1} × {2}"	setup.h:278
 "{0} has no stops. Pick one with stops for part {1}:"	stops.h:102
@@ -1012,6 +1078,7 @@
 "{0} routes"	control.h:127
 "{0} setting"	scenes.h:201
 "{0} settings"	scenes.h:201
+"{0} stops"	builder.h:343
 "{0} to {1}"	parts.h:137
 "{0} to {1}."	sheet.h:33
 "{0} while notes sound"	setup.h:476

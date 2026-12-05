@@ -2086,6 +2086,13 @@ extern "C" char *nv_ui_call(nv_host *h, nv_ui_watch *w, const char *req)
         if (!id || !id->is(J::STR) || !h->uorg_delete(id->s)) {
             ok = false;
             r.o["error"] = sess::str("no such organ");
+        } else {                                // (the builder's draft of it: unsaved now, still played)
+            std::lock_guard<std::mutex> lk(h->draft_mu);
+            if (h->draft.on && h->draft.id == id->s) {
+                h->draft.id.clear();
+                h->draft.saved.clear();
+                h->draft.dirty = true;
+            }
         }
     } else if (call == "organ_draft") {        // THE BUILDER CARD: {id} one of mine, or {frame} a built-in's copy; on the row
         const J *id = q.get("id"), *fr = q.get("frame");

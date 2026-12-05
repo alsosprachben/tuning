@@ -25,7 +25,7 @@ import sys
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, HERE)
 
-CARDS = ["parts", "scenes", "library", "stops", "piano", "voice", "play", "seq", "amp", "effects", "matrix", "channels",
+CARDS = ["parts", "scenes", "library", "stops", "builder", "piano", "voice", "play", "seq", "amp", "effects", "matrix", "channels",
          "tuning", "control", "files", "setup"]
 # (each state: the patch put on part 1, and the cards whose look it changes -- every card for the first)
 STATES = [
@@ -187,6 +187,28 @@ def tour(nvx, out, layout, session, ps, keep_ppm):
                     steps += [t if isinstance(t, str) else "tap %.0f %.0f" % t, "wait 400"]   # (a step as it is: "press X Y MS")
                 steps += ["shot " + ppm]
                 shots.append(ppm)
+    # THE ORGAN BUILDER: the organs to open; then a copy of Audsley's opened on part 1, its Major
+    # Flute's pipe, rank and stop pages, and (the laptop's, where the list shows it) the Trumpet's pipe
+    B = {"laptop": dict(row=(200, 481, 46), pages=[(676, 480), (882, 480), (1088, 480)]),
+         "ipad": dict(row=(150, 348, 40), pages=[(457, 350), (613, 350), (769, 350)])}[layout]
+
+    def shot(nm):
+        ppm = os.path.join(d, "builder_%s.ppm" % nm)
+        steps.append("shot " + ppm)
+        shots.append(ppm)
+    steps += ['call {"call":"draft_close"}', "tap %.0f %.0f" % tab_xy(layout, CARDS.index("builder")), "wait 500"]
+    shot("choose")
+    steps += ['call {"call":"organ_draft","row":0,"frame":[19,40]}', "wait 4000",
+              "tap %.0f %.0f" % tab_xy(layout, CARDS.index("parts")), "wait 300",
+              "tap %.0f %.0f" % tab_xy(layout, CARDS.index("builder")), "wait 500"]
+    x0, y0, rh = B["row"]
+    steps += ["tap %.0f %.0f" % (x0, y0 + 5 * rh), "wait 400"]
+    for pg, nm in zip(B["pages"], ("flute_pipe", "flute_rank", "flute_stop")):
+        steps += ["tap %.0f %.0f" % pg, "wait 400"]
+        shot(nm)
+    if layout == "laptop":
+        steps += ["tap %.0f %.0f" % B["pages"][0], "tap %.0f %.0f" % (x0, y0 + 11 * rh), "wait 400"]
+        shot("trumpet_pipe")
     x, y = help_xy(layout)
     ppm = os.path.join(d, "help.ppm")
     steps += ["tap %.0f %.0f" % (x, y), "wait 500", "shot " + ppm, "quit"]

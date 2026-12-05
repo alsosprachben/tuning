@@ -12,7 +12,7 @@ ps = T.picks(nvx)
 sess = os.path.join(out, 'session.json'); open(sess, 'w').write(('{"language": "%s"}' % os.environ['PHONE_LANG'] if os.environ.get('PHONE_LANG') else '{}') + '\n')
 cw = (804 - 32) / 5
 # (the menu's cards in order: the SYNTH card is the VOICE card's panel now, with no key of its own -- its shots open VOICE)
-CARDS = ['parts', 'scenes', 'library', 'stops', 'piano', 'voice', 'play', 'seq', 'amp', 'effects', 'matrix', 'channels', 'tuning', 'control', 'files', 'setup']
+CARDS = ['parts', 'scenes', 'library', 'stops', 'builder', 'piano', 'voice', 'play', 'seq', 'amp', 'effects', 'matrix', 'channels', 'tuning', 'control', 'files', 'setup']
 def card(c): i = CARDS.index('voice' if c == 'synth' else 'play' if c in ('keys', 'drums', 'kits') else c); return 'tap %.0f %.0f' % (14 + (i % 5) * (cw + 8) + cw / 2, 114 + (i // 5) * 64 + 28)
 P2, P3 = [(580, 134), (740, 134)], [(495, 134), (625, 134), (755, 134)]
 STATES = [  # (shot, patch, card, taps after opening)
@@ -65,6 +65,13 @@ STATES = [  # (shot, patch, card, taps after opening)
     ('setup_device', dict(program=0, variation=0), 'setup', ['page 4']),     # (borrowed time in it: TIMING merged 2026-12-03)
     ('setup_voices', dict(program=0, variation=0), 'setup', ['page 4', 'drag 480 390 480 170 500', 'wait 300',
                                                              'drag 480 390 480 170 500', 'wait 300', 'drag 480 390 480 170 500']),
+    # (THE ORGAN BUILDER: the organs to open; a copy of Audsley's opened, its stops; the Grand Viol's pipe and rank)
+    ('builder_choose', dict(program=19, variation=40), 'builder', []),
+    ('builder_list', dict(program=19, variation=40), 'builder', ['call {"call":"organ_draft","row":0,"frame":[19,40]}', 'wait 4000',
+                                                                 'tap 81 78', 'wait 300', card('parts'), 'wait 300', 'tap 81 78', 'wait 300',
+                                                                 card('builder'), 'wait 500', 'page 0']),
+    ('builder_pipe', dict(program=19, variation=40), 'builder', ['page 0', 'wait 300', (200, 362)]),
+    ('builder_rank', dict(program=19, variation=40), 'builder', ['page 2']),
     # (MOST VOICES' ANY NUMBER: its sheet, the slider dragged, SET -- Ben's brother's slider, 2026-12-03;
     #  a tap's x is the screen's less the safe area's 62)
     ('setup_voices_sheet', dict(program=0, variation=0), 'setup', ['page 4', 'drag 480 390 480 170 500', 'wait 300', 'drag 480 390 480 170 500', 'wait 300', 'drag 480 390 480 170 500', 'wait 2000', (688, 374)]),

@@ -42,6 +42,7 @@
 #include "library.h"
 #include "synth.h"
 #include "stops.h"
+#include "builder.h"
 #include "piano.h"
 #include "drums.h"
 #include "kits.h"
@@ -80,13 +81,13 @@ std::string lang_system()
 
 // (SCENES after PARTS: a setup's parts arranged, then saved and brought back -- Ben 2026-11-25)
 static const char *CARDS[][2] = {{"parts", N_("PARTS")}, {"scenes", N_("SCENES")}, {"library", N_("LIBRARY")},
-                                 {"stops", N_("STOPS")}, {"piano", N_("PEDALS")},
+                                 {"stops", N_("STOPS")}, {"builder", N_("BUILDER")}, {"piano", N_("PEDALS")},
                                  {"voice", N_("VOICE")}, {"play", N_("PLAY")}, {"seq", N_("SEQ")}, {"amp", N_("AMP")}, {"effects", N_("EFFECTS")},
                                  {"matrix", N_("MATRIX")}, {"channels", N_("CHANNELS")}, {"tuning", N_("TUNING")}, {"control", N_("CONTROL")},
                                  {"files", N_("FILES")}, {"setup", N_("SETUP")}};
 // (each card's name on its tab, where a language may need a short form: the catalogue's "tab|..." texts)
 [[maybe_unused]] static const char *TAB_NAMES[] = {
-    NC_("tab", "PARTS"), NC_("tab", "SCENES"), NC_("tab", "LIBRARY"), NC_("tab", "STOPS"),
+    NC_("tab", "PARTS"), NC_("tab", "SCENES"), NC_("tab", "LIBRARY"), NC_("tab", "STOPS"), NC_("tab", "BUILDER"),
     NC_("tab", "PEDALS"), NC_("tab", "VOICE"), NC_("tab", "PLAY"),    NC_("tab", "SEQ"),     NC_("tab", "AMP"),     NC_("tab", "EFFECTS"),
     NC_("tab", "MATRIX"), NC_("tab", "CHANNELS"), NC_("tab", "TUNING"), NC_("tab", "CONTROL"), NC_("tab", "FILES"), NC_("tab", "SETUP")};
 
@@ -257,11 +258,12 @@ static void draw(App &a)
     scenes_card(a, a.card == "scenes" || a.card == "control");   // (the metronome is on the Control card)
     files_card(a, a.card == "files");
     setup_card(a, a.card == "setup");
+    builder_card(a, a.card == "builder");
     // (on the iPad, a card not yet laid out for it says so)
-    static const std::set<std::string> TAB_READY = {"parts", "library", "synth", "stops", "piano", "voice", "play", "seq", "amp", "effects", "matrix", "channels", "tuning", "control", "scenes", "files", "setup"};
+    static const std::set<std::string> TAB_READY = {"parts", "library", "synth", "stops", "builder", "piano", "voice", "play", "seq", "amp", "effects", "matrix", "channels", "tuning", "control", "scenes", "files", "setup"};
     // (on the phone, a card not laid out for its height: the iPad's height, the
     //  phone's width, scrolled -- a drag on the card's empty ground, or the wheel)
-    static const std::set<std::string> PHONE_READY = {"parts", "library", "synth", "stops", "amp", "piano", "voice", "matrix", "channels", "tuning", "play", "seq", "setup", "effects", "control", "files", "scenes"};
+    static const std::set<std::string> PHONE_READY = {"parts", "library", "synth", "stops", "builder", "amp", "piano", "voice", "matrix", "channels", "tuning", "play", "seq", "setup", "effects", "control", "files", "scenes"};
     static std::map<std::string, float> card_scroll, card_foot;     // (the foot: as drawn last frame, in iPad units)
     const bool virt = a.ph && !PHONE_READY.count(a.card);
     const ImVec2 org0 = a.org;
@@ -298,6 +300,8 @@ static void draw(App &a)
         draw_synth(a);
     } else if (a.card == "stops") {
         draw_stops(a);
+    } else if (a.card == "builder") {
+        draw_builder(a);
     } else if (a.card == "piano") {
         draw_piano(a);
     } else if (a.card == "voice") {
@@ -341,6 +345,8 @@ static void draw(App &a)
             draw_synth(a);
         else if (a.card == "stops")
             draw_stops(a);
+        else if (a.card == "builder")
+            draw_builder(a);
         else if (a.card == "amp")
             draw_amp(a);
         else if (a.card == "piano")

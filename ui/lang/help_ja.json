@@ -95,79 +95,79 @@
   "en": "The selected part's organ: its stops or drawbars, and a tonewheel organ's drive.",
   "t": "選択中のパートのオルガン：ストップまたはドローバー、トーンホイールオルガンのドライブ。"
  },
- "basics/terms/12/0": {
+ "basics/terms/13/0": {
   "en": "PIANO",
   "t": "ピアノ"
  },
- "basics/terms/12/1": {
+ "basics/terms/13/1": {
   "en": "The pedals, the dampers on the strings, and a key used as the sustain pedal.",
   "t": "ペダル、弦のダンパー、サステインペダルとして使う鍵盤。"
  },
- "basics/terms/13/1": {
+ "basics/terms/14/1": {
   "en": "The selected part played by touch: a keyboard, or a drum kit's pads; how hard a touch plays them.",
   "t": "選んだパートをタッチで演奏します。鍵盤、またはドラムキットのパッド。タッチの強さの設定も。"
  },
- "basics/terms/14/0": {
+ "basics/terms/15/0": {
   "en": "AMP",
   "t": "アンプ"
  },
- "basics/terms/14/1": {
+ "basics/terms/15/1": {
   "en": "The selected part's speaker, its pickups, its valve's drive, and a rotary speaker's rotors.",
   "t": "選択中のパートのスピーカー、ピックアップ、真空管のドライブ、ロータリースピーカーのローター。"
  },
- "basics/terms/15/0": {
+ "basics/terms/16/0": {
   "en": "EFFECTS",
   "t": "エフェクト"
  },
- "basics/terms/15/1": {
+ "basics/terms/16/1": {
   "en": "The insertion effect, and the reverb, chorus, delay and EQ every part shares.",
   "t": "インサーションエフェクトと、全パート共通のリバーブ、コーラス、ディレイ、EQ。"
  },
- "basics/terms/16/0": {
+ "basics/terms/17/0": {
   "en": "MATRIX",
   "t": "マトリクス"
  },
- "basics/terms/16/1": {
+ "basics/terms/17/1": {
   "en": "What the wheels, aftertouch and two controllers move on the selected part.",
   "t": "ホイール、アフタータッチ、2つのコントローラーが、選択中のパートで何を動かすか。"
  },
- "basics/terms/17/0": {
+ "basics/terms/18/0": {
   "en": "TUNING",
   "t": "チューニング"
  },
- "basics/terms/17/1": {
+ "basics/terms/18/1": {
   "en": "The tunings the parts play in: the rig's, an instrument's own, a part's choice; and the Indian voices' raga tuning.",
   "t": "パートが演奏する調律：リグの調律、楽器固有の調律、パートごとの選択。そしてインドの音色のラーガ調律。"
  },
- "basics/terms/18/0": {
+ "basics/terms/19/0": {
   "en": "CONTROL",
   "t": "コントロール"
  },
- "basics/terms/18/1": {
+ "basics/terms/19/1": {
   "en": "Controls on the screen for what the keyboard lacks, routes that rewrite the keyboard's own, the metronome and the GS reset.",
   "t": "キーボードにない操作を補う画面上のコントロール、キーボード自身のコントロールを書き換えるルート、メトロノーム、GS リセット。"
  },
- "basics/terms/19/0": {
+ "basics/terms/20/0": {
   "en": "SCENES",
   "t": "シーン"
  },
- "basics/terms/19/1": {
+ "basics/terms/20/1": {
   "en": "Presets and scenes to save and bring back.",
   "t": "プリセットとシーンの保存と呼び出し。"
  },
- "basics/terms/20/0": {
+ "basics/terms/21/0": {
   "en": "FILES",
   "t": "ファイル"
  },
- "basics/terms/20/1": {
+ "basics/terms/21/1": {
   "en": "MIDI files on this machine: play one live, or render it to a WAV.",
   "t": "このマシン上の MIDI ファイル：ライブ再生するか、WAV に書き出します。"
  },
- "basics/terms/21/0": {
+ "basics/terms/22/0": {
   "en": "SETUP",
   "t": "設定"
  },
- "basics/terms/21/1": {
+ "basics/terms/22/1": {
   "en": "MIDI inputs, the Messenger, the sound settings for every part, and the room.",
   "t": "MIDI 入力、Messenger、全パート共通の音の設定、ルーム。"
  },
@@ -4146,5 +4146,245 @@
  "keyboards/terms/5/1": {
   "en": "Every channel a file gives this organ is one of its keyboards, in channel order; CC110 on a channel names its keyboard (0 the first).",
   "t": "ファイルがこのオルガンに与える各チャンネルは、チャンネル順にその鍵盤の一つです。チャンネルのCC110はその鍵盤を指定します(0が最初)。"
+ },
+ "basics/terms/12/0": {
+  "en": "BUILDER",
+  "t": "オルガン製作"
+ },
+ "basics/terms/12/1": {
+  "en": "Your own pipe organ: a copy of a built-in one, its pipes voiced again on the device.",
+  "t": "あなただけのパイプオルガン：内蔵オルガンのコピーを、本機でパイプから整音し直します。"
+ },
+ "toc/builder": {
+  "en": "Builder",
+  "t": "オルガン製作"
+ },
+ "builder/title": {
+  "en": "Organ builder",
+  "t": "オルガン製作"
+ },
+ "builder/intro": {
+  "en": "Voice your own pipe organ. Open a copy of Audsley's organ or the church organ (the built-in one is never changed), choose a stop, turn its pipe and rank knobs, and press VOICE: the device simulates the pipe, bakes the rank across its compass, levels it and finds its balance, in a few seconds. The part plays the new organ as soon as it is built, with your stops still drawn.",
+  "t": "あなただけのパイプオルガンを整音します。オードスリーのオルガンか教会オルガンのコピーを開き（内蔵のオルガンは変わりません）、ストップを選び、パイプとランクのノブを回して「整音」を押すと、本機がパイプをシミュレートし、ランクを全音域で計算し、音量を整えてバランスを求めます。数秒で終わります。新しいオルガンができるとすぐにパートがそれを鳴らし、引いたストップはそのまま残ります。"
+ },
+ "builder/terms/0": {
+  "en": "The organ",
+  "t": "オルガン"
+ },
+ "builder/terms/1/0": {
+  "en": "OPEN…",
+  "t": "開く…"
+ },
+ "builder/terms/1/1": {
+  "en": "A new copy of a built-in organ, or one of yours to voice further.",
+  "t": "内蔵オルガンの新しいコピー、またはさらに整音する自分のオルガン。"
+ },
+ "builder/terms/2/0": {
+  "en": "SAVE…",
+  "t": "保存…"
+ },
+ "builder/terms/2/1": {
+  "en": "Keeps it as one of yours under a name: it is then in the LIBRARY under MY ORGANS, and a session that plays it keeps it.",
+  "t": "名前を付けて自分のオルガンとして残します。ライブラリの「マイ・オルガン」に入り、それを鳴らすセッションにも残ります。"
+ },
+ "builder/terms/3/0": {
+  "en": "REVERT",
+  "t": "元に戻す"
+ },
+ "builder/terms/3/1": {
+  "en": "Every rank back to the organ as you opened it.",
+  "t": "すべてのランクを開いたときのオルガンに戻します。"
+ },
+ "builder/terms/4/0": {
+  "en": "DELETE",
+  "t": "削除"
+ },
+ "builder/terms/4/1": {
+  "en": "Press twice: the saved organ is gone. The part plays it until you open another.",
+  "t": "2回押すと保存したオルガンが消えます。別のオルガンを開くまでパートはそれを鳴らし続けます。"
+ },
+ "builder/terms/5/0": {
+  "en": "VOICE",
+  "t": "整音"
+ },
+ "builder/terms/5/1": {
+  "en": "Lit when a knob has moved. Voices the chosen rank again; its progress shows on the key.",
+  "t": "ノブを動かすと点灯します。選んだランクを整音し直し、進み具合をキーに表示します。"
+ },
+ "builder/terms/6": {
+  "en": "PIPE (a flue)",
+  "t": "パイプ（フルー）"
+ },
+ "builder/terms/7/0": {
+  "en": "Scale",
+  "t": "スケール"
+ },
+ "builder/terms/7/1": {
+  "en": "The pipe's diameter at 8′ C. Wider is rounder and fuller; narrower is keener, stringier.",
+  "t": "8′ C でのパイプの直径。太いほど丸く豊かに、細いほど鋭く弦楽器的になります。"
+ },
+ "builder/terms/8/0": {
+  "en": "Mouth",
+  "t": "口幅"
+ },
+ "builder/terms/8/1": {
+  "en": "The mouth's width, as a share of the pipe's circumference.",
+  "t": "歌口の幅（パイプの円周に対する割合）。"
+ },
+ "builder/terms/9/0": {
+  "en": "Cut-up",
+  "t": "カットアップ"
+ },
+ "builder/terms/9/1": {
+  "en": "The mouth's height over its width. Higher is duller and fluty, with a slower speech; lower is brighter and quicker, until the pipe overblows.",
+  "t": "歌口の高さ（幅に対する割合）。高いほど暗くフルート的で立ち上がりが遅く、低いほど明るく速くなり、やがてパイプが倍音で鳴ります。"
+ },
+ "builder/terms/10/0": {
+  "en": "Windway",
+  "t": "ウィンドウェイ"
+ },
+ "builder/terms/10/1": {
+  "en": "The flue's opening, as a share of the diameter: more wind across the lip.",
+  "t": "フルーの開き（直径に対する割合）。唇に当たる風が増えます。"
+ },
+ "builder/terms/11/0": {
+  "en": "Jet limit",
+  "t": "ジェット限界"
+ },
+ "builder/terms/11/1": {
+  "en": "How far the jet may swing at the lip before it saturates: lower is gentler.",
+  "t": "ジェットが唇で飽和するまでに振れる幅。低いほど穏やかです。"
+ },
+ "builder/terms/12/0": {
+  "en": "Vent",
+  "t": "ベント"
+ },
+ "builder/terms/12/1": {
+  "en": "A harmonic pipe's hole, as a share of the diameter.",
+  "t": "倍音パイプの穴（直径に対する割合）。"
+ },
+ "builder/terms/13/0": {
+  "en": "Body, material, mouths",
+  "t": "胴、材質、歌口の数"
+ },
+ "builder/terms/13/1": {
+  "en": "Open, stopped, chimney or conical; metal or wood; one mouth or two.",
+  "t": "開管、閉管、煙突付き、円錐。金属か木。歌口は一つか二つ。"
+ },
+ "builder/terms/14": {
+  "en": "PIPE (a reed)",
+  "t": "パイプ（リード）"
+ },
+ "builder/terms/15/0": {
+  "en": "Resonator",
+  "t": "共鳴管"
+ },
+ "builder/terms/15/1": {
+  "en": "Its length, as a share of an open pipe's at the note.",
+  "t": "その音の開管パイプの長さに対する割合。"
+ },
+ "builder/terms/16/0": {
+  "en": "Bell, bore, shallot",
+  "t": "ベル、内径、シャロット"
+ },
+ "builder/terms/16/1": {
+  "en": "The resonator's top (a cone) or bore (a cylinder), and the shallot's opening.",
+  "t": "共鳴管の上端（円錐）または内径（円筒）と、シャロットの開き。"
+ },
+ "builder/terms/17/0": {
+  "en": "Tongue tuning",
+  "t": "タン調律"
+ },
+ "builder/terms/17/1": {
+  "en": "The tongue's own pitch over the note's.",
+  "t": "タン（舌）固有の音高とその音の音高の比。"
+ },
+ "builder/terms/18/0": {
+  "en": "Rest gap",
+  "t": "休止間隔"
+ },
+ "builder/terms/18/1": {
+  "en": "How far the tongue rests from the shallot: wider is freer and brassier.",
+  "t": "休止時のタンとシャロットの間隔。広いほど自由で金管的になります。"
+ },
+ "builder/terms/19/0": {
+  "en": "Tongue drive",
+  "t": "タンの駆動"
+ },
+ "builder/terms/19/1": {
+  "en": "St Hilaire's drive: how hard the wind pushes the tongue.",
+  "t": "サン＝ティレールの駆動：風がタンを押す強さ。"
+ },
+ "builder/terms/20/0": {
+  "en": "Tongue length",
+  "t": "タンの長さ"
+ },
+ "builder/terms/20/1": {
+  "en": "The tongue scaled longer or shorter.",
+  "t": "タンを長く、または短く拡大縮小します。"
+ },
+ "builder/terms/21": {
+  "en": "RANK",
+  "t": "ランク"
+ },
+ "builder/terms/22/0": {
+  "en": "Halving",
+  "t": "半減"
+ },
+ "builder/terms/22/1": {
+  "en": "The note at which the scale is half as wide: lower numbers make the treble narrower faster.",
+  "t": "スケールの幅が半分になる音。数が小さいほど高音が早く細くなります。"
+ },
+ "builder/terms/23/0": {
+  "en": "Wind",
+  "t": "風圧"
+ },
+ "builder/terms/23/1": {
+  "en": "The chest pressure, in millimetres of water.",
+  "t": "風箱の圧力（水柱ミリメートル）。"
+ },
+ "builder/terms/24/0": {
+  "en": "Two mouths from, harmonic from",
+  "t": "二つの歌口・倍音管の開始"
+ },
+ "builder/terms/24/1": {
+  "en": "Where the second mouth or the double-length pipes begin.",
+  "t": "二つ目の歌口、または倍の長さのパイプが始まる位置。"
+ },
+ "builder/terms/25/0": {
+  "en": "Level, treble",
+  "t": "音量、高音"
+ },
+ "builder/terms/25/1": {
+  "en": "The regulation: the whole rank up or down, and its treble tilted against its bass.",
+  "t": "レギュレーション：ランク全体の音量と、低音に対する高音の傾き。"
+ },
+ "builder/terms/26/0": {
+  "en": "Treble cut-up",
+  "t": "高音のカットアップ"
+ },
+ "builder/terms/26/1": {
+  "en": "The voicer's rule of a lower cut-up in the treble.",
+  "t": "高音でカットアップを低くする整音師の規則。"
+ },
+ "builder/terms/27": {
+  "en": "STOP",
+  "t": "ストップ"
+ },
+ "builder/terms/28/0": {
+  "en": "RENAME…",
+  "t": "名前を変える…"
+ },
+ "builder/terms/28/1": {
+  "en": "The stop's name on the card and in the STOPS card.",
+  "t": "このカードとストップカードに表示されるストップの名前。"
+ },
+ "builder/terms/29/0": {
+  "en": "REMOVE",
+  "t": "取り外す"
+ },
+ "builder/terms/29/1": {
+  "en": "Press twice: the stop leaves the organ (its rank with it, where no other stop draws it).",
+  "t": "2回押すとストップがオルガンから外れます（他のストップが使っていなければ、そのランクも）。"
  }
 }

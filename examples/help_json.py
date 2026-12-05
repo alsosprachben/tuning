@@ -106,9 +106,11 @@ def translated(help_, toc, texts, tr, ui_tab):
                 t = e["t"]
             else:
                 stale.append(path)
-        # (a term that names a label: the interface's own word)
-        if path.endswith("/0") and "/terms/" in path and ui_tab.get(en):
-            t = ui_tab[en]
+        # (a term that names a label: the interface's own word -- its topic's sense first, "topic|LABEL")
+        if path.endswith("/0") and "/terms/" in path:
+            lab = ui_tab.get(path.split("/")[0] + "|" + en) or ui_tab.get(en)
+            if lab:
+                t = lab
         if t is None:
             continue
         used += 1

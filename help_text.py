@@ -30,6 +30,7 @@ HELP = {
                 "The selected part's synth knobs, laid out after the Moog Messenger's panel. Only for the synth "
                 'programs.'],
                ['STOPS', "The selected part's organ: its stops or drawbars, and a tonewheel organ's drive."],
+               ['BUILDER', "Your own pipe organ: a copy of a built-in one, its pipes voiced again on the device."],
                ['PIANO', 'The pedals, the dampers on the strings, and a key used as the sustain pedal.'],
                ['PLAY', "The selected part played by touch: a keyboard, or a drum kit's pads; how hard a touch plays "
                         'them.'],
@@ -1096,6 +1097,7 @@ HELP_TOC = [['Start here', ['basics']],
    'synth:Envelopes',
    'synth:Delay']],
  ['Stops', ['stops', 'keyboards', 'drive', 'rotary']],
+ ['Builder', ['builder']],
  ['Amp', ['amp', 'pickup', 'drive', 'cabinet', 'rotary', 'spectra', 'couplers']],
  ['Piano', ['piano', 'piano:pedals', 'piano:dampers', 'piano:key']],
  ['Voice', ['voice']],
@@ -1109,6 +1111,49 @@ HELP_TOC = [['Start here', ['basics']],
  ['Files', ['files', 'fl:browse', 'fl:file', 'fl:mode', 'fl:vel', 'fl:play', 'fl:render']],
  ['Setup', ['setup', 'su:midi', 'su:module', 'su:msgr', 'su:sound', 'su:rubato', 'su:device']],
  ['About', ['credits']]]
+
+# THE ORGAN BUILDER CARD (2026-12-04)
+HELP['builder'] = {
+    'title': 'Organ builder',
+    'intro': "Voice your own pipe organ. Open a copy of Audsley's organ or the church organ (the built-in one "
+             'is never changed), choose a stop, turn its pipe and rank knobs, and press VOICE: the device '
+             'simulates the pipe, bakes the rank across its compass, levels it and finds its balance, in a few '
+             'seconds. The part plays the new organ as soon as it is built, with your stops still drawn.',
+    'terms': [
+        'The organ',
+        ['OPEN…', 'A new copy of a built-in organ, or one of yours to voice further.'],
+        ['SAVE…', 'Keeps it as one of yours under a name: it is then in the LIBRARY under MY ORGANS, and a '
+                  'session that plays it keeps it.'],
+        ['REVERT', 'Every rank back to the organ as you opened it.'],
+        ['DELETE', 'Press twice: the saved organ is gone. The part plays it until you open another.'],
+        ['VOICE', 'Lit when a knob has moved. Voices the chosen rank again; its progress shows on the key.'],
+        'PIPE (a flue)',
+        ['Scale', "The pipe's diameter at 8′ C. Wider is rounder and fuller; narrower is keener, stringier."],
+        ['Mouth', "The mouth's width, as a share of the pipe's circumference."],
+        ['Cut-up', "The mouth's height over its width. Higher is duller and fluty, with a slower speech; lower "
+                   'is brighter and quicker, until the pipe overblows.'],
+        ['Windway', "The flue's opening, as a share of the diameter: more wind across the lip."],
+        ['Jet limit', "How far the jet may swing at the lip before it saturates: lower is gentler."],
+        ['Vent', "A harmonic pipe's hole, as a share of the diameter."],
+        ['Body, material, mouths', 'Open, stopped, chimney or conical; metal or wood; one mouth or two.'],
+        'PIPE (a reed)',
+        ['Resonator', "Its length, as a share of an open pipe's at the note."],
+        ['Bell, bore, shallot', "The resonator's top (a cone) or bore (a cylinder), and the shallot's opening."],
+        ['Tongue tuning', "The tongue's own pitch over the note's."],
+        ['Rest gap', "How far the tongue rests from the shallot: wider is freer and brassier."],
+        ['Tongue drive', "St Hilaire's drive: how hard the wind pushes the tongue."],
+        ['Tongue length', 'The tongue scaled longer or shorter.'],
+        'RANK',
+        ['Halving', 'The note at which the scale is half as wide: lower numbers make the treble narrower faster.'],
+        ['Wind', 'The chest pressure, in millimetres of water.'],
+        ['Two mouths from, harmonic from', 'Where the second mouth or the double-length pipes begin.'],
+        ['Level, treble', 'The regulation: the whole rank up or down, and its treble tilted against its bass.'],
+        ['Treble cut-up', "The voicer's rule of a lower cut-up in the treble."],
+        'STOP',
+        ['RENAME…', "The stop's name on the card and in the STOPS card."],
+        ['REMOVE', 'Press twice: the stop leaves the organ (its rank with it, where no other stop draws it).'],
+    ],
+}
 
 # THE FILES CARD's AUDIO PLAYER (2026-11-26)
 HELP['fl:audio'] = {
