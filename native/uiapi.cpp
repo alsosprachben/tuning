@@ -233,6 +233,11 @@ J parts_of(nv_host *h)
         o.o["muted"] = sess::boolean(p.muted != 0);
         o.o["solo"] = sess::integer(p.solo);
         o.o["touch_fixed"] = sess::boolean(p.touch_fixed != 0);
+        if (p.keyboard >= 0) {              // a console's part: the keyboard it plays (0 the first: its owner's); a keyboard part's owner's row
+            o.o["keyboard"] = sess::integer(p.keyboard);
+            if (p.joined >= 0)
+                o.o["joined"] = sess::integer(p.joined);
+        }
         {                                   // an organ console's keyboards: [the channel each is played on (-1 none)], pedalboards' bits
             int kc[8], ped = 0;
             const int nk = nv_host_keyboards(h, p.row, kc, 8, &ped);
@@ -1488,7 +1493,7 @@ J amp_of(nv_host *h, int row)
     return o;
 }
 
-J stops_of(nv_host *h, int row)
+J stops_of(nv_host *h, int row, bool all = false)
 {
     J o = sess::obj();
     int n = nv_host_parts(h, nullptr, 0);
@@ -1520,6 +1525,53 @@ J stops_of(nv_host *h, int row)
         std::vector<int> v((size_t)std::max(0, k));
         if (k > 0)
             nv_host_stop_rows_v(h, prog, var, v.data(), k);
+        // A CONSOLE's PART (a keyboard part, or the owner of some): its keyboard's
+        // tabs alone -- the stops of its divisions and the couplers onto it --
+        // unless the whole jamb is asked for (all); names and drawn stay the organ's
+        const int kb = has ? ps[(size_t)row].keyboard : -1;
+        const OrganSpec *og = kb >= 0 ? h->organ_of(prog & 127, var & 4095) : nullptr;
+        if (og && og->console && og->n_kbd > 1 && kb < og->n_kbd) {
+            o.o["keyboard"] = sess::integer(kb);
+            o.o["keyboards"] = sess::integer(og->n_kbd);
+            o.o["pedalboards"] = sess::integer(og->kbd_pedal);
+            o.o["all"] = sess::boolean(all);
+            if (!all) {
+                auto mine = [&](int r) {
+                    if (r < 0 || r >= og->n_rank)
+                        return false;
+                    for (int c = 0; c < og->n_kcpl; c++)
+                        if (og->kcpl_rank[c] == r)
+                            return og->kcpl_kbd[c] == kb;
+                    return ((og->kbd_divs[kb] >> og->rank_div[r]) & 1) != 0;
+                };
+                std::vector<int> w;     // (the rows again, its tabs only: a group, a row left empty dropped)
+                std::vector<int> grp, line;
+                auto end_grp = [&](int mark) {
+                    if (!grp.empty()) {
+                        if (!line.empty())
+                            line.push_back(-2);
+                        line.insert(line.end(), grp.begin(), grp.end());
+                    }
+                    grp.clear();
+                    if (mark == -1) {
+                        if (!line.empty()) {
+                            w.insert(w.end(), line.begin(), line.end());
+                            w.push_back(-1);
+                        }
+                        line.clear();
+                    }
+                };
+                for (int x : v) {
+                    if (x >= 0) {
+                        if (mine(x))
+                            grp.push_back(x);
+                    } else
+                        end_grp(x);
+                }
+                end_grp(-1);
+                v = w;
+            }
+        }
         J line = sess::arr(), grp = sess::arr();
         for (int x : v) {
             if (x >= 0) {
@@ -1632,6 +1684,7 @@ static J files_state()
 struct nv_ui_watch {
     int row = 0, layer = 0;
     std::string parts_sent, synth_sent, build_sent, stops_sent, piano_sent;
+    bool stops_all = false;             // (its STOPS card shows a console's whole jamb, not its part's keyboard)
     bool piano = false;                 // (its piano card is open: its pedals read each poll)
     bool voicing = false;               // (its VOICE card is open: the part's knobs, and its rebuild, read)
     std::string voicing_sent;
@@ -1734,7 +1787,7 @@ extern "C" char *nv_ui_call(nv_host *h, nv_ui_watch *w, const char *req)
             w->synth_sent.clear();
         }
         r.o["synth"] = synth_of(h, row, w ? w->layer : 0);
-        r.o["stops"] = stops_of(h, row);
+        r.o["stops"] = stops_of(h, row, w && w->stops_all);
         if (w)
             w->stops_sent.clear();
     } else if (call == "voice_default") {      // THE VOICE CARD's: {"do": "set" | "clear" | "reset" | "state"}
@@ -1751,7 +1804,11 @@ extern "C" char *nv_ui_call(nv_host *h, nv_ui_watch *w, const char *req)
         vd.o["has"] = sess::boolean(row >= 0 && h->voice_default_has((size_t)row));
         r.o["voice_default"] = vd;
     } else if (call == "part_pick") {
+        if (q.get("keyboard"))              // (onto a console another part holds: the keyboard asked for, before the pick lands)
+            nv_host_part_keyboard(h, row, (int)arg_i(q, "keyboard", -1));
         nv_host_part_pick(h, row, (int)arg_i(q, "pick", 0));
+    } else if (call == "part_keyboard") {      // a keyboard part's keyboard on its console (-1 the first free)
+        nv_host_part_keyboard(h, row, (int)arg_i(q, "keyboard", -1));
     } else if (call == "part_set") {
         int n = nv_host_parts(h, nullptr, 0);
         std::vector<nv_host_partinfo> ps((size_t)std::max(0, n));
@@ -1935,7 +1992,9 @@ extern "C" char *nv_ui_call(nv_host *h, nv_ui_watch *w, const char *req)
             w->amp = arg_i(q, "open", 1) != 0, w->amp_sent.clear();
         r.o["amp"] = amp_of(h, row);
     } else if (call == "stops") {
-        r.o["stops"] = stops_of(h, row);
+        if (w && q.get("all"))              // (the whole jamb, or the part's keyboard: the card's ALL)
+            w->stops_all = arg_i(q, "all", 0) != 0, w->stops_sent.clear();
+        r.o["stops"] = stops_of(h, row, w && w->stops_all);
         r.o["organs"] = organs_of(h);
     } else if (call == "stops_set") {          // the whole registration: drawn[rank] 1
         const J *d = q.get("drawn");
@@ -2715,7 +2774,7 @@ extern "C" char *nv_ui_poll(nv_host *h, nv_ui_watch *w)
             r.o["build"] = bj;
             any = true;
         }
-        J st = stops_of(h, w->row);
+        J st = stops_of(h, w->row, w->stops_all);
         std::string sts;
         put(sts, st);
         if (sts != w->stops_sent) {

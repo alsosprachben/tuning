@@ -2053,6 +2053,7 @@ int nv_host::open(int argc, char **argv)
             shown_var = dr ? 0 : var;
             shown_program = (dr ? 128 : 0) + (prog & 127);
         }
+        console_settle();                       // (onto a console organ another part holds: a keyboard of it; off one: its own)
     };
     if (!drums) {                               // the starting patch's pungi drone, as build() makes them
         const NoteClass *k0 = cls60(program, bank0);
@@ -5369,12 +5370,24 @@ std::vector<panel::PartRow> nv_host::part_rows()
 {
     std::vector<panel::PartRow> out;
     std::lock_guard<std::mutex> lk(parts_mu);
+    std::map<long long, int> row_of;            // (each part's row, by its pid: a keyboard part's owner's)
+    for (size_t i = 0, n = 0; i < pats.size(); i++)
+        if (!pats[i].gone)
+            row_of[pats[i].pid] = (int)n++;
     for (size_t i = 0; i < pats.size(); i++) {
         const PartAt &pa = pats[i];
         if (pa.gone)
             continue;
         panel::PartRow r;
         r.index = (int)i;
+        if (pa.joined >= 0 && row_of.count(pa.joined)) {
+            r.joined = row_of[pa.joined];
+            r.keyboard = pa.keyboard;
+        } else if (!pa.drums) {                 // (a console organ's own part: its first keyboard)
+            const OrganSpec *og = organ_of(pa.program & 127, pa.var & 4095);
+            if (og && og->console && og->n_kbd > 1)
+                r.keyboard = 0;
+        }
         r.program = pa.drums ? map_base(pa.program) : pa.program & 127;    // (a map's own set: its program there)
         r.var = pa.drums ? 0 : pa.var;
         r.drums = pa.drums;
@@ -5445,6 +5458,7 @@ void nv_host::part_set(size_t row, int channel, int lo, int hi, int tr, double l
         nv_part_patch_range(part, pi, channel, excl, lo, hi, tr);
         nv_part_patch_keyboards(part, pi, (int)kbd.size(), kbd.data());
         nv_part_patch_level(part, pi, level, out);
+        console_settle();                   // (a keyboard part's channel or mute: its console's keyboards)
     });
 }
 
@@ -5471,6 +5485,144 @@ void nv_host::part_keyboards(size_t row, std::vector<int> chs)
     part_set(row, channel, lo, hi, tr, level, muted);
 }
 
+// THE KEYBOARD PARTS (Ben, 2026-12-04: "plan 3" -- Audsley's console played
+// the Wurlitzer's way, a part a keyboard, still one organ): the parts on one
+// console organ (an organ with keyboards: its program and variation) are one
+// console -- the first of them in row order its OWNER, whose patch sounds and
+// plays the first keyboard on its own channel; each other a KEYBOARD PART,
+// playing a keyboard of the owner's on its own channel, its own patch (the
+// same organ, built once) hidden from the keys. The owner's keyboards
+// (live's Part.keyboards, the engine's as it always had them) made from its
+// keyboard parts here: a part's channel moved, muted, joined, left, deleted.
+// More parts than keyboards: the extra plays a console of its own. Run
+// between two blocks (a post, a swap, a part added).
+void nv_host::console_settle()
+{
+    std::vector<std::pair<int, int>> hide;                  // (pi, hidden)
+    std::vector<std::pair<int, std::vector<int>>> kbs;      // (the owner's pi, its keyboards' channels)
+    {
+        std::lock_guard<std::mutex> lk(parts_mu);
+        auto leave = [&](PartAt &pa) {
+            if (pa.joined >= 0) {
+                pa.joined = -1;
+                pa.keyboard = 0;
+                hide.push_back(std::make_pair(pa.pi, 0));
+            }
+        };
+        std::map<std::pair<int, int>, std::vector<size_t>> groups;
+        std::vector<int> nks;
+        for (size_t i = 0; i < pats.size(); i++) {
+            PartAt &pa = pats[i];
+            if (pa.gone)
+                continue;
+            const OrganSpec *og = pa.drums ? nullptr : organ_of(pa.posted & 127, pa.posted_var & 4095);
+            if (!og || !og->console || og->n_kbd < 2) {
+                leave(pa);
+                if (pa.kbd_auto) {          // (an owner no more: its keyboards its own again -- one)
+                    pa.kbd.clear();
+                    pa.kbd_auto = false;
+                    kbs.push_back(std::make_pair(pa.pi, std::vector<int>()));
+                }
+                continue;
+            }
+            groups[std::make_pair(pa.posted & 127, pa.posted_var & 4095)].push_back(i);
+        }
+        for (auto &g : groups) {
+            const std::vector<size_t> &rows = g.second;
+            const int nk = std::min(NV_MAX_KBD, organ_of(g.first.first, g.first.second)->n_kbd);
+            std::set<long long> pids;
+            for (size_t r : rows)
+                pids.insert(pats[r].pid);
+            size_t owner = rows[0];         // (the first not playing another's console of these)
+            for (size_t r : rows)
+                if (pats[r].joined < 0 || !pids.count(pats[r].joined)) {
+                    owner = r;
+                    break;
+                }
+            PartAt &ow = pats[owner];
+            leave(ow);
+            std::vector<char> used((size_t)nk, 0);
+            used[0] = 1;
+            std::vector<size_t> members, rest;
+            for (size_t r : rows) {         // (a keyboard part keeps its keyboard...)
+                if (r == owner)
+                    continue;
+                PartAt &pa = pats[r];
+                const int k = pa.want_kbd >= 1 && pa.want_kbd < nk && !used[(size_t)pa.want_kbd] ? pa.want_kbd
+                              : pa.joined == ow.pid && pa.keyboard >= 1 && pa.keyboard < nk && !used[(size_t)pa.keyboard]
+                                  ? pa.keyboard
+                                  : -1;
+                if (k < 0) {
+                    rest.push_back(r);
+                    continue;
+                }
+                pa.keyboard = k;
+                used[(size_t)k] = 1;
+                members.push_back(r);
+            }
+            for (size_t r : rest) {         // (...the others the first free)
+                PartAt &pa = pats[r];
+                int k = -1;
+                for (int q = 1; q < nk && k < 0; q++)
+                    if (!used[(size_t)q])
+                        k = q;
+                if (k < 0) {                // (more parts than keyboards: a console of its own)
+                    leave(pa);
+                    continue;
+                }
+                pa.keyboard = k;
+                used[(size_t)k] = 1;
+                members.push_back(r);
+            }
+            for (size_t r : members) {
+                PartAt &pa = pats[r];
+                pa.want_kbd = -1;
+                if (pa.joined != ow.pid) {
+                    pa.joined = ow.pid;
+                    hide.push_back(std::make_pair(pa.pi, 1));
+                }
+            }
+            if (!members.empty()) {
+                std::vector<int> v((size_t)nk, -1);
+                v[0] = ow.channel;
+                for (size_t r : members)
+                    if (!pats[r].muted && pats[r].channel >= 0 && pats[r].channel != ow.channel)
+                        v[(size_t)pats[r].keyboard] = pats[r].channel;
+                while (v.size() > 1 && v.back() < 0)
+                    v.pop_back();
+                if (v.size() == 1)
+                    v.clear();
+                if (v != ow.kbd || !ow.kbd_auto) {
+                    ow.kbd = v;
+                    ow.kbd_auto = true;
+                    kbs.push_back(std::make_pair(ow.pi, v));
+                }
+            } else if (ow.kbd_auto) {
+                ow.kbd.clear();
+                ow.kbd_auto = false;
+                kbs.push_back(std::make_pair(ow.pi, std::vector<int>()));
+            }
+        }
+    }
+    for (const auto &x : hide)
+        nv_part_patch_hidden(part, x.first, x.second);
+    for (const auto &x : kbs)
+        nv_part_patch_keyboards(part, x.first, (int)x.second.size(), x.second.data());
+}
+
+// A KEYBOARD PART's KEYBOARD asked for (the picker's, its card's): k of its
+// console's, -1 the first free; settled between two blocks
+void nv_host::part_keyboard(size_t row, int k)
+{
+    {
+        std::lock_guard<std::mutex> lk(parts_mu);
+        if (row >= pats.size() || pats[row].gone)
+            return;
+        pats[row].want_kbd = k;
+    }
+    post([this](long long) { console_settle(); });
+}
+
 // A PART INTO THE SOLO, OR OUT (live.toggle_solo): while any part is
 // soloed, every other is silent as a muted one is; the session keeps none
 void nv_host::part_solo(size_t row)
@@ -5480,6 +5632,10 @@ void nv_host::part_solo(size_t row)
         std::lock_guard<std::mutex> lk(parts_mu);
         if (row >= pats.size() || pats[row].gone)
             return;
+        if (pats[row].joined >= 0)              // (a keyboard part's: its console's, the owner's patch the one sounding)
+            for (size_t q = 0; q < pats.size(); q++)
+                if (!pats[q].gone && pats[q].pid == pats[row].joined)
+                    row = q;
         pats[row].solo = !pats[row].solo;
         int n = 0;
         for (const PartAt &pa : pats)
@@ -5569,8 +5725,12 @@ void nv_host::part_added(const PartSpec &sp, void *c)
     pa.hand = sp.hand;
     pa.nat_prog = pa.program;
     pa.nat_var = pa.var & 4095;
-    std::lock_guard<std::mutex> lk(parts_mu);
-    pats.push_back(pa);                         // (reserved: the builder may be reading the rest)
+    pa.want_kbd = sp.drums ? -1 : sp.keyboard;  // (a session's keyboard part: its keyboard on the console)
+    {
+        std::lock_guard<std::mutex> lk(parts_mu);
+        pats.push_back(pa);                     // (reserved: the builder may be reading the rest)
+    }
+    console_settle();                           // (a console organ another part holds: a keyboard of it)
 }
 
 static nv_host::PartSpec spec_of(const nv_host::PartAt &pa)
@@ -5580,7 +5740,7 @@ static nv_host::PartSpec spec_of(const nv_host::PartAt &pa)
     sp.var = nv_host::kitvar(pa.drums, pa.var);
     sp.drums = pa.drums;
     sp.channel = pa.channel;
-    sp.kbd = pa.kbd;
+    sp.kbd = pa.kbd_auto ? std::vector<int>() : pa.kbd;      // (keyboards made from keyboard parts: theirs, not a copy's)
     sp.excl = pa.excl;
     sp.lo = pa.lo;
     sp.hi = pa.hi;
@@ -5653,8 +5813,11 @@ bool nv_host::part_delete(size_t row, std::string &why)
     }
     post([this, row, pi](long long n0) {
         nv_part_patch_gone(part, pi, n0);
-        std::lock_guard<std::mutex> lk(parts_mu);
-        pats[row].gone = true;
+        {
+            std::lock_guard<std::mutex> lk(parts_mu);
+            pats[row].gone = true;
+        }
+        console_settle();                   // (an owner gone: a keyboard part of its the console's owner now)
     });
     return true;
 }

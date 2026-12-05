@@ -12448,7 +12448,12 @@ class Live:
         couplers, the switches moved too)."""
         if n0 is None:
             n0 = self.n
-        want = {r for r in want if r in part.patch.rank_names} or set(part.patch.cres_order[:1])
+        want = {r for r in want if r in part.patch.rank_names}
+        # (none drawn: the crescendo's first -- a General MIDI file's key always sounds --
+        #  but on an organ CONSOLE none drawn is silence: a keyboard part with no stops of
+        #  its keyboard drawn is silent, as at a real console; Ben, 2026-12-04)
+        if not want and not self._console(part):
+            want = set(part.patch.cres_order[:1])
         cpl0 = getattr(part, "couplers", 0)
         cpl1 = cpl0 if couplers is None else couplers
         s0, s1 = self._coupled_ranks(part, part.drawn, cpl0), self._coupled_ranks(part, want, cpl1)

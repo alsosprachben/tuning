@@ -738,6 +738,7 @@ void nv_host::apply_setup(const sess::J &setup, bool at_start)
                             sp.kbd.push_back(x.i() < 0 ? -1 : (int)x.i() & 15);
             if (!sp.kbd.empty())
                 sp.kbd[0] = sp.channel;
+            sp.keyboard = sp.drums ? -1 : (int)num("keyboard", -1);     // (a keyboard part: its keyboard on the console)
             sp.lo = std::max(0, std::min(127, (int)num("lo", 0)));
             sp.hi = std::max(sp.lo, std::min(127, (int)num("hi", 127)));
             sp.tr = std::max(-48, std::min(48, (int)num("transpose", 0)));
@@ -1167,6 +1168,10 @@ sess::J nv_host::session_state(const std::vector<std::array<int, 7>> &routes)
             pd.o["keyboards"] = kb;
         } else
             pd.o.erase("keyboards");
+        if (pa.joined >= 0)                     // (a keyboard part: the keyboard it plays on its console)
+            pd.o["keyboard"] = sess::integer(pa.keyboard);
+        else
+            pd.o.erase("keyboard");
         pd.o["lo"] = sess::integer(pa.lo);
         pd.o["hi"] = sess::integer(pa.hi);
         pd.o["transpose"] = sess::integer(pa.tr);
@@ -1383,6 +1388,8 @@ int nv_host_parts(nv_host *h, nv_host_partinfo *out, int cap)
         o.solo = r.solo;
         o.touch_fixed = r.touch_fixed;
         snprintf(o.name, sizeof o.name, "%s", r.name.c_str());
+        o.joined = r.joined;
+        o.keyboard = r.keyboard;
     }
     return (int)rows.size();
 }
@@ -1415,7 +1422,12 @@ int nv_host_keyboards(nv_host *h, int row, int *chs, int cap, int *pedal)
     int prog, var, channel;
     {
         std::lock_guard<std::mutex> lk(h->parts_mu);
-        const nv_host::PartAt &pa = h->pats[i];
+        const nv_host::PartAt *pp = &h->pats[i];
+        if (pp->joined >= 0)                  // (a keyboard part: its console's keyboards, the owner's)
+            for (const auto &q : h->pats)
+                if (!q.gone && q.pid == pp->joined)
+                    pp = &q;
+        const nv_host::PartAt &pa = *pp;
         if (pa.drums)
             return 0;
         prog = pa.want >= 0 ? pa.want : pa.program;
@@ -1442,6 +1454,13 @@ void nv_host_part_keyboards(nv_host *h, int row, const int *chs, int n)
     while (!kb.empty() && kb.back() < 0)
         kb.pop_back();
     h->part_keyboards(i, kb);
+}
+
+void nv_host_part_keyboard(nv_host *h, int row, int k)
+{
+    size_t i;
+    if (row_index(h, row, i))
+        h->part_keyboard(i, k);
 }
 
 void nv_host_part_pick(nv_host *h, int row, int pick)
@@ -1843,7 +1862,13 @@ static int row_pi(nv_host *h, int row)
     if (!row_index(h, row, idx))
         return -1;
     std::lock_guard<std::mutex> lk(h->parts_mu);
-    return idx < h->pats.size() && !h->pats[idx].gone ? h->pats[idx].pi : -1;
+    if (idx >= h->pats.size() || h->pats[idx].gone)
+        return -1;
+    if (h->pats[idx].joined >= 0)           // (a keyboard part: its console's -- the owner's patch, its stops)
+        for (const auto &pa : h->pats)
+            if (!pa.gone && pa.pid == h->pats[idx].joined)
+                return pa.pi;
+    return h->pats[idx].pi;
 }
 
 int nv_host_drawn(nv_host *h, char *out, int cap) { return nv_host_part_drawn(h, 0, out, cap); }

@@ -305,6 +305,7 @@ int nv_part_add_patch(void *h, void *cache, long long pid, double level_db, int 
                     unsigned excl, int lo, int hi, int transpose);
 void nv_part_patch_range(void *h, int i, int channel, unsigned excl, int lo, int hi, int transpose);
 void nv_part_patch_keyboards(void *h, int i, int n, const int *chs);    // an organ console's keyboards' channels
+void nv_part_patch_hidden(void *h, int i, int on);    // a keyboard part's own patch: no key reaches it
 void nv_part_patch_level(void *h, int i, double level_db, int muted);
 void nv_part_patch_gone(void *h, int i, long long n0);
 int nv_part_on_gpu(void *h);
@@ -1318,6 +1319,14 @@ struct nv_host {
         // AN ORGAN CONSOLE's KEYBOARDS (live's Part.keyboards): the channel each
         // is played on, the first the part's own; empty one keyboard, its channel
         std::vector<int> kbd;
+        bool kbd_auto = false;                  // (...made from its keyboard parts: console_settle's)
+        // A KEYBOARD PART (Ben, 2026-12-04: Audsley's console played the
+        // Wurlitzer's way, a part a keyboard): the pid of the part whose console
+        // it plays (-1 none: its own), the keyboard it plays there, and the one
+        // asked for (the picker's, a session's: -1 the first free). Its own
+        // patch, the same organ, stays -- hidden from the keys
+        long long joined = -1;
+        int keyboard = 0, want_kbd = -1;
         int rot_mode = -1;                      // its rotary heard (live's part.rotary: -1 its own way, 0 room, 1 mics)
         double rot_sep = -1.0;                  // ...the mics' angle apart, radians (<0 the default)
         double drive = -1.0;                    // an organ's drive knob (live's Part.drive: <0 the voice's)
@@ -1830,6 +1839,7 @@ struct nv_host {
         bool muted = false;
         bool metro = false;                 // (the metronome's own drum part: no row, no key)
         std::vector<int> kbd;               // (an organ console's keyboards' channels, the first its own)
+        int keyboard = -1;                  // (a keyboard part's keyboard on another part's console: -1 none)
         std::map<int, double> syn[2];       // (its knobs, layers A and B: a session's or preset's)
         int fixed = -1;                     // (its fixed touch)
         int rot_mode = -1;                  // (its rotary heard: -1 its own way, 0 room, 1 mics)
@@ -1853,6 +1863,8 @@ struct nv_host {
     bool drawn_of(int pi, std::vector<char> &out);
     void part_set(size_t row, int channel, int lo, int hi, int tr, double level, bool muted);
     void part_keyboards(size_t row, std::vector<int> chs);
+    void console_settle();                  // (keyboard parts joined, left, their consoles' keyboards: between two blocks)
+    void part_keyboard(size_t row, int k);  // (a keyboard part's keyboard asked for)
     void part_add(const PartSpec &sp);
     void part_added(const PartSpec &sp, void *c);
     bool part_layer(size_t row);

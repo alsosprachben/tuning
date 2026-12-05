@@ -9383,7 +9383,7 @@ struct Part {
         bool any = false;
         for (char w : want)
             any = any || w;
-        if (!any && og->n_order)
+        if (!any && og->n_order && !og->console)    // (none drawn: the crescendo's first -- on a console, silence: live's)
             want[og->order[0]] = 1;
         std::vector<char> &dr = patches[cur].drawn;
         // WHAT SOUNDS, before and after (coupled: the tabs through the coupler
@@ -15932,6 +15932,16 @@ void nv_part_patch_range(void *h, int i, int channel, unsigned excl, int lo, int
     p.transpose = transpose;
     if (P->cur == i)                        // (the patch in use: the part's copy too)
         P->transpose = transpose;
+}
+
+// A KEYBOARD PART's PATCH (the host's: a part playing another part's console)
+// hidden from the keys -- its channel is the console's now -- or shown again
+void nv_part_patch_hidden(void *h, int i, int on)
+{
+    nv::slab::Part *P = (nv::slab::Part *)h;
+    if (i < 0 || i >= (int)P->patches.size())
+        return;
+    P->patches[i].hidden = on != 0;
 }
 
 // AN ORGAN CONSOLE's KEYBOARDS (live's Part.keyboards): the channel each is

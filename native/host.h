@@ -176,6 +176,10 @@ typedef struct {
     double level_db;
     int muted, solo, touch_fixed;
     char name[64];
+    /* a keyboard part (one playing another part's organ console): its owner's
+       row and the keyboard it plays there (0 the first); -1 none -- an owner
+       with keyboard parts: joined -1, keyboard 0; any other: both -1 */
+    int joined, keyboard;
 } nv_host_partinfo;
 /* how many parts; up to cap of them copied into out (NULL: the count) */
 int nv_host_parts(nv_host *h, nv_host_partinfo *out, int cap);
@@ -186,6 +190,9 @@ void nv_host_part_set(nv_host *h, int row, int channel, int lo, int hi, int tran
 // played on now (chs[0] the part's own; -1 one not given its own); and set them
 int nv_host_keyboards(nv_host *h, int row, int *chs, int cap, int *pedal);
 void nv_host_part_keyboards(nv_host *h, int row, const int *chs, int n);
+/* a keyboard part's keyboard on its console (-1 the first free): a part on a
+   console organ another part holds plays one of its keyboards */
+void nv_host_part_keyboard(nv_host *h, int row, int k);
 /* a part's patch (nv_host_patches' pick), built on the builder */
 void nv_host_part_pick(nv_host *h, int row, int pick);
 /* LAYER (a copy over the same keys), SPLIT (its range halved into two),

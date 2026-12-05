@@ -89,6 +89,7 @@ struct PartRow {
     int solo = 0;                       // (live.Live.solo: 0 none, 1 this part soloed, 2 another is)
     bool touch_fixed = true;            // (live.Part.touch_fixed: its switch, else the patch's way)
     std::string name;
+    int joined = -1, keyboard = -1;     // (a keyboard part: its console's owner's row and its keyboard; an owner: -1, 0)
 };
 
 struct Host {

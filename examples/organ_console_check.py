@@ -295,6 +295,8 @@ CASES = (
     ("great to pedal", (("principal 8", "great to pedal"), ((3, 48, 0.2, 3.0), (0, 48, 0.2, 3.0))),
      (("principal 8",), ((0, 48, 0.2, 3.0),))),
     ("keyboards apart", (("gamba 8",), ((0, 60, 0.2, 3.0),)), None),
+    # (no stop drawn on a console: silence, not the crescendo's first -- Ben, 2026-12-04)
+    ("no stops drawn", ((), ((0, 60, 0.2, 3.0), (2, 72, 0.2, 3.0), (3, 48, 0.2, 3.0))), None),
     ("coupler drawn late", (("gamba 8",), ((0, 60, 0.2, 3.0), (2, 72, 0.2, 3.0)), ((1.0, ("gamba 8", "swell to great 4")),)),
      (("gamba 8",), ((2, 72, 0.2, 3.0),))),
 )
