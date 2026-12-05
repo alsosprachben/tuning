@@ -271,8 +271,14 @@ sess::J nv_host::legacy_layout(const sess::J &desc, int fp, int fv)
         }
         dmap[kv.first] = hit;
     }
-    // its ranks (and their pipes): a built-in's of the same class, unchanged, else mine
+    // its ranks (and their pipes) a stop plays: a built-in's of the same class, unchanged, else mine
+    std::set<std::string> played;
+    for (const sess::J &st : org.get("stops")->a)
+        if (const sess::J *rk = st.get("rank"); rk && rk->is(sess::J::STR))
+            played.insert(rk->s);
     for (auto &kv : L.ranks.o) {
+        if (!played.count(kv.first))
+            continue;
         const std::string cls = olib::class_of(kv.first);
         const sess::J &pipe = L.pipes.o[kv.second.get("pipe_id")->s];
         std::string hit;

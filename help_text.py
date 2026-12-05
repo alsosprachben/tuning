@@ -1115,20 +1115,29 @@ HELP_TOC = [['Start here', ['basics']],
 # THE ORGAN BUILDER CARD (2026-12-04)
 HELP['builder'] = {
     'title': 'Organ builder',
-    'intro': "Voice your own pipe organ. Open a copy of Audsley's organ or the church organ (the built-in one "
-             'is never changed), choose a stop, turn its pipe and rank knobs, and press VOICE: the device '
-             'simulates the pipe, bakes the rank across its compass, levels it and finds its balance, in a few '
-             'seconds. The part plays the new organ as soon as it is built, with your stops still drawn.',
+    'intro': 'Build your own pipe organ from its parts. A PIPE has a type and a length; a RANK is a pipe made '
+             'into a row across the compass; a DIVISION is a chest with its keyboard, wind and swell box; a '
+             'stop puts a rank on a division of your organ. The built-in organs\' pipes, ranks and divisions '
+             'are listed beside yours, and any of them can be the start of one of yours; the built-in ones are '
+             'never changed. Opening the card never changes the part.',
     'terms': [
         'The organ',
-        ['ORGANS…', 'Back to the organs. COPY: a built-in organ to voice further. EMPTY: only its console '
-                    '(keyboards, divisions, swell boxes, couplers), no ranks: build one from scratch with NEW. '
-                    'Or one of yours.'],
-        ['SAVE…', 'Keeps it as one of yours under a name: it is then in the LIBRARY under MY ORGANS, and a '
-                  'session that plays it keeps it.'],
-        ['REVERT', 'Every rank back to the organ as you opened it.'],
-        ['DELETE', 'Press twice: the saved organ is gone. The part plays it until you open another.'],
-        ['VOICE', 'Lit when a knob has moved. Voices the chosen rank again; its progress shows on the key.'],
+        ['NEW ORGAN…', 'Asks its name, and makes an empty organ in the user bank (program 19, banks 100 to '
+                       '125: the display shows 019.100 and up). The part moves to it at its first stop.'],
+        ['SAVE…', 'Keeps it under a name: it is then in the LIBRARY, and a session that plays it keeps it.'],
+        ['REVERT', 'Back to the organ as last saved.'],
+        ['DELETE', 'Press twice: the organ is gone. The part plays it until you choose another.'],
+        ['APPLY', 'Lit when a knob of one of yours has moved. The open organ\'s stops of that pipe or rank are '
+                  'voiced again; the progress shows on the key.'],
+        'PIPES',
+        ['Type, length', 'Over the list: one pipe type (principal, flutes, string, reeds ...) and one length '
+                         '(32′ to 1′, mutations too). The list shows only those, yours first.'],
+        ['NEW PIPE', 'With a length chosen: a pipe of yours at that length, from the pipe chosen, or (none '
+                     'chosen) from the type\'s base pipe -- the middle of the published scales. This is the '
+                     'only place a length is asked.'],
+        ['NEW RANK', 'A rank of yours from the pipe chosen: its level, scaling and regulation from that pipe\'s '
+                     'own rank, or the nearest one of its type, carried to its length.'],
+        ['DELETE', 'One of yours, when no rank uses it.'],
         'PIPE (a flue)',
         ['Scale', "The pipe's diameter at 8′ C. Wider is rounder and fuller; narrower is keener, stringier."],
         ['Mouth', "The mouth's width, as a share of the pipe's circumference."],
@@ -1145,26 +1154,24 @@ HELP['builder'] = {
         ['Rest gap', "How far the tongue rests from the shallot: wider is freer and brassier."],
         ['Tongue drive', "St Hilaire's drive: how hard the wind pushes the tongue."],
         ['Tongue length', 'The tongue scaled longer or shorter.'],
-        'RANK',
+        'RANKS',
+        ['ADD TO ORGAN', 'Puts the rank chosen on a division of your organ (the key beside it): the only '
+                         'question. Its pitch is its pipe\'s length. On a chest of other wind it is voiced for '
+                         'that wind.'],
         ['Halving', 'The note at which the scale is half as wide: lower numbers make the treble narrower faster.'],
-        ['Wind', 'The chest pressure, in millimetres of water.'],
         ['Two mouths from, harmonic from', 'Where the second mouth or the double-length pipes begin.'],
         ['Level, treble', 'The regulation: the whole rank up or down, and its treble tilted against its bass.'],
         ['Treble cut-up', "The voicer's rule of a lower cut-up in the treble."],
-        'STOP',
+        'DIVISIONS',
+        ['ADD TO ORGAN', 'Gives your organ that division: its keyboard, its wind, its swell box.'],
+        ['REMOVE', 'Press twice: the division leaves the organ, with its stops (UNDO puts them back).'],
+        ['NEW DIVISION', 'One of yours from a built-in one: then set its wind, keyboard and swell box.'],
+        'ORGAN',
+        ['SOLO', 'Draws the stop chosen and pushes every other in: hear it alone. A new stop is pushed in '
+                 'until you draw it.'],
         ['RENAME…', "The stop's name on the card and in the STOPS card."],
-        ['REMOVE', 'Press twice: the stop leaves the organ (its rank with it, where no other stop draws it).'],
-        'NEW STOPS',
-        ['Type, length', 'Over the list: the stops of one pipe type (principal, flutes, string, reeds ...) and '
-                         'one length (32′ to 1′, mutations too). The list shows only those.'],
-        ['NEW', 'With a type and a length chosen: a new stop built from that type\'s base pipe -- the middle of '
-                "the published scales -- on the chosen stop's division, its level set like the organ's own "
-                'ranks of that type. Voiced at once; then turn its knobs.'],
-        ['CHANGE, COPY', "On the STOP page the length and division keys start at the chosen stop's own. CHANGE "
-                         'voices this stop again at the length shown (and moves it to the division shown); COPY '
-                         'makes a new stop of its rank there instead, and leaves this one as it is.'],
-        ['Room', 'An organ holds up to 63 stops (couplers and tremulants among them) and 47 ranks of its own; '
-                 "a copy of a built-in organ is nearly full, an empty one has the room. The STOP page says how many."],
+        ['REMOVE, CLEAR', 'A stop out of the organ; or every stop of its division. UNDO puts them back.'],
+        ['Room', 'An organ holds up to 63 stops and 47 ranks of its own. The ORGAN page says how many more.'],
     ],
 }
 

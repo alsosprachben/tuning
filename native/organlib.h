@@ -16,6 +16,8 @@
 //
 // compile(split(d)) == d to the byte (examples/builder_check.py's first case, both built-ins).
 #pragma once
+#include <cctype>
+#include <cstring>
 #include "nv.h"
 #include "session.h"
 #include <cmath>
@@ -89,6 +91,29 @@ inline std::string pipe_type(const J &build)
 }
 
 // ---- SPLIT: a built-in organ's description into the layers, ids "<src>:<class>" ----
+// (a rank no stop names: its class in words -- "AudsleyTrumpetProperties" at 8' is "trumpet 8")
+inline std::string plain_name(std::string c, double ratio)
+{
+    for (const char *pre : {"Audsley", "Church", "Baroque"})
+        if (c.compare(0, strlen(pre), pre) == 0 && c.size() > strlen(pre))
+            c = c.substr(strlen(pre));
+    if (c.size() > 10 && c.compare(c.size() - 10, 10, "Properties") == 0)
+        c.resize(c.size() - 10);
+    std::string o;
+    for (size_t i = 0; i < c.size(); i++) {
+        if (i && isupper((unsigned char)c[i]))
+            o += ' ';
+        o += (char)tolower((unsigned char)c[i]);
+    }
+    char b[32];
+    const double ft = 8.0 / ratio;
+    if (std::fabs(ft - std::round(ft)) < 1e-6)
+        snprintf(b, sizeof b, " %d", (int)std::lround(ft));
+    else
+        snprintf(b, sizeof b, " %.3g", ft);
+    return o + b;
+}
+
 inline void split(const J &d, const std::string &src, Libs &L, J &organ, int frame_p = 19, int frame_v = 0)
 {
     organ = sess::obj();
@@ -180,7 +205,7 @@ inline void split(const J &d, const std::string &src, Libs &L, J &organ, int fra
         const J *pl = b->get("place");
         p.o["length"] = pl && pl->get("ratio") ? *pl->get("ratio") : sess::real(1.0);
         p.o["pipe"] = b->get("pipe") ? *b->get("pipe") : sess::obj();
-        p.o["name"] = sess::str(first_name.count(kv.first) ? first_name[kv.first] : kv.first);
+        p.o["name"] = sess::str(first_name.count(kv.first) ? first_name[kv.first] : plain_name(kv.first, p.o["length"].d(1.0)));
         p.o["source"] = sess::str(src);
         L.pipes.o[pid] = p;
         J r = kv.second;                 // (its tables and the rest as they are)

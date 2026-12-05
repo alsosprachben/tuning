@@ -7,7 +7,7 @@ import nui_tour as T
 S, out, foot = sys.argv[1], sys.argv[2], sys.argv[3] == '1'
 only = sys.argv[4].split(',') if len(sys.argv) > 4 else None
 os.makedirs(out, exist_ok=True)
-nvx = os.path.expanduser('~/nvx/live.nvx')
+nvx = os.environ.get('NVX') or os.path.expanduser('~/nvx/live.nvx')
 ps = T.picks(nvx)
 sess = os.path.join(out, 'session.json'); open(sess, 'w').write(('{"language": "%s"}' % os.environ['PHONE_LANG'] if os.environ.get('PHONE_LANG') else '{}') + '\n')
 cw = (804 - 32) / 5
@@ -66,20 +66,22 @@ STATES = [  # (shot, patch, card, taps after opening)
     ('setup_voices', dict(program=0, variation=0), 'setup', ['page 4', 'drag 480 390 480 170 500', 'wait 300',
                                                              'drag 480 390 480 170 500', 'wait 300', 'drag 480 390 480 170 500']),
     # (THE ORGAN BUILDER: the organs to open; a copy of Audsley's opened, its stops; the Grand Viol's pipe and rank)
-    ('builder_choose', dict(program=19, variation=40), 'builder', []),
-    ('builder_empty', dict(program=19, variation=40), 'builder', [(514, 209), 'wait 3000']),            # (EMPTY: AUDSLEY -- the types to build from)
-    ('builder_list', dict(program=19, variation=40), 'builder', ['call {"call":"organ_draft","row":0,"frame":[19,40]}', 'wait 4000',
-                                                                 'tap 81 78', 'wait 300', card('parts'), 'wait 300', 'tap 81 78', 'wait 300',
-                                                                 card('builder'), 'wait 500', 'page 0']),
-    ('builder_pipe', dict(program=19, variation=40), 'builder', ['page 0', 'wait 300', (200, 362)]),
-    ('builder_rank', dict(program=19, variation=40), 'builder', ['page 2']),
-    ('builder_stop', dict(program=19, variation=40), 'builder', ['page 3']),
-    ('builder_find', dict(program=19, variation=40), 'builder', ['page 0', 'wait 300', (151, 244)]),   # (TYPE: the pipe types)
-    ('builder_filtered', dict(program=19, variation=40), 'builder', [(151, 244), 'wait 300', (400, 299), 'wait 300']),   # (Stopped flute: those)
-    ('builder_lens', dict(program=19, variation=40), 'builder', [(151, 244), 'wait 300', (400, 299), 'wait 300', (477, 242), 'wait 300']),   # (LENGTH: the lengths)
-    ('builder_none', dict(program=19, variation=40), 'builder', [(151, 244), 'wait 300', (400, 299), 'wait 300', (477, 242), 'wait 300', (737, 298), 'wait 300']),   # (2': none -- NEW lit)
-    ('builder_built', dict(program=19, variation=40), 'builder', [(679, 242), 'wait 12000']),           # (NEW: built up, voiced)
-    ('builder_reopen', dict(program=19, variation=40), 'builder', [(70, 182)]),      # (ORGANS... tapped: the organs again)
+    # THE ORGAN BUILDER, layer by layer: on 19.40 browsing (a built-in pipe's values; NEW ORGAN's name);
+    # then a new organ "Test" in the user bank -- a 32' trumpet pipe from Audsley's Trumpet, a rank of it,
+    # Audsley's Pedal, the stop -- its pipe, rank, divisions, a division, the stop; TYPE open
+    ('builder_browse', dict(program=19, variation=40), 'builder', ['page 0']),
+    ('builder_pipe_builtin', dict(program=19, variation=40), 'builder', ['page 0', (414, 316)]),
+    ('builder_name', dict(program=19, variation=40), 'builder', [(89, 182)]),
+    ('builder_made', dict(program=19, variation=40), 'builder', ['call {"call":"organ_new","name":"Test","row":0}',
+        'call {"call":"pipe_new","type":"trumpet","length":0.25,"from":"audsley:AudsleyTrumpetProperties"}',
+        'call {"call":"rank_new","pipe":"my:p1"}', 'call {"call":"organ_division","add":"audsley:div6"}',
+        'call {"call":"stop_add","rank":"my:r1","division":0}', 'wait 4000', 'tap 81 78', 'wait 300', card('parts'), 'wait 300', 'tap 81 78', 'wait 300', card('builder'), 'wait 500', 'page 3']),
+    ('builder_pipe_mine', dict(pick=0x10000), 'builder', ['page 0', (414, 316)]),
+    ('builder_rank_mine', dict(pick=0x10000), 'builder', ['page 1', (414, 316)]),
+    ('builder_divisions', dict(pick=0x10000), 'builder', ['page 2']),
+    ('builder_division', dict(pick=0x10000), 'builder', ['page 2', (414, 264)]),
+    ('builder_stop', dict(pick=0x10000), 'builder', ['page 3', (414, 304)]),
+    ('builder_find', dict(pick=0x10000), 'builder', ['page 0', (151, 266)]),
     # (MOST VOICES' ANY NUMBER: its sheet, the slider dragged, SET -- Ben's brother's slider, 2026-12-03;
     #  a tap's x is the screen's less the safe area's 62)
     ('setup_voices_sheet', dict(program=0, variation=0), 'setup', ['page 4', 'drag 480 390 480 170 500', 'wait 300', 'drag 480 390 480 170 500', 'wait 300', 'drag 480 390 480 170 500', 'wait 2000', (688, 374)]),

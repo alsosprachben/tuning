@@ -4164,263 +4164,307 @@
   "t": "Orgelbau"
  },
  "builder/intro": {
-  "en": "Voice your own pipe organ. Open a copy of Audsley's organ or the church organ (the built-in one is never changed), choose a stop, turn its pipe and rank knobs, and press VOICE: the device simulates the pipe, bakes the rank across its compass, levels it and finds its balance, in a few seconds. The part plays the new organ as soon as it is built, with your stops still drawn.",
-  "t": "Intonieren Sie Ihre eigene Pfeifenorgel. Öffnen Sie eine Kopie von Audsleys Orgel oder der Kirchenorgel (die eingebaute bleibt unverändert), wählen Sie ein Register, drehen Sie die Knöpfe für Pfeife und Reihe und drücken Sie INTONIEREN: Das Gerät simuliert die Pfeife, berechnet die Reihe über ihren Umfang, gleicht sie aus und findet ihre Balance, in wenigen Sekunden. Der Part spielt die neue Orgel, sobald sie gebaut ist, mit Ihren Registern weiterhin gezogen."
+  "en": "Build your own pipe organ from its parts. A PIPE has a type and a length; a RANK is a pipe made into a row across the compass; a DIVISION is a chest with its keyboard, wind and swell box; a stop puts a rank on a division of your organ. The built-in organs' pipes, ranks and divisions are listed beside yours, and any of them can be the start of one of yours; the built-in ones are never changed. Opening the card never changes the part.",
+  "t": "Bauen Sie Ihre eigene Pfeifenorgel aus ihren Teilen. Eine PFEIFE hat eine Art und eine Fußlage; eine REIHE ist eine Pfeife, über den Umfang zu einer Reihe gemacht; ein WERK ist eine Lade mit Klaviatur, Wind und Schwellkasten; ein Register setzt eine Reihe auf ein Werk Ihrer Orgel. Pfeifen, Reihen und Werke der eingebauten Orgeln stehen neben Ihren, und jede kann der Anfang einer eigenen sein; die eingebauten werden nie verändert. Das Öffnen der Karte ändert den Part nie."
  },
  "builder/terms/0": {
   "en": "The organ",
   "t": "Die Orgel"
  },
  "builder/terms/1/0": {
-  "en": "ORGANS…",
-  "t": "ORGELN…"
+  "en": "NEW ORGAN…",
+  "t": "NEUE ORGEL…"
  },
  "builder/terms/1/1": {
-  "en": "Back to the organs. COPY: a built-in organ to voice further. EMPTY: only its console (keyboards, divisions, swell boxes, couplers), no ranks: build one from scratch with NEW. Or one of yours.",
-  "t": "Zurück zu den Orgeln. KOPIE: eine eingebaute Orgel zum Weiterintonieren. LEER: nur ihr Spieltisch (Manuale, Werke, Schwellkästen, Koppeln), keine Reihen: mit NEU von Grund auf bauen. Oder eine Ihrer eigenen."
+  "en": "Asks its name, and makes an empty organ in the user bank (program 19, banks 100 to 125: the display shows 019.100 and up). The part moves to it at its first stop.",
+  "t": "Fragt nach dem Namen und legt eine leere Orgel in der Benutzerbank an (Programm 19, Bänke 100 bis 125: die Anzeige zeigt 019.100 und höher). Der Part wechselt bei ihrem ersten Register zu ihr."
  },
  "builder/terms/2/0": {
   "en": "SAVE…",
   "t": "SICHERN…"
  },
  "builder/terms/2/1": {
-  "en": "Keeps it as one of yours under a name: it is then in the LIBRARY under MY ORGANS, and a session that plays it keeps it.",
-  "t": "Behält sie unter einem Namen als Ihre eigene: Sie steht dann in der BIBLIOTHEK unter MEINE ORGELN, und eine Sitzung, die sie spielt, behält sie."
+  "en": "Keeps it under a name: it is then in the LIBRARY, and a session that plays it keeps it.",
+  "t": "Sichert sie unter einem Namen: sie steht dann in der BIBLIOTHEK, und eine Sitzung, die sie spielt, behält sie."
  },
  "builder/terms/3/0": {
   "en": "REVERT",
   "t": "ZURÜCK"
  },
  "builder/terms/3/1": {
-  "en": "Every rank back to the organ as you opened it.",
-  "t": "Jede Reihe zurück zur Orgel, wie Sie sie geöffnet haben."
+  "en": "Back to the organ as last saved.",
+  "t": "Zurück zur zuletzt gesicherten Orgel."
  },
  "builder/terms/4/0": {
   "en": "DELETE",
   "t": "LÖSCHEN"
  },
  "builder/terms/4/1": {
-  "en": "Press twice: the saved organ is gone. The part plays it until you open another.",
-  "t": "Zweimal drücken: Die gesicherte Orgel ist fort. Der Part spielt sie, bis Sie eine andere öffnen."
+  "en": "Press twice: the organ is gone. The part plays it until you choose another.",
+  "t": "Zweimal drücken: die Orgel ist fort. Der Part spielt sie, bis Sie eine andere wählen."
  },
  "builder/terms/5/0": {
-  "en": "VOICE",
-  "t": "INTONIEREN"
+  "en": "APPLY",
+  "t": "ANWENDEN"
  },
  "builder/terms/5/1": {
-  "en": "Lit when a knob has moved. Voices the chosen rank again; its progress shows on the key.",
-  "t": "Leuchtet, wenn ein Knopf bewegt wurde. Intoniert die gewählte Reihe neu; der Fortschritt steht auf der Taste."
+  "en": "Lit when a knob of one of yours has moved. The open organ's stops of that pipe or rank are voiced again; the progress shows on the key.",
+  "t": "Leuchtet, wenn ein Regler einer eigenen bewegt wurde. Die Register der offenen Orgel aus dieser Pfeife oder Reihe werden neu intoniert; der Fortschritt steht auf der Taste."
  },
  "builder/terms/6": {
-  "en": "PIPE (a flue)",
-  "t": "PFEIFE (Labial)"
+  "en": "PIPES",
+  "t": "PFEIFEN"
  },
  "builder/terms/7/0": {
-  "en": "Scale",
-  "t": "Mensur"
- },
- "builder/terms/7/1": {
-  "en": "The pipe's diameter at 8′ C. Wider is rounder and fuller; narrower is keener, stringier.",
-  "t": "Der Durchmesser der Pfeife beim 8′ C. Weiter ist runder und voller; enger ist schärfer, streicherhafter."
- },
- "builder/terms/8/0": {
-  "en": "Mouth",
-  "t": "Mund"
- },
- "builder/terms/8/1": {
-  "en": "The mouth's width, as a share of the pipe's circumference.",
-  "t": "Die Breite des Labiums als Anteil am Umfang der Pfeife."
- },
- "builder/terms/9/0": {
-  "en": "Cut-up",
-  "t": "Aufschnitt"
- },
- "builder/terms/9/1": {
-  "en": "The mouth's height over its width. Higher is duller and fluty, with a slower speech; lower is brighter and quicker, until the pipe overblows.",
-  "t": "Die Höhe des Mundes über seiner Breite. Höher ist dunkler und flötiger, mit langsamerer Ansprache; niedriger ist heller und schneller, bis die Pfeife überbläst."
- },
- "builder/terms/10/0": {
-  "en": "Windway",
-  "t": "Kernspalte"
- },
- "builder/terms/10/1": {
-  "en": "The flue's opening, as a share of the diameter: more wind across the lip.",
-  "t": "Die Öffnung der Kernspalte als Anteil am Durchmesser: mehr Wind über das Oberlabium."
- },
- "builder/terms/11/0": {
-  "en": "Jet limit",
-  "t": "Strahlgrenze"
- },
- "builder/terms/11/1": {
-  "en": "How far the jet may swing at the lip before it saturates: lower is gentler.",
-  "t": "Wie weit der Luftstrahl am Labium schwingen darf, bevor er sättigt: niedriger ist sanfter."
- },
- "builder/terms/12/0": {
-  "en": "Vent",
-  "t": "Loch"
- },
- "builder/terms/12/1": {
-  "en": "A harmonic pipe's hole, as a share of the diameter.",
-  "t": "Das Loch einer überblasenden Pfeife als Anteil am Durchmesser."
- },
- "builder/terms/13/0": {
-  "en": "Body, material, mouths",
-  "t": "Körper, Material, Münder"
- },
- "builder/terms/13/1": {
-  "en": "Open, stopped, chimney or conical; metal or wood; one mouth or two.",
-  "t": "Offen, gedackt, Rohrflöte oder konisch; Metall oder Holz; ein Mund oder zwei."
- },
- "builder/terms/14": {
-  "en": "PIPE (a reed)",
-  "t": "PFEIFE (Zunge)"
- },
- "builder/terms/15/0": {
-  "en": "Resonator",
-  "t": "Becher"
- },
- "builder/terms/15/1": {
-  "en": "Its length, as a share of an open pipe's at the note.",
-  "t": "Seine Länge als Anteil an der einer offenen Pfeife beim Ton."
- },
- "builder/terms/16/0": {
-  "en": "Bell, bore, shallot",
-  "t": "Trichter, Bohrung, Kehle"
- },
- "builder/terms/16/1": {
-  "en": "The resonator's top (a cone) or bore (a cylinder), and the shallot's opening.",
-  "t": "Die Oberseite des Bechers (ein Kegel) oder seine Bohrung (ein Zylinder), und die Öffnung der Kehle."
- },
- "builder/terms/17/0": {
-  "en": "Tongue tuning",
-  "t": "Zungenstimmung"
- },
- "builder/terms/17/1": {
-  "en": "The tongue's own pitch over the note's.",
-  "t": "Die Eigentonhöhe der Zunge über der des Tons."
- },
- "builder/terms/18/0": {
-  "en": "Rest gap",
-  "t": "Ruheabstand"
- },
- "builder/terms/18/1": {
-  "en": "How far the tongue rests from the shallot: wider is freer and brassier.",
-  "t": "Wie weit die Zunge in Ruhe von der Kehle absteht: weiter ist freier und schmetternder."
- },
- "builder/terms/19/0": {
-  "en": "Tongue drive",
-  "t": "Zungenantrieb"
- },
- "builder/terms/19/1": {
-  "en": "St Hilaire's drive: how hard the wind pushes the tongue.",
-  "t": "St. Hilaires Antrieb: wie stark der Wind die Zunge drückt."
- },
- "builder/terms/20/0": {
-  "en": "Tongue length",
-  "t": "Zungenlänge"
- },
- "builder/terms/20/1": {
-  "en": "The tongue scaled longer or shorter.",
-  "t": "Die Zunge länger oder kürzer skaliert."
- },
- "builder/terms/21": {
-  "en": "RANK",
-  "t": "REIHE"
- },
- "builder/terms/22/0": {
-  "en": "Halving",
-  "t": "Halbierung"
- },
- "builder/terms/22/1": {
-  "en": "The note at which the scale is half as wide: lower numbers make the treble narrower faster.",
-  "t": "Der Ton, bei dem die Mensur halb so weit ist: kleinere Zahlen machen den Diskant schneller enger."
- },
- "builder/terms/23/0": {
-  "en": "Wind",
-  "t": "Wind"
- },
- "builder/terms/23/1": {
-  "en": "The chest pressure, in millimetres of water.",
-  "t": "Der Winddruck der Lade, in Millimetern Wassersäule."
- },
- "builder/terms/24/0": {
-  "en": "Two mouths from, harmonic from",
-  "t": "Zwei Münder ab, überblasend ab"
- },
- "builder/terms/24/1": {
-  "en": "Where the second mouth or the double-length pipes begin.",
-  "t": "Wo der zweite Mund oder die doppelt langen Pfeifen beginnen."
- },
- "builder/terms/25/0": {
-  "en": "Level, treble",
-  "t": "Lautstärke, Diskant"
- },
- "builder/terms/25/1": {
-  "en": "The regulation: the whole rank up or down, and its treble tilted against its bass.",
-  "t": "Die Regulierung: die ganze Reihe lauter oder leiser, und ihr Diskant gegen den Bass geneigt."
- },
- "builder/terms/26/0": {
-  "en": "Treble cut-up",
-  "t": "Diskant-Aufschnitt"
- },
- "builder/terms/26/1": {
-  "en": "The voicer's rule of a lower cut-up in the treble.",
-  "t": "Die Regel des Intonateurs, im Diskant niedriger aufzuschneiden."
- },
- "builder/terms/27": {
-  "en": "STOP",
-  "t": "REGISTER"
- },
- "builder/terms/28/0": {
-  "en": "RENAME…",
-  "t": "UMBENENNEN…"
- },
- "builder/terms/28/1": {
-  "en": "The stop's name on the card and in the STOPS card.",
-  "t": "Der Name des Registers auf dieser Karte und auf der REGISTER-Karte."
- },
- "builder/terms/29/0": {
-  "en": "REMOVE",
-  "t": "ENTFERNEN"
- },
- "builder/terms/29/1": {
-  "en": "Press twice: the stop leaves the organ (its rank with it, where no other stop draws it).",
-  "t": "Zweimal drücken: Das Register verlässt die Orgel (seine Reihe mit ihm, wo kein anderes Register sie zieht)."
- },
- "builder/terms/30": {
-  "en": "NEW STOPS",
-  "t": "NEUE REGISTER"
- },
- "builder/terms/31/0": {
   "en": "Type, length",
   "t": "Bauart, Fußlage"
  },
+ "builder/terms/7/1": {
+  "en": "Over the list: one pipe type (principal, flutes, string, reeds ...) and one length (32′ to 1′, mutations too). The list shows only those, yours first.",
+  "t": "Über der Liste: eine Pfeifenart (Prinzipal, Flöten, Streicher, Zungen ...) und eine Fußlage (32′ bis 1′, auch Aliquoten). Die Liste zeigt nur diese, Ihre zuerst."
+ },
+ "builder/terms/8/0": {
+  "en": "NEW PIPE",
+  "t": "NEUE PFEIFE"
+ },
+ "builder/terms/8/1": {
+  "en": "With a length chosen: a pipe of yours at that length, from the pipe chosen, or (none chosen) from the type's base pipe -- the middle of the published scales. This is the only place a length is asked.",
+  "t": "Mit gewählter Fußlage: eine eigene Pfeife in dieser Fußlage, aus der gewählten Pfeife oder (keine gewählt) aus der Grundpfeife der Art -- der Mitte der veröffentlichten Mensuren. Nur hier wird nach einer Fußlage gefragt."
+ },
+ "builder/terms/9/0": {
+  "en": "NEW RANK",
+  "t": "NEUE REIHE"
+ },
+ "builder/terms/9/1": {
+  "en": "A rank of yours from the pipe chosen: its level, scaling and regulation from that pipe's own rank, or the nearest one of its type, carried to its length.",
+  "t": "Eine eigene Reihe aus der gewählten Pfeife: Lautstärke, Mensurverlauf und Regulierung aus der Reihe dieser Pfeife oder der nächsten ihrer Art, auf ihre Fußlage übertragen."
+ },
+ "builder/terms/10/0": {
+  "en": "DELETE",
+  "t": "LÖSCHEN"
+ },
+ "builder/terms/10/1": {
+  "en": "One of yours, when no rank uses it.",
+  "t": "Eine eigene, wenn keine Reihe sie nutzt."
+ },
+ "builder/terms/12/0": {
+  "en": "Scale",
+  "t": "Mensur"
+ },
+ "builder/terms/12/1": {
+  "en": "The pipe's diameter at 8′ C. Wider is rounder and fuller; narrower is keener, stringier.",
+  "t": "Der Durchmesser der Pfeife beim 8′ C. Weiter ist runder und voller; enger ist schärfer, streicherhafter."
+ },
+ "builder/terms/13/0": {
+  "en": "Mouth",
+  "t": "Mund"
+ },
+ "builder/terms/13/1": {
+  "en": "The mouth's width, as a share of the pipe's circumference.",
+  "t": "Die Breite des Labiums als Anteil am Umfang der Pfeife."
+ },
+ "builder/terms/15/0": {
+  "en": "Windway",
+  "t": "Kernspalte"
+ },
+ "builder/terms/15/1": {
+  "en": "The flue's opening, as a share of the diameter: more wind across the lip.",
+  "t": "Die Öffnung der Kernspalte als Anteil am Durchmesser: mehr Wind über das Oberlabium."
+ },
+ "builder/terms/16/0": {
+  "en": "Jet limit",
+  "t": "Strahlgrenze"
+ },
+ "builder/terms/16/1": {
+  "en": "How far the jet may swing at the lip before it saturates: lower is gentler.",
+  "t": "Wie weit der Luftstrahl am Labium schwingen darf, bevor er sättigt: niedriger ist sanfter."
+ },
+ "builder/terms/17/0": {
+  "en": "Vent",
+  "t": "Loch"
+ },
+ "builder/terms/17/1": {
+  "en": "A harmonic pipe's hole, as a share of the diameter.",
+  "t": "Das Loch einer überblasenden Pfeife als Anteil am Durchmesser."
+ },
+ "builder/terms/18/0": {
+  "en": "Body, material, mouths",
+  "t": "Körper, Material, Münder"
+ },
+ "builder/terms/18/1": {
+  "en": "Open, stopped, chimney or conical; metal or wood; one mouth or two.",
+  "t": "Offen, gedackt, Rohrflöte oder konisch; Metall oder Holz; ein Mund oder zwei."
+ },
+ "builder/terms/20/0": {
+  "en": "Resonator",
+  "t": "Becher"
+ },
+ "builder/terms/20/1": {
+  "en": "Its length, as a share of an open pipe's at the note.",
+  "t": "Seine Länge als Anteil an der einer offenen Pfeife beim Ton."
+ },
+ "builder/terms/22/0": {
+  "en": "Tongue tuning",
+  "t": "Zungenstimmung"
+ },
+ "builder/terms/22/1": {
+  "en": "The tongue's own pitch over the note's.",
+  "t": "Die Eigentonhöhe der Zunge über der des Tons."
+ },
+ "builder/terms/23/0": {
+  "en": "Rest gap",
+  "t": "Ruheabstand"
+ },
+ "builder/terms/23/1": {
+  "en": "How far the tongue rests from the shallot: wider is freer and brassier.",
+  "t": "Wie weit die Zunge in Ruhe von der Kehle absteht: weiter ist freier und schmetternder."
+ },
+ "builder/terms/24/0": {
+  "en": "Tongue drive",
+  "t": "Zungenantrieb"
+ },
+ "builder/terms/24/1": {
+  "en": "St Hilaire's drive: how hard the wind pushes the tongue.",
+  "t": "St. Hilaires Antrieb: wie stark der Wind die Zunge drückt."
+ },
+ "builder/terms/25/0": {
+  "en": "Tongue length",
+  "t": "Zungenlänge"
+ },
+ "builder/terms/25/1": {
+  "en": "The tongue scaled longer or shorter.",
+  "t": "Die Zunge länger oder kürzer skaliert."
+ },
+ "builder/terms/28/0": {
+  "en": "Halving",
+  "t": "Halbierung"
+ },
+ "builder/terms/28/1": {
+  "en": "The note at which the scale is half as wide: lower numbers make the treble narrower faster.",
+  "t": "Der Ton, bei dem die Mensur halb so weit ist: kleinere Zahlen machen den Diskant schneller enger."
+ },
+ "builder/terms/29/0": {
+  "en": "Two mouths from, harmonic from",
+  "t": "Zwei Münder ab, überblasend ab"
+ },
+ "builder/terms/29/1": {
+  "en": "Where the second mouth or the double-length pipes begin.",
+  "t": "Wo der zweite Mund oder die doppelt langen Pfeifen beginnen."
+ },
+ "builder/terms/31/0": {
+  "en": "Treble cut-up",
+  "t": "Diskant-Aufschnitt"
+ },
  "builder/terms/31/1": {
-  "en": "Over the list: the stops of one pipe type (principal, flutes, string, reeds ...) and one length (32′ to 1′, mutations too). The list shows only those.",
-  "t": "Über der Liste: die Register einer Pfeifenbauart (Prinzipal, Flöten, Streicher, Zungen …) und einer Fußlage (32′ bis 1′, auch Aliquoten). Die Liste zeigt nur diese."
- },
- "builder/terms/32/0": {
-  "en": "NEW",
-  "t": "NEU"
- },
- "builder/terms/32/1": {
-  "en": "With a type and a length chosen: a new stop built from that type's base pipe -- the middle of the published scales -- on the chosen stop's division, its level set like the organ's own ranks of that type. Voiced at once; then turn its knobs.",
-  "t": "Mit gewählter Bauart und Fußlage: ein neues Register aus der Grundpfeife dieser Bauart – der Mitte der veröffentlichten Mensuren – im Werk des gewählten Registers, seine Lautstärke wie die der orgeleigenen Reihen dieser Bauart. Sofort intoniert; dann drehen Sie seine Regler."
+  "en": "The voicer's rule of a lower cut-up in the treble.",
+  "t": "Die Regel des Intonateurs, im Diskant niedriger aufzuschneiden."
  },
  "builder/terms/33/0": {
-  "en": "CHANGE, COPY",
-  "t": "ÄNDERN, KOPIEREN"
+  "en": "ADD TO ORGAN",
+  "t": "ZUR ORGEL"
  },
  "builder/terms/33/1": {
-  "en": "On the STOP page the length and division keys start at the chosen stop's own. CHANGE voices this stop again at the length shown (and moves it to the division shown); COPY makes a new stop of its rank there instead, and leaves this one as it is.",
-  "t": "Auf der Seite REGISTER beginnen die Tasten für Fußlage und Werk bei denen des gewählten Registers. ÄNDERN intoniert dieses Register in der gezeigten Fußlage neu (und setzt es in das gezeigte Werk); KOPIEREN macht dort stattdessen ein neues Register aus seiner Reihe und lässt dieses, wie es ist."
+  "en": "Gives your organ that division: its keyboard, its wind, its swell box.",
+  "t": "Gibt Ihrer Orgel dieses Werk: seine Klaviatur, seinen Wind, seinen Schwellkasten."
  },
  "builder/terms/34/0": {
+  "en": "REMOVE",
+  "t": "ENTFERNEN"
+ },
+ "builder/terms/34/1": {
+  "en": "Press twice: the division leaves the organ, with its stops (UNDO puts them back).",
+  "t": "Zweimal drücken: das Werk verlässt die Orgel, mit seinen Registern (RÜCKGÄNGIG holt sie zurück)."
+ },
+ "builder/terms/11": {
+  "en": "PIPE (a flue)",
+  "t": "PFEIFE (Labial)"
+ },
+ "builder/terms/14/0": {
+  "en": "Cut-up",
+  "t": "Aufschnitt"
+ },
+ "builder/terms/14/1": {
+  "en": "The mouth's height over its width. Higher is duller and fluty, with a slower speech; lower is brighter and quicker, until the pipe overblows.",
+  "t": "Die Höhe des Mundes über seiner Breite. Höher ist dunkler und flötiger, mit langsamerer Ansprache; niedriger ist heller und schneller, bis die Pfeife überbläst."
+ },
+ "builder/terms/19": {
+  "en": "PIPE (a reed)",
+  "t": "PFEIFE (Zunge)"
+ },
+ "builder/terms/21/0": {
+  "en": "Bell, bore, shallot",
+  "t": "Trichter, Bohrung, Kehle"
+ },
+ "builder/terms/21/1": {
+  "en": "The resonator's top (a cone) or bore (a cylinder), and the shallot's opening.",
+  "t": "Die Oberseite des Bechers (ein Kegel) oder seine Bohrung (ein Zylinder), und die Öffnung der Kehle."
+ },
+ "builder/terms/30/0": {
+  "en": "Level, treble",
+  "t": "Lautstärke, Diskant"
+ },
+ "builder/terms/30/1": {
+  "en": "The regulation: the whole rank up or down, and its treble tilted against its bass.",
+  "t": "Die Regulierung: die ganze Reihe lauter oder leiser, und ihr Diskant gegen den Bass geneigt."
+ },
+ "builder/terms/37/0": {
+  "en": "SOLO",
+  "t": "SOLO"
+ },
+ "builder/terms/38/0": {
+  "en": "RENAME…",
+  "t": "UMBENENNEN…"
+ },
+ "builder/terms/38/1": {
+  "en": "The stop's name on the card and in the STOPS card.",
+  "t": "Der Name des Registers auf dieser Karte und auf der REGISTER-Karte."
+ },
+ "builder/terms/40/0": {
   "en": "Room",
   "t": "Platz"
  },
- "builder/terms/34/1": {
-  "en": "An organ holds up to 63 stops (couplers and tremulants among them) and 47 ranks of its own; a copy of a built-in organ is nearly full, an empty one has the room. The STOP page says how many.",
-  "t": "Eine Orgel fasst bis zu 63 Register (Koppeln und Tremulanten mitgezählt) und 47 eigene Reihen; eine Kopie einer eingebauten Orgel ist fast voll, eine leere hat den Platz. Die Seite REGISTER sagt, wie viele."
+ "builder/terms/26": {
+  "en": "RANKS",
+  "t": "REIHEN"
+ },
+ "builder/terms/27/0": {
+  "en": "ADD TO ORGAN",
+  "t": "ZUR ORGEL"
+ },
+ "builder/terms/27/1": {
+  "en": "Puts the rank chosen on a division of your organ (the key beside it): the only question. Its pitch is its pipe's length. On a chest of other wind it is voiced for that wind.",
+  "t": "Setzt die gewählte Reihe auf ein Werk Ihrer Orgel (die Taste daneben): die einzige Frage. Ihre Tonhöhe ist die Fußlage ihrer Pfeife. Auf einer Lade mit anderem Wind wird sie für diesen Wind intoniert."
+ },
+ "builder/terms/32": {
+  "en": "DIVISIONS",
+  "t": "WERKE"
+ },
+ "builder/terms/35/0": {
+  "en": "NEW DIVISION",
+  "t": "NEUES WERK"
+ },
+ "builder/terms/35/1": {
+  "en": "One of yours from a built-in one: then set its wind, keyboard and swell box.",
+  "t": "Ein eigenes aus einem eingebauten: dann Wind, Klaviatur und Schwellkasten einstellen."
+ },
+ "builder/terms/36": {
+  "en": "ORGAN",
+  "t": "ORGEL"
+ },
+ "builder/terms/37/1": {
+  "en": "Draws the stop chosen and pushes every other in: hear it alone. A new stop is pushed in until you draw it.",
+  "t": "Zieht das gewählte Register und stößt alle anderen ab: allein hören. Ein neues Register ist abgestoßen, bis Sie es ziehen."
+ },
+ "builder/terms/39/0": {
+  "en": "REMOVE, CLEAR",
+  "t": "ENTFERNEN, LEEREN"
+ },
+ "builder/terms/39/1": {
+  "en": "A stop out of the organ; or every stop of its division. UNDO puts them back.",
+  "t": "Ein Register aus der Orgel; oder alle Register seines Werks. RÜCKGÄNGIG holt sie zurück."
+ },
+ "builder/terms/40/1": {
+  "en": "An organ holds up to 63 stops and 47 ranks of its own. The ORGAN page says how many more.",
+  "t": "Eine Orgel fasst bis zu 63 Register und 47 eigene Reihen. Die Seite ORGEL sagt, wie viele noch."
  }
 }

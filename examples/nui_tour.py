@@ -186,30 +186,37 @@ def tour(nvx, out, layout, session, ps, keep_ppm):
                     steps += [t if isinstance(t, str) else "tap %.0f %.0f" % t, "wait 400"]   # (a step as it is: "press X Y MS")
                 steps += ["shot " + ppm]
                 shots.append(ppm)
-    # THE ORGAN BUILDER: the organs to open; then a copy of Audsley's opened on part 1, its Major
-    # Flute's pipe, rank and stop pages, and (the laptop's, where the list shows it) the Trumpet's pipe
-    # (the list under its FIND row -- TYPE, LENGTH, NEW: find is TYPE's centre)
-    B = {"laptop": dict(row=(200, 529, 46), pages=[(676, 480), (882, 480), (1088, 480)], find=(124, 478)),
-         "ipad": dict(row=(150, 400, 40), pages=[(457, 350), (613, 350), (769, 350)], find=(80, 350))}[layout]
+    # THE ORGAN BUILDER, layer by layer: on the part's built-in organ, browsing (PIPES, a built-in
+    # pipe's values); then a new organ of mine -- a 32' trumpet pipe from Audsley's Trumpet, a rank of
+    # it, Audsley's Pedal, the stop on it -- and its pipe (knobs), rank, divisions, the stop; TYPE open
+    # (the list's first row's centre; the TYPE key's)
+    B = {"laptop": dict(row=(344, 585, 46), stop=(344, 583), find=(132, 534)),
+         "ipad": dict(row=(220, 454, 40), stop=(220, 442), find=(80, 404))}[layout]
 
     def shot(nm):
         ppm = os.path.join(d, "builder_%s.ppm" % nm)
         steps.append("shot " + ppm)
         shots.append(ppm)
-    steps += ['call {"call":"draft_close"}', "tap %.0f %.0f" % tab_xy(layout, CARDS.index("builder")), "wait 500"]
-    shot("choose")
-    steps += ['call {"call":"organ_draft","row":0,"frame":[19,40]}', "wait 4000",
-              "tap %.0f %.0f" % tab_xy(layout, CARDS.index("parts")), "wait 300",
-              "tap %.0f %.0f" % tab_xy(layout, CARDS.index("builder")), "wait 500"]
-    x0, y0, rh = B["row"]
-    steps += ["tap %.0f %.0f" % (x0, y0 + 5 * rh), "wait 400"]
-    for pg, nm in zip(B["pages"], ("flute_pipe", "flute_rank", "flute_stop")):
-        steps += ["tap %.0f %.0f" % pg, "wait 400"]
-        shot(nm)
-    if layout == "laptop":
-        steps += ["tap %.0f %.0f" % B["pages"][0], "tap %.0f %.0f" % (x0, y0 + 11 * rh), "wait 400"]
-        shot("trumpet_pipe")
-    steps += ["tap %.0f %.0f" % B["find"], "wait 400"]
+    builder = "tap %.0f %.0f" % tab_xy(layout, CARDS.index("builder"))
+    parts = "tap %.0f %.0f" % tab_xy(layout, CARDS.index("parts"))
+    steps += ['call {"call":"draft_close"}', builder, "wait 500", "page 0", "wait 300"]
+    shot("browse")
+    steps += ["tap %.0f %.0f" % B["row"][:2], "wait 400"]
+    shot("pipe_builtin")
+    steps += ['call {"call":"organ_new","name":"Test","row":0}',
+              'call {"call":"pipe_new","type":"trumpet","length":0.25,"from":"audsley:AudsleyTrumpetProperties"}',
+              'call {"call":"rank_new","pipe":"my:p1"}',
+              'call {"call":"organ_division","add":"audsley:div6"}',
+              'call {"call":"stop_add","rank":"my:r1","division":0}', "wait 4000",
+              parts, "wait 300", builder, "wait 500", "page 0", "wait 300", "tap %.0f %.0f" % B["row"][:2], "wait 400"]
+    shot("pipe_mine")
+    steps += ["page 1", "wait 300", "tap %.0f %.0f" % B["row"][:2], "wait 400"]
+    shot("rank_mine")
+    steps += ["page 2", "wait 300", "tap %.0f %.0f" % B["row"][:2], "wait 400"]
+    shot("division")
+    steps += ["page 3", "wait 300", "tap %.0f %.0f" % B["stop"], "wait 400"]
+    shot("stop")
+    steps += ["page 0", "wait 300", "tap %.0f %.0f" % B["find"], "wait 400"]
     shot("find_types")
     steps += ["tap %.0f %.0f" % B["find"], "wait 300"]
     x, y = help_xy(layout)

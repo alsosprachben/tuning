@@ -997,7 +997,24 @@ sess::J nv_host::b_state()
     std::lock_guard<std::mutex> lk(draft_mu);
     if (!draft.on || !draft.layered)
         return o;
-    olib::Libs L = lib_with_mine();
+    // (looked up in place, mine first: the card polls this while it voices)
+    std::lock_guard<std::mutex> lk2(lib_mu);
+    struct Find {
+        const olib::Libs &a, &b;
+        const sess::J *get(const sess::J olib::Libs::*m, const std::string &id) const
+        {
+            const sess::J *x = (a.*m).get(id);
+            return x ? x : (b.*m).get(id);
+        }
+    } F{mine, lib};
+    struct {
+        const Find &f;
+        struct L1 {
+            const Find &f;
+            const sess::J olib::Libs::*m;
+            const sess::J *get(const std::string &id) const { return f.get(m, id); }
+        } pipes{f, &olib::Libs::pipes}, ranks{f, &olib::Libs::ranks}, divisions{f, &olib::Libs::divisions};
+    } L{F};
     o.o["slot"] = sess::integer(draft.slot);
     o.o["bank"] = sess::integer(draft.slot >= 0 ? USER_BANK0 + draft.slot : -1);
     o.o["can_undo"] = sess::boolean(!draft.undo.empty());

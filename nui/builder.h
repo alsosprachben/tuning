@@ -1,14 +1,21 @@
-// THE ORGAN BUILDER CARD (Ben, 2026-12-04: "make the builder card. Are we going to be able
-// to change the voicing properties?"): an organ opened to be voiced -- a copy of Audsley's
-// or the church organ, or one of mine -- played at once on the part; its stops listed; the
-// chosen stop's pipe (its construction), its rank (scaling, wind, regulation) and the stop
-// itself on pages of knobs; VOICE voices the rank again on the device (seconds: the pipe
-// simulated, baked, levelled, balanced) and the part plays the new organ as soon as it is
-// built. SAVE keeps it as one of mine (organs.json); REVERT takes it back to as opened.
+// THE ORGAN BUILDER CARD, LAYER BY LAYER (Ben 2026-12-05: "orthogonal pipes, ranks, and divisions,
+// then a stop assigns the rank to an organ division, which was assigned to an organ"; "Why do we
+// select size, pick 32, then select a 32 footer, then get asked the size again?"). Four pages:
+//   PIPES      every pipe -- the built-in organs' and yours -- by TYPE and LENGTH; NEW PIPE makes one
+//              of yours at that length (the only place a length is asked), from the pipe chosen or the
+//              type's base pipe; yours have knobs (its construction), the built-ins' show their values
+//   RANKS      every rank; NEW RANK (on a pipe) makes one of yours from it; ADD TO ORGAN places it on
+//              a division of the organ open -- the division the only question
+//   DIVISIONS  the organ's divisions and every one to add from; yours: wind, keyboard, swell box
+//   ORGAN      its stops by division: SOLO (draw it, push the rest), RENAME, REMOVE, CLEAR, UNDO
+// The card opens on the part's organ and never changes the part: a built-in organ is browsed; NEW
+// ORGAN makes one of yours in the user bank (019.100 on), the part moving to it at its first stop.
+// (native/builderhost.inc; examples/builder_check.py)
 #pragma once
 
 #include <cmath>
 #include <functional>
+#include <set>
 
 #include "app.h"
 #include "library.h"
@@ -18,21 +25,20 @@ namespace nui {
 
 struct BuilderUi {
     bool open = false;
-    J d;                                // (draft: the host's draft_state, full)
-    J mine;                             // (organs: the player's own)
-    int sel = -1;                       // (the chosen stop: its index in d.stops)
-    std::string rank;                   // (the rank it voices, "" none)
-    J base, edit;                       // (that rank's construction as voiced; as the knobs have it)
-    float lvl = 0, tilt = 0;            // (its regulation moved: dB, dB an octave about middle C)
-    int page = 0, ppage = 0;            // (PIPE / RANK / STOP; the phone's LIST first)
-    float scroll = 0, scroll_o = 0;
-    bool choose = false;                // (the organs to open shown)
-    std::string naming, name, msg;      // (a name being typed: "save" or "label")
+    J d;                                // (the open organ: builder_open / draft -- on, divisions, stops, room, the job)
+    J L;                                // (layers: every pipe, rank, division)
+    int page = 0;                       // (PIPES / RANKS / DIVISIONS / ORGAN)
+    bool detail[4] = {};                // (the phone's: the chosen one's page over the list)
+    std::string sel[4];                 // (each page's chosen: a pipe's, a rank's, a division's id; a stop's name)
+    std::string edit_for;               // (the id the knobs were taken for)
+    J base, edit;                       // (its record as it is; as the knobs have it)
+    float lvl = 0, tilt = 0;            // (a rank's regulation moved: dB, dB an octave about middle C)
+    float scroll[4] = {};
+    std::string naming, name, msg;      // (a name being typed: "organ" new, "save", "label")
     double msg_until = 0, del_armed = 0, rm_armed = 0, wait_until = 0;
     bool was_busy = false;
-    int add_pitch = 5, add_div = -1;    // (a new stop's pitch -- LENGTH, 4' -- and division, -1 the template's)
-    int f_type = -1, f_len = -1;        // (the LIST's filter: PIPE_TYPE, LENGTH -- -1 any)
-    std::string add_for;                // (the stop the STOP page's length and division keys started from)
+    int add_div = 0;                    // (ADD TO ORGAN's division)
+    int f_type = -1, f_len = -1;        // (the filter: PIPE_TYPE, LENGTH -- -1 any)
     int finding = 0;                    // (its choices open over the list: 1 the types, 2 the lengths)
 };
 // (the pipe types, pipe_types.json's -- by construction, examples/pipe_types.py)
@@ -55,46 +61,51 @@ static BuilderUi g_bd;
 inline void bd_say(const std::string &m)
 {
     g_bd.msg = m;
-    g_bd.msg_until = ImGui::GetTime() + 5;
+    g_bd.msg_until = ImGui::GetTime() + 6;
 }
 
-inline const J *bd_stops() { return g_bd.d.get("stops"); }
-
-// the chosen stop's rank's construction taken afresh (after a voicing, a revert, an open)
-inline void bd_pick_rank()
+inline std::string bd_len(double r)            // (a length's name: 8' at 1)
 {
-    BuilderUi &C = g_bd;
-    C.rank.clear();
-    C.base = C.edit = J();
-    C.lvl = C.tilt = 0;
-    const J *st = bd_stops();
-    if (!st || !st->is(J::ARR) || C.sel < 0 || C.sel >= (int)st->a.size())
-        return;
-    C.rank = str(&st->a[(size_t)C.sel], "voice");
-    const J *rk = C.d.get("ranks");
-    const J *r = rk && !C.rank.empty() ? rk->get(C.rank) : nullptr;
-    if (const J *b = r ? r->get("build") : nullptr) {
-        C.base = *b;
-        C.edit = *b;
-    } else
-        C.rank.clear();
+    for (int i = 0; i < N_LENGTH; i++)
+        if (std::fabs(r / LENGTH[i].ratio - 1) < 1e-3)
+            return std::string(LENGTH[i].name) + "\xe2\x80\xb2";
+    char b[32];
+    snprintf(b, sizeof b, "%.3g\xe2\x80\xb2", 8.0 / r);
+    return b;
+}
+inline std::string bd_type(const std::string &id)
+{
+    for (int i = 0; i < N_PIPE_TYPE; i++)
+        if (id == PIPE_TYPE[i].id)
+            return T(PIPE_TYPE[i].name);
+    return id;
+}
+inline std::string bd_src(const J &o)          // (where it is from: Audsley's, the church organ's, yours)
+{
+    const std::string s = str(&o, "source");
+    return s == "audsley" ? T("Audsley") : s == "church" ? T("church") : T("yours");
 }
 
 inline void bd_take(const J &r)
 {
-    BuilderUi &C = g_bd;
-    const J *d = r.get("draft");
-    if (!d)
-        return;
-    if (d->get("stops")) {
-        C.d = *d;
-        const J *st = bd_stops();
-        if (C.sel >= (int)(st && st->is(J::ARR) ? st->a.size() : 0))
-            C.sel = -1;
-        bd_pick_rank();
-    } else                              // (the job's alone: busy, progress, playing)
-        for (const auto &kv : d->o)
-            C.d.o[kv.first] = kv.second;
+    if (const J *d = r.get("draft"))
+        g_bd.d = *d;
+}
+inline void bd_layers(App &a)
+{
+    J r = call(a, "{\"call\":\"layers\"}");
+    if (const J *l = r.get("layers"))
+        g_bd.L = *l;
+}
+inline const J *bd_list(const char *k) { return g_bd.L.get(k); }
+inline const J *bd_find(const char *k, const std::string &id)
+{
+    const J *l = bd_list(k);
+    if (l && l->is(J::ARR))
+        for (const J &x : l->a)
+            if (str(&x, "id") == id)
+                return &x;
+    return nullptr;
 }
 
 inline void builder_card(App &a, bool open)
@@ -104,11 +115,13 @@ inline void builder_card(App &a, bool open)
         return;
     C.open = open;
     if (open) {
-        bd_take(call(a, "{\"call\":\"draft\"}"));
-        J o = call(a, "{\"call\":\"organs\"}");
-        C.mine = o.get("organs") ? *o.get("organs") : J();
-        C.choose = !flag(&C.d, "on");
+        bd_take(call(a, "{\"call\":\"builder_open\",\"row\":" + std::to_string(a.row) + "}"));
+        bd_layers(a);
+        C.edit_for.clear();
+        for (bool &d : C.detail)
+            d = false;
     }
+    C.naming.clear();                   // (a name half typed: not kept past the card)
 }
 
 // (a construction's number: sec "pipe" / "rank" / "" the build's own)
@@ -158,12 +171,6 @@ struct BdKnob {
     bool zero_default = false;          // (0 in the build: the simulator's default)
 };
 
-inline bool bd_dirty()
-{
-    BuilderUi &C = g_bd;
-    return !C.rank.empty() && (sess::dump(C.edit) != sess::dump(C.base) || C.lvl != 0 || C.tilt != 0);
-}
-
 inline void bd_knob(App &a, const BdKnob &k, float cx, float cy, float ks, float lw)
 {
     BuilderUi &C = g_bd;
@@ -206,22 +213,101 @@ inline void bd_choice(App &a, const char *id, float cx, float cy, float w, float
         text_c(a, a.font, 14, cx, cy + h / 2 + 6 + a.lh(14), OWN, T("changed"));
 }
 
-inline void bd_voice(App &a)
+
+// THE CHOSEN ONE's RECORD taken for the knobs (a pipe's, a rank's, a division's), when it changed
+inline void bd_pick(App &a, const std::string &id)
 {
     BuilderUi &C = g_bd;
-    J b = C.edit;
-    if (C.lvl != 0 || C.tilt != 0)
-        if (J &rg = b.o["regulation"]; rg.is(J::ARR))
+    if (id == C.edit_for)
+        return;
+    C.edit_for = id;
+    C.base = C.edit = J();
+    C.lvl = C.tilt = 0;
+    if (id.empty())
+        return;
+    J r = call(a, "{\"call\":\"layer_get\",\"id\":" + jstr(id) + "}");
+    if (const J *x = r.get("layer")) {
+        C.base = *x;
+        if (C.page == 1) {                      // (a rank: its build's own, its pipe's kind beside it)
+            J b = x->get("build") ? *x->get("build") : sess::obj();
+            if (const J *p = bd_find("pipes", str(x, "pipe_id")))
+                b.o["kind"] = p->get("kind") ? *p->get("kind") : sess::str("flue");
+            C.base = b;
+        }
+        C.edit = C.base;
+    }
+}
+
+// APPLY: the knobs' changes to the chosen one of yours -- voiced again where the open organ has it
+inline void bd_apply(App &a)
+{
+    BuilderUi &C = g_bd;
+    J r;
+    if (C.page == 0)
+        r = call(a, "{\"call\":\"pipe_set\",\"id\":" + jstr(C.edit_for) + ",\"pipe\":" + sess::dump(C.edit.o["pipe"]) + "}");
+    else if (C.page == 1) {
+        J ch = sess::obj();
+        ch.o["rank"] = C.edit.o["rank"];
+        J rg = C.edit.o["regulation"];
+        if (rg.is(J::ARR) && (C.lvl != 0 || C.tilt != 0))
             for (J &e : rg.a)
                 if (e.is(J::ARR) && e.a.size() == 2)
                     e.a[1] = sess::real(e.a[1].d() + C.lvl + C.tilt * std::log2(e.a[0].d() / 261.63));
-    J r = call(a, "{\"call\":\"rank_voice\",\"rank\":" + jstr(C.rank) + ",\"build\":" + sess::dump(b) + "}");
+        ch.o["regulation"] = rg;
+        r = call(a, "{\"call\":\"rank_set\",\"id\":" + jstr(C.edit_for) + ",\"changes\":" + sess::dump(ch) + "}");
+    } else if (C.page == 2) {
+        J ch = sess::obj();
+        for (const char *k : {"pressure", "keyboard", "box"})
+            if (const J *v = C.edit.get(k))
+                ch.o[k] = *v;
+        r = call(a, "{\"call\":\"division_set\",\"id\":" + jstr(C.edit_for) + ",\"changes\":" + sess::dump(ch) + "}");
+    }
     if (r.get("error"))
         bd_say(str(&r, "error"));
-    else {
-        C.d.o["busy"] = sess::boolean(true);
-        C.d.o["progress"] = sess::real(0.0);
+    bd_take(r);
+    bd_layers(a);
+    const std::string id = C.edit_for;
+    C.edit_for.clear();
+    bd_pick(a, id);
+    C.wait_until = ImGui::GetTime() + 30;
+}
+
+// (a read-only record's values: two columns of "label  value" -- a built-in's, not to be turned)
+inline void bd_values(App &a, const std::vector<std::pair<std::string, std::string>> &v, float x, float y, float w, int cols = 2)
+{
+    const float cw = (w - 12 * (cols - 1)) / cols, lh = a.lh(14) + (a.ph ? 2 : 6);
+    for (size_t i = 0; i < v.size(); i++) {
+        const float cx = x + (i % cols) * (cw + 12), cy = y + (i / cols) * lh;
+        text(a, a.font, 14, cx, cy, SILK_DIM, fit(a, a.font, 14, v[i].first, cw * 0.55f));
+        text(a, a.font, 14, cx + cw * 0.58f, cy, LCD, fit(a, a.font, 14, v[i].second, cw * 0.42f));
     }
+}
+
+// NEW PIPE: one of yours at the length chosen (the only place a length is asked), from the pipe
+// chosen, else the type's base pipe; then it is the one chosen
+inline void bd_new_pipe(App &a)
+{
+    BuilderUi &C = g_bd;
+    if (C.f_len < 0)
+        return;
+    const J *sp = bd_find("pipes", C.sel[0]);
+    const bool from_sel = sp && (C.f_type < 0 || str(sp, "type") == PIPE_TYPE[C.f_type].id);   // (the chosen, if of the type shown)
+    J r = call(a, "{\"call\":\"pipe_new\",\"type\":" + jstr(C.f_type >= 0 ? PIPE_TYPE[C.f_type].id : "") +
+                      ",\"length\":" + jnum(LENGTH[C.f_len].ratio) + (from_sel ? ",\"from\":" + jstr(C.sel[0]) : std::string()) + "}");
+    if (r.get("error")) {
+        bd_say(str(&r, "error"));
+        return;
+    }
+    bd_layers(a);
+    const J *np = bd_find("pipes", str(&r, "id"));
+    bd_say(TF("Made {0}: yours to voice. NEW RANK puts it in a rank.", {np ? str(np, "name") : str(&r, "id")}));
+    C.f_type = -1;                      // (its type as built: the list shows it)
+    for (int i = 0; np && i < N_PIPE_TYPE; i++)
+        if (str(np, "type") == PIPE_TYPE[i].id)
+            C.f_type = i;
+    C.sel[0] = str(&r, "id");
+    C.detail[0] = true;
+    C.edit_for.clear();
 }
 
 inline void draw_builder(App &a)
@@ -230,20 +316,25 @@ inline void draw_builder(App &a)
     const bool IP = a.tab, PH = a.ph;
     const float X0 = PH ? 14 : IP ? 20 : 34, X1 = IP ? (PH ? 818 : 1113) : 1886, Y0 = PH ? 160 : IP ? 266 : 394, Y1 = card_y1(a),
                 HY = PH ? 120 : IP ? 224 : 356;
-    const float BH = IP ? 44 : 46, BS = IP ? 21 : 14, LH = a.lh(14) + (IP ? 3 : 4);
-    const float TX = heading(a, X0, HY, T("ORGAN BUILDER"), "builder");
+    const float BH = IP ? 44 : 46, BS = IP ? 21 : 14;
+    const float TX = C.naming.empty() ? heading(a, X0, HY, T("ORGAN BUILDER"), "builder") : X0 + 200;   // (a name's page covers it)
     const bool on = flag(&C.d, "on");
     if (ImGui::GetTime() > C.msg_until)
         C.msg.clear();
+    if (C.page < 0 || C.page > 3)
+        C.page = 0;
 
     // THE JOB: polled while it runs, and until the part plays what it built
     const bool busy = flag(&C.d, "busy"), playing = flag(&C.d, "playing");
+    static double next_poll = 0;
     if (on && (busy || (!playing && ImGui::GetTime() < C.wait_until))) {
-        bd_take(call(a, "{\"call\":\"draft\",\"full\":0}"));
+        if (ImGui::GetTime() > next_poll) {
+            bd_take(call(a, "{\"call\":\"draft\"}"));
+            next_poll = ImGui::GetTime() + 0.25;
+        }
         a.animate = true;
     }
     if (C.was_busy && !flag(&C.d, "busy")) {
-        bd_take(call(a, "{\"call\":\"draft\"}"));
         if (!str(&C.d, "error").empty())
             bd_say(str(&C.d, "error"));
         else
@@ -252,19 +343,24 @@ inline void draw_builder(App &a)
     }
     C.was_busy = flag(&C.d, "busy");
 
-    // the heading's words: the organ, the part playing it (the phone's: its page keys there -- the
-    // organ's name on the display, unsaved a lit SAVE, a message on the VOICE key)
-    if (!PH || !on || C.choose) {
+    // THE HEADING's WORDS: the organ open (its bank, saved or not), or the part's built-in one; a message
+    {
         std::string s;
         if (on)
-            s = str(&C.d, "name") + (flag(&C.d, "dirty") ? std::string(" \xc2\xb7 ") + T("not saved") : "");
-        const J *p = part(a, a.row);
-        if (p && !PH)
-            s += (s.empty() ? "" : "   ") + TF("part {0}", {pad2(a.row + 1)});
+            s = str(&C.d, "name") + "  019." + std::to_string((int)num(&C.d, "bank", 100)) +
+                (flag(&C.d, "dirty") ? std::string(" \xc2\xb7 ") + T("not saved") : "");
+        else if (const J *p = part(a, a.row))
+            s = PH ? TF("{0}: built in", {str(p, "name")}) : TF("{0}: built in, not changed -- NEW ORGAN builds one of yours", {str(p, "name")});
         if (!C.msg.empty())
             s = C.msg;
-        const float right = X1;
-        text(a, a.font, 14, TX, HY + 1, C.msg.empty() ? SILK_DIM : OWN, fit(a, a.font, 14, s, right - TX - 8));
+        if (!C.naming.empty())
+            ;                                   // (the name's own page covers the card)
+        else if (!PH)
+            text(a, a.font, 14, TX, HY + 1, C.msg.empty() ? SILK_DIM : OWN, fit(a, a.font, 14, s, X1 - TX - 8));
+        else {                                  // (the phone's heading row holds its page keys: the words under the organ's keys)
+            const auto ls = wrap_max(a, a.font, 14, s, X1 - X0, 1);
+            text(a, a.font, 14, X0 + 4, Y0 + BH + 6, C.msg.empty() ? SILK_DIM : OWN, ls.empty() ? std::string() : ls[0]);
+        }
         if (!C.msg.empty())
             a.animate = true;
     }
@@ -274,7 +370,8 @@ inline void draw_builder(App &a)
         const float W = IP ? (PH ? 700 : 760) : 900, x = ((IP ? (PH ? 832 : 1133) : 1920) - W) / 2, NTOP = PH ? 106 : Y0;
         look::module(a, x - 20, NTOP, W + 40, Y1 - NTOP, 10);
         const float NY = PH ? NTOP + 26 : Y0 + (IP ? 30 : 44), NH = PH ? 40 : IP ? 48 : 56, NW = PH ? W - 112 : W;
-        text(a, a.bold, 14, x, PH ? NTOP + 6 : Y0 + (IP ? 10 : 16), SILK, C.naming == "save" ? T("SAVE THIS ORGAN AS") : T("THE STOP's NAME"));
+        text(a, a.bold, 14, x, PH ? NTOP + 6 : Y0 + (IP ? 10 : 16), SILK,
+             C.naming == "organ" ? T("THE NEW ORGAN's NAME") : C.naming == "save" ? T("SAVE THIS ORGAN AS") : T("THE STOP's NAME"));
         look::lcd_window(a, x, NY, NW, NH, true);
         look::lcd_text(a, PH ? 21 : 28, x + 14, NY + (NH - a.lh(PH ? 21 : 28)) / 2, LCD, C.name + "_");
         look::glass(a, x, NY, NW, NH);
@@ -307,439 +404,588 @@ inline void draw_builder(App &a)
             const std::string what = C.naming;
             C.naming.clear();
             J r;
-            if (what == "save") {
-                r = call(a, "{\"call\":\"draft_save\",\"name\":" + jstr(nm) + "}");
+            if (what == "organ") {
+                r = call(a, "{\"call\":\"organ_new\",\"name\":" + jstr(nm) + ",\"row\":" + std::to_string(a.row) + "}");
                 if (!r.get("error")) {
+                    bd_say(TF("{0} is in the user bank at 019.{1}: add a division, then stops.",
+                              {nm, std::to_string((int)num(r.get("draft"), "bank", 100))}));
+                    C.page = 2;
+                    C.detail[2] = false;
+                }
+            } else if (what == "save") {
+                r = call(a, "{\"call\":\"draft_save\",\"name\":" + jstr(nm) + "}");
+                if (!r.get("error"))
                     bd_say(TF("Saved as {0}.", {nm}));
-                    J o = call(a, "{\"call\":\"organs\"}");
-                    C.mine = o.get("organs") ? *o.get("organs") : J();
-                }
-            } else if (const J *st = bd_stops(); st && C.sel >= 0 && C.sel < (int)st->a.size())
-                r = call(a, "{\"call\":\"draft_stop\",\"stop\":" + jstr(str(&st->a[(size_t)C.sel], "name")) + ",\"label\":" + jstr(nm) + "}");
-            if (r.get("error"))
-                bd_say(str(&r, "error"));
-            bd_take(r.get("draft") ? r : call(a, "{\"call\":\"draft\"}"));
-        }
-        return;
-    }
-
-    // THE ORGANS TO OPEN: a copy of a built-in one, or one of mine
-    if (C.choose || !on) {
-        look::tray(a, X0, Y0, X1 - X0, Y1 - Y0, 9);
-        float y = Y0 + 12;
-        const std::string why = T("COPY: a built-in organ to voice; the built-in one is never changed. EMPTY: only its console "
-                                  "(keyboards, divisions, couplers), no ranks: build it from scratch.");
-        for (const auto &l : wrap(a, a.font, 14, why, X1 - X0 - 24)) {
-            text(a, a.font, 14, X0 + 12, y, SILK_DIM, l);
-            y += LH;
-        }
-        y += 6;
-        const float bw = (X1 - X0 - 24 - 3 * 8) / 4;
-        auto open = [&](const std::string &req) {
-            J r = call(a, req);
-            if (r.get("error"))
-                bd_say(str(&r, "error"));
-            else {
-                C.choose = false;
-                C.sel = -1;
-                bd_take(r);
-                C.wait_until = ImGui::GetTime() + 30;
-            }
-        };
-        static const struct {
-            const char *id, *label, *frame;
-            bool empty;
-        } NEWS[4] = {{"bdnewaud", N_("COPY: AUDSLEY"), "[19,40]", false}, {"bdnewch", N_("COPY: CHURCH"), "[19,0]", false},
-                     {"bdemptyaud", N_("EMPTY: AUDSLEY"), "[19,40]", true}, {"bdemptych", N_("EMPTY: CHURCH"), "[19,0]", true}};
-        for (int i = 0; i < 4; i++)
-            if (button(a, NEWS[i].id, X0 + 12 + i * (bw + 8), y, bw, BH, fit(a, a.bold, BS, T(NEWS[i].label), bw - 10), false, true, BS)) {
-                open("{\"call\":\"organ_draft\",\"row\":" + std::to_string(a.row) + ",\"frame\":" + NEWS[i].frame +
-                     (NEWS[i].empty ? ",\"empty\":1}" : "}"));
-                if (NEWS[i].empty) {            // (nothing to choose yet: the LIST's FIND row, its types open)
-                    C.ppage = 0;
-                    C.finding = 1;
-                }
-            }
-        y += BH + 12;
-        text(a, a.bold, 14, X0 + 12, y, SILK, T("MY ORGANS"));
-        y += LH + 4;
-        const int n = C.mine.is(J::ARR) ? (int)C.mine.a.size() : 0;
-        const float rh = IP ? 44 : 50, lh = Y1 - y - (on ? BH + 20 : 10);
-        if (!n)
-            text(a, a.font, 14, X0 + 12, y, SILK_DIM, T("None yet: open a new one, voice it, save it."));
-        const int tap = scroll_list(a, "bdmine", X0 + 12, y, X1 - X0 - 24, lh, n, rh, C.scroll_o, [&](int i, float ry) {
-            const J &o = C.mine.a[(size_t)i];
-            look::latch(a, X0 + 12, ry + 2, X1 - X0 - 32, rh - 4, false);
-            text(a, a.font, 21, X0 + 24, ry + (rh - a.lh(21)) / 2, LCD, fit(a, a.font, 21, str(&o, "name"), X1 - X0 - 200));
-            text(a, a.font, 14, X1 - 160, ry + (rh - a.lh(14)) / 2, SILK_DIM, TF("{0} stops", {std::to_string((int)num(&o, "stops"))}));
-        });
-        if (tap >= 0)
-            open("{\"call\":\"organ_draft\",\"row\":" + std::to_string(a.row) + ",\"id\":" + jstr(str(&C.mine.a[(size_t)tap], "id")) + "}");
-        if (on && button(a, "bdback", X0 + 12, Y1 - BH - 10, IP ? 200 : 240, BH, T("BACK"), false, true, BS))
-            C.choose = false;
-        return;
-    }
-
-    // THE ORGAN's KEYS: open another, save, revert, delete (two presses)
-    const bool dirty_d = flag(&C.d, "dirty"), saved = !str(&C.d, "id").empty();
-    {
-        const float kw = IP ? (PH ? 112 : 150) : 200;
-        float x = X0;
-        if (button(a, "bdopen", x, Y0, kw, BH, T("ORGANS\xe2\x80\xa6"), false, !busy, BS)) {
-            C.choose = true;
-            J o = call(a, "{\"call\":\"organs\"}");
-            C.mine = o.get("organs") ? *o.get("organs") : J();
-        }
-        x += kw + 6;
-        if (button(a, "bdsave", x, Y0, kw, BH, T("SAVE\xe2\x80\xa6"), PH && dirty_d, !busy, BS)) {
-            C.naming = "save";
-            C.name = str(&C.d, "name");
-        }
-        x += kw + 6;
-        if (button(a, "bdrevert", x, Y0, kw, BH, T("REVERT"), false, !busy && dirty_d, BS)) {
-            bd_take(call(a, "{\"call\":\"draft_revert\"}"));
-            C.wait_until = ImGui::GetTime() + 30;
-            bd_say(T("Back to the organ as opened."));
-        }
-        x += kw + 6;
-        const bool armed = ImGui::GetTime() < C.del_armed;
-        if (armed)
-            a.animate = true;
-        if (button(a, "bddelete", x, Y0, kw, BH, armed ? T("AGAIN") : T("DELETE"), armed && std::fmod(ImGui::GetTime(), 0.8) < 0.4,
-                   saved && !busy, BS)) {
-            if (armed) {
-                C.del_armed = 0;
-                J r = call(a, "{\"call\":\"organ_delete\",\"id\":" + jstr(str(&C.d, "id")) + "}");
-                bd_say(r.get("error") ? str(&r, "error") : std::string(T("Deleted: the part plays it until another is opened.")));
-                bd_take(call(a, "{\"call\":\"draft\"}"));
+                r = call(a, "{\"call\":\"draft\"}");
             } else
-                C.del_armed = ImGui::GetTime() + 3;
+                r = call(a, "{\"call\":\"stop_label\",\"stop\":" + jstr(C.sel[3]) + ",\"label\":" + jstr(nm) + "}");
+            if (r.get("error"))
+                bd_say(str(&r, "error"));
+            bd_take(r);
         }
+        return;
     }
 
-    // VOICE: at the keys' right, its progress on it while it runs
-    const bool dirty = bd_dirty();
+    // THE ORGAN's KEYS: NEW ORGAN; its own -- save, revert, delete (two presses); APPLY at the right
+    const bool dirty_d = flag(&C.d, "dirty");
     {
-        const float vw = IP ? (PH ? 230 : 300) : 420, vx = X1 - vw;
-        std::string vl = TC("builder", NC_("builder", "VOICE"));   // (to voice: the VOICE card's word is a noun)
+        const float kw = IP ? (PH ? 150 : 170) : 220;
+        float x = X0;
+        if (button(a, "bdnew", x, Y0, kw, BH, T("NEW ORGAN\xe2\x80\xa6"), false, !busy, BS)) {
+            C.naming = "organ";
+            C.name = T("My organ");
+        }
+        x += kw + 6;
+        if (on) {
+            const float sw = IP ? (PH ? 100 : 140) : 180;
+            if (button(a, "bdsave", x, Y0, sw, BH, T("SAVE\xe2\x80\xa6"), dirty_d, !busy, BS)) {
+                C.naming = "save";
+                C.name = str(&C.d, "name");
+            }
+            x += sw + 6;
+            if (button(a, "bdrevert", x, Y0, sw, BH, T("REVERT"), false, !busy && dirty_d, BS)) {
+                bd_take(call(a, "{\"call\":\"draft_revert\"}"));
+                bd_take(call(a, "{\"call\":\"draft\"}"));
+                C.wait_until = ImGui::GetTime() + 30;
+                bd_say(T("Back to the organ as saved."));
+            }
+            x += sw + 6;
+            const bool armed = ImGui::GetTime() < C.del_armed;
+            if (armed)
+                a.animate = true;
+            if (button(a, "bddelete", x, Y0, sw, BH, armed ? T("AGAIN") : T("DELETE"), armed && std::fmod(ImGui::GetTime(), 0.8) < 0.4,
+                       !busy && !str(&C.d, "id").empty(), BS)) {
+                if (armed) {
+                    C.del_armed = 0;
+                    J r = call(a, "{\"call\":\"organ_delete\",\"id\":" + jstr(str(&C.d, "id")) + "}");
+                    bd_say(r.get("error") ? str(&r, "error") : std::string(T("Deleted: the part plays it until another is chosen.")));
+                    call(a, "{\"call\":\"draft_close\"}");
+                    bd_take(call(a, "{\"call\":\"draft\"}"));
+                    bd_layers(a);
+                } else
+                    C.del_armed = ImGui::GetTime() + 3;
+            }
+        }
+        // APPLY: the knobs' changes, its progress on it while it voices
+        const bool mine = flag(bd_find(C.page == 0 ? "pipes" : C.page == 1 ? "ranks" : "divisions", C.edit_for), "mine");
+        const bool dirty = C.page < 3 && mine && !C.edit_for.empty() && (sess::dump(C.edit) != sess::dump(C.base) || C.lvl != 0 || C.tilt != 0);
+        const float vw = IP ? (PH ? 190 : 260) : 360, vx = X1 - vw;
+        std::string vl = T("APPLY");
         if (busy)
             vl = TF("VOICING {0}%", {std::to_string((int)std::lround(100 * num(&C.d, "progress")))});
-        else if (!playing && ImGui::GetTime() < C.wait_until)
+        else if (on && !playing && ImGui::GetTime() < C.wait_until)
             vl = T("BUILDING\xe2\x80\xa6");
-        else if (PH && !C.msg.empty() && !dirty)
-            vl = fit(a, a.bold, BS, C.msg, vw - 12);
-        if (button(a, "bdvoice", vx, Y0, vw, BH, vl, busy || dirty, dirty && !busy, BS))
-            bd_voice(a);
+        if (x + 6 <= vx && button(a, "bdapply", vx, Y0, vw, BH, vl, busy || dirty, dirty && !busy, BS))
+            bd_apply(a);
     }
 
-    // THE STOPS (the phone's LIST page; else at the card's left)
+    // THE PAGES
+    static const char *PG[4] = {N_("PIPES"), N_("RANKS"), N_("DIVISIONS"), N_("ORGAN")};
+    float BY = Y0 + BH + 10;
     if (PH) {
-        const int h = phone_pages(a, "bdppage", TX + 0, {T("LIST"), T("PIPE"), T("RANK"), TC("builder", NC_("builder", "STOP"))}, C.ppage);
-        if (h >= 0)
-            C.ppage = h;
-    }
-    const float CY = Y0 + BH + 10;
-    const float LW = PH ? X1 - X0 : IP ? 340 : 520;
-    const J *st = bd_stops();
-    const int ns = st && st->is(J::ARR) ? (int)st->a.size() : 0;
-    if (!PH || C.ppage == 0) {
-        look::tray(a, X0, CY, LW, Y1 - CY, 9);
-        const float rh = IP ? 40 : 46;
-        // FIND: a type and a length -- the list only those; NEW one built up from the type's base pipe
-        const float fy = CY + 8, fh = IP ? 44 : 40, fw = (LW - 16 - 12) / 3;
-        const std::string tl = C.f_type < 0 ? T("ANY TYPE") : T(PIPE_TYPE[C.f_type].name);
-        const std::string ll = C.f_len < 0 ? T("ANY LENGTH") : std::string(LENGTH[C.f_len].name) + "\xe2\x80\xb2";
-        if (button(a, "bdftype", X0 + 8, fy, fw, fh, fit(a, a.bold, BS, tl, fw - 10), C.finding == 1 || C.f_type >= 0, true, BS))
-            C.finding = C.finding == 1 ? 0 : 1;
-        if (button(a, "bdflen", X0 + 14 + fw, fy, fw, fh, fit(a, a.bold, BS, ll, fw - 10), C.finding == 2 || C.f_len >= 0, true, BS))
-            C.finding = C.finding == 2 ? 0 : 2;
-        const bool can_new = C.f_type >= 0 && C.f_len >= 0 && !busy && num(&C.d, "room", 64) > 0;
-        if (button(a, "bdnew", X0 + 20 + 2 * fw, fy, fw, fh, T("NEW"), false, can_new, BS)) {
-            // (on the selected stop's division -- the keyboard being played -- else its level's rank's)
-            const int dv = C.sel >= 0 && C.sel < ns ? (int)num(&st->a[(size_t)C.sel], "division", -1) : -1;
-            J r = call(a, "{\"call\":\"draft_new\",\"type\":" + jstr(PIPE_TYPE[C.f_type].id) + ",\"pitch\":" +
-                          jnum(LENGTH[C.f_len].ratio) + ",\"division\":" + std::to_string(dv) + "}");
-            if (r.get("error"))
-                bd_say(str(&r, "error"));
-            else {
-                const std::string nm = str(&r, "name");
-                bd_take(r);
-                if (const J *st2 = bd_stops())
-                    for (size_t i = 0; i < st2->a.size(); i++)
-                        if (str(&st2->a[i], "name") == nm)
-                            C.sel = (int)i;
-                bd_pick_rank();
-                C.d.o["busy"] = sess::boolean(true);
-                C.wait_until = ImGui::GetTime() + 60;
-                std::string dn;
-                if (const J *st2 = bd_stops(); st2 && C.sel >= 0 && C.sel < (int)st2->a.size())
-                    if (const J *dvs = C.d.get("divisions"); dvs && dvs->is(J::ARR)) {
-                        const int d = (int)num(&st2->a[(size_t)C.sel], "division", -1);
-                        if (d >= 0 && d < (int)dvs->a.size() && dvs->a[(size_t)d].is(J::STR))
-                            dn = dvs->a[(size_t)d].s;
-                    }
-                bd_say(dn.empty() ? TF("Added {0}: voicing it for its pitch.", {nm})
-                                  : TF("Added {0} to the {1}: voicing it for its pitch.", {nm, dn}));
-                C.page = 0;
-                if (PH)
-                    C.ppage = 1;
-                return;
-            }
+        BY += a.lh(14) + 4;                     // (its message line)
+        const int h = phone_pages(a, "bdpage", TX, {T(PG[0]), T(PG[1]), T(PG[2]), T(PG[3])}, C.page);
+        if (h >= 0 && h != C.page) {
+            C.page = h;
+            C.finding = 0;
+            C.edit_for.clear();
+        } else if (h == C.page)
+            C.detail[C.page] = false;      // (its key again: back to the list)
+    } else {
+        const float pw = IP ? 170 : 220;
+        if (a.script_page >= 0 && a.script_page < 4) {     // (a test's "page N", as on the phone)
+            C.page = a.script_page;
+            a.script_page = -1;
+            C.finding = 0;
+            C.edit_for.clear();
         }
-        const float ly = fy + fh + 8;
-        if (C.finding) {                // (the choices, in place of the list: a tap chooses and shuts them)
-            float y = ly + 4;
-            std::vector<std::string> words{C.finding == 1 ? T("ANY TYPE") : T("ANY LENGTH")};
-            std::vector<bool> lit{(C.finding == 1 ? C.f_type : C.f_len) < 0};
-            const int n = C.finding == 1 ? N_PIPE_TYPE : N_LENGTH;
-            for (int i = 0; i < n; i++) {
-                words.push_back(C.finding == 1 ? T(PIPE_TYPE[i].name) : std::string(LENGTH[i].name) + "\xe2\x80\xb2");
-                lit.push_back(i == (C.finding == 1 ? C.f_type : C.f_len));
-            }
-            // (the card's own keys, wrapped as the words need)
-            int h = -1;
-            const float ch = IP ? 44 : 34;
-            float cx = X0 + 12;
-            for (size_t i = 0; i < words.size(); i++) {
-                const float cw = std::max(IP ? 60.0f : 44.0f, text_w(a, a.font, BS, words[i]) + 22);
-                if (cx > X0 + 12 && cx + cw > X0 + LW - 12) {
-                    cx = X0 + 12;
-                    y += ch + 6;
-                }
-                if (button(a, ((C.finding == 1 ? "bdft" : "bdfl") + std::to_string(i)).c_str(), cx, y, cw, ch, words[i], lit[i], true, BS))
-                    h = (int)i;
-                cx += cw + 6;
-            }
-            if (h >= 0) {
-                (C.finding == 1 ? C.f_type : C.f_len) = h - 1;
+        for (int pg = 0; pg < 4; pg++)
+            if (button(a, ("bdpage" + std::to_string(pg)).c_str(), X0 + pg * (pw + 6), BY, pw, BH, T(PG[pg]), C.page == pg, true, BS)) {
+                C.page = pg;
                 C.finding = 0;
-                C.scroll = 0;
+                C.edit_for.clear();
             }
-            if (PH)
-                return;
+        BY += BH + 10;
+    }
+    const float LW = PH ? X1 - X0 : IP ? 400 : 620;
+    const bool show_list = !PH || !C.detail[C.page], show_detail = !PH || C.detail[C.page];
+    const float RX = PH ? X0 : X0 + LW + 10, RW = X1 - RX;
+    const float rh = IP ? 40 : 46;
+
+    // ---- THE LIST (left; the phone's whole body until one is chosen) ----
+    auto row_text = [&](float ry, float w, bool lit, const std::string &name, const std::string &tag, bool dim) {
+        look::latch(a, X0 + 8, ry + 2, w - 16, rh - 4, lit);
+        const float tw = text_w(a, a.font, 14, tag);
+        const float room = w - tw - 56, fs = text_w(a, a.font, 21, name) <= room ? 21 : 14;   // (a long name a size smaller)
+        text(a, a.font, fs, X0 + 20, ry + (rh - a.lh(fs)) / 2, dim ? SILK_DIM : LCD, fit(a, a.font, fs, name, room));
+        text(a, a.font, 14, X0 + w - 20 - tw, ry + (rh - a.lh(14)) / 2, SILK_DIM, tag);
+    };
+    auto choose = [&](const std::string &id) {
+        C.sel[C.page] = id;
+        C.detail[C.page] = true;
+        C.edit_for.clear();
+    };
+    if (show_list) {
+        const float LY0 = BY;
+        look::tray(a, X0, LY0, LW, Y1 - LY0, 9);
+        float ly = LY0 + 8;
+        if (C.page <= 1) {
+            // TYPE and LENGTH: the list only those; NEW PIPE at that length (the PIPES page's)
+            const float fh = IP ? 44 : 40, fw = (LW - 16 - 12) / 3;
+            const std::string tl = C.f_type < 0 ? T("ANY TYPE") : T(PIPE_TYPE[C.f_type].name);
+            const std::string ll = C.f_len < 0 ? T("ANY LENGTH") : std::string(LENGTH[C.f_len].name) + "\xe2\x80\xb2";
+            auto fsz = [&](const std::string &w) { return text_w(a, a.bold, BS, w) <= fw - 10 ? BS : 14.0f; };   // (a long word a size smaller)
+            if (button(a, "bdftype", X0 + 8, ly, fw, fh, fit(a, a.bold, fsz(tl), tl, fw - 10), C.finding == 1 || C.f_type >= 0, true, fsz(tl)))
+                C.finding = C.finding == 1 ? 0 : 1;
+            if (button(a, "bdflen", X0 + 14 + fw, ly, fw, fh, fit(a, a.bold, fsz(ll), ll, fw - 10), C.finding == 2 || C.f_len >= 0, true, fsz(ll)))
+                C.finding = C.finding == 2 ? 0 : 2;
+            if (C.page == 0) {
+                // (from the pipe chosen, else the type's base pipe -- at the length chosen: asked here only)
+                const J *sp = bd_find("pipes", C.sel[0]);
+                const bool from_sel = sp && (C.f_type < 0 || str(sp, "type") == PIPE_TYPE[C.f_type].id);
+                const bool can = C.f_len >= 0 && (from_sel || C.f_type >= 0) && !busy;
+                if (button(a, "bdnewpipe", X0 + 20 + 2 * fw, ly, fw, fh, fit(a, a.bold, fsz(T("NEW PIPE")), T("NEW PIPE"), fw - 10), false, can, fsz(T("NEW PIPE"))))
+                    bd_new_pipe(a);
+            }
+            ly += fh + 8;
+            if (C.finding) {                    // (the choices, in place of the list: a tap chooses and shuts them)
+                float y = ly + 4;
+                std::vector<std::string> words{C.finding == 1 ? T("ANY TYPE") : T("ANY LENGTH")};
+                std::vector<bool> lit{(C.finding == 1 ? C.f_type : C.f_len) < 0};
+                const int n = C.finding == 1 ? N_PIPE_TYPE : N_LENGTH;
+                for (int i = 0; i < n; i++) {
+                    words.push_back(C.finding == 1 ? T(PIPE_TYPE[i].name) : std::string(LENGTH[i].name) + "\xe2\x80\xb2");
+                    lit.push_back(i == (C.finding == 1 ? C.f_type : C.f_len));
+                }
+                int h = -1;
+                const float ch = IP ? 44 : 34;
+                float cx = X0 + 12;
+                for (size_t i = 0; i < words.size(); i++) {
+                    const float cw = std::max(IP ? 60.0f : 44.0f, text_w(a, a.font, BS, words[i]) + 22);
+                    if (cx > X0 + 12 && cx + cw > X0 + LW - 12) {
+                        cx = X0 + 12;
+                        y += ch + 6;
+                    }
+                    if (button(a, ((C.finding == 1 ? "bdft" : "bdfl") + std::to_string(i)).c_str(), cx, y, cw, ch, words[i], lit[i], true, BS))
+                        h = (int)i;
+                    cx += cw + 6;
+                }
+                if (h >= 0) {
+                    (C.finding == 1 ? C.f_type : C.f_len) = h - 1;
+                    C.finding = 0;
+                    C.scroll[C.page] = 0;
+                }
+            } else {
+                // every pipe (or rank) of that type and length: the built-in organs' and yours, yours first;
+                // then (a length chosen, on PIPES) the type's other lengths -- any pipe can start NEW PIPE
+                const J *lst = bd_list(C.page == 0 ? "pipes" : "ranks");
+                std::vector<const J *> shown, others;
+                if (lst && lst->is(J::ARR))
+                    for (int pass = 0; pass < 2; pass++)
+                        for (const J &x : lst->a) {
+                            if (flag(&x, "mine") != (pass == 0))
+                                continue;
+                            if (C.f_type >= 0 && str(&x, "type") != PIPE_TYPE[C.f_type].id)
+                                continue;
+                            if (C.f_len >= 0 && std::fabs(num(&x, "length", 0) / LENGTH[C.f_len].ratio - 1) > 1e-3) {
+                                if (C.page == 0)
+                                    others.push_back(&x);
+                                continue;
+                            }
+                            shown.push_back(&x);
+                        }
+                const int n_exact = (int)shown.size();
+                if (!others.empty()) {
+                    shown.push_back(nullptr);           // (the heading's row)
+                    shown.insert(shown.end(), others.begin(), others.end());
+                }
+                float top = ly;
+                if (n_exact == 0) {
+                    const std::string why = C.page == 0 ? (C.f_type >= 0 && C.f_len >= 0 ? T("None of that type and length: NEW PIPE builds one from the type's base pipe, or from a pipe chosen below.")
+                                                                                         : T("None of that type and length."))
+                                                        : T("No rank of that type and length: on PIPES, choose one and press NEW RANK.");
+                    float y = ly + 6;
+                    for (const auto &l : wrap_max(a, a.font, 14, why, LW - 32, 3)) {
+                        text(a, a.font, 14, X0 + 16, y, SILK_DIM, l);
+                        y += a.lh(14) + 3;
+                    }
+                    top = y + 6;
+                }
+                const int tap = scroll_list(a, C.page == 0 ? "bdpipes" : "bdranks", X0 + 8, top, LW - 16, Y1 - top - 8, (int)shown.size(), rh,
+                                            C.scroll[C.page], [&](int j, float ry) {
+                                                if (!shown[(size_t)j]) {
+                                                    text(a, a.bold, 14, X0 + 16, ry + (rh - a.lh(14)) / 2, SILK,
+                                                         fit(a, a.bold, 14, T("OTHER LENGTHS: ANY CAN START NEW PIPE"), LW - 40));
+                                                    return;
+                                                }
+                                                const J &x = *shown[(size_t)j];
+                                                row_text(ry, LW - 8, str(&x, "id") == C.sel[C.page], str(&x, "name"),
+                                                         bd_len(num(&x, "length", 1)) + "  " + bd_src(x), false);
+                                            });
+                if (tap >= 0 && shown[(size_t)tap])
+                    choose(str(shown[(size_t)tap], "id"));
+            }
+        } else if (C.page == 2) {
+            // the organ's divisions first, then every one to add from
+            const J *dl = bd_list("divisions");
+            std::vector<std::pair<std::string, bool>> shown;     // (id, in the organ)
+            std::set<std::string> in;
+            if (const J *dv = C.d.get("divisions"); on && dv && dv->is(J::ARR))
+                for (const J &x : dv->a) {
+                    shown.push_back({str(&x, "id"), true});
+                    in.insert(str(&x, "id"));
+                }
+            if (dl && dl->is(J::ARR))
+                for (int pass = 0; pass < 2; pass++)
+                    for (const J &x : dl->a)
+                        if (flag(&x, "mine") == (pass == 0) && !in.count(str(&x, "id")))
+                            shown.push_back({str(&x, "id"), false});
+            const int tap = scroll_list(a, "bddivs", X0 + 8, ly, LW - 16, Y1 - ly - 8, (int)shown.size(), rh, C.scroll[2], [&](int j, float ry) {
+                const J *x = bd_find("divisions", shown[(size_t)j].first);
+                if (!x)
+                    return;
+                row_text(ry, LW - 8, shown[(size_t)j].first == C.sel[2], str(x, "name"),
+                         shown[(size_t)j].second ? std::string(T("in the organ")) : bd_src(*x), !shown[(size_t)j].second && on);
+            });
+            if (tap >= 0)
+                choose(shown[(size_t)tap].first);
         } else {
-        // (the stops that match: a filter set, only ranks of that type and length)
-        std::vector<int> shown;
-        for (int i = 0; i < ns; i++) {
-            const J &s = st->a[(size_t)i];
-            if (C.f_type >= 0 && str(&s, "type") != PIPE_TYPE[C.f_type].id)
-                continue;
-            if (C.f_len >= 0 && (str(&s, "type").empty() || std::fabs(num(&s, "pitch", 0) / LENGTH[C.f_len].ratio - 1) > 1e-3))
-                continue;
-            shown.push_back(i);
-        }
-        if (shown.empty()) {
-            float y = ly + 8;
-            for (const auto &l : wrap(a, a.font, 14, C.f_type >= 0 && C.f_len >= 0
-                                                         ? T("None on this organ: NEW builds one from the type's base pipe.")
-                                                         : T("None on this organ."), LW - 32)) {
-                text(a, a.font, 14, X0 + 16, y, SILK_DIM, l);
-                y += a.lh(14) + 3;
+            // THE ORGAN's STOPS, by division
+            std::vector<std::pair<int, int>> rows;     // (division, stop index -1 its heading)
+            const J *st = C.d.get("stops");
+            const J *dv = C.d.get("divisions");
+            const int nd = dv && dv->is(J::ARR) ? (int)dv->a.size() : 0;
+            for (int d = 0; on && d < nd; d++) {
+                rows.push_back({d, -1});
+                if (st && st->is(J::ARR))
+                    for (size_t i = 0; i < st->a.size(); i++)
+                        if ((int)num(&st->a[i], "division", -1) == d && !str(&st->a[i], "rank").empty())
+                            rows.push_back({d, (int)i});
             }
-        }
-        const int tap0 = scroll_list(a, "bdstops", X0 + 8, ly, LW - 16, Y1 - ly - 8, (int)shown.size(), rh, C.scroll, [&](int j, float ry) {
-            const J &s = st->a[(size_t)shown[(size_t)j]];
-            const bool sel = shown[(size_t)j] == C.sel, voiceable = !str(&s, "voice").empty();
-            look::latch(a, X0 + 8, ry + 2, LW - 24, rh - 4, sel);
-            std::string lb = str(&s, "label");
-            if (lb.empty())
-                lb = str(&s, "name");
-            text(a, a.font, 21, X0 + 20, ry + (rh - a.lh(21)) / 2, voiceable ? LCD : SILK_DIM, fit(a, a.font, 21, lb, LW - 120));
-            const std::string k = flag(&s, "voiced") ? T("voiced") : str(&s, "kind") == "coupler" ? T("coupler")
-                                                                  : str(&s, "kind") == "tremulant" ? T("tremulant") : "";
-            if (!k.empty())
-                text(a, a.font, 14, X0 + LW - 24 - text_w(a, a.font, 14, k) - 8, ry + (rh - a.lh(14)) / 2,
-                     flag(&s, "voiced") ? OWN : SILK_DIM, k);
-        });
-        const int tap = tap0 >= 0 ? shown[(size_t)tap0] : -1;
-        if (tap >= 0 && tap != C.sel) {
-            C.sel = tap;
-            bd_pick_rank();
-            if (PH)
-                C.ppage = 1;
-        }
+            if (!on || nd == 0) {
+                float y = ly + 8;
+                for (const auto &l : wrap(a, a.font, 14, on ? T("No divisions yet: on DIVISIONS, add one.") :
+                                                      T("A built-in organ is not changed. NEW ORGAN makes one of yours: then add divisions, and ranks to them."), LW - 32)) {
+                    text(a, a.font, 14, X0 + 16, y, SILK_DIM, l);
+                    y += a.lh(14) + 3;
+                }
+            }
+            const int tap = scroll_list(a, "bdorg", X0 + 8, ly, LW - 16, Y1 - ly - 8, (int)rows.size(), rh, C.scroll[3], [&](int j, float ry) {
+                const auto &rw = rows[(size_t)j];
+                if (rw.second < 0) {
+                    text(a, a.bold, 14, X0 + 16, ry + (rh - a.lh(14)) / 2, SILK, str(&dv->a[(size_t)rw.first], "name"));
+                    return;
+                }
+                const J &s = st->a[(size_t)rw.second];
+                const std::string lb = str(&s, "label").empty() ? str(&s, "name") : str(&s, "label");
+                row_text(ry, LW - 8, str(&s, "name") == C.sel[3], lb, s.get("length") ? bd_len(num(&s, "length", 1)) : "", false);
+            });
+            if (tap >= 0 && rows[(size_t)tap].second >= 0)
+                choose(str(&st->a[(size_t)rows[(size_t)tap].second], "name"));
         }
         if (PH)
             return;
     }
+    if (!show_detail)
+        return;
 
-    // THE PAGES: PIPE / RANK / STOP (the laptop's and the iPad's keys over the knobs)
-    const float RX = PH ? X0 : X0 + LW + 10, RW = X1 - RX;
-    int page = PH ? C.ppage - 1 : C.page;
-    look::tray(a, RX, CY, RW, Y1 - CY, 9);
-    float KY0 = CY + 10;
-    if (!PH) {
-        static const char *PG[3] = {N_("PIPE"), N_("RANK"), NC_("builder", "STOP")};   // (an organ's stop, not a transport's)
-        const float pw = IP ? 150 : 200;
-        for (int pg = 0; pg < 3; pg++)
-            if (button(a, ("bdpage" + std::to_string(pg)).c_str(), RX + 12 + pg * (pw + 6), CY + 10, pw, IP ? 40 : 40, pg == 2 ? TC("builder", PG[pg]) : T(PG[pg]), page == pg, true, BS))
-                C.page = page = pg;
-        KY0 = CY + 60;
+    // ---- THE CHOSEN ONE (right; the phone's body: BACK, its keys beside it, its name under them) ----
+    look::tray(a, RX, BY, RW, Y1 - BY, 9);
+    const float rowY = BY + (PH ? 8 : 10), KH = PH ? 40 : BH;
+    const float kbw = PH ? (C.page == 3 ? 128 : 150) : IP ? 180 : 240;
+    if (PH && button(a, "bdback", RX + 8, rowY, 110, KH, T("BACK"), false, true, BS)) {
+        C.detail[C.page] = false;
+        return;
     }
-    if (C.sel < 0) {
-        for (const auto &l : wrap(a, a.font, 14, T("Choose a stop, or a type and a length: NEW builds one from its pipe."), RW - 24)) {
-            text(a, a.font, 14, RX + 12, KY0 + 6, SILK_DIM, l);
-            KY0 += a.lh(14) + 3;
+    float y = PH ? rowY + KH + 8 : rowY;        // (the words' line)
+    const std::string id = C.sel[C.page];
+    auto say_lines = [&](const std::string &t) {
+        for (const auto &l : PH ? wrap_max(a, a.font, 14, t, RW - 24, 3) : wrap(a, a.font, 14, t, RW - 24)) {
+            text(a, a.font, 14, RX + 12, y, SILK_DIM, l);
+            y += a.lh(14) + 3;
+        }
+    };
+    // (its name and what it is: two lines; the phone's one, under its keys)
+    auto title = [&](const std::string &nm, const std::string &info) {
+        if (PH) {
+            const float nw = std::min(text_w(a, a.font, 21, nm), (RW - 24) * 0.5f);
+            text(a, a.font, 21, RX + 12, y - 2, LCD, fit(a, a.font, 21, nm, nw + 1));
+            text(a, a.font, 14, RX + 24 + nw, y + 2, SILK_DIM, fit(a, a.font, 14, info, RW - 36 - nw));
+            y += a.lh(21) + 4;
+        } else {
+            text(a, a.font, 21, RX + 12, y, LCD, fit(a, a.font, 21, nm, RW - 24));
+            y += a.lh(21) + 6;
+            text(a, a.font, 14, RX + 12, y, SILK_DIM, fit(a, a.font, 14, info, RW - 24));
+            y += a.lh(14) + 10;
+        }
+    };
+    // (its keys: from beside BACK on the phone, else under the words; on to the next row where full)
+    float kx = 0, ky = 0;
+    auto keys_from = [&]() {
+        kx = PH ? RX + 124 : RX + 12;
+        ky = PH ? rowY : y;
+    };
+    auto slot = [&](float w) {
+        if (kx + w > RX + RW - 8) {
+            kx = RX + 12;
+            ky += KH + 8;
+        }
+        const float x = kx;
+        kx += w + 6;
+        return x;
+    };
+    auto keys_done = [&](float extra) { y = PH ? std::max(y, ky + KH + 8) : ky + KH + extra; };
+    if (C.page == 3) {                          // A STOP OF THE ORGAN
+        const J *st = C.d.get("stops");
+        const J *s = nullptr;
+        if (st && st->is(J::ARR))
+            for (const J &x : st->a)
+                if (str(&x, "name") == id)
+                    s = &x;
+        std::string lb, dn;
+        if (!s) {
+            say_lines(on ? T("Choose a stop. A new stop is pushed in: SOLO draws it alone.") : T("No organ of yours open."));
+            y += 10;
+        } else {
+            lb = str(s, "label").empty() ? str(s, "name") : str(s, "label");
+            if (const J *dv = C.d.get("divisions"); dv && dv->is(J::ARR) && num(s, "division", -1) >= 0 && num(s, "division", -1) < dv->a.size())
+                dn = str(&dv->a[(size_t)num(s, "division", 0)], "name");
+            title(lb, bd_type(str(s, "type")) + " " + bd_len(num(s, "length", 1)) + " \xc2\xb7 " + str(s, "rank_name") + " \xc2\xb7 " + dn);
+        }
+        keys_from();
+        if (s) {
+            if (button(a, "bdsolo", slot(kbw), ky, kbw, KH, T("SOLO"), false, true, BS)) {
+                J r = call(a, "{\"call\":\"stop_solo\",\"row\":" + std::to_string(a.row) + ",\"stop\":" + jstr(id) + "}");
+                bd_say(r.get("error") ? str(&r, "error") : TF("{0} drawn alone.", {lb}));
+            }
+            if (button(a, "bdlabel", slot(kbw), ky, kbw, KH, T("RENAME\xe2\x80\xa6"), false, !busy, BS)) {
+                C.naming = "label";
+                C.name = lb;
+            }
+            if (button(a, "bdremove", slot(kbw), ky, kbw, KH, T("REMOVE"), false, !busy, BS)) {
+                J r = call(a, "{\"call\":\"stop_remove\",\"stop\":" + jstr(id) + "}");
+                bd_say(r.get("error") ? str(&r, "error") : TF("{0} removed: UNDO puts it back.", {lb}));
+                bd_take(r);
+                C.sel[3].clear();
+                C.detail[3] = false;
+                C.wait_until = ImGui::GetTime() + 30;
+                return;
+            }
+            // ITS DIVISION's: every stop out
+            if (!PH) {
+                kx = RX + 12;
+                ky += KH + 16;
+            }
+            if (button(a, "bdclear", slot(kbw), ky, kbw, KH, fit(a, a.bold, BS, TF("CLEAR {0}", {dn}), kbw - 10), false, !busy, BS)) {
+                J r = call(a, "{\"call\":\"stops_clear\",\"division\":" + std::to_string((int)num(s, "division", 0)) + "}");
+                bd_say(r.get("error") ? str(&r, "error") : TF("Every stop of the {0} out: UNDO puts them back.", {dn}));
+                bd_take(r);
+                C.sel[3].clear();
+                C.detail[3] = false;
+                C.wait_until = ImGui::GetTime() + 30;
+                return;
+            }
+        }
+        if (on) {
+            if (!PH && s) {
+                kx = RX + 12;
+                ky += KH + 16;
+            }
+            if (button(a, "bdundo", slot(kbw), ky, kbw, KH, T("UNDO"), false, flag(&C.d, "can_undo") && !busy, BS)) {
+                J r = call(a, "{\"call\":\"undo\"}");
+                if (r.get("error"))
+                    bd_say(str(&r, "error"));
+                bd_take(r);
+                C.wait_until = ImGui::GetTime() + 30;
+            }
+            keys_done(12);
+            const int room = (int)num(&C.d, "room", 0);
+            text(a, a.font, 14, RX + 12, y, SILK_DIM, room == 1 ? T("Room for 1 more stop.") : TF("Room for {0} more stops.", {std::to_string(room)}));
         }
         return;
     }
-    const J &s = st->a[(size_t)C.sel];
-    if (page == 2) {                    // THE STOP: its name; taken out (two presses)
-        // (the phone's: its name beside its keys, one row)
-        float y = KY0 + 4;
-        std::string lb = str(&s, "label");
-        const float bw = PH ? 140 : IP ? 200 : 240, kx = PH ? RX + RW - 2 * bw - 18 : RX + 12;
-        std::string shown = lb.empty() ? str(&s, "name") : lb;
-        if (PH && !lb.empty())              // (renamed: its real length beside the label)
-            for (int i = 0; i < N_LENGTH; i++)
-                if (!str(&s, "type").empty() && std::fabs(num(&s, "pitch", 0) / LENGTH[i].ratio - 1) < 1e-3)
-                    shown += std::string(" (") + LENGTH[i].name + "\xe2\x80\xb2)";
-        text(a, a.font, 21, RX + 12, PH ? y + (BH - a.lh(21)) / 2 : y, LCD, fit(a, a.font, 21, shown, PH ? kx - RX - 24 : RW - 24));
-        if (!PH) {
-            y += a.lh(21) + 8;
-            std::string info = str(&s, "kind");
-            if (!str(&s, "type").empty()) {     // (its pipe's type and its real length: a RENAME leaves both)
-                info += " \xc2\xb7 ";
-                for (int i = 0; i < N_PIPE_TYPE; i++)
-                    if (str(&s, "type") == PIPE_TYPE[i].id)
-                        info += T(PIPE_TYPE[i].name);
-                for (int i = 0; i < N_LENGTH; i++)
-                    if (std::fabs(num(&s, "pitch", 0) / LENGTH[i].ratio - 1) < 1e-3)
-                        info += std::string(" ") + LENGTH[i].name + "\xe2\x80\xb2";
+    const J *rec = bd_find(C.page == 0 ? "pipes" : C.page == 1 ? "ranks" : "divisions", id);
+    if (!rec) {
+        say_lines(C.page == 0 ? T("Choose a pipe, or a type and a length: NEW PIPE makes one of yours.")
+                  : C.page == 1 ? T("Choose a rank: ADD TO ORGAN places it on a division of your organ.")
+                                : T("Choose a division: ADD TO ORGAN gives your organ that chest (its keyboard, wind and box)."));
+        return;
+    }
+    bd_pick(a, id);
+    const bool mine = flag(rec, "mine");
+    {
+        std::string info;
+        if (C.page <= 1)
+            info = bd_type(str(rec, "type")) + " " + bd_len(num(rec, "length", 1)) + " \xc2\xb7 " + bd_src(*rec);
+        else
+            info = bd_src(*rec) + " \xc2\xb7 " + fmt("%.0f mm", num(rec, "pressure", 0) / 9.80665) + " " + T("wind");
+        if (C.page == 1)
+            if (const J *og = rec->get("organs"); og && og->is(J::ARR) && !og->a.empty())
+                info += " \xc2\xb7 " + TF("in {0}", {og->a[0].is(J::STR) ? og->a[0].s : std::string()});
+        title(str(rec, "name"), info);
+    }
+
+    // ITS KEYS: a pipe's NEW RANK; a rank's ADD TO ORGAN (on a division); a division's ADD / REMOVE / NEW; DELETE
+    keys_from();
+    bool labelled = false;
+    {
+        if (C.page == 0 && C.f_len >= 0 && std::fabs(num(rec, "length", 1) / LENGTH[C.f_len].ratio - 1) > 1e-3) {
+            // (a pipe of another length: the start of one of yours at the length chosen)
+            const std::string nl = TF("NEW PIPE AT {0}", {std::string(LENGTH[C.f_len].name) + "\xe2\x80\xb2"});
+            const float w = std::max(kbw, text_w(a, a.bold, BS, nl) + 24);
+            if (button(a, "bdnewpipe2", slot(w), ky, w, KH, nl, true, !busy, BS)) {
+                bd_new_pipe(a);
+                return;
             }
-            if (!C.rank.empty())
-                info += " \xc2\xb7 " + C.rank;
-            text(a, a.font, 14, RX + 12, y, SILK_DIM, fit(a, a.font, 14, info, RW - 24));
-            y += LH + 10;
         }
-        if (button(a, "bdlabel", kx, y, bw, BH, T("RENAME\xe2\x80\xa6"), false, !busy, BS)) {
-            C.naming = "label";
-            C.name = lb.empty() ? str(&s, "name") : lb;
-        }
-        const bool armed = ImGui::GetTime() < C.rm_armed;
-        if (armed)
-            a.animate = true;
-        if (button(a, "bdremove", kx + bw + 6, y, bw, BH, armed ? T("AGAIN") : T("REMOVE"), armed && std::fmod(ImGui::GetTime(), 0.8) < 0.4,
-                   !busy, BS)) {
-            if (armed) {
-                C.rm_armed = 0;
-                J r = call(a, "{\"call\":\"draft_stop\",\"stop\":" + jstr(str(&s, "name")) + ",\"remove\":1}");
+        if (C.page == 0) {
+            if (button(a, "bdnewrank", slot(kbw), ky, kbw, KH, T("NEW RANK"), false, !busy, BS)) {
+                J r = call(a, "{\"call\":\"rank_new\",\"pipe\":" + jstr(id) + "}");
                 if (r.get("error"))
                     bd_say(str(&r, "error"));
-                C.sel = -1;
-                bd_take(r.get("draft") ? r : call(a, "{\"call\":\"draft\"}"));
-                C.wait_until = ImGui::GetTime() + 30;
-                return;                         // (its stop is gone: nothing more of it to draw)
-            } else
-                C.rm_armed = ImGui::GetTime() + 3;
-        }
-        // ITS LENGTH AND DIVISION: the keys start at the stop's own; CHANGE re-voices this stop at
-        // them, COPY makes a new stop of its rank at them (Ben 2026-12-05: two size keys read as one)
-        y += BH + (PH ? 10 : IP ? 18 : 24);
-        if (str(&s, "kind") == "rank" && !C.rank.empty()) {
-            const int room = (int)num(&C.d, "room", 64);
-            const float cw2 = IP ? 120 : 150, dw2 = PH ? 250 : 300, bh = BH, kw = PH ? 150 : IP ? 170 : 190;
-            std::vector<std::string> pn;
-            for (int i = 0; i < N_LENGTH; i++)          // (32' to 1', the mutations too: the NEW row's)
-                pn.push_back(std::string(LENGTH[i].name) + "\xe2\x80\xb2");
+                else {
+                    bd_layers(a);
+                    C.page = 1;
+                    choose(str(&r, "id"));
+                    bd_say(T("A rank of it made: ADD TO ORGAN places it on a division."));
+                    return;
+                }
+            }
+        } else if (C.page == 1) {
             const J *dv = C.d.get("divisions");
             std::vector<std::string> dn;
-            if (dv && dv->is(J::ARR))
-                for (const J &x : dv->a)
-                    dn.push_back(x.is(J::STR) ? x.s : "?");
-            if (dn.empty())
-                dn.push_back("I");
-            const int sdiv = std::min(std::max((int)num(&s, "division", 0), 0), (int)dn.size() - 1);
-            int slen = -1;
-            for (int i = 0; i < N_LENGTH; i++)
-                if (std::fabs(num(&s, "pitch", 1.0) / LENGTH[i].ratio - 1) < 1e-3)
-                    slen = i;
-            if (C.add_for != str(&s, "name")) {    // (another stop chosen: the keys at its own)
-                C.add_for = str(&s, "name");
-                C.add_pitch = slen >= 0 ? slen : 3;
-                C.add_div = sdiv;
-            }
-            const float cy2 = y + bh / 2;
-            bd_choice(a, "bdaddp", RX + 12 + cw2 / 2, cy2, cw2, bh, T("Length"), pn, C.add_pitch, slen,
-                      [&](int i) { C.add_pitch = i; });
-            bd_choice(a, "bdaddd", RX + 24 + cw2 + dw2 / 2, cy2, dw2, bh, T("Division"), dn, C.add_div, sdiv,
-                      [&](int i) { C.add_div = i; });
-            const bool moved = C.add_pitch != slen || C.add_div != sdiv;
-            const float bx = RX + 36 + cw2 + dw2;
-            if (button(a, "bdchange", bx, y, kw, bh, T("CHANGE"), moved && !busy, moved && !busy, BS)) {
-                J r = call(a, "{\"call\":\"draft_restop\",\"stop\":" + jstr(str(&s, "name")) + ",\"pitch\":" +
-                              jnum(LENGTH[C.add_pitch].ratio) + ",\"division\":" + std::to_string(C.add_div) + "}");
-                if (r.get("error"))
-                    bd_say(str(&r, "error"));
-                else {
-                    const bool relen = C.add_pitch != slen;
-                    bd_take(r);
-                    C.add_for.clear();
-                    if (relen) {
-                        C.d.o["busy"] = sess::boolean(true);
-                        bd_say(TF("Voicing it again at {0}.", {std::string(LENGTH[C.add_pitch].name) + "\xe2\x80\xb2"}));
+            if (on && dv && dv->is(J::ARR))
+                for (const J &x2 : dv->a)
+                    dn.push_back(str(&x2, "name"));
+            if (C.add_div >= (int)dn.size())
+                C.add_div = 0;
+            if (!dn.empty()) {
+                const float dw = PH ? 170 : IP ? 200 : 300;
+                const float dx = slot(dw);
+                if (PH) {                       // (the phone's: the division's name on the key, no label under it)
+                    if (button(a, "bdadddiv", dx, ky, dw, KH, fit(a, a.bold, BS, dn[(size_t)C.add_div], dw - 12), false, true, BS))
+                        C.add_div = (C.add_div + 1) % (int)dn.size();
+                } else {
+                    bd_choice(a, "bdadddiv", dx + dw / 2, ky + KH / 2, dw, KH, T("Division"), dn, C.add_div, C.add_div, [&](int i) { C.add_div = i; });
+                    labelled = true;
+                }
+                const int room = (int)num(&C.d, "room", 0);
+                if (button(a, "bdaddstop", slot(kbw), ky, kbw, KH, fit(a, a.bold, BS, T("ADD TO ORGAN"), kbw - 10), false, !busy && room > 0, BS)) {
+                    J r = call(a, "{\"call\":\"stop_add\",\"rank\":" + jstr(id) + ",\"division\":" + std::to_string(C.add_div) + "}");
+                    if (r.get("error"))
+                        bd_say(str(&r, "error"));
+                    else {
+                        bd_take(r);
+                        bd_say(TF("{0} added to the {1}: SOLO draws it alone.", {str(&r, "name"), dn[(size_t)C.add_div]}));
+                        C.page = 3;
+                        choose(str(&r, "name"));
+                        C.wait_until = ImGui::GetTime() + 60;
+                        return;
                     }
-                    C.wait_until = ImGui::GetTime() + 60;
                 }
             }
-            if (button(a, "bdadd", bx + kw + 6, y, kw, bh, T("COPY"), false, room > 0 && !busy, BS)) {
-                J r = call(a, "{\"call\":\"draft_add\",\"stop\":" + jstr(str(&s, "name")) + ",\"pitch\":" +
-                              jnum(LENGTH[C.add_pitch].ratio) + ",\"division\":" + std::to_string(C.add_div) + "}");
+        } else {
+            int at = -1;
+            if (const J *dv = C.d.get("divisions"); on && dv && dv->is(J::ARR))
+                for (size_t i = 0; i < dv->a.size(); i++)
+                    if (str(&dv->a[i], "id") == id)
+                        at = (int)i;
+            if (at < 0) {
+                if (button(a, "bdadddv", slot(kbw), ky, kbw, KH, fit(a, a.bold, BS, T("ADD TO ORGAN"), kbw - 10), false, on && !busy, BS)) {
+                    J r = call(a, "{\"call\":\"organ_division\",\"add\":" + jstr(id) + "}");
+                    bd_say(r.get("error") ? str(&r, "error") : TF("The {0} added: on RANKS, ADD TO ORGAN puts stops on it.", {str(rec, "name")}));
+                    bd_take(r);
+                    C.wait_until = ImGui::GetTime() + 30;
+                }
+            } else {
+                const bool armed = ImGui::GetTime() < C.rm_armed;
+                if (armed)
+                    a.animate = true;
+                if (button(a, "bdrmdv", slot(kbw), ky, kbw, KH, armed ? T("AGAIN") : T("REMOVE"), armed && std::fmod(ImGui::GetTime(), 0.8) < 0.4, !busy, BS)) {
+                    if (armed) {
+                        C.rm_armed = 0;
+                        J r = call(a, "{\"call\":\"organ_division\",\"remove\":" + std::to_string(at) + "}");
+                        bd_say(r.get("error") ? str(&r, "error") : T("Removed with its stops: UNDO on ORGAN puts them back."));
+                        bd_take(r);
+                        C.wait_until = ImGui::GetTime() + 30;
+                    } else {
+                        C.rm_armed = ImGui::GetTime() + 3;
+                        bd_say(T("Its stops go with it: press again."));
+                    }
+                }
+            }
+            if (!mine && button(a, "bdnewdv", slot(kbw), ky, kbw, KH, fit(a, a.bold, BS, T("NEW DIVISION"), kbw - 10), false, !busy, BS)) {
+                J r = call(a, "{\"call\":\"division_new\",\"from\":" + jstr(id) + "}");
                 if (r.get("error"))
                     bd_say(str(&r, "error"));
                 else {
-                    const std::string nm = str(&r, "name");
-                    bd_take(r);
-                    if (const J *st2 = bd_stops())
-                        for (size_t i = 0; i < st2->a.size(); i++)
-                            if (str(&st2->a[i], "name") == nm)
-                                C.sel = (int)i;
-                    bd_pick_rank();
-                    C.d.o["busy"] = sess::boolean(true);
-                    C.wait_until = ImGui::GetTime() + 60;
-                    bd_say(TF("Copied as {0}: voicing it for its length.", {nm}));
+                    bd_layers(a);
+                    choose(str(&r, "id"));
+                    bd_say(T("A division of yours made: its wind, keyboard and box are yours to set."));
+                    return;
                 }
             }
-            y += bh + a.lh(14) + (PH ? 16 : 14);
-            text(a, a.font, 14, RX + 12, y, SILK_DIM, fit(a, a.font, 14, room > 0 ? (room == 1 ? T("Room for 1 more stop.") :
-                 TF("Room for {0} more stops.", {std::to_string(room)})) : T("No room for more stops: the organ's stop word is full."), RW - 24));
         }
-        return;
-    }
-    if (C.rank.empty()) {
-        text(a, a.font, 14, RX + 12, KY0 + 6, SILK_DIM, fit(a, a.font, 14, T("This stop has no pipes of its own to voice."), RW - 24));
-        return;
+        if (mine && button(a, "bddel", slot(kbw), ky, kbw, KH, T("DELETE"), false, !busy, BS)) {
+            J r = call(a, "{\"call\":\"layer_delete\",\"id\":" + jstr(id) + "}");
+            if (r.get("error"))
+                bd_say(str(&r, "error"));
+            else {
+                bd_layers(a);
+                C.sel[C.page].clear();
+                C.detail[C.page] = false;
+                C.edit_for.clear();
+                return;
+            }
+        }
+        keys_done(labelled ? a.lh(14) + 18 : 14);
     }
 
-    // THE KNOBS: five to a row
-    const int cols = 5;
-    const float cw = (RW - 24) / cols, ks = PH ? 50 : IP ? 64 : 92, rowh = PH ? 96 : IP ? 140 : 190;
+    // ITS VALUES: knobs for yours, the values for a built-in one
+    if (!mine && !PH)                           // (the phone's: the values alone -- its keys say it)
+        say_lines(C.page == 0 ? T("Built in: NEW PIPE (at a length) makes one of yours from it.")
+                  : C.page == 1 ? T("Built in: on PIPES, NEW RANK makes one of yours.")
+                                : T("Built in: NEW DIVISION makes one of yours from it."));
+    const float KY0 = y + 4;
+    const int cols = PH ? 8 : 5;                // (the phone's: one row -- its body is short, and never scrolls a knob)
+    const float cw = (RW - 24) / cols, ks = PH ? 44 : IP ? 64 : 84, rowh = PH ? 96 : IP ? 140 : 170;
     int cell = 0;
     auto at = [&](float &cx, float &cy) {
         cx = RX + 12 + cw * (cell % cols + 0.5f);
         cy = KY0 + ks / 2 + 4 + rowh * (cell / cols);
         cell++;
     };
-    const std::string kind = str(&C.edit, "kind");
     auto mm = [](double v) { return fmt(v < 0.01 ? "%.1f mm" : "%.0f mm", v * 1000); };
     auto pct = [](double v) { return fmt(v < 0.1 ? "%.1f %%" : "%.0f %%", v * 100); };
     auto times = [](double v) { return fmt("%.2f \xc3\x97", v); };
     std::vector<BdKnob> ks_;
+    std::vector<std::pair<std::string, std::string>> vals;
+    auto put = [&](const std::vector<BdKnob> &kk) {
+        float cx, cy;
+        for (const auto &k : kk) {
+            if (mine) {
+                at(cx, cy);
+                bd_knob(a, k, cx, cy, ks, cw - 8);
+            } else {
+                double v = bd_get(C.edit, k.sec, k.key, k.def);
+                if (k.zero_default && v <= 0)
+                    v = k.def;
+                vals.push_back({T(k.label), k.say(v)});
+            }
+        }
+    };
+    const std::string kind = C.page == 0 ? str(&C.edit, "kind") : str(&C.edit, "kind");
     float cx, cy;
-    if (page == 0 && kind == "flue") {
+    if (C.page == 0 && kind == "flue") {
         const double d0 = bd_get(C.base, "pipe", "d", 0.1);
         ks_ = {{"bdd", "pipe", "d", N_("Scale"), d0 / 2.5, d0 * 2.5, true, d0, 0, mm},
                {"bdmouth", "pipe", "mouth", N_("Mouth"), 0.15, 0.35, false, 0.25, 0, pct},
                {"bdcut", "pipe", "cutup", N_("Cut-up"), 0.12, 0.8, true, 0.3, 0, pct},
                {"bdflue", "pipe", "flue", N_("Windway"), 0.005, 0.04, true, 0.015, 0, pct},
                {"bdsat", "pipe", "sat", N_("Jet limit"), 0.5, 8.0, true, 3.0, 0, [](double v) { return fmt("%.1f", v); }, true}};
-        if (bd_get(C.edit, "rank", "harmonic_from", 0) > 0)
+        if (bd_get(C.base, "pipe", "vent", 0) > 0)     // (a harmonic flute's: its hole)
             ks_.push_back({"bdvent", "pipe", "vent", N_("Vent"), 0.03, 0.3, true, 0.10, 0, pct, true});
-        for (const auto &k : ks_) {
-            at(cx, cy);
-            bd_knob(a, k, cx, cy, ks, cw - 8);
-        }
-        const float bw = std::min(cw - 12, IP ? 150.0f : 170.0f), bh = PH ? 36 : 44;
+        put(ks_);
         static const char *ENDS[4] = {"open", "stopped", "chimney", "conical"};
         const std::vector<std::string> en = {T("open"), T("stopped"), T("chimney"), T("conical")};
         auto end_ix = [&](const J &b) {
@@ -749,17 +995,24 @@ inline void draw_builder(App &a)
                     return i;
             return 0;
         };
-        at(cx, cy);
-        bd_choice(a, "bdend", cx, cy, bw, bh, T("Body"), en, end_ix(C.edit), end_ix(C.base),
-                  [&](int i) { bd_set(C.edit, "pipe", "end", sess::str(ENDS[i])); });
-        at(cx, cy);
-        bd_choice(a, "bdwood", cx, cy, bw, bh, T("Material"), {T("metal"), T("wood")}, (int)bd_get(C.edit, "pipe", "wood", 0),
-                  (int)bd_get(C.base, "pipe", "wood", 0), [&](int i) { bd_set(C.edit, "pipe", "wood", sess::boolean(i == 1)); });
-        at(cx, cy);
-        const int m = bd_get(C.edit, "pipe", "mouths", 1) >= 2 ? 1 : 0, m0 = bd_get(C.base, "pipe", "mouths", 1) >= 2 ? 1 : 0;
-        bd_choice(a, "bdmouths", cx, cy, bw, bh, T("Mouths"), {"1", "2"}, m, m0,
-                  [&](int i) { bd_set(C.edit, "pipe", "mouths", sess::integer(i + 1)); });
-    } else if (page == 0) {             // a reed's resonator and tongue
+        if (mine) {
+            const float bw = std::min(cw - 12, IP ? 150.0f : 170.0f), bh = PH ? 36 : 44;
+            at(cx, cy);
+            bd_choice(a, "bdend", cx, cy, bw, bh, T("Body"), en, end_ix(C.edit), end_ix(C.base),
+                      [&](int i) { bd_set(C.edit, "pipe", "end", sess::str(ENDS[i])); });
+            at(cx, cy);
+            bd_choice(a, "bdwood", cx, cy, bw, bh, T("Material"), {T("metal"), T("wood")}, (int)bd_get(C.edit, "pipe", "wood", 0),
+                      (int)bd_get(C.base, "pipe", "wood", 0), [&](int i) { bd_set(C.edit, "pipe", "wood", sess::boolean(i == 1)); });
+            at(cx, cy);
+            const int m = bd_get(C.edit, "pipe", "mouths", 1) >= 2 ? 1 : 0, m0 = bd_get(C.base, "pipe", "mouths", 1) >= 2 ? 1 : 0;
+            bd_choice(a, "bdmouths", cx, cy, bw, bh, T("Mouths"), {"1", "2"}, m, m0,
+                      [&](int i) { bd_set(C.edit, "pipe", "mouths", sess::integer(i + 1)); });
+        } else {
+            vals.push_back({T("Body"), en[(size_t)end_ix(C.edit)]});
+            vals.push_back({T("Material"), bd_get(C.edit, "pipe", "wood", 0) ? T("wood") : T("metal")});
+            vals.push_back({T("Mouths"), bd_get(C.edit, "pipe", "mouths", 1) >= 2 ? "2" : "1"});
+        }
+    } else if (C.page == 0) {                   // a reed's resonator and tongue
         const bool cyl = bd_str(C.edit, "pipe", "form", "cone") == "cylinder";
         const double top0 = bd_get(C.base, "pipe", cyl ? "a_cyl" : "a_top", 0.04), in0 = bd_get(C.base, "pipe", "a_in", 0.01);
         ks_ = {{"bdlen", "pipe", "length", N_("Resonator"), 0.1, 1.2, true, 0.5, 0, times},
@@ -769,35 +1022,31 @@ inline void draw_builder(App &a)
                {"bdbeat", "pipe", "beat", N_("Rest gap"), 0.5, 4.0, true, 2.0, 0, [](double v) { return fmt("%.2f", v); }, true},
                {"bdsth", "pipe", "st_hilaire", N_("Tongue drive"), 0.0, 3.0, false, 0.0, 0, [](double v) { return fmt("%.2f", v); }},
                {"bdts", "pipe", "tongue_scale", N_("Tongue length"), 0.5, 2.0, true, 1.0, 0, times, true}};
-        for (const auto &k : ks_) {
-            at(cx, cy);
-            bd_knob(a, k, cx, cy, ks, cw - 8);
-        }
-        const float bw = std::min(cw - 12, IP ? 150.0f : 170.0f), bh = PH ? 36 : 44;
-        at(cx, cy);
+        put(ks_);
         const int f0 = bd_str(C.base, "pipe", "form", "cone") == "cylinder" ? 1 : 0;
-        bd_choice(a, "bdform", cx, cy, bw, bh, T("Resonator form"), {T("cone"), T("cylinder")}, cyl ? 1 : 0, f0, [&](int i) {
-            bd_set(C.edit, "pipe", "form", sess::str(i ? "cylinder" : "cone"));
-            if (i && bd_get(C.edit, "pipe", "a_cyl", 0) <= 0)      // (a bore where it had a bell)
-                bd_set(C.edit, "pipe", "a_cyl", sess::real(bd_get(C.edit, "pipe", "a_top", 0.04) / 2));
-            if (!i && bd_get(C.edit, "pipe", "a_top", 0) <= 0)
-                bd_set(C.edit, "pipe", "a_top", sess::real(bd_get(C.edit, "pipe", "a_cyl", 0.02) * 2));
-        });
-    } else {                            // THE RANK: its scaling, its wind, its regulation
-        ks_ = {{"bdhalve", "rank", "halve", N_("Halving"), 12, 30, false, 17, 1, [](double v) { return TF("on the {0}th", {fmt("%.0f", v)}); }},
-               {"bdpress", "", "pressure", N_("Wind"), 400, 2500, true, 996, 0, [](double v) { return fmt("%.0f mm", v / 9.80665); }}};
+        if (mine) {
+            const float bw = std::min(cw - 12, IP ? 150.0f : 170.0f), bh = PH ? 36 : 44;
+            at(cx, cy);
+            bd_choice(a, "bdform", cx, cy, bw, bh, T("Resonator form"), {T("cone"), T("cylinder")}, cyl ? 1 : 0, f0, [&](int i) {
+                bd_set(C.edit, "pipe", "form", sess::str(i ? "cylinder" : "cone"));
+                if (i && bd_get(C.edit, "pipe", "a_cyl", 0) <= 0)      // (a bore where it had a bell)
+                    bd_set(C.edit, "pipe", "a_cyl", sess::real(bd_get(C.edit, "pipe", "a_top", 0.04) / 2));
+                if (!i && bd_get(C.edit, "pipe", "a_top", 0) <= 0)
+                    bd_set(C.edit, "pipe", "a_top", sess::real(bd_get(C.edit, "pipe", "a_cyl", 0.02) * 2));
+            });
+        } else
+            vals.push_back({T("Resonator form"), cyl ? T("cylinder") : T("cone")});
+    } else if (C.page == 1) {                   // A RANK: its scaling, its regulation
+        ks_ = {{"bdhalve", "rank", "halve", N_("Halving"), 12, 30, false, 17, 1, [](double v) { return TF("on the {0}th", {fmt("%.0f", v)}); }}};
         if (bd_get(C.base, "rank", "harmonic_from", 0) > 0)
             ks_.push_back({"bdharm", "rank", "harmonic_from", N_("Harmonic from"), 100, 3000, true, 500, 0,
                            [](double v) { return fmt("%.0f Hz", v); }});
         if (bd_get(C.base, "rank", "mouths_from", 0) > 0)
             ks_.push_back({"bdmfrom", "rank", "mouths_from", N_("Two mouths from"), 60, 2000, true, 180, 0,
                            [](double v) { return fmt("%.0f Hz", v); }});
-        for (const auto &k : ks_) {
-            at(cx, cy);
-            bd_knob(a, k, cx, cy, ks, cw - 8);
-        }
+        put(ks_);
         const J *rg = C.edit.get("regulation");
-        if (rg && rg->is(J::ARR) && !flag(&C.edit, "held")) {
+        if (mine && rg && rg->is(J::ARR) && !flag(&C.edit, "held")) {
             float t = (C.lvl + 12) / 24;
             at(cx, cy);
             int f = knob(a, "bdlvl", cx, cy, ks, t, T("Level"), fmt("%+.1f dB", C.lvl), true, {0.5f}, cw - 8, C.lvl != 0);
@@ -814,12 +1063,43 @@ inline void draw_builder(App &a)
                 C.tilt = std::round((t * 6 - 3) * 4) / 4;
         }
         if (kind == "flue") {
+            if (mine) {
+                const float bw = std::min(cw - 12, IP ? 150.0f : 170.0f), bh = PH ? 36 : 44;
+                at(cx, cy);
+                bd_choice(a, "bdvl", cx, cy, bw, bh, T("Treble cut-up"), {T("off"), T("on")}, (int)bd_get(C.edit, "rank", "voice_lower", 1),
+                          (int)bd_get(C.base, "rank", "voice_lower", 1), [&](int i) { bd_set(C.edit, "rank", "voice_lower", sess::boolean(i == 1)); });
+            } else
+                vals.push_back({T("Treble cut-up"), bd_get(C.edit, "rank", "voice_lower", 1) ? T("on") : T("off")});
+        }
+    } else {                                    // A DIVISION: its wind, keyboard, box
+        ks_ = {{"bdpress", "", "pressure", N_("Wind"), 400, 2500, true, 996, 0, [](double v) { return fmt("%.0f mm", v / 9.80665); }}};
+        put(ks_);
+        static const char *KB[5] = {"I", "II", "III", "IV", "Pedal"};       // i18n-skip
+        const std::vector<std::string> kbn = {"I", "II", "III", "IV", T("Pedal")};   // i18n-skip
+        auto kb_ix = [&](const J &d) {
+            const std::string k = str(&d, "keyboard");
+            for (int i = 0; i < 5; i++)
+                if (k == KB[i])
+                    return i;
+            return k.find("Pedal") != std::string::npos ? 4 : k.find("Third") != std::string::npos ? 2 : k.find("Second") != std::string::npos ? 1 : 0;
+        };
+        auto box_ix = [&](const J &d) { return d.get("box") && d.get("box")->is(J::NUM) ? (int)num(&d, "box", 0) + 1 : 0; };
+        const std::vector<std::string> bxn = {T("none"), "1", "2", "3"};
+        if (mine) {
             const float bw = std::min(cw - 12, IP ? 150.0f : 170.0f), bh = PH ? 36 : 44;
             at(cx, cy);
-            bd_choice(a, "bdvl", cx, cy, bw, bh, T("Treble cut-up"), {T("off"), T("on")}, (int)bd_get(C.edit, "rank", "voice_lower", 1),
-                      (int)bd_get(C.base, "rank", "voice_lower", 1), [&](int i) { bd_set(C.edit, "rank", "voice_lower", sess::boolean(i == 1)); });
+            bd_choice(a, "bdkbd", cx, cy, bw, bh, T("Keyboard"), kbn, kb_ix(C.edit), kb_ix(C.base),
+                      [&](int i) { C.edit.o["keyboard"] = sess::str(KB[i]); });
+            at(cx, cy);
+            bd_choice(a, "bdbox", cx, cy, bw, bh, T("Swell box"), bxn, box_ix(C.edit), box_ix(C.base),
+                      [&](int i) { C.edit.o["box"] = i ? sess::integer(i - 1) : J(); });
+        } else {
+            vals.push_back({T("Keyboard"), str(&C.edit, "keyboard").empty() ? T("the organ's one") : str(&C.edit, "keyboard")});
+            vals.push_back({T("Swell box"), bxn[(size_t)std::min(box_ix(C.edit), 3)]});
         }
     }
+    if (!vals.empty())
+        bd_values(a, vals, RX + 12, KY0, RW - 24, PH ? 4 : 2);
 }
 
 }  // namespace nui

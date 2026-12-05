@@ -4164,263 +4164,307 @@
   "t": "Organero"
  },
  "builder/intro": {
-  "en": "Voice your own pipe organ. Open a copy of Audsley's organ or the church organ (the built-in one is never changed), choose a stop, turn its pipe and rank knobs, and press VOICE: the device simulates the pipe, bakes the rank across its compass, levels it and finds its balance, in a few seconds. The part plays the new organ as soon as it is built, with your stops still drawn.",
-  "t": "Armoniza tu propio órgano de tubos. Abre una copia del órgano de Audsley o del órgano de iglesia (el integrado nunca cambia), elige un registro, gira los mandos del tubo y de la hilera y pulsa ARMONIZAR: el dispositivo simula el tubo, calcula la hilera en toda su extensión, la iguala y encuentra su equilibrio, en unos segundos. La parte toca el órgano nuevo en cuanto está construido, con tus registros aún tirados."
+  "en": "Build your own pipe organ from its parts. A PIPE has a type and a length; a RANK is a pipe made into a row across the compass; a DIVISION is a chest with its keyboard, wind and swell box; a stop puts a rank on a division of your organ. The built-in organs' pipes, ranks and divisions are listed beside yours, and any of them can be the start of one of yours; the built-in ones are never changed. Opening the card never changes the part.",
+  "t": "Construye tu propio órgano de tubos a partir de sus partes. Un TUBO tiene un tipo y una altura; una HILERA es un tubo convertido en una fila a lo largo de la extensión; una DIVISIÓN es un secreto con su teclado, viento y caja expresiva; un registro pone una hilera en una división de tu órgano. Los tubos, hileras y divisiones de los órganos incorporados aparecen junto a los tuyos, y cualquiera puede ser el comienzo de uno tuyo; los incorporados nunca se cambian. Abrir la tarjeta nunca cambia la parte."
  },
  "builder/terms/0": {
   "en": "The organ",
   "t": "El órgano"
  },
  "builder/terms/1/0": {
-  "en": "ORGANS…",
-  "t": "ÓRGANOS…"
+  "en": "NEW ORGAN…",
+  "t": "NUEVO ÓRGANO…"
  },
  "builder/terms/1/1": {
-  "en": "Back to the organs. COPY: a built-in organ to voice further. EMPTY: only its console (keyboards, divisions, swell boxes, couplers), no ranks: build one from scratch with NEW. Or one of yours.",
-  "t": "De vuelta a los órganos. COPIA: un órgano incorporado para seguir armonizándolo. VACÍO: solo su consola (teclados, divisiones, cajas expresivas, acoplamientos), sin hileras: constrúyalo desde cero con NUEVO. O uno de los suyos."
+  "en": "Asks its name, and makes an empty organ in the user bank (program 19, banks 100 to 125: the display shows 019.100 and up). The part moves to it at its first stop.",
+  "t": "Pide su nombre y crea un órgano vacío en el banco de usuario (programa 19, bancos 100 a 125: la pantalla muestra 019.100 en adelante). La parte pasa a él con su primer registro."
  },
  "builder/terms/2/0": {
   "en": "SAVE…",
   "t": "GUARDAR…"
  },
  "builder/terms/2/1": {
-  "en": "Keeps it as one of yours under a name: it is then in the LIBRARY under MY ORGANS, and a session that plays it keeps it.",
-  "t": "Lo conserva como tuyo con un nombre: aparece en la BIBLIOTECA bajo MIS ÓRGANOS, y una sesión que lo toca lo conserva."
+  "en": "Keeps it under a name: it is then in the LIBRARY, and a session that plays it keeps it.",
+  "t": "La guarda con un nombre: queda entonces en la BIBLIOTECA, y una sesión que lo toca lo conserva."
  },
  "builder/terms/3/0": {
   "en": "REVERT",
   "t": "REVERTIR"
  },
  "builder/terms/3/1": {
-  "en": "Every rank back to the organ as you opened it.",
-  "t": "Cada hilera vuelve al órgano tal como lo abriste."
+  "en": "Back to the organ as last saved.",
+  "t": "De vuelta al órgano tal como se guardó por última vez."
  },
  "builder/terms/4/0": {
   "en": "DELETE",
   "t": "BORRAR"
  },
  "builder/terms/4/1": {
-  "en": "Press twice: the saved organ is gone. The part plays it until you open another.",
-  "t": "Pulsa dos veces: el órgano guardado desaparece. La parte lo toca hasta que abras otro."
+  "en": "Press twice: the organ is gone. The part plays it until you choose another.",
+  "t": "Pulsa dos veces: el órgano desaparece. La parte lo toca hasta que elijas otro."
  },
  "builder/terms/5/0": {
-  "en": "VOICE",
-  "t": "ARMONIZAR"
+  "en": "APPLY",
+  "t": "APLICAR"
  },
  "builder/terms/5/1": {
-  "en": "Lit when a knob has moved. Voices the chosen rank again; its progress shows on the key.",
-  "t": "Se ilumina cuando se ha movido un mando. Armoniza de nuevo la hilera elegida; su progreso aparece en la tecla."
+  "en": "Lit when a knob of one of yours has moved. The open organ's stops of that pipe or rank are voiced again; the progress shows on the key.",
+  "t": "Se ilumina cuando se ha movido un mando de uno tuyo. Los registros del órgano abierto con ese tubo o hilera se vuelven a armonizar; el progreso aparece en la tecla."
  },
  "builder/terms/6": {
-  "en": "PIPE (a flue)",
-  "t": "TUBO (labial)"
+  "en": "PIPES",
+  "t": "TUBOS"
  },
  "builder/terms/7/0": {
-  "en": "Scale",
-  "t": "Mensura"
- },
- "builder/terms/7/1": {
-  "en": "The pipe's diameter at 8′ C. Wider is rounder and fuller; narrower is keener, stringier.",
-  "t": "El diámetro del tubo en el Do de 8′. Más ancho es más redondo y lleno; más estrecho es más incisivo, más de cuerda."
- },
- "builder/terms/8/0": {
-  "en": "Mouth",
-  "t": "Boca"
- },
- "builder/terms/8/1": {
-  "en": "The mouth's width, as a share of the pipe's circumference.",
-  "t": "La anchura de la boca, como parte de la circunferencia del tubo."
- },
- "builder/terms/9/0": {
-  "en": "Cut-up",
-  "t": "Altura de boca"
- },
- "builder/terms/9/1": {
-  "en": "The mouth's height over its width. Higher is duller and fluty, with a slower speech; lower is brighter and quicker, until the pipe overblows.",
-  "t": "La altura de la boca sobre su anchura. Más alta es más oscura y aflautada, con un ataque más lento; más baja es más brillante y rápida, hasta que el tubo octava."
- },
- "builder/terms/10/0": {
-  "en": "Windway",
-  "t": "Lumbrera"
- },
- "builder/terms/10/1": {
-  "en": "The flue's opening, as a share of the diameter: more wind across the lip.",
-  "t": "La abertura de la lumbrera, como parte del diámetro: más viento sobre el labio."
- },
- "builder/terms/11/0": {
-  "en": "Jet limit",
-  "t": "Límite del chorro"
- },
- "builder/terms/11/1": {
-  "en": "How far the jet may swing at the lip before it saturates: lower is gentler.",
-  "t": "Cuánto puede oscilar el chorro en el labio antes de saturarse: más bajo es más suave."
- },
- "builder/terms/12/0": {
-  "en": "Vent",
-  "t": "Agujero"
- },
- "builder/terms/12/1": {
-  "en": "A harmonic pipe's hole, as a share of the diameter.",
-  "t": "El agujero de un tubo armónico, como parte del diámetro."
- },
- "builder/terms/13/0": {
-  "en": "Body, material, mouths",
-  "t": "Cuerpo, material, bocas"
- },
- "builder/terms/13/1": {
-  "en": "Open, stopped, chimney or conical; metal or wood; one mouth or two.",
-  "t": "Abierto, tapado, de chimenea o cónico; metal o madera; una boca o dos."
- },
- "builder/terms/14": {
-  "en": "PIPE (a reed)",
-  "t": "TUBO (lengüeta)"
- },
- "builder/terms/15/0": {
-  "en": "Resonator",
-  "t": "Resonador"
- },
- "builder/terms/15/1": {
-  "en": "Its length, as a share of an open pipe's at the note.",
-  "t": "Su longitud, como parte de la de un tubo abierto a esa nota."
- },
- "builder/terms/16/0": {
-  "en": "Bell, bore, shallot",
-  "t": "Pabellón, ánima, canal"
- },
- "builder/terms/16/1": {
-  "en": "The resonator's top (a cone) or bore (a cylinder), and the shallot's opening.",
-  "t": "La parte superior del resonador (un cono) o su ánima (un cilindro), y la abertura del canal."
- },
- "builder/terms/17/0": {
-  "en": "Tongue tuning",
-  "t": "Afinación de la lengüeta"
- },
- "builder/terms/17/1": {
-  "en": "The tongue's own pitch over the note's.",
-  "t": "La altura propia de la lengüeta sobre la de la nota."
- },
- "builder/terms/18/0": {
-  "en": "Rest gap",
-  "t": "Separación en reposo"
- },
- "builder/terms/18/1": {
-  "en": "How far the tongue rests from the shallot: wider is freer and brassier.",
-  "t": "Cuánto se separa la lengüeta del canal en reposo: más es más libre y metálico."
- },
- "builder/terms/19/0": {
-  "en": "Tongue drive",
-  "t": "Impulso de la lengüeta"
- },
- "builder/terms/19/1": {
-  "en": "St Hilaire's drive: how hard the wind pushes the tongue.",
-  "t": "El impulso de St Hilaire: la fuerza con que el viento empuja la lengüeta."
- },
- "builder/terms/20/0": {
-  "en": "Tongue length",
-  "t": "Longitud de lengüeta"
- },
- "builder/terms/20/1": {
-  "en": "The tongue scaled longer or shorter.",
-  "t": "La lengüeta escalada más larga o más corta."
- },
- "builder/terms/21": {
-  "en": "RANK",
-  "t": "HILERA"
- },
- "builder/terms/22/0": {
-  "en": "Halving",
-  "t": "Reducción"
- },
- "builder/terms/22/1": {
-  "en": "The note at which the scale is half as wide: lower numbers make the treble narrower faster.",
-  "t": "La nota en que la mensura es la mitad de ancha: números menores estrechan los agudos más deprisa."
- },
- "builder/terms/23/0": {
-  "en": "Wind",
-  "t": "Viento"
- },
- "builder/terms/23/1": {
-  "en": "The chest pressure, in millimetres of water.",
-  "t": "La presión del secreto, en milímetros de agua."
- },
- "builder/terms/24/0": {
-  "en": "Two mouths from, harmonic from",
-  "t": "Dos bocas desde, armónico desde"
- },
- "builder/terms/24/1": {
-  "en": "Where the second mouth or the double-length pipes begin.",
-  "t": "Dónde empiezan la segunda boca o los tubos de doble longitud."
- },
- "builder/terms/25/0": {
-  "en": "Level, treble",
-  "t": "Nivel, agudos"
- },
- "builder/terms/25/1": {
-  "en": "The regulation: the whole rank up or down, and its treble tilted against its bass.",
-  "t": "La regulación: toda la hilera más fuerte o más suave, y sus agudos inclinados frente a sus graves."
- },
- "builder/terms/26/0": {
-  "en": "Treble cut-up",
-  "t": "Boca de los agudos"
- },
- "builder/terms/26/1": {
-  "en": "The voicer's rule of a lower cut-up in the treble.",
-  "t": "La regla del armonizador: una boca más baja en los agudos."
- },
- "builder/terms/27": {
-  "en": "STOP",
-  "t": "REGISTRO"
- },
- "builder/terms/28/0": {
-  "en": "RENAME…",
-  "t": "RENOMBRAR…"
- },
- "builder/terms/28/1": {
-  "en": "The stop's name on the card and in the STOPS card.",
-  "t": "El nombre del registro en esta tarjeta y en la tarjeta REGISTROS."
- },
- "builder/terms/29/0": {
-  "en": "REMOVE",
-  "t": "QUITAR"
- },
- "builder/terms/29/1": {
-  "en": "Press twice: the stop leaves the organ (its rank with it, where no other stop draws it).",
-  "t": "Pulsa dos veces: el registro deja el órgano (con su hilera, si ningún otro registro la tira)."
- },
- "builder/terms/30": {
-  "en": "NEW STOPS",
-  "t": "REGISTROS NUEVOS"
- },
- "builder/terms/31/0": {
   "en": "Type, length",
   "t": "Tipo, altura"
  },
+ "builder/terms/7/1": {
+  "en": "Over the list: one pipe type (principal, flutes, string, reeds ...) and one length (32′ to 1′, mutations too). The list shows only those, yours first.",
+  "t": "Sobre la lista: un tipo de tubo (principal, flautas, cuerda, lengüetas ...) y una altura (32′ a 1′, también mutaciones). La lista muestra solo esos, los tuyos primero."
+ },
+ "builder/terms/8/0": {
+  "en": "NEW PIPE",
+  "t": "NUEVO TUBO"
+ },
+ "builder/terms/8/1": {
+  "en": "With a length chosen: a pipe of yours at that length, from the pipe chosen, or (none chosen) from the type's base pipe -- the middle of the published scales. This is the only place a length is asked.",
+  "t": "Con una altura elegida: un tubo tuyo a esa altura, a partir del tubo elegido o (sin elegir) del tubo base del tipo -- el centro de las escalas publicadas. Es el único lugar donde se pide una altura."
+ },
+ "builder/terms/9/0": {
+  "en": "NEW RANK",
+  "t": "NUEVA HILERA"
+ },
+ "builder/terms/9/1": {
+  "en": "A rank of yours from the pipe chosen: its level, scaling and regulation from that pipe's own rank, or the nearest one of its type, carried to its length.",
+  "t": "Una hilera tuya del tubo elegido: su nivel, escala y regulación de la hilera de ese tubo, o de la más cercana de su tipo, llevadas a su altura."
+ },
+ "builder/terms/10/0": {
+  "en": "DELETE",
+  "t": "BORRAR"
+ },
+ "builder/terms/10/1": {
+  "en": "One of yours, when no rank uses it.",
+  "t": "Uno tuyo, si ninguna hilera lo usa."
+ },
+ "builder/terms/12/0": {
+  "en": "Scale",
+  "t": "Mensura"
+ },
+ "builder/terms/12/1": {
+  "en": "The pipe's diameter at 8′ C. Wider is rounder and fuller; narrower is keener, stringier.",
+  "t": "El diámetro del tubo en el Do de 8′. Más ancho es más redondo y lleno; más estrecho es más incisivo, más de cuerda."
+ },
+ "builder/terms/13/0": {
+  "en": "Mouth",
+  "t": "Boca"
+ },
+ "builder/terms/13/1": {
+  "en": "The mouth's width, as a share of the pipe's circumference.",
+  "t": "La anchura de la boca, como parte de la circunferencia del tubo."
+ },
+ "builder/terms/15/0": {
+  "en": "Windway",
+  "t": "Lumbrera"
+ },
+ "builder/terms/15/1": {
+  "en": "The flue's opening, as a share of the diameter: more wind across the lip.",
+  "t": "La abertura de la lumbrera, como parte del diámetro: más viento sobre el labio."
+ },
+ "builder/terms/16/0": {
+  "en": "Jet limit",
+  "t": "Límite del chorro"
+ },
+ "builder/terms/16/1": {
+  "en": "How far the jet may swing at the lip before it saturates: lower is gentler.",
+  "t": "Cuánto puede oscilar el chorro en el labio antes de saturarse: más bajo es más suave."
+ },
+ "builder/terms/17/0": {
+  "en": "Vent",
+  "t": "Agujero"
+ },
+ "builder/terms/17/1": {
+  "en": "A harmonic pipe's hole, as a share of the diameter.",
+  "t": "El agujero de un tubo armónico, como parte del diámetro."
+ },
+ "builder/terms/18/0": {
+  "en": "Body, material, mouths",
+  "t": "Cuerpo, material, bocas"
+ },
+ "builder/terms/18/1": {
+  "en": "Open, stopped, chimney or conical; metal or wood; one mouth or two.",
+  "t": "Abierto, tapado, de chimenea o cónico; metal o madera; una boca o dos."
+ },
+ "builder/terms/20/0": {
+  "en": "Resonator",
+  "t": "Resonador"
+ },
+ "builder/terms/20/1": {
+  "en": "Its length, as a share of an open pipe's at the note.",
+  "t": "Su longitud, como parte de la de un tubo abierto a esa nota."
+ },
+ "builder/terms/22/0": {
+  "en": "Tongue tuning",
+  "t": "Afinación de la lengüeta"
+ },
+ "builder/terms/22/1": {
+  "en": "The tongue's own pitch over the note's.",
+  "t": "La altura propia de la lengüeta sobre la de la nota."
+ },
+ "builder/terms/23/0": {
+  "en": "Rest gap",
+  "t": "Separación en reposo"
+ },
+ "builder/terms/23/1": {
+  "en": "How far the tongue rests from the shallot: wider is freer and brassier.",
+  "t": "Cuánto se separa la lengüeta del canal en reposo: más es más libre y metálico."
+ },
+ "builder/terms/24/0": {
+  "en": "Tongue drive",
+  "t": "Impulso de la lengüeta"
+ },
+ "builder/terms/24/1": {
+  "en": "St Hilaire's drive: how hard the wind pushes the tongue.",
+  "t": "El impulso de St Hilaire: la fuerza con que el viento empuja la lengüeta."
+ },
+ "builder/terms/25/0": {
+  "en": "Tongue length",
+  "t": "Longitud de lengüeta"
+ },
+ "builder/terms/25/1": {
+  "en": "The tongue scaled longer or shorter.",
+  "t": "La lengüeta escalada más larga o más corta."
+ },
+ "builder/terms/28/0": {
+  "en": "Halving",
+  "t": "Reducción"
+ },
+ "builder/terms/28/1": {
+  "en": "The note at which the scale is half as wide: lower numbers make the treble narrower faster.",
+  "t": "La nota en que la mensura es la mitad de ancha: números menores estrechan los agudos más deprisa."
+ },
+ "builder/terms/29/0": {
+  "en": "Two mouths from, harmonic from",
+  "t": "Dos bocas desde, armónico desde"
+ },
+ "builder/terms/29/1": {
+  "en": "Where the second mouth or the double-length pipes begin.",
+  "t": "Dónde empiezan la segunda boca o los tubos de doble longitud."
+ },
+ "builder/terms/31/0": {
+  "en": "Treble cut-up",
+  "t": "Boca de los agudos"
+ },
  "builder/terms/31/1": {
-  "en": "Over the list: the stops of one pipe type (principal, flutes, string, reeds ...) and one length (32′ to 1′, mutations too). The list shows only those.",
-  "t": "Sobre la lista: los registros de un tipo de tubo (principal, flautas, cuerda, lengüetas …) y una altura (32′ a 1′, también mutaciones). La lista muestra solo esos."
- },
- "builder/terms/32/0": {
-  "en": "NEW",
-  "t": "NUEVO"
- },
- "builder/terms/32/1": {
-  "en": "With a type and a length chosen: a new stop built from that type's base pipe -- the middle of the published scales -- on the chosen stop's division, its level set like the organ's own ranks of that type. Voiced at once; then turn its knobs.",
-  "t": "Con un tipo y una altura elegidos: un registro nuevo hecho del tubo base de ese tipo –el término medio de las escalas publicadas– en la división del registro elegido, con el nivel de los registros del órgano de ese tipo. Se armoniza al momento; luego gire sus mandos."
+  "en": "The voicer's rule of a lower cut-up in the treble.",
+  "t": "La regla del armonizador: una boca más baja en los agudos."
  },
  "builder/terms/33/0": {
-  "en": "CHANGE, COPY",
-  "t": "CAMBIAR, COPIAR"
+  "en": "ADD TO ORGAN",
+  "t": "AÑADIR AL ÓRGANO"
  },
  "builder/terms/33/1": {
-  "en": "On the STOP page the length and division keys start at the chosen stop's own. CHANGE voices this stop again at the length shown (and moves it to the division shown); COPY makes a new stop of its rank there instead, and leaves this one as it is.",
-  "t": "En la página REGISTRO, las teclas de altura y división empiezan en las del registro elegido. CAMBIAR armoniza de nuevo este registro a la altura mostrada (y lo pasa a la división mostrada); COPIAR crea allí un registro nuevo de su hilera y deja este como está."
+  "en": "Gives your organ that division: its keyboard, its wind, its swell box.",
+  "t": "Da a tu órgano esa división: su teclado, su viento, su caja expresiva."
  },
  "builder/terms/34/0": {
+  "en": "REMOVE",
+  "t": "QUITAR"
+ },
+ "builder/terms/34/1": {
+  "en": "Press twice: the division leaves the organ, with its stops (UNDO puts them back).",
+  "t": "Pulsa dos veces: la división sale del órgano, con sus registros (DESHACER los devuelve)."
+ },
+ "builder/terms/11": {
+  "en": "PIPE (a flue)",
+  "t": "TUBO (labial)"
+ },
+ "builder/terms/14/0": {
+  "en": "Cut-up",
+  "t": "Altura de boca"
+ },
+ "builder/terms/14/1": {
+  "en": "The mouth's height over its width. Higher is duller and fluty, with a slower speech; lower is brighter and quicker, until the pipe overblows.",
+  "t": "La altura de la boca sobre su anchura. Más alta es más oscura y aflautada, con un ataque más lento; más baja es más brillante y rápida, hasta que el tubo octava."
+ },
+ "builder/terms/19": {
+  "en": "PIPE (a reed)",
+  "t": "TUBO (lengüeta)"
+ },
+ "builder/terms/21/0": {
+  "en": "Bell, bore, shallot",
+  "t": "Pabellón, ánima, canal"
+ },
+ "builder/terms/21/1": {
+  "en": "The resonator's top (a cone) or bore (a cylinder), and the shallot's opening.",
+  "t": "La parte superior del resonador (un cono) o su ánima (un cilindro), y la abertura del canal."
+ },
+ "builder/terms/30/0": {
+  "en": "Level, treble",
+  "t": "Nivel, agudos"
+ },
+ "builder/terms/30/1": {
+  "en": "The regulation: the whole rank up or down, and its treble tilted against its bass.",
+  "t": "La regulación: toda la hilera más fuerte o más suave, y sus agudos inclinados frente a sus graves."
+ },
+ "builder/terms/37/0": {
+  "en": "SOLO",
+  "t": "SOLO"
+ },
+ "builder/terms/38/0": {
+  "en": "RENAME…",
+  "t": "RENOMBRAR…"
+ },
+ "builder/terms/38/1": {
+  "en": "The stop's name on the card and in the STOPS card.",
+  "t": "El nombre del registro en esta tarjeta y en la tarjeta REGISTROS."
+ },
+ "builder/terms/40/0": {
   "en": "Room",
   "t": "Espacio"
  },
- "builder/terms/34/1": {
-  "en": "An organ holds up to 63 stops (couplers and tremulants among them) and 47 ranks of its own; a copy of a built-in organ is nearly full, an empty one has the room. The STOP page says how many.",
-  "t": "Un órgano admite hasta 63 registros (acoplamientos y trémolos incluidos) y 47 hileras propias; una copia de un órgano incorporado está casi llena, uno vacío tiene el espacio. La página REGISTRO dice cuántos."
+ "builder/terms/26": {
+  "en": "RANKS",
+  "t": "HILERAS"
+ },
+ "builder/terms/27/0": {
+  "en": "ADD TO ORGAN",
+  "t": "AÑADIR AL ÓRGANO"
+ },
+ "builder/terms/27/1": {
+  "en": "Puts the rank chosen on a division of your organ (the key beside it): the only question. Its pitch is its pipe's length. On a chest of other wind it is voiced for that wind.",
+  "t": "Pone la hilera elegida en una división de tu órgano (la tecla de al lado): la única pregunta. Su altura es la de su tubo. En un secreto de otro viento se armoniza para ese viento."
+ },
+ "builder/terms/32": {
+  "en": "DIVISIONS",
+  "t": "DIVISIONES"
+ },
+ "builder/terms/35/0": {
+  "en": "NEW DIVISION",
+  "t": "NUEVA DIVISIÓN"
+ },
+ "builder/terms/35/1": {
+  "en": "One of yours from a built-in one: then set its wind, keyboard and swell box.",
+  "t": "Una tuya a partir de una incorporada: luego ajusta su viento, teclado y caja expresiva."
+ },
+ "builder/terms/36": {
+  "en": "ORGAN",
+  "t": "ÓRGANO"
+ },
+ "builder/terms/37/1": {
+  "en": "Draws the stop chosen and pushes every other in: hear it alone. A new stop is pushed in until you draw it.",
+  "t": "Saca el registro elegido y mete todos los demás: escúchalo a solas. Un registro nuevo está metido hasta que lo saques."
+ },
+ "builder/terms/39/0": {
+  "en": "REMOVE, CLEAR",
+  "t": "QUITAR, VACIAR"
+ },
+ "builder/terms/39/1": {
+  "en": "A stop out of the organ; or every stop of its division. UNDO puts them back.",
+  "t": "Un registro fuera del órgano; o todos los registros de su división. DESHACER los devuelve."
+ },
+ "builder/terms/40/1": {
+  "en": "An organ holds up to 63 stops and 47 ranks of its own. The ORGAN page says how many more.",
+  "t": "Un órgano admite hasta 63 registros y 47 hileras propias. La página ÓRGANO dice cuántos quedan."
  }
 }
