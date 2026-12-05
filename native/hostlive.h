@@ -48,6 +48,7 @@
 #include "ump.h"
 #include "panel.h"
 #include "session.h"
+#include "organlib.h"
 #include "pycompat.h"
 #include "eucseq.h"
 
@@ -2330,10 +2331,23 @@ struct nv_host {
     // divisions, wind, boxes -- and played on the frame's program and variation by a
     // voicing id naming it (oid). Kept for the run (pointers stay: never erased,
     // a deleted one marked gone); an edited one built again (a new oid)
+    // THE BUILDER's LAYERS (organlib.h): the built-in organs' pipes, ranks and divisions (ids
+    // "audsley:..." / "church:...", read-only), each built-in's organ record; read once
+    std::mutex lib_mu;
+    bool lib_read = false;
+    olib::Libs lib;
+    std::map<std::string, sess::J> lib_organs;          // ("audsley", "church": as shipped, split)
+    olib::Libs mine;                                    // (the player's own: pipes.json, ranks.json, divisions.json)
+    void lib_load();
+    olib::Libs lib_with_mine();                         // (both, one set of ids: a copy)
+    sess::J lib_selftest();                             // (builder_check: layers compiled + consoles from divisions)
+    // a console from an organ record's divisions (each division's source organ and index)
+    bool lib_plan(const sess::J &organ, const olib::Libs &L, NvConsolePlan &pl, std::string &err);
     struct UOrgan {
         std::string id, name;
         int fp = 19, fv = 0;                // (its frame: program, variation)
         std::string desc;                   // (its description, JSON: organ_construct.describe_organ's)
+        std::string layout;                 // (its organ record, layers by id -- its console from its divisions; "" an old one: its frame's)
         OrganSpec *og = nullptr;
         int oid = 0;
         bool gone = false;

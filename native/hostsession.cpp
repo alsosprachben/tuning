@@ -138,6 +138,7 @@ static std::string beside(const std::string &path, const char *name)
 // THE ORGAN a program plays under a GS variation (live._organ_class): the
 // variation's entry's where it has one, else the program's; null none
 extern "C" OrganSpec *nv_uorgan_build(const OrganSpec *console, const OrganSpec *kinds, const char *json, char *err, int errlen);
+extern "C" int nv_uorgan_same(const OrganSpec *a, const OrganSpec *b, char *why, int whylen);
 
 const OrganSpec *nv_host::organ_of(int prog, int var) const
 {
@@ -171,6 +172,238 @@ std::string nv_host::uorgs_path() const { return session_path.empty() ? std::str
 // (the controllers a user organ's stop word takes beyond its frame's: Audsley's console's, KEYBOARD_CC 110 left out)
 static const int USER_STOP_WORD_MORE[] = {102, 103, 104, 105, 106, 107, 108, 109, 111};
 
+static std::string sget_str(const sess::J &o, const char *k)
+{
+    const sess::J *v = o.get(k);
+    return v && v->is(sess::J::STR) ? v->s : std::string();
+}
+
+// ---- THE BUILDER's LAYERS: the built-in organs split once ----
+void nv_host::lib_load()
+{
+    std::lock_guard<std::mutex> lk(lib_mu);
+    if (lib_read)
+        return;
+    lib_read = true;
+    static const struct {
+        const char *src, *file;
+        int fp, fv;
+    } B[] = {{"audsley", "organs/audsley.json", 19, 40}, {"church", "organs/baroque.json", 19, 0}};
+    for (const auto &b : B) {
+        sess::J d, o;
+        if (!sess::load(ui_file(b.file), d) || !d.is(sess::J::OBJ))
+            continue;
+        olib::split(d, b.src, lib, o, b.fp, b.fv);
+        lib_organs[b.src] = o;
+    }
+}
+
+olib::Libs nv_host::lib_with_mine()
+{
+    lib_load();
+    std::lock_guard<std::mutex> lk(lib_mu);
+    olib::Libs L = lib;
+    for (auto &kv : mine.pipes.o)
+        L.pipes.o[kv.first] = kv.second;
+    for (auto &kv : mine.ranks.o)
+        L.ranks.o[kv.first] = kv.second;
+    for (auto &kv : mine.divisions.o)
+        L.divisions.o[kv.first] = kv.second;
+    return L;
+}
+
+// THE CONSOLE OF AN ORGAN RECORD: its divisions in order, each on its keyboard (by name; a
+// division with none on its own, unless none has one -- then one keyboard opens them all, the
+// church organ's), its box (each source box once), the stop word the record gives
+bool nv_host::lib_plan(const sess::J &organ, const olib::Libs &L, NvConsolePlan &pl, std::string &err)
+{
+    pl = NvConsolePlan{};
+    const sess::J *dv = organ.get("divisions");
+    if (!dv || !dv->is(sess::J::ARR) || dv->a.empty() || dv->a.size() > NV_MAX_DIV) {
+        err = "an organ has 1 to " + std::to_string(NV_MAX_DIV) + " divisions";
+        return false;
+    }
+    std::vector<const sess::J *> recs;
+    bool any_kb = false;
+    for (const sess::J &x : dv->a) {
+        auto it = L.divisions.o.find(x.s);
+        if (it == L.divisions.o.end()) {
+            err = "no division " + x.s;
+            return false;
+        }
+        recs.push_back(&it->second);
+        const sess::J *kb = it->second.get("keyboard");
+        any_kb = any_kb || (kb && kb->is(sess::J::STR));
+    }
+    std::vector<std::string> kbn;
+    std::vector<std::pair<const OrganSpec *, int>> boxes;
+    for (size_t d = 0; d < recs.size(); d++) {
+        const sess::J &r = *recs[d];
+        const sess::J *fr = r.get("from");
+        if (!fr || !fr->is(sess::J::ARR) || fr->a.size() != 3) {
+            err = "division " + std::to_string(d) + " has no source";
+            return false;
+        }
+        const OrganSpec *s = organ_of((int)fr->a[0].i() & 127, (int)fr->a[1].i() & 4095);
+        const int si = (int)fr->a[2].i();
+        if (!s || !s->wind) {
+            err = "division " + std::to_string(d) + ": its organ is not a pipe organ";
+            return false;
+        }
+        if (!d)
+            pl.base = s;
+        pl.src[d] = s;
+        pl.src_div[d] = si;
+        // its keyboard
+        pl.kbd[d] = -1;
+        if (any_kb) {
+            const sess::J *kb = r.get("keyboard");
+            const std::string nm = kb && kb->is(sess::J::STR) ? kb->s : sget_str(r, "name");
+            size_t k = std::find(kbn.begin(), kbn.end(), nm) - kbn.begin();
+            if (k == kbn.size()) {
+                if (kbn.size() >= NV_MAX_KBD) {
+                    err = "more than " + std::to_string(NV_MAX_KBD) + " keyboards";
+                    return false;
+                }
+                kbn.push_back(nm);
+                bool ped = nm.find("Pedal") != std::string::npos;    // (a pedalboard: its source's, else by its name)
+                for (int q = 0; q < s->n_kbd; q++)
+                    if ((s->kbd_divs[q] >> si) & 1)
+                        ped = (s->kbd_pedal >> q) & 1;
+                if (ped)
+                    pl.kbd_pedal |= 1 << (int)k;
+            }
+            pl.kbd[d] = (int)k;
+        }
+        // its box: its source's, each source box once
+        pl.box[d] = -1;
+        const sess::J *bx = r.get("box");
+        if (bx && bx->is(sess::J::NUM)) {
+            const int sb = si < NV_MAX_DIV && s->div_box1[si] > 0 ? s->div_box1[si] - 1 : (int)bx->i();
+            auto key = std::make_pair(s, sb);
+            size_t b = std::find(boxes.begin(), boxes.end(), key) - boxes.begin();
+            if (b == boxes.size()) {
+                if (boxes.size() >= NV_MAX_BOX) {
+                    err = "more than " + std::to_string(NV_MAX_BOX) + " swell boxes";
+                    return false;
+                }
+                boxes.push_back(key);
+            }
+            pl.box[d] = (int)b;
+        }
+    }
+    pl.n_div = (int)recs.size();
+    pl.n_kbd = (int)kbn.size();
+    pl.n_box = (int)boxes.size();
+    const sess::J *con = organ.get("console");
+    const sess::J *bcc = con ? con->get("swell_box_ccs") : nullptr;
+    static const int DEF_CC[NV_MAX_BOX] = {7, 11, 3};
+    for (int b = 0; b < pl.n_box; b++) {
+        pl.box_src[b] = boxes[(size_t)b].first;
+        pl.box_src_i[b] = boxes[(size_t)b].second;
+        pl.box_cc[b] = bcc && bcc->is(sess::J::ARR) && (size_t)b < bcc->a.size() ? (int)bcc->a[(size_t)b].i() : DEF_CC[b];
+    }
+    const sess::J *w = con ? con->get("stop_word_ccs") : nullptr;
+    if (w && w->is(sess::J::ARR))
+        for (const sess::J &x : w->a)
+            if (pl.n_wccs < NV_MAX_WCC)
+                pl.wccs[pl.n_wccs++] = (int)x.i();
+    if (!pl.n_wccs)
+        for (int c : {11, 43, 44, 45})
+            pl.wccs[pl.n_wccs++] = c;
+    return true;
+}
+
+// THE LAYERS' CHECK (builder_check's first cases): each built-in compiled from its layers and built
+// with its console made from its divisions == built on its frame, to the byte; and an organ of two
+// sources (the church organ's manuals, Audsley's Pedal) built and played
+sess::J nv_host::lib_selftest()
+{
+    lib_load();
+    sess::J out = sess::arr();
+    olib::Libs L = lib_with_mine();
+    auto say = [&](bool ok, const std::string &what) {
+        sess::J r = sess::obj();
+        r.o["ok"] = sess::boolean(ok);
+        r.o["what"] = sess::str(what);
+        out.a.push_back(r);
+    };
+    for (const auto &b : {std::make_tuple("audsley", 19, 40), std::make_tuple("church", 19, 0)}) {
+        const sess::J &org = lib_organs[std::get<0>(b)];
+        sess::J d;
+        std::string err;
+        if (!olib::compile(org, L, d, err)) {
+            say(false, std::string(std::get<0>(b)) + ": " + err);
+            continue;
+        }
+        UOrgan a, c;
+        a.fp = c.fp = std::get<1>(b);
+        a.fv = c.fv = std::get<2>(b);
+        a.desc = c.desc = sess::dump(d);
+        std::string ea, ec;
+        const bool ba = uorg_build(a, ea);
+        sess::J lay = org, w = sess::arr();     // (the stop word the frame's build gives a user organ)
+        for (int q = 0; ba && q < a.og->n_wccs; q++)
+            w.a.push_back(sess::integer(a.og->wccs[q]));
+        lay.o["console"].o["stop_word_ccs"] = w;
+        c.layout = sess::dump(lay);
+        const bool bc = ba && uorg_build(c, ec);
+        char why[256] = {};
+        const bool same = ba && bc && nv_uorgan_same(a.og, c.og, why, sizeof why);
+        say(same, std::string(std::get<0>(b)) + ": its console from its " + std::to_string(org.get("divisions")->a.size()) +
+                      " divisions " + (same ? "== built on its frame, to the byte" : "differs: " + (ba ? (bc ? std::string(why) : ec) : ea)));
+    }
+    // two sources: the church's Hauptwerk, Positiv, Swell and Audsley's Pedal (with its own stops)
+    {
+        sess::J org = lib_organs["church"];
+        sess::J dv = sess::arr();
+        for (const char *x : {"church:div0", "church:div1", "church:div2", "audsley:div6"})
+            dv.a.push_back(sess::str(x));
+        org.o["divisions"] = dv;
+        sess::J st = sess::arr();
+        for (const sess::J &x : org.get("stops")->a) {
+            const sess::J *dvn = x.get("division");
+            const std::string k = x.get("kind") ? x.get("kind")->s : "";
+            if ((k == "rank" || k == "mixture") && dvn && dvn->is(sess::J::NUM) && dvn->i() == 3)
+                continue;                       // (the church's own Pedal stops out)
+            if (k == "tremulant" || k == "coupler")
+                continue;
+            st.a.push_back(x);
+        }
+        int pedal = 0;
+        for (const sess::J &x : lib_organs["audsley"].get("stops")->a) {
+            const sess::J *dvn = x.get("division");
+            const std::string k = x.get("kind") ? x.get("kind")->s : "";
+            if (k == "rank" && dvn && dvn->i() == 6 && !x.get("borrow")) {
+                sess::J y = x;
+                y.o["division"] = sess::integer(3);
+                st.a.push_back(y);
+                pedal++;
+            }
+        }
+        org.o["stops"] = st;
+        org.o["stop_rows"] = sess::arr();
+        org.o["crescendo_order"] = sess::arr();
+        org.o["console"].o["stop_word_ccs"] = sess::arr();
+        for (int cc : {11, 43, 44, 45, 102, 103, 104, 105, 106})
+            org.o["console"].o["stop_word_ccs"].a.push_back(sess::integer(cc));
+        sess::J d;
+        std::string err;
+        UOrgan m;
+        m.fp = 19, m.fv = 0;
+        const bool cok = olib::compile(org, L, d, err);
+        m.desc = sess::dump(d);
+        m.layout = sess::dump(org);
+        const bool bok = cok && uorg_build(m, err);
+        say(bok && m.og->n_div == 4 && m.og->n_kbd == 4 && m.og->kbd_pedal == 8 && m.og->n_box == 1 && m.og->div_box1[2] == 1,
+            "the church's manuals + Audsley's Pedal (" + std::to_string(pedal) + " of its stops): " +
+                (bok ? std::to_string(m.og->n_div) + " divisions, " + std::to_string(m.og->n_kbd) + " keyboards (pedal bits " +
+                           std::to_string(m.og->kbd_pedal) + "), " + std::to_string(m.og->n_box) + " box"
+                     : err));
+    }
+    return out;
+}
+
 // (built on its frame's organ -- console, divisions, wind, boxes -- with GM 19's
 //  ranks as the kinds; its card's stops: its ranks' keys, the description's labels
 //  and rows, live.py's rows of nine where the rows are not every tab once)
@@ -184,11 +417,26 @@ bool nv_host::uorg_build(UOrgan &u, std::string &err)
     }
     // (a user organ's stop word all NV_MAX_WCC controllers long, the frame's first -- the church organ's
     //  four reach 28 stops -- then CC102 on, Audsley's, free on the frame: room to build)
-    auto wide = std::make_unique<OrganSpec>(*frame);
-    for (int c : USER_STOP_WORD_MORE)
-        if (wide->n_wccs < NV_MAX_WCC && std::find(wide->wccs, wide->wccs + wide->n_wccs, c) == wide->wccs + wide->n_wccs)
-            wide->wccs[wide->n_wccs++] = c;
     char e[512] = {};
+    std::unique_ptr<OrganSpec> wide;
+    if (!u.layout.empty()) {                    // (a layered organ: its console from its divisions)
+        sess::J lay;
+        NvConsolePlan pl;
+        lib_load();
+        if (!sess::parse(u.layout, lay) || !lib_plan(lay, lib_with_mine(), pl, err))
+            return err.empty() ? (err = "its layout is not an organ", false) : false;
+        OrganSpec *c = nv_uorgan_console(&pl, e, sizeof e);
+        if (!c) {
+            err = e;
+            return false;
+        }
+        wide.reset(c);
+    } else {
+        wide = std::make_unique<OrganSpec>(*frame);
+        for (int c : USER_STOP_WORD_MORE)
+            if (wide->n_wccs < NV_MAX_WCC && std::find(wide->wccs, wide->wccs + wide->n_wccs, c) == wide->wccs + wide->n_wccs)
+                wide->wccs[wide->n_wccs++] = c;
+    }
     OrganSpec *og = nv_uorgan_build(wide.get(), kinds, u.desc.c_str(), e, sizeof e);
     if (!og) {
         err = e[0] ? e : "not built";

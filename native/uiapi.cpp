@@ -2024,6 +2024,8 @@ extern "C" char *nv_ui_call(nv_host *h, nv_ui_watch *w, const char *req)
                 want.push_back(x.i(0) != 0);
             nv_host_part_set_drawn(h, row, want.data(), (int)want.size());
         }
+    } else if (call == "organ_layers_check") { // THE LAYERS' CHECK (builder_check): [{ok, what}]
+        r.o["checks"] = h->lib_selftest();
     } else if (call == "organs") {             // THE PLAYER's OWN ORGANS (organs.json): id, name, frame, pick
         h->uorgs_load();
         J a = sess::arr();

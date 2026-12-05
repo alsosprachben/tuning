@@ -16,10 +16,31 @@
 //
 // compile(split(d)) == d to the byte (examples/builder_check.py's first case, both built-ins).
 #pragma once
+#include "nv.h"
 #include "session.h"
+#include <cmath>
+#include <map>
 #include <set>
 #include <string>
 #include <vector>
+
+// A CONSOLE MADE FROM DIVISIONS (nv_uorgan_console): each division where it came from -- a built-in
+// organ's (src) division (src_div) -- the keyboard it sits on, its swell box; each box where its
+// constants come from; the stop word. The case, the box constants, pedal-ness: the source's own.
+struct NvConsolePlan {
+    const OrganSpec *base;              // (the organ-wide rest: wind, swell law, family -- the first division's organ)
+    int n_div;
+    const OrganSpec *src[NV_MAX_DIV];
+    int src_div[NV_MAX_DIV];
+    int kbd[NV_MAX_DIV];                // (its keyboard, -1 none: every division on one)
+    int n_kbd, kbd_pedal;               // (kbd_pedal: a bit a keyboard)
+    int box[NV_MAX_DIV];                // (its box, -1 open)
+    int n_box, box_cc[NV_MAX_BOX];
+    const OrganSpec *box_src[NV_MAX_BOX];
+    int box_src_i[NV_MAX_BOX];
+    int n_wccs, wccs[NV_MAX_WCC];
+};
+extern "C" OrganSpec *nv_uorgan_console(const NvConsolePlan *plan, char *err, int errlen);
 
 namespace olib {
 using sess::J;
@@ -68,7 +89,7 @@ inline std::string pipe_type(const J &build)
 }
 
 // ---- SPLIT: a built-in organ's description into the layers, ids "<src>:<class>" ----
-inline void split(const J &d, const std::string &src, Libs &L, J &organ)
+inline void split(const J &d, const std::string &src, Libs &L, J &organ, int frame_p = 19, int frame_v = 0)
 {
     organ = sess::obj();
     const std::string host = sget(&d, "name");
@@ -114,6 +135,11 @@ inline void split(const J &d, const std::string &src, Libs &L, J &organ)
         J dv = sess::obj();
         dv.o["name"] = dvn->a[(size_t)i];
         dv.o["source"] = sess::str(src);
+        J fr = sess::arr();                 // (where its case and box come from: that organ's division)
+        fr.a.push_back(sess::integer(frame_p));
+        fr.a.push_back(sess::integer(frame_v));
+        fr.a.push_back(sess::integer(i));
+        dv.o["from"] = fr;
         J kb;
         if (kbs && kbs->is(J::ARR))
             for (const J &k : kbs->a)

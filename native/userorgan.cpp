@@ -15,6 +15,7 @@
 #include "nvown.h"
 #include "pipesim.h"
 #include "session.h"
+#include "organlib.h"
 
 #include <algorithm>
 #include <cmath>
@@ -648,6 +649,83 @@ OrganSpec *nv_uorgan_build(const OrganSpec *console, const OrganSpec *kinds, con
                 ord[k] = k;
         o->n_order = k;
     }
+    say(err, errlen, "");
+    return o;
+}
+
+// THE CONSOLE FROM DIVISIONS (organlib.h NvConsolePlan): the base organ's copy, its own tables, then
+// its divisions, keyboards, boxes, case and stop word as the plan has them -- each division's case
+// and each box's constants its source's. The ranks nv_uorgan_build puts in after. nullptr: why in err.
+OrganSpec *nv_uorgan_console(const NvConsolePlan *pl, char *err, int errlen)
+{
+    if (!pl || !pl->base || pl->n_div < 1 || pl->n_div > NV_MAX_DIV || pl->n_kbd < 0 || pl->n_kbd > NV_MAX_KBD ||
+        pl->n_box < 0 || pl->n_box > NV_MAX_BOX || pl->n_wccs < 1 || pl->n_wccs > NV_MAX_WCC) {
+        say(err, errlen, "a console of 1 to " + std::to_string(NV_MAX_DIV) + " divisions, " + std::to_string(NV_MAX_KBD) +
+                             " keyboards, " + std::to_string(NV_MAX_BOX) + " swell boxes");
+        return nullptr;
+    }
+    for (int d = 0; d < pl->n_div; d++)
+        if (!pl->src[d] || pl->src_div[d] < 0 || pl->src_div[d] >= std::max(pl->src[d]->n_div, 1) ||
+            pl->kbd[d] >= pl->n_kbd || pl->box[d] >= pl->n_box) {
+            say(err, errlen, "division " + std::to_string(d) + ": its source, keyboard or box");
+            return nullptr;
+        }
+    OrganSpec *o = new OrganSpec(*pl->base);
+    nv::own::own_all(o);
+    o->n_div = pl->n_div;
+    // its keyboards
+    o->console = pl->n_kbd > 0;
+    o->n_kbd = pl->n_kbd;
+    o->kbd_pedal = pl->kbd_pedal;
+    for (int k = 0; k < NV_MAX_KBD; k++)
+        o->kbd_divs[k] = 0;
+    for (int d = 0; d < pl->n_div; d++)
+        if (pl->kbd[d] >= 0)
+            o->kbd_divs[pl->kbd[d]] |= 1 << d;
+    // its swell boxes: each its source box's constants, on its pedal
+    o->n_box = pl->n_box;
+    for (int d = 0; d < NV_MAX_DIV; d++)
+        o->div_box1[d] = d < pl->n_div && pl->box[d] >= 0 ? pl->box[d] + 1 : 0;
+    for (int b = 0; b < NV_MAX_BOX; b++) {
+        const OrganSpec *bs = b < pl->n_box ? pl->box_src[b] : nullptr;
+        const int bi = b < pl->n_box ? pl->box_src_i[b] : 0;
+        o->box_cc[b] = b < pl->n_box ? pl->box_cc[b] : 0;
+        if (bs && bi >= 0 && bi < NV_MAX_BOX) {
+            o->sb_surf[b] = bs->sb_surf[bi], o->sb_alpha[b] = bs->sb_alpha[bi], o->sb_alpha_hz[b] = bs->sb_alpha_hz[bi];
+            o->sb_gap[b] = bs->sb_gap[bi], o->sb_shutter[b] = bs->sb_shutter[bi], o->sb_wall[b] = bs->sb_wall[bi];
+        }
+    }
+    if (pl->n_box > 0 && pl->box_src[0] && pl->box_src[0]->n_box > 0) {     // (the bands: every box's alike)
+        double *fc = NV_OWN(*o, OrganSpec, sb_fc), *ed = NV_OWN(*o, OrganSpec, sb_edge);
+        const double *sfc = pl->box_src[0]->sb_fc, *sed = pl->box_src[0]->sb_edge;
+        std::copy(sfc, sfc + 9, fc);
+        std::copy(sed, sed + 8, ed);
+    }
+    // its case: each division's its source division's
+    o->has_case = o->has_caseq = 0;
+    for (int d = 0; d < pl->n_div; d++)
+        o->has_case |= pl->src[d]->has_case, o->has_caseq |= pl->src[d]->has_caseq;
+    {
+        double(*cd)[156] = (double(*)[156])NV_OWN(*o, OrganSpec, case_db);
+        double(*cq)[156] = (double(*)[156])NV_OWN(*o, OrganSpec, caseq_db);
+        for (int d = 0; d < NV_MAX_DIV; d++)
+            for (int i = 0; i < 156; i++)
+                cd[d][i] = cq[d][i] = 0.0;
+        for (int d = 0; d < pl->n_div; d++) {
+            const OrganSpec *s = pl->src[d];
+            const double(*sd)[156] = s->case_db;
+            const double(*sq)[156] = s->caseq_db;
+            if (s->has_case)
+                std::copy(sd[pl->src_div[d]], sd[pl->src_div[d]] + 156, cd[d]);
+            if (s->has_caseq)
+                std::copy(sq[pl->src_div[d]], sq[pl->src_div[d]] + 156, cq[d]);
+        }
+    }
+    // its stop word (and CC7: a swell's pedal where its first box is on it)
+    o->n_wccs = pl->n_wccs;
+    for (int c = 0; c < NV_MAX_WCC; c++)
+        o->wccs[c] = c < pl->n_wccs ? pl->wccs[c] : 0;
+    o->swells = (pl->wccs[0] == 11) || (pl->n_box > 0 && pl->box_cc[0] == 7);
     say(err, errlen, "");
     return o;
 }
