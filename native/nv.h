@@ -7,6 +7,7 @@
 #ifndef NV_H
 #define NV_H
 
+#include <stddef.h>
 #include <stdint.h>
 
 #ifdef __cplusplus
