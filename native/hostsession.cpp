@@ -3892,7 +3892,8 @@ bool nv_host::draft_install(std::string &err)
 // EVERY RANK's GAIN, the gain rule: its first gain moved by its own simulated balance level's move,
 // less its tables' power move at its level keys -- the reference's too (voiced louder, it is
 // louder). A rank pinned at a level against the reference (balance a number: the Vox Humana) moves
-// with the reference instead. An untouched rank keeps its first gain to the bit
+// with the reference instead. A rank HOLDING ITS LEVEL (draft_job: its "own" its loudness as before
+// each change) keeps it. An untouched rank keeps its first gain to the bit
 void nv_host::draft_gains()
 {
     for (auto &rk : ranks_in(draft.desc)) {
@@ -4043,8 +4044,21 @@ void nv_host::draft_job(const std::string &rank, const std::string &build)
                 draft.ref_shift = 0.0;
             return true;
         }
-        const double own = jnum(now.get("balance_db")) - jnum(base.get("balance_db"));
+        double own = jnum(now.get("balance_db")) - jnum(base.get("balance_db"));
         const double dp = table_power_db(now.get("points"), nb) - table_power_db(base.get("points"), nb);
+        // HOLD LEVEL (build "hold", absent true -- Ben 2026-12-05: a voicer regulates a changed pipe back
+        // to its place): its loudness as before this change. "own" is the loudness move against its first
+        // (draft_gains moves its gain by own - dp: the tables' power cancelled), so it is kept -- a pipe's,
+        // a rank's or a wind's change heard as colour. Not the reference (the others follow it), and not a
+        // rank's first voicing where it was placed (from its template: the physics' level)
+        const sess::J *hd = nb.get("hold");
+        if (!is_ref && (!hd || !hd->is(sess::J::BOOL) || hd->b)) {
+            auto pd = draft.delta.find(rk);
+            if (pd != draft.delta.end())
+                own = pd->second.first;
+            else if (!draft.fresh.count(rk))
+                own = 0.0;
+        }
         draft.delta[rk] = {own, dp};
         if (is_ref)
             draft.ref_shift = own;

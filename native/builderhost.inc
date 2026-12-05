@@ -89,6 +89,7 @@ bool nv_host::b_recompile(std::vector<std::pair<std::string, std::string>> &to_v
             if (!f.get("kind") && d.get("kind"))
                 f.o["kind"] = *d.get("kind");
             draft.first.o["ranks"].o[cls] = f;
+            draft.fresh.insert(cls);
         }
         const bool voiced_here = vo && vo->get(p.second);
         const sess::J *bk = rec ? rec->get("baked_at") : nullptr;
@@ -226,6 +227,7 @@ bool nv_host::b_open(size_t row, std::string &err)
         draft.layout = lay;
         draft.desc = d;
         draft.first = d;
+        draft.fresh.clear();
         draft.saved = draft.built = sess::dump(lay);
     }
     return draft_install(err);
@@ -272,6 +274,7 @@ bool nv_host::b_organ_new(const std::string &name, size_t row, std::string &err)
     draft.layout = lay;
     draft.desc = sess::obj();
     draft.first = sess::obj();
+    draft.fresh.clear();
     draft.saved = draft.built = sess::dump(lay);
     return true;
 }
@@ -618,7 +621,7 @@ bool nv_host::b_rank_set(const std::string &id, const sess::J &changes, std::str
             return false;
         }
         for (auto &kv : changes.o)
-            if (kv.first == "rank" || kv.first == "regulation" || kv.first == "level_keys")
+            if (kv.first == "rank" || kv.first == "regulation" || kv.first == "level_keys" || kv.first == "hold")
                 it->second.o["build"].o[kv.first] = kv.second;
         it->second.o["voiced"] = sess::boolean(false);
     }
@@ -627,7 +630,7 @@ bool nv_host::b_rank_set(const std::string &id, const sess::J &changes, std::str
         if (rid != id)
             return false;
         for (auto &kv : changes.o)
-            if (kv.first == "rank" || kv.first == "regulation" || kv.first == "level_keys")
+            if (kv.first == "rank" || kv.first == "regulation" || kv.first == "level_keys" || kv.first == "hold")
                 b.o[kv.first] = kv.second;
         return true;
     }, err);

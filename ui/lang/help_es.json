@@ -95,6 +95,14 @@
   "en": "The selected part's organ: its stops or drawbars, and a tonewheel organ's drive.",
   "t": "El órgano de la parte seleccionada: sus registros o tiradores, y la saturación de un órgano de ruedas fónicas."
  },
+ "basics/terms/12/0": {
+  "en": "BUILDER",
+  "t": "ORGANERO"
+ },
+ "basics/terms/12/1": {
+  "en": "Your own pipe organ: a copy of a built-in one, its pipes voiced again on the device.",
+  "t": "Tu propio órgano de tubos: una copia de uno integrado, con sus tubos armonizados de nuevo en el dispositivo."
+ },
  "basics/terms/13/0": {
   "en": "PIANO",
   "t": "PIANO"
@@ -1067,6 +1075,62 @@
   "en": "You have turned it; tap to put the patch's own back. Double-tapping the knob does the same.",
   "t": "La has girado; toca para restablecer la del sonido. Un doble toque en la perilla hace lo mismo."
  },
+ "keyboards/title": {
+  "en": "Keyboards",
+  "t": "Teclados"
+ },
+ "keyboards/intro": {
+  "en": "An organ with several keyboards is played a part a keyboard, each part on its own MIDI channel with its own STOPS card: its keyboard's stops and the couplers onto it. Underneath it is one organ: the wind and the pipes are shared, and a pipe two keyboards reach sounds once.",
+  "t": "Un órgano con varios teclados se toca con una parte por teclado, cada parte en su propio canal MIDI con su propia tarjeta STOPS: los registros de su teclado y los acoplamientos hacia él. Por debajo es un solo órgano: el viento y los tubos son compartidos, y un tubo que alcanzan dos teclados suena una vez."
+ },
+ "keyboards/terms/0/0": {
+  "en": "MANUAL I",
+  "t": "MANUAL I"
+ },
+ "keyboards/terms/0/1": {
+  "en": "The first manual, played by the part that first took the organ, on its own channel.",
+  "t": "El primer manual, tocado por la parte que tomó el órgano primero, en su propio canal."
+ },
+ "keyboards/terms/1/0": {
+  "en": "MANUAL II, III…, PEDAL",
+  "t": "MANUAL II, III…, PEDAL"
+ },
+ "keyboards/terms/1/1": {
+  "en": "Each further keyboard, played by a part of its own: pick the same organ on another part, or tap + PART. Its channel is the one set here or on the PARTS card.",
+  "t": "Cada teclado más, tocado por una parte propia: elige el mismo órgano en otra parte, o toca + PARTE. Su canal es el que se ajusta aquí o en la tarjeta PARTS."
+ },
+ "keyboards/terms/2/0": {
+  "en": "+ PART",
+  "t": "+ PARTE"
+ },
+ "keyboards/terms/2/1": {
+  "en": "No part plays this keyboard: tap to make one, on a free channel. Until then its stops sound only through a coupler drawn on another keyboard.",
+  "t": "Ninguna parte toca este teclado: toca para crear una, en un canal libre. Hasta entonces sus registros suenan solo mediante un acoplamiento tirado en otro teclado."
+ },
+ "keyboards/terms/3/0": {
+  "en": "ALL",
+  "t": "TODOS"
+ },
+ "keyboards/terms/3/1": {
+  "en": "The whole stop jamb on this card, every keyboard's stops. A stop sounds from its own keyboard's part, or through a coupler.",
+  "t": "Toda la consola de registros en esta tarjeta, los registros de todos los teclados. Un registro suena desde la parte de su propio teclado, o mediante un acoplamiento."
+ },
+ "keyboards/terms/4/0": {
+  "en": "LEVEL, KEY",
+  "t": "LEVEL, KEY"
+ },
+ "keyboards/terms/4/1": {
+  "en": "A keyboard part plays at its console's level and transpose: the first part's. Its LEVEL and KEY are greyed and marked with that part (→01); turning them moves the console's.",
+  "t": "Una parte de teclado suena con el nivel y la transposición de su consola: los de la primera parte. Su LEVEL y su KEY aparecen atenuados y marcados con esa parte (→01); girarlos cambia los de la consola."
+ },
+ "keyboards/terms/5/0": {
+  "en": "A file",
+  "t": "Un archivo"
+ },
+ "keyboards/terms/5/1": {
+  "en": "Every channel a file gives this organ is one of its keyboards, in channel order; CC110 on a channel names its keyboard (0 the first).",
+  "t": "Cada canal que un archivo da a este órgano es uno de sus teclados, en orden de canal; CC110 en un canal nombra su teclado (0 el primero)."
+ },
  "rotary/title": {
   "en": "Rotary",
   "t": "Rotativo"
@@ -1542,6 +1606,14 @@
  "voice/terms/35/1": {
   "en": "Puts every knob back to the voice's own value.",
   "t": "Devuelve cada mando al valor propio de la voz."
+ },
+ "voice/terms/36/0": {
+  "en": "SET DEFAULT · RESET · CLEAR DEFAULT",
+  "t": "FIJAR PREDETERMINADO · RESTABLECER · BORRAR PREDETERMINADO"
+ },
+ "voice/terms/36/1": {
+  "en": "SET DEFAULT keeps the knobs as they are as this voice's default, wherever it is played: any part that picks the voice starts there, a synth's natural voice and panel knobs included. RESET puts the part's knobs back to the default, or to the voice as built where it has none. CLEAR DEFAULT lets the default go. Defaults are kept in the session, and scenes keep them too (the Scenes card).",
+  "t": "FIJAR PREDETERMINADO guarda los mandos tal como están como predeterminado de esta voz, dondequiera que se toque: cualquier parte que elija la voz empieza ahí, incluidos la voz natural y los mandos del panel de un sintetizador. RESTABLECER devuelve los mandos de la parte al predeterminado, o a la voz tal como está construida si no tiene. BORRAR PREDETERMINADO lo descarta. Los predeterminados se guardan en la sesión, y las escenas también los guardan (la tarjeta Escenas)."
  },
  "voice/terms/37/0": {
   "en": "NATURAL VOICE · PANEL",
@@ -2339,6 +2411,54 @@
   "en": "Treble up or down, ±12 dB.",
   "t": "Agudos arriba o abajo, ±12 dB."
  },
+ "channels/title": {
+  "en": "Channels",
+  "t": "Canales"
+ },
+ "channels/intro": {
+  "en": "Each of the 16 MIDI channels as the engine holds it, live: what a file, a keyboard or a sequencer has set on it. It only shows; change a part on the Parts, Voice and Effects cards.",
+  "t": "Cada uno de los 16 canales MIDI tal como el motor lo tiene, en vivo: lo que un archivo, un teclado o un secuenciador ha fijado en él. Solo muestra; cambia una parte en las tarjetas Parts, Voice y Effects."
+ },
+ "channels/terms/0/0": {
+  "en": "A row",
+  "t": "Una fila"
+ },
+ "channels/terms/0/1": {
+  "en": "One channel. SOUND is what its last program change chose; in grey, no program change has reached it, and the part playing there is named. The channel number lights while a key is held.",
+  "t": "Un canal. SOUND es lo que eligió su último cambio de programa; en gris, no le ha llegado ningún cambio de programa y se nombra la parte que suena ahí. El número de canal se ilumina mientras se mantiene una tecla."
+ },
+ "channels/terms/1/0": {
+  "en": "The columns",
+  "t": "Las columnas"
+ },
+ "channels/terms/1/1": {
+  "en": "Volume (CC7), expression (CC11), pan, the mod wheel (CC1), the pitch wheel in semitones, pressure, the sustain pedal, the reverb and chorus sends (and on wider screens sostenuto, soft, portamento, delay and mono), and the keys held.",
+  "t": "Volumen (CC7), expresión (CC11), panorama, la rueda de modulación (CC1), la rueda de pitch en semitonos, presión, el pedal de sustain, los envíos de reverb y chorus (y en pantallas más anchas sostenuto, soft, portamento, delay y mono) y las teclas pulsadas."
+ },
+ "channels/terms/2/0": {
+  "en": "Colours",
+  "t": "Colores"
+ },
+ "channels/terms/2/1": {
+  "en": "Grey: as it is at power-on. Amber: set to something else. Orange: it has just moved.",
+  "t": "Gris: como al encender. Ámbar: puesto en otro valor. Naranja: acaba de moverse."
+ },
+ "channels/terms/3/0": {
+  "en": "A channel tapped",
+  "t": "Un canal tocado"
+ },
+ "channels/terms/3/1": {
+  "en": "All of it: the bank and program, the bend and mod ranges, its tuning, the sound controllers (CC71-78), and every controller it has been sent, by number and name. ALL CHANNELS goes back.",
+  "t": "Todo él: el banco y el programa, los rangos de bend y de mod, su afinación, los controladores de sonido (CC71-78) y cada controlador que ha recibido, por número y nombre. TODOS LOS CANALES vuelve."
+ },
+ "channels/terms/4/0": {
+  "en": "Since when",
+  "t": "Desde cuándo"
+ },
+ "channels/terms/4/1": {
+  "en": "A GS or GM reset clears what it remembers of program changes and controllers.",
+  "t": "Un reset GS o GM borra lo que recuerda de cambios de programa y controladores."
+ },
  "matrix/title": {
   "en": "Matrix",
   "t": "Matriz"
@@ -2890,6 +3010,10 @@
  "scenes/terms/1/0": {
   "en": "Scenes",
   "t": "Escenas"
+ },
+ "scenes/terms/1/1": {
+  "en": "Each channel's control settings, each part's VOICE knobs and the voices' defaults. Recalled, a part gets its knobs back only where it still plays the same voice.",
+  "t": "Los ajustes de control de cada canal, los mandos de VOZ de cada parte y los predeterminados de las voces. Al recuperarla, una parte recibe sus mandos solo si sigue tocando la misma voz."
  },
  "scenes/terms/2/0": {
   "en": "Metronome, GS reset",
@@ -3539,6 +3663,14 @@
   "en": "Android's battery saver holds the processor back, and switches itself off on the charger. If the app plays well only when plugged in, turn battery saver off while playing.",
   "t": "El ahorro de batería de Android limita el procesador y se desactiva solo al cargar. Si la app solo suena bien enchufada, desactive el ahorro de batería mientras toca."
  },
+ "su:device/terms/24/0": {
+  "en": "BORROWED TIME",
+  "t": "TIEMPO PRESTADO"
+ },
+ "su:device/terms/24/1": {
+  "en": "Under the buffers: what a block that is late does (see Borrowed time). BLOCKS PER GPU TRIP and KEEP THE PROCESSOR BUSY need BORROW TIME WHEN LATE on.",
+  "t": "Bajo los búferes: qué hace un bloque que llega tarde (ver Tiempo prestado). BLOQUES POR VIAJE A LA GPU y MANTENER OCUPADO EL PROCESADOR necesitan TOMAR TIEMPO SI HAY RETRASO activado."
+ },
  "files/title": {
   "en": "Files",
   "t": "Archivos"
@@ -3891,274 +4023,6 @@
   "en": "No recordings are included in Clavitone. Its instruments are models, and many of them were fitted to recordings that musicians, sound recordists, libraries and researchers shared. These are those sources, by kind of instrument, each with its licence and the voices it shaped. Our thanks to all of them; the CC BY and CC BY-SA licences ask that they be named, and the CC0 and public domain sources are named with gratitude. Last come the references: the books, papers, standards, patents and service documents the models were built from, each with what it shaped. All product names, trademarks and registered trademarks are the property of their respective owners, who are in no way associated or affiliated with Clavitone. They are used solely to identify the instruments whose sounds were studied in building our models, and the named sounds of the MIDI standards a file asks for.",
   "t": "Clavitone no incluye ninguna grabación. Sus instrumentos son modelos, y muchos de ellos se ajustaron a grabaciones que compartieron músicos, técnicos de sonido, bibliotecas e investigadores. Estas son esas fuentes, por tipo de instrumento, cada una con su licencia y las voces a las que dio forma. Nuestro agradecimiento a todos ellos; las licencias CC BY y CC BY-SA piden que se les nombre, y las fuentes CC0 y de dominio público se nombran con gratitud. Al final vienen las referencias: los libros, artículos, estándares, patentes y documentos de servicio a partir de los cuales se construyeron los modelos, cada uno con aquello a lo que dio forma. Todos los nombres de productos, marcas comerciales y marcas registradas son propiedad de sus respectivos dueños, que no están asociados ni afiliados en modo alguno con Clavitone. Se usan únicamente para identificar los instrumentos cuyos sonidos se estudiaron al construir nuestros modelos, y los sonidos con nombre de los estándares MIDI que pide un archivo."
  },
- "fl:audio/title": {
-  "en": "Player",
-  "t": "Reproductor"
- },
- "fl:audio/intro": {
-  "en": "An audio file -- MP3, WAV or FLAC, your renders among them -- chosen on the left plays here, beside what you play, through the same output.",
-  "t": "Un archivo de audio -- MP3, WAV o FLAC, entre ellos tus renders -- elegido a la izquierda suena aquí, junto con lo que tocas, por la misma salida."
- },
- "fl:audio/terms/0/0": {
-  "en": "PLAY / PAUSE",
-  "t": "REPRODUCIR / PAUSA"
- },
- "fl:audio/terms/0/1": {
-  "en": "Plays the file from where it is, or holds it there.",
-  "t": "Reproduce el archivo desde donde está, o lo detiene ahí."
- },
- "fl:audio/terms/1/0": {
-  "en": "STOP",
-  "t": "PARAR"
- },
- "fl:audio/terms/1/1": {
-  "en": "Stops it and goes back to the start.",
-  "t": "Lo detiene y vuelve al principio."
- },
- "fl:audio/terms/2/0": {
-  "en": "The bar",
-  "t": "La barra"
- },
- "fl:audio/terms/2/1": {
-  "en": "Where it is in the file. Drag along it and let go to play from there.",
-  "t": "Dónde está en el archivo. Arrastra a lo largo de ella y suelta para reproducir desde ahí."
- },
- "fl:audio/terms/3/0": {
-  "en": "LEVEL",
-  "t": "NIVEL"
- },
- "fl:audio/terms/3/1": {
-  "en": "The file's level beside the keyboard's, -30 to +6 dB; 0 dB as the file is.",
-  "t": "El nivel del archivo junto al del teclado, de -30 a +6 dB; 0 dB tal como es el archivo."
- },
- "fl:audio/terms/4/0": {
-  "en": "PLAY IT",
-  "t": "REPRODUCIRLO"
- },
- "fl:audio/terms/4/1": {
-  "en": "Under a finished render: chooses that render here, ready to play.",
-  "t": "Bajo un render terminado: elige ese render aquí, listo para reproducir."
- },
- "toc/basics": {
-  "en": "Start here",
-  "t": "Empieza aquí"
- },
- "toc/how:keyboard": {
-  "en": "How to…",
-  "t": "Cómo…"
- },
- "toc/display": {
-  "en": "Front panel",
-  "t": "Panel frontal"
- },
- "toc/parts": {
-  "en": "Parts",
-  "t": "Partes"
- },
- "toc/scenes": {
-  "en": "Scenes",
-  "t": "Escenas"
- },
- "toc/library": {
-  "en": "Library",
-  "t": "Biblioteca"
- },
- "toc/synth": {
-  "en": "Synth",
-  "t": "Sinte"
- },
- "toc/stops": {
-  "en": "Stops",
-  "t": "Registros"
- },
- "toc/amp": {
-  "en": "Amp",
-  "t": "Ampli"
- },
- "toc/piano": {
-  "en": "Piano",
-  "t": "Piano"
- },
- "toc/voice": {
-  "en": "Voice",
-  "t": "Voz"
- },
- "toc/seq": {
-  "en": "Seq",
-  "t": "Sec"
- },
- "toc/play": {
-  "en": "Play",
-  "t": "Tocar"
- },
- "toc/effects": {
-  "en": "Effects",
-  "t": "Efectos"
- },
- "toc/matrix": {
-  "en": "Matrix",
-  "t": "Matriz"
- },
- "toc/tuning": {
-  "en": "Tuning",
-  "t": "Afinación"
- },
- "toc/control": {
-  "en": "Control",
-  "t": "Control"
- },
- "toc/files": {
-  "en": "Files",
-  "t": "Archivos"
- },
- "toc/setup": {
-  "en": "Setup",
-  "t": "Configuración"
- },
- "toc/credits": {
-  "en": "About",
-  "t": "Acerca de"
- },
- "voice/terms/36/1": {
-  "en": "SET DEFAULT keeps the knobs as they are as this voice's default, wherever it is played: any part that picks the voice starts there, a synth's natural voice and panel knobs included. RESET puts the part's knobs back to the default, or to the voice as built where it has none. CLEAR DEFAULT lets the default go. Defaults are kept in the session, and scenes keep them too (the Scenes card).",
-  "t": "FIJAR PREDETERMINADO guarda los mandos tal como están como predeterminado de esta voz, dondequiera que se toque: cualquier parte que elija la voz empieza ahí, incluidos la voz natural y los mandos del panel de un sintetizador. RESTABLECER devuelve los mandos de la parte al predeterminado, o a la voz tal como está construida si no tiene. BORRAR PREDETERMINADO lo descarta. Los predeterminados se guardan en la sesión, y las escenas también los guardan (la tarjeta Escenas)."
- },
- "voice/terms/36/0": {
-  "en": "SET DEFAULT · RESET · CLEAR DEFAULT",
-  "t": "FIJAR PREDETERMINADO · RESTABLECER · BORRAR PREDETERMINADO"
- },
- "scenes/terms/1/1": {
-  "en": "Each channel's control settings, each part's VOICE knobs and the voices' defaults. Recalled, a part gets its knobs back only where it still plays the same voice.",
-  "t": "Los ajustes de control de cada canal, los mandos de VOZ de cada parte y los predeterminados de las voces. Al recuperarla, una parte recibe sus mandos solo si sigue tocando la misma voz."
- },
- "channels/title": {
-  "en": "Channels",
-  "t": "Canales"
- },
- "channels/intro": {
-  "en": "Each of the 16 MIDI channels as the engine holds it, live: what a file, a keyboard or a sequencer has set on it. It only shows; change a part on the Parts, Voice and Effects cards.",
-  "t": "Cada uno de los 16 canales MIDI tal como el motor lo tiene, en vivo: lo que un archivo, un teclado o un secuenciador ha fijado en él. Solo muestra; cambia una parte en las tarjetas Parts, Voice y Effects."
- },
- "channels/terms/0/0": {
-  "en": "A row",
-  "t": "Una fila"
- },
- "channels/terms/0/1": {
-  "en": "One channel. SOUND is what its last program change chose; in grey, no program change has reached it, and the part playing there is named. The channel number lights while a key is held.",
-  "t": "Un canal. SOUND es lo que eligió su último cambio de programa; en gris, no le ha llegado ningún cambio de programa y se nombra la parte que suena ahí. El número de canal se ilumina mientras se mantiene una tecla."
- },
- "channels/terms/1/0": {
-  "en": "The columns",
-  "t": "Las columnas"
- },
- "channels/terms/1/1": {
-  "en": "Volume (CC7), expression (CC11), pan, the mod wheel (CC1), the pitch wheel in semitones, pressure, the sustain pedal, the reverb and chorus sends (and on wider screens sostenuto, soft, portamento, delay and mono), and the keys held.",
-  "t": "Volumen (CC7), expresión (CC11), panorama, la rueda de modulación (CC1), la rueda de pitch en semitonos, presión, el pedal de sustain, los envíos de reverb y chorus (y en pantallas más anchas sostenuto, soft, portamento, delay y mono) y las teclas pulsadas."
- },
- "channels/terms/2/0": {
-  "en": "Colours",
-  "t": "Colores"
- },
- "channels/terms/2/1": {
-  "en": "Grey: as it is at power-on. Amber: set to something else. Orange: it has just moved.",
-  "t": "Gris: como al encender. Ámbar: puesto en otro valor. Naranja: acaba de moverse."
- },
- "channels/terms/3/0": {
-  "en": "A channel tapped",
-  "t": "Un canal tocado"
- },
- "channels/terms/3/1": {
-  "en": "All of it: the bank and program, the bend and mod ranges, its tuning, the sound controllers (CC71-78), and every controller it has been sent, by number and name. ALL CHANNELS goes back.",
-  "t": "Todo él: el banco y el programa, los rangos de bend y de mod, su afinación, los controladores de sonido (CC71-78) y cada controlador que ha recibido, por número y nombre. TODOS LOS CANALES vuelve."
- },
- "channels/terms/4/0": {
-  "en": "Since when",
-  "t": "Desde cuándo"
- },
- "channels/terms/4/1": {
-  "en": "A GS or GM reset clears what it remembers of program changes and controllers.",
-  "t": "Un reset GS o GM borra lo que recuerda de cambios de programa y controladores."
- },
- "toc/channels": {
-  "en": "Channels",
-  "t": "Canales"
- },
- "su:device/terms/24/0": {
-  "en": "BORROWED TIME",
-  "t": "TIEMPO PRESTADO"
- },
- "su:device/terms/24/1": {
-  "en": "Under the buffers: what a block that is late does (see Borrowed time). BLOCKS PER GPU TRIP and KEEP THE PROCESSOR BUSY need BORROW TIME WHEN LATE on.",
-  "t": "Bajo los búferes: qué hace un bloque que llega tarde (ver Tiempo prestado). BLOQUES POR VIAJE A LA GPU y MANTENER OCUPADO EL PROCESADOR necesitan TOMAR TIEMPO SI HAY RETRASO activado."
- },
- "keyboards/title": {
-  "en": "Keyboards",
-  "t": "Teclados"
- },
- "keyboards/intro": {
-  "en": "An organ with several keyboards is played a part a keyboard, each part on its own MIDI channel with its own STOPS card: its keyboard's stops and the couplers onto it. Underneath it is one organ: the wind and the pipes are shared, and a pipe two keyboards reach sounds once.",
-  "t": "Un órgano con varios teclados se toca con una parte por teclado, cada parte en su propio canal MIDI con su propia tarjeta STOPS: los registros de su teclado y los acoplamientos hacia él. Por debajo es un solo órgano: el viento y los tubos son compartidos, y un tubo que alcanzan dos teclados suena una vez."
- },
- "keyboards/terms/0/0": {
-  "en": "MANUAL I",
-  "t": "MANUAL I"
- },
- "keyboards/terms/0/1": {
-  "en": "The first manual, played by the part that first took the organ, on its own channel.",
-  "t": "El primer manual, tocado por la parte que tomó el órgano primero, en su propio canal."
- },
- "keyboards/terms/1/0": {
-  "en": "MANUAL II, III…, PEDAL",
-  "t": "MANUAL II, III…, PEDAL"
- },
- "keyboards/terms/1/1": {
-  "en": "Each further keyboard, played by a part of its own: pick the same organ on another part, or tap + PART. Its channel is the one set here or on the PARTS card.",
-  "t": "Cada teclado más, tocado por una parte propia: elige el mismo órgano en otra parte, o toca + PARTE. Su canal es el que se ajusta aquí o en la tarjeta PARTS."
- },
- "keyboards/terms/2/0": {
-  "en": "+ PART",
-  "t": "+ PARTE"
- },
- "keyboards/terms/2/1": {
-  "en": "No part plays this keyboard: tap to make one, on a free channel. Until then its stops sound only through a coupler drawn on another keyboard.",
-  "t": "Ninguna parte toca este teclado: toca para crear una, en un canal libre. Hasta entonces sus registros suenan solo mediante un acoplamiento tirado en otro teclado."
- },
- "keyboards/terms/3/0": {
-  "en": "ALL",
-  "t": "TODOS"
- },
- "keyboards/terms/3/1": {
-  "en": "The whole stop jamb on this card, every keyboard's stops. A stop sounds from its own keyboard's part, or through a coupler.",
-  "t": "Toda la consola de registros en esta tarjeta, los registros de todos los teclados. Un registro suena desde la parte de su propio teclado, o mediante un acoplamiento."
- },
- "keyboards/terms/4/0": {
-  "en": "LEVEL, KEY",
-  "t": "LEVEL, KEY"
- },
- "keyboards/terms/4/1": {
-  "en": "A keyboard part plays at its console's level and transpose: the first part's. Its LEVEL and KEY are greyed and marked with that part (→01); turning them moves the console's.",
-  "t": "Una parte de teclado suena con el nivel y la transposición de su consola: los de la primera parte. Su LEVEL y su KEY aparecen atenuados y marcados con esa parte (→01); girarlos cambia los de la consola."
- },
- "keyboards/terms/5/0": {
-  "en": "A file",
-  "t": "Un archivo"
- },
- "keyboards/terms/5/1": {
-  "en": "Every channel a file gives this organ is one of its keyboards, in channel order; CC110 on a channel names its keyboard (0 the first).",
-  "t": "Cada canal que un archivo da a este órgano es uno de sus teclados, en orden de canal; CC110 en un canal nombra su teclado (0 el primero)."
- },
- "basics/terms/12/0": {
-  "en": "BUILDER",
-  "t": "ORGANERO"
- },
- "basics/terms/12/1": {
-  "en": "Your own pipe organ: a copy of a built-in one, its pipes voiced again on the device.",
-  "t": "Tu propio órgano de tubos: una copia de uno integrado, con sus tubos armonizados de nuevo en el dispositivo."
- },
- "toc/builder": {
-  "en": "Builder",
-  "t": "Organero"
- },
  "builder/title": {
   "en": "Organ builder",
   "t": "Organero"
@@ -4247,6 +4111,10 @@
   "en": "One of yours, when no rank uses it. RENAME… beside it changes its name.",
   "t": "Uno tuyo, si ninguna hilera lo usa. RENOMBRAR… a su lado cambia su nombre."
  },
+ "builder/terms/11": {
+  "en": "PIPE (a flue)",
+  "t": "TUBO (labial)"
+ },
  "builder/terms/12/0": {
   "en": "Scale",
   "t": "Mensura"
@@ -4262,6 +4130,14 @@
  "builder/terms/13/1": {
   "en": "The mouth's width, as a share of the pipe's circumference.",
   "t": "La anchura de la boca, como parte de la circunferencia del tubo."
+ },
+ "builder/terms/14/0": {
+  "en": "Cut-up",
+  "t": "Altura de boca"
+ },
+ "builder/terms/14/1": {
+  "en": "The mouth's height over its width. Higher is duller and fluty, with a slower speech; lower is brighter and quicker, until the pipe overblows.",
+  "t": "La altura de la boca sobre su anchura. Más alta es más oscura y aflautada, con un ataque más lento; más baja es más brillante y rápida, hasta que el tubo octava."
  },
  "builder/terms/15/0": {
   "en": "Windway",
@@ -4295,6 +4171,10 @@
   "en": "Open, stopped, chimney or conical; metal or wood; one mouth or two.",
   "t": "Abierto, tapado, de chimenea o cónico; metal o madera; una boca o dos."
  },
+ "builder/terms/19": {
+  "en": "PIPE (a reed)",
+  "t": "TUBO (lengüeta)"
+ },
  "builder/terms/20/0": {
   "en": "Resonator",
   "t": "Resonador"
@@ -4302,6 +4182,14 @@
  "builder/terms/20/1": {
   "en": "Its length, as a share of an open pipe's at the note.",
   "t": "Su longitud, como parte de la de un tubo abierto a esa nota."
+ },
+ "builder/terms/21/0": {
+  "en": "Bell, bore, shallot",
+  "t": "Pabellón, ánima, canal"
+ },
+ "builder/terms/21/1": {
+  "en": "The resonator's top (a cone) or bore (a cylinder), and the shallot's opening.",
+  "t": "La parte superior del resonador (un cono) o su ánima (un cilindro), y la abertura del canal."
  },
  "builder/terms/22/0": {
   "en": "Tongue tuning",
@@ -4335,6 +4223,18 @@
   "en": "The tongue scaled longer or shorter.",
   "t": "La lengüeta escalada más larga o más corta."
  },
+ "builder/terms/26": {
+  "en": "RANKS",
+  "t": "HILERAS"
+ },
+ "builder/terms/27/0": {
+  "en": "ADD TO ORGAN",
+  "t": "AÑADIR AL ÓRGANO"
+ },
+ "builder/terms/27/1": {
+  "en": "Puts the rank chosen on a division (the key beside it): one of your organ's, or any other, which joins the organ with it. With no organ of yours open, the new organ's name is asked first. Its pitch is its pipe's length. On a chest of other wind it is voiced for that wind.",
+  "t": "Pone la hilera elegida en una división (la tecla de al lado): una de tu órgano, u otra, que entra en el órgano con ella. Sin un órgano tuyo abierto, primero se pide el nombre del nuevo órgano. Su altura es la de su tubo. En un secreto de otro viento se armoniza para ese viento."
+ },
  "builder/terms/28/0": {
   "en": "Halving",
   "t": "Reducción"
@@ -4351,54 +4251,6 @@
   "en": "Where the second mouth or the double-length pipes begin.",
   "t": "Dónde empiezan la segunda boca o los tubos de doble longitud."
  },
- "builder/terms/31/0": {
-  "en": "Treble cut-up",
-  "t": "Boca de los agudos"
- },
- "builder/terms/31/1": {
-  "en": "The voicer's rule of a lower cut-up in the treble.",
-  "t": "La regla del armonizador: una boca más baja en los agudos."
- },
- "builder/terms/33/0": {
-  "en": "ADD TO ORGAN",
-  "t": "AÑADIR AL ÓRGANO"
- },
- "builder/terms/33/1": {
-  "en": "Gives your organ that division: its keyboard, its wind, its swell box. With no organ of yours open, the new organ's name is asked first.",
-  "t": "Da a tu órgano esa división: su teclado, su viento, su caja expresiva. Sin un órgano tuyo abierto, primero se pide el nombre del nuevo órgano."
- },
- "builder/terms/34/0": {
-  "en": "REMOVE",
-  "t": "QUITAR"
- },
- "builder/terms/34/1": {
-  "en": "Press twice: the division leaves the organ, with its stops (UNDO puts them back).",
-  "t": "Pulsa dos veces: la división sale del órgano, con sus registros (DESHACER los devuelve)."
- },
- "builder/terms/11": {
-  "en": "PIPE (a flue)",
-  "t": "TUBO (labial)"
- },
- "builder/terms/14/0": {
-  "en": "Cut-up",
-  "t": "Altura de boca"
- },
- "builder/terms/14/1": {
-  "en": "The mouth's height over its width. Higher is duller and fluty, with a slower speech; lower is brighter and quicker, until the pipe overblows.",
-  "t": "La altura de la boca sobre su anchura. Más alta es más oscura y aflautada, con un ataque más lento; más baja es más brillante y rápida, hasta que el tubo octava."
- },
- "builder/terms/19": {
-  "en": "PIPE (a reed)",
-  "t": "TUBO (lengüeta)"
- },
- "builder/terms/21/0": {
-  "en": "Bell, bore, shallot",
-  "t": "Pabellón, ánima, canal"
- },
- "builder/terms/21/1": {
-  "en": "The resonator's top (a cone) or bore (a cylinder), and the shallot's opening.",
-  "t": "La parte superior del resonador (un cono) o su ánima (un cilindro), y la abertura del canal."
- },
  "builder/terms/30/0": {
   "en": "Level, treble",
   "t": "Nivel, agudos"
@@ -4407,64 +4259,220 @@
   "en": "The regulation: the whole rank up or down, and its treble tilted against its bass.",
   "t": "La regulación: toda la hilera más fuerte o más suave, y sus agudos inclinados frente a sus graves."
  },
- "builder/terms/37/0": {
-  "en": "SOLO",
-  "t": "SOLO"
+ "builder/terms/31/0": {
+  "en": "Hold level",
+  "t": "Mantener nivel"
  },
- "builder/terms/38/0": {
-  "en": "RENAME…",
-  "t": "RENOMBRAR…"
+ "builder/terms/31/1": {
+  "en": "On (as a new rank starts): a change to its pipe is heard as its colour, the rank kept at its loudness, as a voicer regulates a changed pipe back to its place. Off: its loudness follows the pipe, as the physics has it. Level and Treble regulate it either way.",
+  "t": "Activado (así empieza un registro nuevo): un cambio en su tubo se oye como color y el registro mantiene su volumen, como un armonista vuelve a regular un tubo cambiado. Desactivado: su volumen sigue al tubo, como dicta la física. Nivel y Agudos lo regulan en ambos casos."
  },
- "builder/terms/38/1": {
-  "en": "The stop's name on the card and in the STOPS card.",
-  "t": "El nombre del registro en esta tarjeta y en la tarjeta REGISTROS."
+ "builder/terms/32/0": {
+  "en": "Treble cut-up",
+  "t": "Boca de los agudos"
  },
- "builder/terms/40/0": {
-  "en": "Room",
-  "t": "Espacio"
+ "builder/terms/32/1": {
+  "en": "The voicer's rule of a lower cut-up in the treble.",
+  "t": "La regla del armonizador: una boca más baja en los agudos."
  },
- "builder/terms/26": {
-  "en": "RANKS",
-  "t": "HILERAS"
- },
- "builder/terms/27/0": {
-  "en": "ADD TO ORGAN",
-  "t": "AÑADIR AL ÓRGANO"
- },
- "builder/terms/27/1": {
-  "en": "Puts the rank chosen on a division (the key beside it): one of your organ's, or any other, which joins the organ with it. With no organ of yours open, the new organ's name is asked first. Its pitch is its pipe's length. On a chest of other wind it is voiced for that wind.",
-  "t": "Pone la hilera elegida en una división (la tecla de al lado): una de tu órgano, u otra, que entra en el órgano con ella. Sin un órgano tuyo abierto, primero se pide el nombre del nuevo órgano. Su altura es la de su tubo. En un secreto de otro viento se armoniza para ese viento."
- },
- "builder/terms/32": {
+ "builder/terms/33": {
   "en": "DIVISIONS",
   "t": "DIVISIONES"
  },
+ "builder/terms/34/0": {
+  "en": "ADD TO ORGAN",
+  "t": "AÑADIR AL ÓRGANO"
+ },
+ "builder/terms/34/1": {
+  "en": "Gives your organ that division: its keyboard, its wind, its swell box. With no organ of yours open, the new organ's name is asked first.",
+  "t": "Da a tu órgano esa división: su teclado, su viento, su caja expresiva. Sin un órgano tuyo abierto, primero se pide el nombre del nuevo órgano."
+ },
  "builder/terms/35/0": {
+  "en": "REMOVE",
+  "t": "QUITAR"
+ },
+ "builder/terms/35/1": {
+  "en": "Press twice: the division leaves the organ, with its stops (UNDO puts them back).",
+  "t": "Pulsa dos veces: la división sale del órgano, con sus registros (DESHACER los devuelve)."
+ },
+ "builder/terms/36/0": {
   "en": "NEW DIVISION",
   "t": "NUEVA DIVISIÓN"
  },
- "builder/terms/35/1": {
+ "builder/terms/36/1": {
   "en": "Over the list: one of yours, from the division chosen (none chosen: the church organ's Hauptwerk), its name asked. Then set its wind, keyboard and swell box, and ADD TO ORGAN puts it on your organ.",
   "t": "Sobre la lista: una división tuya, a partir de la elegida (sin elegir: el Hauptwerk del órgano de iglesia), con su nombre. Luego ajusta su viento, teclado y caja expresiva; AÑADIR AL ÓRGANO la pone en tu órgano."
  },
- "builder/terms/36": {
+ "builder/terms/37": {
   "en": "ORGAN",
   "t": "ÓRGANO"
  },
- "builder/terms/37/1": {
+ "builder/terms/38/0": {
+  "en": "SOLO",
+  "t": "SOLO"
+ },
+ "builder/terms/38/1": {
   "en": "Draws the stop chosen and pushes every other in: hear it alone. A new stop is pushed in until you draw it.",
   "t": "Saca el registro elegido y mete todos los demás: escúchalo a solas. Un registro nuevo está metido hasta que lo saques."
  },
  "builder/terms/39/0": {
+  "en": "RENAME…",
+  "t": "RENOMBRAR…"
+ },
+ "builder/terms/39/1": {
+  "en": "The stop's name on the card and in the STOPS card.",
+  "t": "El nombre del registro en esta tarjeta y en la tarjeta REGISTROS."
+ },
+ "builder/terms/40/0": {
   "en": "REMOVE, CLEAR",
   "t": "QUITAR, VACIAR"
  },
- "builder/terms/39/1": {
+ "builder/terms/40/1": {
   "en": "A stop out of the organ; or every stop of its division. UNDO puts them back.",
   "t": "Un registro fuera del órgano; o todos los registros de su división. DESHACER los devuelve."
  },
- "builder/terms/40/1": {
+ "builder/terms/41/0": {
+  "en": "Room",
+  "t": "Espacio"
+ },
+ "builder/terms/41/1": {
   "en": "An organ holds up to 63 stops and 47 ranks of its own. The ORGAN page says how many more.",
   "t": "Un órgano admite hasta 63 registros y 47 hileras propias. La página ÓRGANO dice cuántos quedan."
+ },
+ "fl:audio/title": {
+  "en": "Player",
+  "t": "Reproductor"
+ },
+ "fl:audio/intro": {
+  "en": "An audio file -- MP3, WAV or FLAC, your renders among them -- chosen on the left plays here, beside what you play, through the same output.",
+  "t": "Un archivo de audio -- MP3, WAV o FLAC, entre ellos tus renders -- elegido a la izquierda suena aquí, junto con lo que tocas, por la misma salida."
+ },
+ "fl:audio/terms/0/0": {
+  "en": "PLAY / PAUSE",
+  "t": "REPRODUCIR / PAUSA"
+ },
+ "fl:audio/terms/0/1": {
+  "en": "Plays the file from where it is, or holds it there.",
+  "t": "Reproduce el archivo desde donde está, o lo detiene ahí."
+ },
+ "fl:audio/terms/1/0": {
+  "en": "STOP",
+  "t": "PARAR"
+ },
+ "fl:audio/terms/1/1": {
+  "en": "Stops it and goes back to the start.",
+  "t": "Lo detiene y vuelve al principio."
+ },
+ "fl:audio/terms/2/0": {
+  "en": "The bar",
+  "t": "La barra"
+ },
+ "fl:audio/terms/2/1": {
+  "en": "Where it is in the file. Drag along it and let go to play from there.",
+  "t": "Dónde está en el archivo. Arrastra a lo largo de ella y suelta para reproducir desde ahí."
+ },
+ "fl:audio/terms/3/0": {
+  "en": "LEVEL",
+  "t": "NIVEL"
+ },
+ "fl:audio/terms/3/1": {
+  "en": "The file's level beside the keyboard's, -30 to +6 dB; 0 dB as the file is.",
+  "t": "El nivel del archivo junto al del teclado, de -30 a +6 dB; 0 dB tal como es el archivo."
+ },
+ "fl:audio/terms/4/0": {
+  "en": "PLAY IT",
+  "t": "REPRODUCIRLO"
+ },
+ "fl:audio/terms/4/1": {
+  "en": "Under a finished render: chooses that render here, ready to play.",
+  "t": "Bajo un render terminado: elige ese render aquí, listo para reproducir."
+ },
+ "toc/basics": {
+  "en": "Start here",
+  "t": "Empieza aquí"
+ },
+ "toc/how:keyboard": {
+  "en": "How to…",
+  "t": "Cómo…"
+ },
+ "toc/display": {
+  "en": "Front panel",
+  "t": "Panel frontal"
+ },
+ "toc/parts": {
+  "en": "Parts",
+  "t": "Partes"
+ },
+ "toc/scenes": {
+  "en": "Scenes",
+  "t": "Escenas"
+ },
+ "toc/library": {
+  "en": "Library",
+  "t": "Biblioteca"
+ },
+ "toc/synth": {
+  "en": "Synth",
+  "t": "Sinte"
+ },
+ "toc/stops": {
+  "en": "Stops",
+  "t": "Registros"
+ },
+ "toc/builder": {
+  "en": "Builder",
+  "t": "Organero"
+ },
+ "toc/amp": {
+  "en": "Amp",
+  "t": "Ampli"
+ },
+ "toc/piano": {
+  "en": "Piano",
+  "t": "Piano"
+ },
+ "toc/voice": {
+  "en": "Voice",
+  "t": "Voz"
+ },
+ "toc/seq": {
+  "en": "Seq",
+  "t": "Sec"
+ },
+ "toc/play": {
+  "en": "Play",
+  "t": "Tocar"
+ },
+ "toc/effects": {
+  "en": "Effects",
+  "t": "Efectos"
+ },
+ "toc/matrix": {
+  "en": "Matrix",
+  "t": "Matriz"
+ },
+ "toc/channels": {
+  "en": "Channels",
+  "t": "Canales"
+ },
+ "toc/tuning": {
+  "en": "Tuning",
+  "t": "Afinación"
+ },
+ "toc/control": {
+  "en": "Control",
+  "t": "Control"
+ },
+ "toc/files": {
+  "en": "Files",
+  "t": "Archivos"
+ },
+ "toc/setup": {
+  "en": "Setup",
+  "t": "Configuración"
+ },
+ "toc/credits": {
+  "en": "About",
+  "t": "Acerca de"
  }
 }

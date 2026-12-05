@@ -286,6 +286,8 @@ inline void bd_apply(App &a)
                 if (e.is(J::ARR) && e.a.size() == 2)
                     e.a[1] = sess::real(e.a[1].d() + C.lvl + C.tilt * std::log2(e.a[0].d() / 261.63));
         ch.o["regulation"] = rg;
+        if (const J *hd = C.edit.get("hold"))
+            ch.o["hold"] = *hd;
         r = call(a, "{\"call\":\"rank_set\",\"id\":" + jstr(C.edit_for) + ",\"changes\":" + sess::dump(ch) + "}");
     } else if (C.page == 2) {
         J ch = sess::obj();
@@ -1340,6 +1342,15 @@ inline void draw_builder(App &a)
                 C.tilt = 0;
             else if (f & K_CHANGED)
                 C.tilt = std::round((t * 6 - 3) * 4) / 4;
+        }
+        {                                       // HOLD LEVEL (on unless set off): a pipe change heard as colour, its level kept
+            auto hold_of = [](const J &b) { const J *h = b.get("hold"); return !h || !h->is(J::BOOL) || h->b ? 0 : 1; };
+            if (mine) {
+                const float bw = std::min(cw - 12, IP ? 150.0f : 170.0f), bh = PH ? 36 : 44;
+                at(cx, cy);
+                bd_choice(a, "bdhold", cx, cy, bw, bh, T("Hold level"), {T("on"), T("off")}, hold_of(C.edit), hold_of(C.base),
+                          [&](int i) { C.edit.o["hold"] = sess::boolean(i == 0); });
+            }                                   // (a built-in's never changes: nothing to hold)
         }
         if (kind == "flue") {
             if (mine) {

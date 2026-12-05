@@ -2395,6 +2395,7 @@ struct nv_host {
         std::map<std::string, sess::J> base;    // (each rank's first build as the device voices it: the gain rule's "old")
         std::map<std::string, std::pair<double, double>> delta;    // (each voiced rank's balance move and table power move, dB)
         double ref_shift = 0.0;             // (the reference rank's balance level moved, dB)
+        std::set<std::string> fresh;        // (ranks placed since the organ opened, their first their template's: voiced once by the physics)
         int uidx = -1;                      // (its hidden organ in uorgs)
         bool dirty = false;
         // the job

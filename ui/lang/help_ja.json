@@ -95,6 +95,14 @@
   "en": "The selected part's organ: its stops or drawbars, and a tonewheel organ's drive.",
   "t": "選択中のパートのオルガン：ストップまたはドローバー、トーンホイールオルガンのドライブ。"
  },
+ "basics/terms/12/0": {
+  "en": "BUILDER",
+  "t": "オルガン製作"
+ },
+ "basics/terms/12/1": {
+  "en": "Your own pipe organ: a copy of a built-in one, its pipes voiced again on the device.",
+  "t": "あなただけのパイプオルガン：内蔵オルガンのコピーを、本機でパイプから整音し直します。"
+ },
  "basics/terms/13/0": {
   "en": "PIANO",
   "t": "ピアノ"
@@ -425,7 +433,7 @@
  },
  "parts/terms/7/0": {
   "en": "REMOVE",
-  "t": "削除"
+  "t": "取り外す"
  },
  "parts/terms/7/1": {
   "en": "Takes the selected part away and lets its notes go. The first part cannot be removed.",
@@ -1067,6 +1075,62 @@
   "en": "You have turned it; tap to put the patch's own back. Double-tapping the knob does the same.",
   "t": "ノブを回した状態です。タップすると音色本来の値に戻ります。ノブをダブルタップしても同じです。"
  },
+ "keyboards/title": {
+  "en": "Keyboards",
+  "t": "鍵盤"
+ },
+ "keyboards/intro": {
+  "en": "An organ with several keyboards is played a part a keyboard, each part on its own MIDI channel with its own STOPS card: its keyboard's stops and the couplers onto it. Underneath it is one organ: the wind and the pipes are shared, and a pipe two keyboards reach sounds once.",
+  "t": "複数の鍵盤を持つオルガンは、鍵盤ごとに一つのパートで弾きます。各パートは専用のMIDIチャンネルと専用のSTOPSカードを持ち、そこにはその鍵盤のストップと、その鍵盤へのカプラーが並びます。中身は一台のオルガンです。風とパイプは共有され、二つの鍵盤から届くパイプも一度だけ鳴ります。"
+ },
+ "keyboards/terms/0/0": {
+  "en": "MANUAL I",
+  "t": "手鍵盤 I"
+ },
+ "keyboards/terms/0/1": {
+  "en": "The first manual, played by the part that first took the organ, on its own channel.",
+  "t": "最初の手鍵盤。最初にこのオルガンを選んだパートが、自身のチャンネルで弾きます。"
+ },
+ "keyboards/terms/1/0": {
+  "en": "MANUAL II, III…, PEDAL",
+  "t": "手鍵盤 II、III…、ペダル"
+ },
+ "keyboards/terms/1/1": {
+  "en": "Each further keyboard, played by a part of its own: pick the same organ on another part, or tap + PART. Its channel is the one set here or on the PARTS card.",
+  "t": "それ以降の鍵盤。それぞれ専用のパートで弾きます。別のパートで同じオルガンを選ぶか、+ パートをタップします。チャンネルはここかPARTSカードで設定したものです。"
+ },
+ "keyboards/terms/2/0": {
+  "en": "+ PART",
+  "t": "+ パート"
+ },
+ "keyboards/terms/2/1": {
+  "en": "No part plays this keyboard: tap to make one, on a free channel. Until then its stops sound only through a coupler drawn on another keyboard.",
+  "t": "この鍵盤を弾くパートがありません。タップすると空いているチャンネルに作ります。それまでは、別の鍵盤で引いたカプラーを通してのみストップが鳴ります。"
+ },
+ "keyboards/terms/3/0": {
+  "en": "ALL",
+  "t": "全て"
+ },
+ "keyboards/terms/3/1": {
+  "en": "The whole stop jamb on this card, every keyboard's stops. A stop sounds from its own keyboard's part, or through a coupler.",
+  "t": "このカードにストップ・ジャム全体、全鍵盤のストップを表示します。ストップは自分の鍵盤のパートから、またはカプラーを通して鳴ります。"
+ },
+ "keyboards/terms/4/0": {
+  "en": "LEVEL, KEY",
+  "t": "LEVEL、KEY"
+ },
+ "keyboards/terms/4/1": {
+  "en": "A keyboard part plays at its console's level and transpose: the first part's. Its LEVEL and KEY are greyed and marked with that part (→01); turning them moves the console's.",
+  "t": "鍵盤パートは、コンソールの音量と移調、つまり最初のパートのもので鳴ります。そのLEVELとKEYはグレー表示になり、そのパート(→01)が示されます。回すとコンソールの値が変わります。"
+ },
+ "keyboards/terms/5/0": {
+  "en": "A file",
+  "t": "ファイル"
+ },
+ "keyboards/terms/5/1": {
+  "en": "Every channel a file gives this organ is one of its keyboards, in channel order; CC110 on a channel names its keyboard (0 the first).",
+  "t": "ファイルがこのオルガンに与える各チャンネルは、チャンネル順にその鍵盤の一つです。チャンネルのCC110はその鍵盤を指定します(0が最初)。"
+ },
  "rotary/title": {
   "en": "Rotary",
   "t": "ロータリー"
@@ -1543,6 +1607,14 @@
   "en": "Puts every knob back to the voice's own value.",
   "t": "すべてのノブを音色本来の値に戻します。"
  },
+ "voice/terms/36/0": {
+  "en": "SET DEFAULT · RESET · CLEAR DEFAULT",
+  "t": "デフォルトに設定・リセット・デフォルトを消去"
+ },
+ "voice/terms/36/1": {
+  "en": "SET DEFAULT keeps the knobs as they are as this voice's default, wherever it is played: any part that picks the voice starts there, a synth's natural voice and panel knobs included. RESET puts the part's knobs back to the default, or to the voice as built where it has none. CLEAR DEFAULT lets the default go. Defaults are kept in the session, and scenes keep them too (the Scenes card).",
+  "t": "デフォルトに設定は、今のノブをこのボイスのデフォルトとして保存します。どこで演奏しても、このボイスを選んだパートはそこから始まります。シンセのナチュラルボイスとパネルのノブも含みます。リセットはパートのノブをデフォルトに戻します。デフォルトがなければ、作られたままのボイスに戻します。デフォルトを消去はデフォルトを取り消します。デフォルトはセッションに保存され、シーンにも保存されます(シーンカード)。"
+ },
  "voice/terms/37/0": {
   "en": "NATURAL VOICE · PANEL",
   "t": "ナチュラル音色 · パネル"
@@ -1657,7 +1729,7 @@
  },
  "piano:key/terms/2/0": {
   "en": "REMOVE",
-  "t": "削除"
+  "t": "取り外す"
  },
  "piano:key/terms/2/1": {
   "en": "That key plays as a note again.",
@@ -2339,6 +2411,54 @@
   "en": "Treble up or down, ±12 dB.",
   "t": "高音を上げ下げします。±12 dB。"
  },
+ "channels/title": {
+  "en": "Channels",
+  "t": "チャンネル"
+ },
+ "channels/intro": {
+  "en": "Each of the 16 MIDI channels as the engine holds it, live: what a file, a keyboard or a sequencer has set on it. It only shows; change a part on the Parts, Voice and Effects cards.",
+  "t": "16 の MIDI チャンネルそれぞれを、エンジンが保持しているとおりにライブで表示します。ファイル、キーボード、シーケンサーが設定した内容です。表示のみで、パートの変更は Parts、Voice、Effects カードで行います。"
+ },
+ "channels/terms/0/0": {
+  "en": "A row",
+  "t": "行"
+ },
+ "channels/terms/0/1": {
+  "en": "One channel. SOUND is what its last program change chose; in grey, no program change has reached it, and the part playing there is named. The channel number lights while a key is held.",
+  "t": "1 つのチャンネル。SOUND は最後のプログラムチェンジで選ばれた音色です。グレーの場合はプログラムチェンジが届いておらず、そこで鳴っているパートの名前を表示します。キーを押さえている間、チャンネル番号が点灯します。"
+ },
+ "channels/terms/1/0": {
+  "en": "The columns",
+  "t": "列"
+ },
+ "channels/terms/1/1": {
+  "en": "Volume (CC7), expression (CC11), pan, the mod wheel (CC1), the pitch wheel in semitones, pressure, the sustain pedal, the reverb and chorus sends (and on wider screens sostenuto, soft, portamento, delay and mono), and the keys held.",
+  "t": "ボリューム（CC7）、エクスプレッション（CC11）、パン、モジュレーションホイール（CC1）、ピッチホイール（半音単位）、プレッシャー、サステインペダル、リバーブとコーラスのセンド（広い画面ではソステヌート、ソフト、ポルタメント、ディレイ、モノも）、押さえているキー。"
+ },
+ "channels/terms/2/0": {
+  "en": "Colours",
+  "t": "色"
+ },
+ "channels/terms/2/1": {
+  "en": "Grey: as it is at power-on. Amber: set to something else. Orange: it has just moved.",
+  "t": "グレー：電源投入時のまま。琥珀色：別の値に設定済み。オレンジ：今動いたところ。"
+ },
+ "channels/terms/3/0": {
+  "en": "A channel tapped",
+  "t": "チャンネルをタップ"
+ },
+ "channels/terms/3/1": {
+  "en": "All of it: the bank and program, the bend and mod ranges, its tuning, the sound controllers (CC71-78), and every controller it has been sent, by number and name. ALL CHANNELS goes back.",
+  "t": "すべてを表示：バンクとプログラム、ベンド幅とモジュレーション幅、チューニング、サウンドコントローラー（CC71-78）、受け取ったすべてのコントローラーを番号と名前で。全チャンネルで戻ります。"
+ },
+ "channels/terms/4/0": {
+  "en": "Since when",
+  "t": "いつから"
+ },
+ "channels/terms/4/1": {
+  "en": "A GS or GM reset clears what it remembers of program changes and controllers.",
+  "t": "GS または GM のリセットで、プログラムチェンジとコントローラーの記録は消えます。"
+ },
  "matrix/title": {
   "en": "Matrix",
   "t": "マトリクス"
@@ -2729,7 +2849,7 @@
  },
  "ct:strip/terms/4/0": {
   "en": "REMOVE",
-  "t": "削除"
+  "t": "取り外す"
  },
  "ct:strip/terms/4/1": {
   "en": "Takes the control off the screen.",
@@ -2761,7 +2881,7 @@
  },
  "ct:routes/terms/1/0": {
   "en": "REMOVE",
-  "t": "削除"
+  "t": "取り外す"
  },
  "ct:routes/terms/1/1": {
   "en": "Takes the route away: that control reaches the engine as it is.",
@@ -2890,6 +3010,10 @@
  "scenes/terms/1/0": {
   "en": "Scenes",
   "t": "シーン"
+ },
+ "scenes/terms/1/1": {
+  "en": "Each channel's control settings, each part's VOICE knobs and the voices' defaults. Recalled, a part gets its knobs back only where it still plays the same voice.",
+  "t": "各チャンネルのコントロール設定、各パートのボイスのノブ、ボイスのデフォルトです。呼び出すと、同じボイスを演奏しているパートだけがノブを取り戻します。"
  },
  "scenes/terms/2/0": {
   "en": "Metronome, GS reset",
@@ -3539,6 +3663,14 @@
   "en": "Android's battery saver holds the processor back, and switches itself off on the charger. If the app plays well only when plugged in, turn battery saver off while playing.",
   "t": "Androidのバッテリーセーバーはプロセッサを抑え、充電中は自動でオフになります。充電中しかうまく演奏できない場合は、演奏中バッテリーセーバーをオフにしてください。"
  },
+ "su:device/terms/24/0": {
+  "en": "BORROWED TIME",
+  "t": "借りた時間"
+ },
+ "su:device/terms/24/1": {
+  "en": "Under the buffers: what a block that is late does (see Borrowed time). BLOCKS PER GPU TRIP and KEEP THE PROCESSOR BUSY need BORROW TIME WHEN LATE on.",
+  "t": "バッファの下に：遅れたブロックがどうなるか（「借りた時間」を参照）。「GPU往復あたりのブロック数」と「プロセッサを動かし続ける」には「遅れたら時間を借りる」をオンにする必要があります。"
+ },
  "files/title": {
   "en": "Files",
   "t": "ファイル"
@@ -3891,274 +4023,6 @@
   "en": "No recordings are included in Clavitone. Its instruments are models, and many of them were fitted to recordings that musicians, sound recordists, libraries and researchers shared. These are those sources, by kind of instrument, each with its licence and the voices it shaped. Our thanks to all of them; the CC BY and CC BY-SA licences ask that they be named, and the CC0 and public domain sources are named with gratitude. Last come the references: the books, papers, standards, patents and service documents the models were built from, each with what it shaped. All product names, trademarks and registered trademarks are the property of their respective owners, who are in no way associated or affiliated with Clavitone. They are used solely to identify the instruments whose sounds were studied in building our models, and the named sounds of the MIDI standards a file asks for.",
   "t": "Clavitone には録音は含まれていません。楽器はモデルであり、その多くは音楽家、録音技術者、ライブラリ、研究者が公開した録音に合わせて調整されています。以下はその提供元を楽器の種類ごとに挙げたもので、それぞれのライセンスと、形づくった音色を記しています。すべての方々に感謝します。CC BY と CC BY-SA のライセンスでは名前の表示が求められており、CC0 とパブリックドメインの提供元も感謝を込めて名前を記しています。最後に参考文献として、モデルの構築に用いた書籍、論文、規格、特許、サービス資料を、それぞれ何を形づくったかとともに挙げています。すべての製品名、商標、登録商標はそれぞれの所有者に帰属し、所有者は Clavitone とは一切関係がありません。これらは、モデル構築の際に音を研究した楽器と、ファイルが要求する MIDI 規格の名前付きの音を示すためだけに使用しています。"
  },
- "fl:audio/title": {
-  "en": "Player",
-  "t": "プレーヤー"
- },
- "fl:audio/intro": {
-  "en": "An audio file -- MP3, WAV or FLAC, your renders among them -- chosen on the left plays here, beside what you play, through the same output.",
-  "t": "左で選んだオーディオファイル（MP3、WAV、FLAC。書き出したファイルも含む）を、演奏している音と一緒に、同じ出力でここで再生します。"
- },
- "fl:audio/terms/0/0": {
-  "en": "PLAY / PAUSE",
-  "t": "再生 / 一時停止"
- },
- "fl:audio/terms/0/1": {
-  "en": "Plays the file from where it is, or holds it there.",
-  "t": "現在の位置から再生するか、その位置で止めます。"
- },
- "fl:audio/terms/1/0": {
-  "en": "STOP",
-  "t": "停止"
- },
- "fl:audio/terms/1/1": {
-  "en": "Stops it and goes back to the start.",
-  "t": "停止して先頭に戻ります。"
- },
- "fl:audio/terms/2/0": {
-  "en": "The bar",
-  "t": "バー"
- },
- "fl:audio/terms/2/1": {
-  "en": "Where it is in the file. Drag along it and let go to play from there.",
-  "t": "ファイル内の現在位置です。ドラッグして離すと、その位置から再生します。"
- },
- "fl:audio/terms/3/0": {
-  "en": "LEVEL",
-  "t": "レベル"
- },
- "fl:audio/terms/3/1": {
-  "en": "The file's level beside the keyboard's, -30 to +6 dB; 0 dB as the file is.",
-  "t": "キーボードの音に対するファイルのレベル、-30〜+6 dB。0 dB でファイルそのままです。"
- },
- "fl:audio/terms/4/0": {
-  "en": "PLAY IT",
-  "t": "再生する"
- },
- "fl:audio/terms/4/1": {
-  "en": "Under a finished render: chooses that render here, ready to play.",
-  "t": "書き出し完了後に表示されます。その書き出しをここで選び、再生できる状態にします。"
- },
- "toc/basics": {
-  "en": "Start here",
-  "t": "はじめに"
- },
- "toc/how:keyboard": {
-  "en": "How to…",
-  "t": "操作ガイド"
- },
- "toc/display": {
-  "en": "Front panel",
-  "t": "フロントパネル"
- },
- "toc/parts": {
-  "en": "Parts",
-  "t": "パート"
- },
- "toc/scenes": {
-  "en": "Scenes",
-  "t": "シーン"
- },
- "toc/library": {
-  "en": "Library",
-  "t": "ライブラリ"
- },
- "toc/synth": {
-  "en": "Synth",
-  "t": "シンセ"
- },
- "toc/stops": {
-  "en": "Stops",
-  "t": "ストップ"
- },
- "toc/amp": {
-  "en": "Amp",
-  "t": "アンプ"
- },
- "toc/piano": {
-  "en": "Piano",
-  "t": "ピアノ"
- },
- "toc/voice": {
-  "en": "Voice",
-  "t": "音色"
- },
- "toc/seq": {
-  "en": "Seq",
-  "t": "シーケンサー"
- },
- "toc/play": {
-  "en": "Play",
-  "t": "演奏"
- },
- "toc/effects": {
-  "en": "Effects",
-  "t": "エフェクト"
- },
- "toc/matrix": {
-  "en": "Matrix",
-  "t": "マトリクス"
- },
- "toc/tuning": {
-  "en": "Tuning",
-  "t": "チューニング"
- },
- "toc/control": {
-  "en": "Control",
-  "t": "コントロール"
- },
- "toc/files": {
-  "en": "Files",
-  "t": "ファイル"
- },
- "toc/setup": {
-  "en": "Setup",
-  "t": "設定"
- },
- "toc/credits": {
-  "en": "About",
-  "t": "情報"
- },
- "voice/terms/36/1": {
-  "en": "SET DEFAULT keeps the knobs as they are as this voice's default, wherever it is played: any part that picks the voice starts there, a synth's natural voice and panel knobs included. RESET puts the part's knobs back to the default, or to the voice as built where it has none. CLEAR DEFAULT lets the default go. Defaults are kept in the session, and scenes keep them too (the Scenes card).",
-  "t": "デフォルトに設定は、今のノブをこのボイスのデフォルトとして保存します。どこで演奏しても、このボイスを選んだパートはそこから始まります。シンセのナチュラルボイスとパネルのノブも含みます。リセットはパートのノブをデフォルトに戻します。デフォルトがなければ、作られたままのボイスに戻します。デフォルトを消去はデフォルトを取り消します。デフォルトはセッションに保存され、シーンにも保存されます(シーンカード)。"
- },
- "voice/terms/36/0": {
-  "en": "SET DEFAULT · RESET · CLEAR DEFAULT",
-  "t": "デフォルトに設定・リセット・デフォルトを消去"
- },
- "scenes/terms/1/1": {
-  "en": "Each channel's control settings, each part's VOICE knobs and the voices' defaults. Recalled, a part gets its knobs back only where it still plays the same voice.",
-  "t": "各チャンネルのコントロール設定、各パートのボイスのノブ、ボイスのデフォルトです。呼び出すと、同じボイスを演奏しているパートだけがノブを取り戻します。"
- },
- "channels/title": {
-  "en": "Channels",
-  "t": "チャンネル"
- },
- "channels/intro": {
-  "en": "Each of the 16 MIDI channels as the engine holds it, live: what a file, a keyboard or a sequencer has set on it. It only shows; change a part on the Parts, Voice and Effects cards.",
-  "t": "16 の MIDI チャンネルそれぞれを、エンジンが保持しているとおりにライブで表示します。ファイル、キーボード、シーケンサーが設定した内容です。表示のみで、パートの変更は Parts、Voice、Effects カードで行います。"
- },
- "channels/terms/0/0": {
-  "en": "A row",
-  "t": "行"
- },
- "channels/terms/0/1": {
-  "en": "One channel. SOUND is what its last program change chose; in grey, no program change has reached it, and the part playing there is named. The channel number lights while a key is held.",
-  "t": "1 つのチャンネル。SOUND は最後のプログラムチェンジで選ばれた音色です。グレーの場合はプログラムチェンジが届いておらず、そこで鳴っているパートの名前を表示します。キーを押さえている間、チャンネル番号が点灯します。"
- },
- "channels/terms/1/0": {
-  "en": "The columns",
-  "t": "列"
- },
- "channels/terms/1/1": {
-  "en": "Volume (CC7), expression (CC11), pan, the mod wheel (CC1), the pitch wheel in semitones, pressure, the sustain pedal, the reverb and chorus sends (and on wider screens sostenuto, soft, portamento, delay and mono), and the keys held.",
-  "t": "ボリューム（CC7）、エクスプレッション（CC11）、パン、モジュレーションホイール（CC1）、ピッチホイール（半音単位）、プレッシャー、サステインペダル、リバーブとコーラスのセンド（広い画面ではソステヌート、ソフト、ポルタメント、ディレイ、モノも）、押さえているキー。"
- },
- "channels/terms/2/0": {
-  "en": "Colours",
-  "t": "色"
- },
- "channels/terms/2/1": {
-  "en": "Grey: as it is at power-on. Amber: set to something else. Orange: it has just moved.",
-  "t": "グレー：電源投入時のまま。琥珀色：別の値に設定済み。オレンジ：今動いたところ。"
- },
- "channels/terms/3/0": {
-  "en": "A channel tapped",
-  "t": "チャンネルをタップ"
- },
- "channels/terms/3/1": {
-  "en": "All of it: the bank and program, the bend and mod ranges, its tuning, the sound controllers (CC71-78), and every controller it has been sent, by number and name. ALL CHANNELS goes back.",
-  "t": "すべてを表示：バンクとプログラム、ベンド幅とモジュレーション幅、チューニング、サウンドコントローラー（CC71-78）、受け取ったすべてのコントローラーを番号と名前で。全チャンネルで戻ります。"
- },
- "channels/terms/4/0": {
-  "en": "Since when",
-  "t": "いつから"
- },
- "channels/terms/4/1": {
-  "en": "A GS or GM reset clears what it remembers of program changes and controllers.",
-  "t": "GS または GM のリセットで、プログラムチェンジとコントローラーの記録は消えます。"
- },
- "toc/channels": {
-  "en": "Channels",
-  "t": "チャンネル"
- },
- "su:device/terms/24/0": {
-  "en": "BORROWED TIME",
-  "t": "借りた時間"
- },
- "su:device/terms/24/1": {
-  "en": "Under the buffers: what a block that is late does (see Borrowed time). BLOCKS PER GPU TRIP and KEEP THE PROCESSOR BUSY need BORROW TIME WHEN LATE on.",
-  "t": "バッファの下に：遅れたブロックがどうなるか（「借りた時間」を参照）。「GPU往復あたりのブロック数」と「プロセッサを動かし続ける」には「遅れたら時間を借りる」をオンにする必要があります。"
- },
- "keyboards/title": {
-  "en": "Keyboards",
-  "t": "鍵盤"
- },
- "keyboards/intro": {
-  "en": "An organ with several keyboards is played a part a keyboard, each part on its own MIDI channel with its own STOPS card: its keyboard's stops and the couplers onto it. Underneath it is one organ: the wind and the pipes are shared, and a pipe two keyboards reach sounds once.",
-  "t": "複数の鍵盤を持つオルガンは、鍵盤ごとに一つのパートで弾きます。各パートは専用のMIDIチャンネルと専用のSTOPSカードを持ち、そこにはその鍵盤のストップと、その鍵盤へのカプラーが並びます。中身は一台のオルガンです。風とパイプは共有され、二つの鍵盤から届くパイプも一度だけ鳴ります。"
- },
- "keyboards/terms/0/0": {
-  "en": "MANUAL I",
-  "t": "手鍵盤 I"
- },
- "keyboards/terms/0/1": {
-  "en": "The first manual, played by the part that first took the organ, on its own channel.",
-  "t": "最初の手鍵盤。最初にこのオルガンを選んだパートが、自身のチャンネルで弾きます。"
- },
- "keyboards/terms/1/0": {
-  "en": "MANUAL II, III…, PEDAL",
-  "t": "手鍵盤 II、III…、ペダル"
- },
- "keyboards/terms/1/1": {
-  "en": "Each further keyboard, played by a part of its own: pick the same organ on another part, or tap + PART. Its channel is the one set here or on the PARTS card.",
-  "t": "それ以降の鍵盤。それぞれ専用のパートで弾きます。別のパートで同じオルガンを選ぶか、+ パートをタップします。チャンネルはここかPARTSカードで設定したものです。"
- },
- "keyboards/terms/2/0": {
-  "en": "+ PART",
-  "t": "+ パート"
- },
- "keyboards/terms/2/1": {
-  "en": "No part plays this keyboard: tap to make one, on a free channel. Until then its stops sound only through a coupler drawn on another keyboard.",
-  "t": "この鍵盤を弾くパートがありません。タップすると空いているチャンネルに作ります。それまでは、別の鍵盤で引いたカプラーを通してのみストップが鳴ります。"
- },
- "keyboards/terms/3/0": {
-  "en": "ALL",
-  "t": "全て"
- },
- "keyboards/terms/3/1": {
-  "en": "The whole stop jamb on this card, every keyboard's stops. A stop sounds from its own keyboard's part, or through a coupler.",
-  "t": "このカードにストップ・ジャム全体、全鍵盤のストップを表示します。ストップは自分の鍵盤のパートから、またはカプラーを通して鳴ります。"
- },
- "keyboards/terms/4/0": {
-  "en": "LEVEL, KEY",
-  "t": "LEVEL、KEY"
- },
- "keyboards/terms/4/1": {
-  "en": "A keyboard part plays at its console's level and transpose: the first part's. Its LEVEL and KEY are greyed and marked with that part (→01); turning them moves the console's.",
-  "t": "鍵盤パートは、コンソールの音量と移調、つまり最初のパートのもので鳴ります。そのLEVELとKEYはグレー表示になり、そのパート(→01)が示されます。回すとコンソールの値が変わります。"
- },
- "keyboards/terms/5/0": {
-  "en": "A file",
-  "t": "ファイル"
- },
- "keyboards/terms/5/1": {
-  "en": "Every channel a file gives this organ is one of its keyboards, in channel order; CC110 on a channel names its keyboard (0 the first).",
-  "t": "ファイルがこのオルガンに与える各チャンネルは、チャンネル順にその鍵盤の一つです。チャンネルのCC110はその鍵盤を指定します(0が最初)。"
- },
- "basics/terms/12/0": {
-  "en": "BUILDER",
-  "t": "オルガン製作"
- },
- "basics/terms/12/1": {
-  "en": "Your own pipe organ: a copy of a built-in one, its pipes voiced again on the device.",
-  "t": "あなただけのパイプオルガン：内蔵オルガンのコピーを、本機でパイプから整音し直します。"
- },
- "toc/builder": {
-  "en": "Builder",
-  "t": "オルガン製作"
- },
  "builder/title": {
   "en": "Organ builder",
   "t": "オルガン製作"
@@ -4247,6 +4111,10 @@
   "en": "One of yours, when no rank uses it. RENAME… beside it changes its name.",
   "t": "どのランクも使っていない自分のものを削除します。隣の名前を変える…で名前を変えます。"
  },
+ "builder/terms/11": {
+  "en": "PIPE (a flue)",
+  "t": "パイプ（フルー）"
+ },
  "builder/terms/12/0": {
   "en": "Scale",
   "t": "スケール"
@@ -4262,6 +4130,14 @@
  "builder/terms/13/1": {
   "en": "The mouth's width, as a share of the pipe's circumference.",
   "t": "歌口の幅（パイプの円周に対する割合）。"
+ },
+ "builder/terms/14/0": {
+  "en": "Cut-up",
+  "t": "カットアップ"
+ },
+ "builder/terms/14/1": {
+  "en": "The mouth's height over its width. Higher is duller and fluty, with a slower speech; lower is brighter and quicker, until the pipe overblows.",
+  "t": "歌口の高さ（幅に対する割合）。高いほど暗くフルート的で立ち上がりが遅く、低いほど明るく速くなり、やがてパイプが倍音で鳴ります。"
  },
  "builder/terms/15/0": {
   "en": "Windway",
@@ -4295,6 +4171,10 @@
   "en": "Open, stopped, chimney or conical; metal or wood; one mouth or two.",
   "t": "開管、閉管、煙突付き、円錐。金属か木。歌口は一つか二つ。"
  },
+ "builder/terms/19": {
+  "en": "PIPE (a reed)",
+  "t": "パイプ（リード）"
+ },
  "builder/terms/20/0": {
   "en": "Resonator",
   "t": "共鳴管"
@@ -4302,6 +4182,14 @@
  "builder/terms/20/1": {
   "en": "Its length, as a share of an open pipe's at the note.",
   "t": "その音の開管パイプの長さに対する割合。"
+ },
+ "builder/terms/21/0": {
+  "en": "Bell, bore, shallot",
+  "t": "ベル、内径、シャロット"
+ },
+ "builder/terms/21/1": {
+  "en": "The resonator's top (a cone) or bore (a cylinder), and the shallot's opening.",
+  "t": "共鳴管の上端（円錐）または内径（円筒）と、シャロットの開き。"
  },
  "builder/terms/22/0": {
   "en": "Tongue tuning",
@@ -4335,6 +4223,18 @@
   "en": "The tongue scaled longer or shorter.",
   "t": "タンを長く、または短く拡大縮小します。"
  },
+ "builder/terms/26": {
+  "en": "RANKS",
+  "t": "ランク"
+ },
+ "builder/terms/27/0": {
+  "en": "ADD TO ORGAN",
+  "t": "オルガンに追加"
+ },
+ "builder/terms/27/1": {
+  "en": "Puts the rank chosen on a division (the key beside it): one of your organ's, or any other, which joins the organ with it. With no organ of yours open, the new organ's name is asked first. Its pitch is its pipe's length. On a chest of other wind it is voiced for that wind.",
+  "t": "選んだランクを鍵盤部（隣のキー）に載せます。自分のオルガンのものでも、ほかのものでもよく、ほかのものはランクと一緒にオルガンに加わります。自分のオルガンが開いていなければ、まず新しいオルガンの名前を尋ねます。音高はパイプのフィートで決まり、風圧の違う風箱ではその風圧に合わせて整音します。"
+ },
  "builder/terms/28/0": {
   "en": "Halving",
   "t": "半減"
@@ -4351,54 +4251,6 @@
   "en": "Where the second mouth or the double-length pipes begin.",
   "t": "二つ目の歌口、または倍の長さのパイプが始まる位置。"
  },
- "builder/terms/31/0": {
-  "en": "Treble cut-up",
-  "t": "高音のカットアップ"
- },
- "builder/terms/31/1": {
-  "en": "The voicer's rule of a lower cut-up in the treble.",
-  "t": "高音でカットアップを低くする整音師の規則。"
- },
- "builder/terms/33/0": {
-  "en": "ADD TO ORGAN",
-  "t": "オルガンに追加"
- },
- "builder/terms/33/1": {
-  "en": "Gives your organ that division: its keyboard, its wind, its swell box. With no organ of yours open, the new organ's name is asked first.",
-  "t": "その鍵盤部（鍵盤・風圧・スウェルボックス）をオルガンに加えます。自分のオルガンが開いていなければ、まず新しいオルガンの名前を尋ねます。"
- },
- "builder/terms/34/0": {
-  "en": "REMOVE",
-  "t": "取り外す"
- },
- "builder/terms/34/1": {
-  "en": "Press twice: the division leaves the organ, with its stops (UNDO puts them back).",
-  "t": "2回押すと鍵盤部がストップごとオルガンから外れます（取り消すで戻ります）。"
- },
- "builder/terms/11": {
-  "en": "PIPE (a flue)",
-  "t": "パイプ（フルー）"
- },
- "builder/terms/14/0": {
-  "en": "Cut-up",
-  "t": "カットアップ"
- },
- "builder/terms/14/1": {
-  "en": "The mouth's height over its width. Higher is duller and fluty, with a slower speech; lower is brighter and quicker, until the pipe overblows.",
-  "t": "歌口の高さ（幅に対する割合）。高いほど暗くフルート的で立ち上がりが遅く、低いほど明るく速くなり、やがてパイプが倍音で鳴ります。"
- },
- "builder/terms/19": {
-  "en": "PIPE (a reed)",
-  "t": "パイプ（リード）"
- },
- "builder/terms/21/0": {
-  "en": "Bell, bore, shallot",
-  "t": "ベル、内径、シャロット"
- },
- "builder/terms/21/1": {
-  "en": "The resonator's top (a cone) or bore (a cylinder), and the shallot's opening.",
-  "t": "共鳴管の上端（円錐）または内径（円筒）と、シャロットの開き。"
- },
  "builder/terms/30/0": {
   "en": "Level, treble",
   "t": "音量、高音"
@@ -4407,64 +4259,220 @@
   "en": "The regulation: the whole rank up or down, and its treble tilted against its bass.",
   "t": "レギュレーション：ランク全体の音量と、低音に対する高音の傾き。"
  },
- "builder/terms/37/0": {
-  "en": "SOLO",
-  "t": "ソロ"
+ "builder/terms/31/0": {
+  "en": "Hold level",
+  "t": "レベル保持"
  },
- "builder/terms/38/0": {
-  "en": "RENAME…",
-  "t": "名前を変える…"
+ "builder/terms/31/1": {
+  "en": "On (as a new rank starts): a change to its pipe is heard as its colour, the rank kept at its loudness, as a voicer regulates a changed pipe back to its place. Off: its loudness follows the pipe, as the physics has it. Level and Treble regulate it either way.",
+  "t": "オン（新しいランクの初期値）：パイプの変更は音色の違いとして聞こえ、ランクの音量は保たれます。整音師が変えたパイプを元の位置に整えるのと同じです。オフ：音量は物理どおりパイプに従います。レベルと高音はどちらでも調整できます。"
  },
- "builder/terms/38/1": {
-  "en": "The stop's name on the card and in the STOPS card.",
-  "t": "このカードとストップカードに表示されるストップの名前。"
+ "builder/terms/32/0": {
+  "en": "Treble cut-up",
+  "t": "高音のカットアップ"
  },
- "builder/terms/40/0": {
-  "en": "Room",
-  "t": "空き"
+ "builder/terms/32/1": {
+  "en": "The voicer's rule of a lower cut-up in the treble.",
+  "t": "高音でカットアップを低くする整音師の規則。"
  },
- "builder/terms/26": {
-  "en": "RANKS",
-  "t": "ランク"
- },
- "builder/terms/27/0": {
-  "en": "ADD TO ORGAN",
-  "t": "オルガンに追加"
- },
- "builder/terms/27/1": {
-  "en": "Puts the rank chosen on a division (the key beside it): one of your organ's, or any other, which joins the organ with it. With no organ of yours open, the new organ's name is asked first. Its pitch is its pipe's length. On a chest of other wind it is voiced for that wind.",
-  "t": "選んだランクを鍵盤部（隣のキー）に載せます。自分のオルガンのものでも、ほかのものでもよく、ほかのものはランクと一緒にオルガンに加わります。自分のオルガンが開いていなければ、まず新しいオルガンの名前を尋ねます。音高はパイプのフィートで決まり、風圧の違う風箱ではその風圧に合わせて整音します。"
- },
- "builder/terms/32": {
+ "builder/terms/33": {
   "en": "DIVISIONS",
   "t": "鍵盤部"
  },
+ "builder/terms/34/0": {
+  "en": "ADD TO ORGAN",
+  "t": "オルガンに追加"
+ },
+ "builder/terms/34/1": {
+  "en": "Gives your organ that division: its keyboard, its wind, its swell box. With no organ of yours open, the new organ's name is asked first.",
+  "t": "その鍵盤部（鍵盤・風圧・スウェルボックス）をオルガンに加えます。自分のオルガンが開いていなければ、まず新しいオルガンの名前を尋ねます。"
+ },
  "builder/terms/35/0": {
+  "en": "REMOVE",
+  "t": "取り外す"
+ },
+ "builder/terms/35/1": {
+  "en": "Press twice: the division leaves the organ, with its stops (UNDO puts them back).",
+  "t": "2回押すと鍵盤部がストップごとオルガンから外れます（取り消すで戻ります）。"
+ },
+ "builder/terms/36/0": {
   "en": "NEW DIVISION",
   "t": "新しい鍵盤部"
  },
- "builder/terms/35/1": {
+ "builder/terms/36/1": {
   "en": "Over the list: one of yours, from the division chosen (none chosen: the church organ's Hauptwerk), its name asked. Then set its wind, keyboard and swell box, and ADD TO ORGAN puts it on your organ.",
   "t": "リストの上：選んだ鍵盤部から（選んでいなければ教会オルガンのHauptwerkから）名前を付けて自分の鍵盤部を作ります。風圧・鍵盤・スウェルボックスを設定し、オルガンに追加で自分のオルガンに加えます。"
  },
- "builder/terms/36": {
+ "builder/terms/37": {
   "en": "ORGAN",
   "t": "オルガン"
  },
- "builder/terms/37/1": {
+ "builder/terms/38/0": {
+  "en": "SOLO",
+  "t": "ソロ"
+ },
+ "builder/terms/38/1": {
   "en": "Draws the stop chosen and pushes every other in: hear it alone. A new stop is pushed in until you draw it.",
   "t": "選んだストップを引き、他をすべて押し込みます。それだけを聴けます。新しいストップは引くまで押し込まれています。"
  },
  "builder/terms/39/0": {
+  "en": "RENAME…",
+  "t": "名前を変える…"
+ },
+ "builder/terms/39/1": {
+  "en": "The stop's name on the card and in the STOPS card.",
+  "t": "このカードとストップカードに表示されるストップの名前。"
+ },
+ "builder/terms/40/0": {
   "en": "REMOVE, CLEAR",
   "t": "削除・空に"
  },
- "builder/terms/39/1": {
+ "builder/terms/40/1": {
   "en": "A stop out of the organ; or every stop of its division. UNDO puts them back.",
   "t": "ストップを1つ、またはその鍵盤部のストップをすべて外します。取り消すで戻ります。"
  },
- "builder/terms/40/1": {
+ "builder/terms/41/0": {
+  "en": "Room",
+  "t": "空き"
+ },
+ "builder/terms/41/1": {
   "en": "An organ holds up to 63 stops and 47 ranks of its own. The ORGAN page says how many more.",
   "t": "オルガンには最大63のストップと47の固有ランクが入ります。オルガンのページに残りの数を表示します。"
+ },
+ "fl:audio/title": {
+  "en": "Player",
+  "t": "プレーヤー"
+ },
+ "fl:audio/intro": {
+  "en": "An audio file -- MP3, WAV or FLAC, your renders among them -- chosen on the left plays here, beside what you play, through the same output.",
+  "t": "左で選んだオーディオファイル（MP3、WAV、FLAC。書き出したファイルも含む）を、演奏している音と一緒に、同じ出力でここで再生します。"
+ },
+ "fl:audio/terms/0/0": {
+  "en": "PLAY / PAUSE",
+  "t": "再生 / 一時停止"
+ },
+ "fl:audio/terms/0/1": {
+  "en": "Plays the file from where it is, or holds it there.",
+  "t": "現在の位置から再生するか、その位置で止めます。"
+ },
+ "fl:audio/terms/1/0": {
+  "en": "STOP",
+  "t": "停止"
+ },
+ "fl:audio/terms/1/1": {
+  "en": "Stops it and goes back to the start.",
+  "t": "停止して先頭に戻ります。"
+ },
+ "fl:audio/terms/2/0": {
+  "en": "The bar",
+  "t": "バー"
+ },
+ "fl:audio/terms/2/1": {
+  "en": "Where it is in the file. Drag along it and let go to play from there.",
+  "t": "ファイル内の現在位置です。ドラッグして離すと、その位置から再生します。"
+ },
+ "fl:audio/terms/3/0": {
+  "en": "LEVEL",
+  "t": "レベル"
+ },
+ "fl:audio/terms/3/1": {
+  "en": "The file's level beside the keyboard's, -30 to +6 dB; 0 dB as the file is.",
+  "t": "キーボードの音に対するファイルのレベル、-30〜+6 dB。0 dB でファイルそのままです。"
+ },
+ "fl:audio/terms/4/0": {
+  "en": "PLAY IT",
+  "t": "再生する"
+ },
+ "fl:audio/terms/4/1": {
+  "en": "Under a finished render: chooses that render here, ready to play.",
+  "t": "書き出し完了後に表示されます。その書き出しをここで選び、再生できる状態にします。"
+ },
+ "toc/basics": {
+  "en": "Start here",
+  "t": "はじめに"
+ },
+ "toc/how:keyboard": {
+  "en": "How to…",
+  "t": "操作ガイド"
+ },
+ "toc/display": {
+  "en": "Front panel",
+  "t": "フロントパネル"
+ },
+ "toc/parts": {
+  "en": "Parts",
+  "t": "パート"
+ },
+ "toc/scenes": {
+  "en": "Scenes",
+  "t": "シーン"
+ },
+ "toc/library": {
+  "en": "Library",
+  "t": "ライブラリ"
+ },
+ "toc/synth": {
+  "en": "Synth",
+  "t": "シンセ"
+ },
+ "toc/stops": {
+  "en": "Stops",
+  "t": "ストップ"
+ },
+ "toc/builder": {
+  "en": "Builder",
+  "t": "オルガン製作"
+ },
+ "toc/amp": {
+  "en": "Amp",
+  "t": "アンプ"
+ },
+ "toc/piano": {
+  "en": "Piano",
+  "t": "ピアノ"
+ },
+ "toc/voice": {
+  "en": "Voice",
+  "t": "音色"
+ },
+ "toc/seq": {
+  "en": "Seq",
+  "t": "シーケンサー"
+ },
+ "toc/play": {
+  "en": "Play",
+  "t": "演奏"
+ },
+ "toc/effects": {
+  "en": "Effects",
+  "t": "エフェクト"
+ },
+ "toc/matrix": {
+  "en": "Matrix",
+  "t": "マトリクス"
+ },
+ "toc/channels": {
+  "en": "Channels",
+  "t": "チャンネル"
+ },
+ "toc/tuning": {
+  "en": "Tuning",
+  "t": "チューニング"
+ },
+ "toc/control": {
+  "en": "Control",
+  "t": "コントロール"
+ },
+ "toc/files": {
+  "en": "Files",
+  "t": "ファイル"
+ },
+ "toc/setup": {
+  "en": "Setup",
+  "t": "設定"
+ },
+ "toc/credits": {
+  "en": "About",
+  "t": "情報"
  }
 }

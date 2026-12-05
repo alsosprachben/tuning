@@ -1165,6 +1165,10 @@ HELP['builder'] = {
         ['Halving', 'The note at which the scale is half as wide: lower numbers make the treble narrower faster.'],
         ['Two mouths from, harmonic from', 'Where the second mouth or the double-length pipes begin.'],
         ['Level, treble', 'The regulation: the whole rank up or down, and its treble tilted against its bass.'],
+        ['Hold level', 'On (as a new rank starts): a change to its pipe is heard as its colour, the rank '
+                       'kept at its loudness, as a voicer regulates a changed pipe back to its place. Off: '
+                       'its loudness follows the pipe, as the physics has it. Level and Treble regulate it '
+                       'either way.'],
         ['Treble cut-up', "The voicer's rule of a lower cut-up in the treble."],
         'DIVISIONS',
         ['ADD TO ORGAN', 'Gives your organ that division: its keyboard, its wind, its swell box. With no organ '

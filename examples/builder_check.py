@@ -173,8 +173,10 @@ def main_host(nvx, d):
     H.call({"call": "pipe_set", "id": pid, "pipe": p})
     secs, s = wait_voiced(H)
     lv2, _, c2 = held(H)
-    want(not s.get("error") and abs(c2 - c0) > 20, "its resonator's top halved: voiced in %.1f s, brightness %.0f -> %.0f Hz, "
-         "%.1f -> %.1f dB (%s)" % (secs, c0, c2, lv0, lv2, s.get("error", "ok")))
+    want(not s.get("error") and abs(c2 - c0) > 20 and abs(lv2 - lv0) < 1.0,
+         "its resonator's top halved, HOLD LEVEL on (a new rank's): voiced in %.1f s, brightness %.0f -> %.0f Hz, "
+         "its level held %.1f -> %.1f dB (%s)" % (secs, c0, c2, lv0, lv2, s.get("error", "ok")))
+    lv_held = lv2
 
     # UNDO: the pipe's change taken back -- its record, and its sound
     a_half = json.load(open(os.path.join(d, "layers.json")))["pipes"][pid]["pipe"].get("a_top")
@@ -186,6 +188,21 @@ def main_host(nvx, d):
          "UNDO: the resonator's top %s -> %s in layers.json, brightness %.0f -> %.0f Hz (was %.0f), %.1f dB (%s)"
          % (a_half, a_back, c2, c4, c0, lv4, r.get("error", "ok")))
     lv2 = lv4
+
+    # HOLD LEVEL off: the same change, its loudness the physics'
+    r = H.call({"call": "rank_set", "id": rid, "changes": {"hold": False}})
+    wait_voiced(H, 120)
+    lv5, _, _ = held(H)
+    hold_rec = json.load(open(os.path.join(d, "layers.json")))["ranks"][rid]["build"].get("hold")
+    H.call({"call": "pipe_set", "id": pid, "pipe": p})
+    secs, s = wait_voiced(H)
+    lv6, _, c6 = held(H)
+    want(not r.get("error") and hold_rec is False and abs(lv5 - lv0) < 0.5 and abs(lv6 - lv0) > 3.0 and abs(c6 - c2) < 15,
+         "HOLD LEVEL off (layers.json hold %s): the rank as it was (%.1f dB), the top halved again %.1f dB -- its "
+         "level the pipe's, %.1f dB from the held %.1f (%s)" % (hold_rec, lv5, lv6, lv6 - lv_held, lv_held,
+                                                                 r.get("error") or s.get("error") or "ok"))
+    H.call({"call": "undo"})
+    wait_voiced(H, 60)
 
     # SAVED AS IT WENT (no SAVE): organs.json the organ's record with its stops; the card closed: built
     og = json.load(open(os.path.join(d, "organs.json")))
