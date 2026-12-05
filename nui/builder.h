@@ -31,7 +31,24 @@ struct BuilderUi {
     double msg_until = 0, del_armed = 0, rm_armed = 0, wait_until = 0;
     bool was_busy = false;
     int add_pitch = 3, add_div = -1;    // (a new stop's pitch -- ADD_PITCH -- and division, -1 the template's)
+    int f_type = -1, f_len = -1;        // (the LIST's filter: PIPE_TYPE, LENGTH -- -1 any)
+    int finding = 0;                    // (its choices open over the list: 1 the types, 2 the lengths)
 };
+// (the pipe types, pipe_types.json's -- by construction, examples/pipe_types.py)
+static const struct {
+    const char *id, *name;
+} PIPE_TYPE[] = {{"principal", N_("Principal")}, {"flute", N_("Open flute")},   {"stopped", N_("Stopped flute")},
+                 {"chimney", N_("Chimney flute")}, {"conical", N_("Conical")},   {"string", N_("String")},
+                 {"trumpet", N_("Trumpet")},       {"oboe", N_("Oboe")},         {"clarinet", N_("Clarinet")},
+                 {"vox", N_("Vox humana")}};
+static const int N_PIPE_TYPE = 10;
+// (the lengths an organist names, 8' = 1: mutations among them)
+static const struct {
+    const char *name;
+    double ratio;
+} LENGTH[] = {{"32", 0.25}, {"16", 0.5}, {"10-2/3", 0.75}, {"8", 1.0}, {"5-1/3", 1.5}, {"4", 2.0},
+              {"3-1/5", 2.5}, {"2-2/3", 3.0}, {"2", 4.0}, {"1-3/5", 5.0}, {"1-1/3", 6.0}, {"1", 8.0}};
+static const int N_LENGTH = 12;
 // (a new stop's pitches: an organist's names, 8' = 1)
 static const struct {
     const char *name;
@@ -186,7 +203,8 @@ inline void bd_choice(App &a, const char *id, float cx, float cy, float w, float
                       const std::vector<std::string> &names, int now, int was, const std::function<void(int)> &set)
 {
     const int n = (int)names.size();
-    if (button(a, id, cx - w / 2, cy - h / 2, w, h, now >= 0 && now < n ? names[(size_t)now] : "?", false, true, a.tab ? 21 : 14))
+    const float fs = a.tab ? 21 : 14;   // (a long name -- a division's -- fitted to its key)
+    if (button(a, id, cx - w / 2, cy - h / 2, w, h, fit(a, a.bold, fs, now >= 0 && now < n ? names[(size_t)now] : "?", w - 14), false, true, fs))
         set((now + 1) % n);
     label_c(a, a.bold, 14, cx, cy + h / 2 + 4, SILK_DIM, label, w + 30);
     if (now != was)
@@ -421,25 +439,119 @@ inline void draw_builder(App &a)
     if (!PH || C.ppage == 0) {
         look::tray(a, X0, CY, LW, Y1 - CY, 9);
         const float rh = IP ? 40 : 46;
-        const int tap = scroll_list(a, "bdstops", X0 + 8, CY + 8, LW - 16, Y1 - CY - 16, ns, rh, C.scroll, [&](int i, float ry) {
+        // FIND: a type and a length -- the list only those; NEW one built up from the type's base pipe
+        const float fy = CY + 8, fh = IP ? 44 : 40, fw = (LW - 16 - 12) / 3;
+        const std::string tl = C.f_type < 0 ? T("ANY TYPE") : T(PIPE_TYPE[C.f_type].name);
+        const std::string ll = C.f_len < 0 ? T("ANY LENGTH") : std::string(LENGTH[C.f_len].name) + "\xe2\x80\xb2";
+        if (button(a, "bdftype", X0 + 8, fy, fw, fh, fit(a, a.bold, BS, tl, fw - 10), C.finding == 1 || C.f_type >= 0, true, BS))
+            C.finding = C.finding == 1 ? 0 : 1;
+        if (button(a, "bdflen", X0 + 14 + fw, fy, fw, fh, fit(a, a.bold, BS, ll, fw - 10), C.finding == 2 || C.f_len >= 0, true, BS))
+            C.finding = C.finding == 2 ? 0 : 2;
+        const bool can_new = C.f_type >= 0 && C.f_len >= 0 && !busy && num(&C.d, "room", 64) > 0;
+        if (button(a, "bdnew", X0 + 20 + 2 * fw, fy, fw, fh, T("NEW"), false, can_new, BS)) {
+            // (on the selected stop's division -- the keyboard being played -- else its level's rank's)
+            const int dv = C.sel >= 0 && C.sel < ns ? (int)num(&st->a[(size_t)C.sel], "division", -1) : -1;
+            J r = call(a, "{\"call\":\"draft_new\",\"type\":" + jstr(PIPE_TYPE[C.f_type].id) + ",\"pitch\":" +
+                          jnum(LENGTH[C.f_len].ratio) + ",\"division\":" + std::to_string(dv) + "}");
+            if (r.get("error"))
+                bd_say(str(&r, "error"));
+            else {
+                const std::string nm = str(&r, "name");
+                bd_take(r);
+                if (const J *st2 = bd_stops())
+                    for (size_t i = 0; i < st2->a.size(); i++)
+                        if (str(&st2->a[i], "name") == nm)
+                            C.sel = (int)i;
+                bd_pick_rank();
+                C.d.o["busy"] = sess::boolean(true);
+                C.wait_until = ImGui::GetTime() + 60;
+                std::string dn;
+                if (const J *st2 = bd_stops(); st2 && C.sel >= 0 && C.sel < (int)st2->a.size())
+                    if (const J *dvs = C.d.get("divisions"); dvs && dvs->is(J::ARR)) {
+                        const int d = (int)num(&st2->a[(size_t)C.sel], "division", -1);
+                        if (d >= 0 && d < (int)dvs->a.size() && dvs->a[(size_t)d].is(J::STR))
+                            dn = dvs->a[(size_t)d].s;
+                    }
+                bd_say(dn.empty() ? TF("Added {0}: voicing it for its pitch.", {nm})
+                                  : TF("Added {0} to the {1}: voicing it for its pitch.", {nm, dn}));
+                C.page = 0;
+                if (PH)
+                    C.ppage = 1;
+                return;
+            }
+        }
+        const float ly = fy + fh + 8;
+        if (C.finding) {                // (the choices, in place of the list: a tap chooses and shuts them)
+            float y = ly + 4;
+            std::vector<std::string> words{C.finding == 1 ? T("ANY TYPE") : T("ANY LENGTH")};
+            std::vector<bool> lit{(C.finding == 1 ? C.f_type : C.f_len) < 0};
+            const int n = C.finding == 1 ? N_PIPE_TYPE : N_LENGTH;
+            for (int i = 0; i < n; i++) {
+                words.push_back(C.finding == 1 ? T(PIPE_TYPE[i].name) : std::string(LENGTH[i].name) + "\xe2\x80\xb2");
+                lit.push_back(i == (C.finding == 1 ? C.f_type : C.f_len));
+            }
+            // (the card's own keys, wrapped as the words need)
+            int h = -1;
+            const float ch = IP ? 44 : 34;
+            float cx = X0 + 12;
+            for (size_t i = 0; i < words.size(); i++) {
+                const float cw = std::max(IP ? 60.0f : 44.0f, text_w(a, a.font, BS, words[i]) + 22);
+                if (cx > X0 + 12 && cx + cw > X0 + LW - 12) {
+                    cx = X0 + 12;
+                    y += ch + 6;
+                }
+                if (button(a, ((C.finding == 1 ? "bdft" : "bdfl") + std::to_string(i)).c_str(), cx, y, cw, ch, words[i], lit[i], true, BS))
+                    h = (int)i;
+                cx += cw + 6;
+            }
+            if (h >= 0) {
+                (C.finding == 1 ? C.f_type : C.f_len) = h - 1;
+                C.finding = 0;
+                C.scroll = 0;
+            }
+            if (PH)
+                return;
+        } else {
+        // (the stops that match: a filter set, only ranks of that type and length)
+        std::vector<int> shown;
+        for (int i = 0; i < ns; i++) {
             const J &s = st->a[(size_t)i];
-            const bool sel = i == C.sel, voiceable = !str(&s, "voice").empty();
+            if (C.f_type >= 0 && str(&s, "type") != PIPE_TYPE[C.f_type].id)
+                continue;
+            if (C.f_len >= 0 && (str(&s, "type").empty() || std::fabs(num(&s, "pitch", 0) / LENGTH[C.f_len].ratio - 1) > 1e-3))
+                continue;
+            shown.push_back(i);
+        }
+        if (shown.empty()) {
+            float y = ly + 8;
+            for (const auto &l : wrap(a, a.font, 14, C.f_type >= 0 && C.f_len >= 0
+                                                         ? T("None on this organ: NEW builds one from the type's base pipe.")
+                                                         : T("None on this organ."), LW - 32)) {
+                text(a, a.font, 14, X0 + 16, y, SILK_DIM, l);
+                y += a.lh(14) + 3;
+            }
+        }
+        const int tap0 = scroll_list(a, "bdstops", X0 + 8, ly, LW - 16, Y1 - ly - 8, (int)shown.size(), rh, C.scroll, [&](int j, float ry) {
+            const J &s = st->a[(size_t)shown[(size_t)j]];
+            const bool sel = shown[(size_t)j] == C.sel, voiceable = !str(&s, "voice").empty();
             look::latch(a, X0 + 8, ry + 2, LW - 24, rh - 4, sel);
             std::string lb = str(&s, "label");
             if (lb.empty())
                 lb = str(&s, "name");
-            text(a, a.font, IP ? 21 : 21, X0 + 20, ry + (rh - a.lh(21)) / 2, voiceable ? LCD : SILK_DIM, fit(a, a.font, 21, lb, LW - 120));
+            text(a, a.font, 21, X0 + 20, ry + (rh - a.lh(21)) / 2, voiceable ? LCD : SILK_DIM, fit(a, a.font, 21, lb, LW - 120));
             const std::string k = flag(&s, "voiced") ? T("voiced") : str(&s, "kind") == "coupler" ? T("coupler")
                                                                   : str(&s, "kind") == "tremulant" ? T("tremulant") : "";
             if (!k.empty())
                 text(a, a.font, 14, X0 + LW - 24 - text_w(a, a.font, 14, k) - 8, ry + (rh - a.lh(14)) / 2,
                      flag(&s, "voiced") ? OWN : SILK_DIM, k);
         });
+        const int tap = tap0 >= 0 ? shown[(size_t)tap0] : -1;
         if (tap >= 0 && tap != C.sel) {
             C.sel = tap;
             bd_pick_rank();
             if (PH)
                 C.ppage = 1;
+        }
         }
         if (PH)
             return;
@@ -459,7 +571,10 @@ inline void draw_builder(App &a)
         KY0 = CY + 60;
     }
     if (C.sel < 0) {
-        text(a, a.font, 14, RX + 12, KY0 + 6, SILK_DIM, T("Choose a stop."));
+        for (const auto &l : wrap(a, a.font, 14, T("Choose a stop, or a type and a length: NEW builds one from its pipe."), RW - 24)) {
+            text(a, a.font, 14, RX + 12, KY0 + 6, SILK_DIM, l);
+            KY0 += a.lh(14) + 3;
+        }
         return;
     }
     const J &s = st->a[(size_t)C.sel];
@@ -507,7 +622,7 @@ inline void draw_builder(App &a)
                 text(a, a.bold, 14, RX + 12, y, SILK, T("A NEW STOP FROM THIS RANK"));
                 y += LH + 4;
             }
-            const float cw2 = IP ? 150 : 190, bh = BH;
+            const float cw2 = IP ? 120 : 150, dw2 = 300, bh = BH;     // (the pitch's key; the division's, its names long)
             std::vector<std::string> pn;
             for (int i = 0; i < N_ADD_PITCH; i++)
                 pn.push_back(std::string(ADD_PITCH[i].name) + "\xe2\x80\xb2");
@@ -524,9 +639,9 @@ inline void draw_builder(App &a)
             const float cy2 = y + bh / 2;
             bd_choice(a, "bdaddp", RX + 12 + cw2 / 2, cy2, cw2, bh, T("Pitch"), pn, C.add_pitch, C.add_pitch,
                       [&](int i) { C.add_pitch = i; });
-            bd_choice(a, "bdaddd", RX + 24 + cw2 * 1.5f, cy2, cw2, bh, T("Division"), dn, C.add_div, C.add_div,
+            bd_choice(a, "bdaddd", RX + 24 + cw2 + dw2 / 2, cy2, dw2, bh, T("Division"), dn, C.add_div, C.add_div,
                       [&](int i) { C.add_div = i; });
-            if (button(a, "bdadd", RX + 36 + cw2 * 2, y, IP ? 150 : 190, bh, T("ADD"), false, room > 0 && !busy, BS)) {
+            if (button(a, "bdadd", RX + 36 + cw2 + dw2, y, IP ? 150 : 190, bh, T("ADD"), false, room > 0 && !busy, BS)) {
                 J r = call(a, "{\"call\":\"draft_add\",\"stop\":" + jstr(str(&s, "name")) + ",\"pitch\":" +
                               jnum(ADD_PITCH[C.add_pitch].ratio) + ",\"division\":" + std::to_string(C.add_div) + "}");
                 if (r.get("error"))

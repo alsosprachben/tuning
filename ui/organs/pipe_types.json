@@ -1,0 +1,141 @@
+{
+ "types": [
+  "principal",
+  "flute",
+  "stopped",
+  "chimney",
+  "conical",
+  "string",
+  "trumpet",
+  "oboe",
+  "clarinet",
+  "vox"
+ ],
+ "base": {
+  "principal": {
+   "kind": "flue",
+   "pipe": {
+    "at_hz": 65.406,
+    "d": 0.133096,
+    "mouth": 0.25,
+    "cutup": 0.32,
+    "flue": 0.015,
+    "end": "open",
+    "offset": 1.0
+   }
+  },
+  "flute": {
+   "kind": "flue",
+   "pipe": {
+    "at_hz": 65.406,
+    "d": 0.11264561115258197,
+    "mouth": 0.24986371019185333,
+    "cutup": 0.3333333333333333,
+    "flue": 0.015,
+    "end": "open",
+    "offset": 1.0,
+    "wood": true,
+    "mouths": 2
+   }
+  },
+  "stopped": {
+   "kind": "flue",
+   "pipe": {
+    "at_hz": 65.406,
+    "d": 0.08903151086287484,
+    "mouth": 0.2499151084892585,
+    "cutup": 0.6,
+    "flue": 0.015,
+    "end": "stopped",
+    "wood": true,
+    "offset": 1.0
+   }
+  },
+  "chimney": {
+   "kind": "flue",
+   "pipe": {
+    "at_hz": 65.406,
+    "d": 0.1136891953423022,
+    "mouth": 0.25,
+    "cutup": 0.5,
+    "flue": 0.015,
+    "end": "chimney",
+    "chimney": [
+     0.4,
+     0.25
+    ],
+    "offset": 1.0
+   }
+  },
+  "conical": {
+   "kind": "flue",
+   "pipe": {
+    "at_hz": 65.406,
+    "d": 0.081407,
+    "mouth": 0.2222222222222222,
+    "cutup": 0.25,
+    "flue": 0.015,
+    "end": "conical",
+    "offset": 1.0,
+    "taper": 0.5,
+    "morph": true
+   }
+  },
+  "string": {
+   "kind": "flue",
+   "pipe": {
+    "at_hz": 65.406,
+    "d": 0.089154,
+    "mouth": 0.25,
+    "cutup": 0.25,
+    "flue": 0.015,
+    "end": "open",
+    "offset": 1.0,
+    "morph": true
+   }
+  },
+  "trumpet": {
+   "kind": "reed",
+   "pipe": {
+    "at_hz": 65.406,
+    "form": "cone",
+    "length": 0.95,
+    "a_top": 0.05,
+    "a_in": 0.012
+   }
+  },
+  "oboe": {
+   "kind": "reed",
+   "pipe": {
+    "at_hz": 65.406,
+    "form": "cone",
+    "length": 0.95,
+    "a_top": 0.03,
+    "a_in": 0.008,
+    "curve": 0.02
+   }
+  },
+  "clarinet": {
+   "kind": "reed",
+   "pipe": {
+    "at_hz": 65.406,
+    "form": "cylinder",
+    "length": 0.5,
+    "a_cyl": 0.016
+   }
+  },
+  "vox": {
+   "kind": "reed",
+   "pipe": {
+    "at_hz": 65.406,
+    "form": "cylinder",
+    "length": 0.25,
+    "a_cyl": 0.02,
+    "tune_to": 2.0,
+    "st_hilaire": 1.5,
+    "tune_tongue": true,
+    "tongue_tune": 0.8
+   }
+  }
+ }
+}

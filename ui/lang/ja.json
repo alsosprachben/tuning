@@ -1106,5 +1106,22 @@
  "Added {0}: voicing it for its pitch.": "{0}を追加:その音高に整音中。",
  "Room for 1 more stop.": "あと1ストップ追加できます。",
  "Room for {0} more stops.": "あと{0}ストップ追加できます。",
- "No room for more stops: the organ's stop word is full.": "これ以上ストップを追加できません:オルガンのストップワードが満杯です。"
+ "No room for more stops: the organ's stop word is full.": "これ以上ストップを追加できません:オルガンのストップワードが満杯です。",
+ "Principal": "プリンシパル",
+ "Open flute": "開管フルート",
+ "Stopped flute": "閉管フルート",
+ "Chimney flute": "ロールフルート",
+ "Conical": "円錐管",
+ "String": "弦楽系",
+ "Trumpet": "トランペット",
+ "Oboe": "オーボエ",
+ "Clarinet": "クラリネット",
+ "Vox humana": "ヴォクス・フマーナ",
+ "ANY TYPE": "種類すべて",
+ "ANY LENGTH": "フィートすべて",
+ "NEW": "新規",
+ "Added {0} to the {1}: voicing it for its pitch.": "{0}を追加({1}):その音高に整音中。",
+ "None on this organ: NEW builds one from the type's base pipe.": "このオルガンにはありません:新規でこの種類の基本パイプから作ります。",
+ "None on this organ.": "このオルガンにはありません。",
+ "Choose a stop, or a type and a length: NEW builds one from its pipe.": "ストップを選ぶか、種類とフィートを選んでください:新規でそのパイプから作ります。"
 }

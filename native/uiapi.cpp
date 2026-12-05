@@ -2134,6 +2134,16 @@ extern "C" char *nv_ui_call(nv_host *h, nv_ui_watch *w, const char *req)
             r.o["name"] = sess::str(name);
             r.o["draft"] = h->draft_state(true);
         }
+    } else if (call == "draft_new") {          // {type (pipe_types.json), pitch (8' = 1), division}: built up, voiced at once
+        const J *ty = q.get("type"), *pt = q.get("pitch"), *dv = q.get("division");
+        std::string err, name;
+        if (!ty || !ty->is(J::STR) || !pt || !h->draft_new(ty->s, pt->d(1.0), dv ? dv->i(-1) : -1, name, err)) {
+            ok = false;
+            r.o["error"] = sess::str(err.empty() ? "not added" : err);
+        } else {
+            r.o["name"] = sess::str(name);
+            r.o["draft"] = h->draft_state(true);
+        }
     } else if (call == "draft_save") {         // {name?}: written as one of mine (organs.json)
         const J *nm = q.get("name");
         std::string err;

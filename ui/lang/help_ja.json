@@ -4386,5 +4386,41 @@
  "builder/terms/29/1": {
   "en": "Press twice: the stop leaves the organ (its rank with it, where no other stop draws it).",
   "t": "2回押すとストップがオルガンから外れます（他のストップが使っていなければ、そのランクも）。"
+ },
+ "builder/terms/30": {
+  "en": "NEW STOPS",
+  "t": "新しいストップ"
+ },
+ "builder/terms/31/0": {
+  "en": "Type, length",
+  "t": "種類、フィート"
+ },
+ "builder/terms/31/1": {
+  "en": "Over the list: the stops of one pipe type (principal, flutes, string, reeds ...) and one length (32′ to 1′, mutations too). The list shows only those.",
+  "t": "リストの上:パイプの種類(プリンシパル、フルート、弦楽系、リード…)とフィート(32′から1′、ミューテーションも)を選ぶと、それだけを表示します。"
+ },
+ "builder/terms/32/0": {
+  "en": "NEW",
+  "t": "新規"
+ },
+ "builder/terms/32/1": {
+  "en": "With a type and a length chosen: a new stop built from that type's base pipe -- the middle of the published scales -- on the chosen stop's division, its level set like the organ's own ranks of that type. Voiced at once; then turn its knobs.",
+  "t": "種類とフィートを選ぶと:その種類の基本パイプ(公表された寸法の中央値)から新しいストップを作り、選んだストップの鍵盤部に置き、音量はオルガンの同種の列に合わせます。すぐに整音され、その後ノブで調整できます。"
+ },
+ "builder/terms/33/0": {
+  "en": "ADD",
+  "t": "追加"
+ },
+ "builder/terms/33/1": {
+  "en": "On the STOP page: a copy of the chosen stop's rank at another length, on a division of your choice.",
+  "t": "ストップのページ:選んだストップの列を別のフィートで複製し、好きな鍵盤部に置きます。"
+ },
+ "builder/terms/34/0": {
+  "en": "Room",
+  "t": "空き"
+ },
+ "builder/terms/34/1": {
+  "en": "A console has room for a few more stops (7 to each controller of its stop word); the STOP page says how many.",
+  "t": "コンソールにはあと数ストップ分の空きがあります(ストップワードのコントローラー1つにつき7つ)。ストップのページに残り数が出ます。"
  }
 }

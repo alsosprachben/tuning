@@ -1152,6 +1152,16 @@ HELP['builder'] = {
         'STOP',
         ['RENAME…', "The stop's name on the card and in the STOPS card."],
         ['REMOVE', 'Press twice: the stop leaves the organ (its rank with it, where no other stop draws it).'],
+        'NEW STOPS',
+        ['Type, length', 'Over the list: the stops of one pipe type (principal, flutes, string, reeds ...) and '
+                         'one length (32′ to 1′, mutations too). The list shows only those.'],
+        ['NEW', 'With a type and a length chosen: a new stop built from that type\'s base pipe -- the middle of '
+                "the published scales -- on the chosen stop's division, its level set like the organ's own "
+                'ranks of that type. Voiced at once; then turn its knobs.'],
+        ['ADD', "On the STOP page: a copy of the chosen stop's rank at another length, on a division of your "
+                'choice.'],
+        ['Room', "A console has room for a few more stops (7 to each controller of its stop word); the STOP "
+                 'page says how many.'],
     ],
 }
 

@@ -18,6 +18,8 @@ Through the host library in step (ctypes, no device, --dry), as the app:
   revert    draft_revert: every rank as opened, nothing voiced;
   new stop  the Major Flute's rank copied at 4' (draft_add): voiced for its pitch, on the STOPS card,
             drawn alone an octave up; removed, the organ as it was;
+  built up  every stop's pipe type the device's and pipe_types.py's alike; a stopped flute 4'
+            from its base pipe (draft_new): voiced, an octave up; removed, the organ as it was;
   reference the Major Principal's cut-up raised: every rank whose speech is scaled from its
             ("modes") follows, the rest kept; put back, every rank as opened to the bit.
 
@@ -165,6 +167,45 @@ def main_host(nvx, d):
         full = r.get("draft", {})
         want(len(full.get("stops", [])) == len(first["stops"]) and full.get("room") == 2,
              "removed: %d stops again, room for %s" % (len(full.get("stops", [])), full.get("room")))
+        H.call({"call": "draft_revert"})
+        H.render(1.0)
+
+    # BUILT UP: each stop's pipe type as the device gives it, the Python classifier's; a stopped flute 4'
+    # from its type's base pipe, voiced, an octave up drawn alone; removed, the organ as it was
+    import pipe_types as PT
+    full = H.call({"call": "draft"})["draft"]
+    off = [x["name"] for x in full["stops"] if x.get("type") and x["type"] != PT.type_of(full["ranks"][x["voice"]]["build"])]
+    typed = sum(1 for x in full["stops"] if x.get("type"))
+    want(not off and typed > 40, "pipe types: %d stops typed, the device's and pipe_types.py's agree%s"
+         % (typed, "" if not off else " except " + ", ".join(off)))
+    r = H.call({"call": "draft_new", "type": "stopped", "pitch": 2.0, "division": 1})   # (keyboard I's: the part's)
+    nm = r.get("name", "")
+    want(r.get("ok", True) and nm == "stopped flute 4", "built up: %r (%s)" % (nm, r.get("error", "ok")))
+    if nm:
+        t0 = time.time()
+        while True:
+            H.render(0.1)
+            s = H.call({"call": "draft", "full": 0})["draft"]
+            if not s.get("busy") and (s.get("error") or s.get("playing")):
+                break
+            if time.time() - t0 > 300:
+                break
+        full = H.call({"call": "draft"})["draft"]
+        new = next((x for x in full["stops"] if x["name"] == nm), {})
+        rk = full["ranks"].get(new.get("voice", ""), {})
+        base = json.load(open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "ui", "organs",
+                                           "pipe_types.json")))["base"]["stopped"]["pipe"]
+        want(not s.get("error") and rk.get("voiced") and new.get("type") == "stopped" and rk["build"]["pipe"] == base,
+             "voiced from the base pipe in %.1f s: type %s, gain %.4g (%s)"
+             % (time.time() - t0, new.get("type"), rk.get("gain", 0), s.get("error", "no error")))
+        lv4, x4 = U.play(H, 0, {nm}, 2.0)
+        y = x4[int(0.25 * H.sr):]
+        f = np.fft.rfftfreq(len(y), 1.0 / H.sr)
+        P = np.abs(np.fft.rfft(y * np.hanning(len(y))))
+        peak = f[np.argmax(P * (f > 100))]
+        want(abs(peak / 523.25 - 1) < 0.03 and lv4 > -70, "drawn alone: %.1f dB, its strongest partial %.0f Hz (c'' 523)" % (lv4, peak))
+        r = H.call({"call": "draft_stop", "stop": nm, "remove": 1})
+        want(len(r.get("draft", {}).get("stops", [])) == len(first["stops"]), "removed: the organ's stops as they were")
         H.call({"call": "draft_revert"})
         H.render(1.0)
 

@@ -1106,5 +1106,22 @@
  "Added {0}: voicing it for its pitch.": "{0} ajouté : harmonisation à sa hauteur.",
  "Room for 1 more stop.": "Place pour 1 jeu de plus.",
  "Room for {0} more stops.": "Place pour {0} jeux de plus.",
- "No room for more stops: the organ's stop word is full.": "Plus de place pour d’autres jeux : le mot de registres de l’orgue est plein."
+ "No room for more stops: the organ's stop word is full.": "Plus de place pour d’autres jeux : le mot de registres de l’orgue est plein.",
+ "Principal": "Montre",
+ "Open flute": "Flûte ouverte",
+ "Stopped flute": "Bourdon",
+ "Chimney flute": "Flûte à cheminée",
+ "Conical": "Conique",
+ "String": "Gambe",
+ "Trumpet": "Trompette",
+ "Oboe": "Hautbois",
+ "Clarinet": "Clarinette",
+ "Vox humana": "Voix humaine",
+ "ANY TYPE": "TOUT TYPE",
+ "ANY LENGTH": "TOUTE HAUTEUR",
+ "NEW": "NOUVEAU",
+ "Added {0} to the {1}: voicing it for its pitch.": "{0} ajouté ({1}) : harmonisation à sa hauteur.",
+ "None on this organ: NEW builds one from the type's base pipe.": "Aucun dans cet orgue : NOUVEAU en construit un à partir du tuyau de base du type.",
+ "None on this organ.": "Aucun dans cet orgue.",
+ "Choose a stop, or a type and a length: NEW builds one from its pipe.": "Choisissez un jeu, ou un type et une hauteur : NOUVEAU en construit un à partir de son tuyau."
 }

@@ -2390,7 +2390,13 @@ struct nv_host {
     // a new stop: a copy of stop tmpl's rank (a class of its own, to voice apart) at pitch (its
     // ratio, 8' = 1), on division; voiced at once for its pitch -- its gain by the gain rule from
     // the template's. The new stop's name back in name
-    bool draft_add(const std::string &tmpl, double pitch, int division, std::string &name, std::string &err);
+    // (pipe: its pipe in place of the template's -- draft_new's; word: the new stop's name's words)
+    bool draft_add(const std::string &tmpl, double pitch, int division, std::string &name, std::string &err,
+                   const sess::J *pipe = nullptr, const std::string *word = nullptr);
+    // a new stop BUILT UP from a pipe type (pipe_types.json: principal, flute, stopped ...) at pitch
+    // (8' = 1): the type's base pipe, its rank's level, regulation and wind from the organ's rank of
+    // the same type nearest that pitch (else of the same kind) -- voiced at once
+    bool draft_new(const std::string &type, double pitch, int division, std::string &name, std::string &err);
     bool draft_save(const std::string &name, std::string &err);
     void draft_revert();
     void draft_close();

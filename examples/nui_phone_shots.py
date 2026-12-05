@@ -73,6 +73,11 @@ STATES = [  # (shot, patch, card, taps after opening)
     ('builder_pipe', dict(program=19, variation=40), 'builder', ['page 0', 'wait 300', (200, 362)]),
     ('builder_rank', dict(program=19, variation=40), 'builder', ['page 2']),
     ('builder_stop', dict(program=19, variation=40), 'builder', ['page 3']),
+    ('builder_find', dict(program=19, variation=40), 'builder', ['page 0', 'wait 300', (151, 244)]),   # (TYPE: the pipe types)
+    ('builder_filtered', dict(program=19, variation=40), 'builder', [(151, 244), 'wait 300', (400, 299), 'wait 300']),   # (Stopped flute: those)
+    ('builder_lens', dict(program=19, variation=40), 'builder', [(151, 244), 'wait 300', (400, 299), 'wait 300', (477, 242), 'wait 300']),   # (LENGTH: the lengths)
+    ('builder_none', dict(program=19, variation=40), 'builder', [(151, 244), 'wait 300', (400, 299), 'wait 300', (477, 242), 'wait 300', (737, 298), 'wait 300']),   # (2': none -- NEW lit)
+    ('builder_built', dict(program=19, variation=40), 'builder', [(679, 242), 'wait 12000']),           # (NEW: built up, voiced)
     ('builder_reopen', dict(program=19, variation=40), 'builder', [(70, 182)]),      # (ORGANS... tapped: the organs again)
     # (MOST VOICES' ANY NUMBER: its sheet, the slider dragged, SET -- Ben's brother's slider, 2026-12-03;
     #  a tap's x is the screen's less the safe area's 62)

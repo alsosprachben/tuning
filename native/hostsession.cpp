@@ -3832,7 +3832,8 @@ static std::string pitch_name(double p)
     return b;
 }
 
-bool nv_host::draft_add(const std::string &tmpl, double pitch, int division, std::string &name, std::string &err)
+bool nv_host::draft_add(const std::string &tmpl, double pitch, int division, std::string &name, std::string &err,
+                        const sess::J *pipe, const std::string *word)
 {
     std::string cls, bj;
     sess::J saved_desc, saved_first;
@@ -3877,8 +3878,8 @@ bool nv_host::draft_add(const std::string &tmpl, double pitch, int division, std
                 break;
         }
         // its name: the template's words, its pitch's number in place of the template's
-        std::string base = ts->get("label") && ts->get("label")->is(sess::J::STR) ? ts->get("label")->s : tmpl;
-        while (!base.empty() && (isdigit((unsigned char)base.back()) || base.back() == '-' || base.back() == '/' || base.back() == ' '))
+        std::string base = word ? *word : ts->get("label") && ts->get("label")->is(sess::J::STR) ? ts->get("label")->s : tmpl;
+        while (!word && !base.empty() && (isdigit((unsigned char)base.back()) || base.back() == '-' || base.back() == '/' || base.back() == ' '))
             base.pop_back();
         name = (base.empty() ? std::string("stop") : base) + " " + pitch_name(pitch);
         auto taken = [&](const std::string &n) {
@@ -3948,6 +3949,10 @@ bool nv_host::draft_add(const std::string &tmpl, double pitch, int division, std
                     if (e.is(sess::J::ARR) && e.a.size() == 2)
                         e.a[0] = sess::real(e.a[0].d() * f0);
         }
+        if (pipe) {                     // (built up: its own pipe, and the rank's construction carries it)
+            b.o["pipe"] = *pipe;
+            draft.desc.o["ranks"].o[cls].o["build"] = b;
+        }
         bj = sess::dump(b);
         draft.dirty = true;
     }
@@ -3963,6 +3968,104 @@ bool nv_host::draft_add(const std::string &tmpl, double pitch, int division, std
     sess::J b;
     sess::parse(bj, b);
     return draft_voice(cls, b, err);
+}
+
+// A PIPE's TYPE by its construction alone -- examples/pipe_types.py's type_of, kept the same
+static std::string pipe_type_of(const sess::J *b)
+{
+    if (!b)
+        return "";
+    const sess::J *p = b->get("pipe");
+    const sess::J *k = b->get("kind");
+    if (!p || !k || !k->is(sess::J::STR))
+        return "";
+    auto str_of = [&](const char *f, const char *dflt) {
+        const sess::J *v = p->get(f);
+        return v && v->is(sess::J::STR) ? v->s : std::string(dflt);
+    };
+    auto flag_of = [&](const char *f) {
+        const sess::J *v = p->get(f);
+        return v && ((v->is(sess::J::BOOL) && v->b) || (v->is(sess::J::NUM) && v->d() != 0.0));
+    };
+    if (k->s == "reed") {
+        if (str_of("form", "cone") == "cylinder")
+            return jnum(p->get("length"), 0.5) > 0.35 ? "clarinet" : "vox";
+        return p->get("curve") || jnum(p->get("a_top"), 0.05) < 0.035 ? "oboe" : "trumpet";
+    }
+    const std::string end = str_of("end", "open");
+    if (end == "stopped" || end == "chimney" || end == "conical")
+        return end;
+    if (flag_of("wood"))
+        return flag_of("morph") ? "principal" : "flute";
+    if (flag_of("morph"))
+        return "string";
+    // (its diameter at C2 by the normal scale, halving on the 17th note)
+    const double dn = jnum(p->get("d")) * std::pow(jnum(p->get("at_hz"), 65.406) / 65.406, 0.75);
+    return dn < 0.105 ? "flute" : "principal";
+}
+
+bool nv_host::draft_new(const std::string &type, double pitch, int division, std::string &name, std::string &err)
+{
+    sess::J T;
+    const sess::J *bp = nullptr;
+    if (sess::load(ui_file("organs/pipe_types.json"), T))
+        if (const sess::J *base = T.get("base"))
+            bp = base->get(type);
+    if (!bp || !bp->get("pipe") || !bp->get("kind")) {
+        err = "no such pipe type";
+        return false;
+    }
+    const std::string kind = bp->get("kind")->s;
+    // (its rank's level, regulation and wind: the organ's rank of this type nearest the pitch, else of this kind)
+    std::string tmpl;
+    int tdiv = 0;
+    {
+        std::lock_guard<std::mutex> lk(draft_mu);
+        if (!draft.on) {
+            err = "no organ open";
+            return false;
+        }
+        const sess::J *ss = draft.desc.get("stops");
+        const sess::J *nm = draft.desc.get("name");
+        double best = 1e9;
+        int best_tier = 9;
+        if (ss && ss->is(sess::J::ARR))
+            for (const sess::J &x : ss->a) {
+                const sess::J *kd = x.get("kind");
+                if (!kd || kd->s != "rank")
+                    continue;
+                const sess::J *rc = x.get("rank");
+                const std::string cls = rc && rc->is(sess::J::STR) ? rc->s : nm && nm->is(sess::J::STR) ? nm->s : "";
+                const sess::J *r = rank_in(draft.desc, cls);
+                const sess::J *b = r ? r->get("build") : nullptr;
+                const sess::J *bk = b ? b->get("kind") : nullptr;
+                if (!b || !bk || bk->s != kind)
+                    continue;
+                const int tier = pipe_type_of(b) == type ? 0 : 1;
+                const double dist = std::fabs(std::log(jnum(x.get("pitch"), 1.0) / pitch));
+                if (tier < best_tier || (tier == best_tier && dist < best)) {
+                    best_tier = tier;
+                    best = dist;
+                    tmpl = x.get("name")->s;
+                    tdiv = (int)jnum(x.get("division"), 0.0);
+                }
+            }
+    }
+    if (tmpl.empty()) {
+        err = kind == "reed" ? "this organ has no reed to set a new reed's level from"
+                             : "this organ has no flue rank to set a new rank's level from";
+        return false;
+    }
+    static const struct {
+        const char *t, *w;
+    } W[] = {{"principal", "principal"}, {"flute", "open flute"},   {"stopped", "stopped flute"}, {"chimney", "chimney flute"},
+             {"conical", "conical"},     {"string", "string"},      {"trumpet", "trumpet"},       {"oboe", "oboe"},
+             {"clarinet", "clarinet"},   {"vox", "vox humana"}};
+    std::string word = type;
+    for (const auto &x : W)
+        if (type == x.t)
+            word = x.w;
+    return draft_add(tmpl, pitch, division < 0 ? tdiv : division, name, err, bp->get("pipe"), &word);
 }
 
 bool nv_host::draft_save(const std::string &name, std::string &err)
@@ -4067,6 +4170,11 @@ sess::J nv_host::draft_state(bool full)
             if (ranked) {
                 e.o["voice"] = sess::str(cls);  // (the rank it voices: the host's own where it names none)
                 e.o["voiced"] = sess::boolean(draft.delta.count(cls) > 0);
+                const sess::J *r = rank_in(draft.desc, cls);
+                if (kd->s == "rank" && r) {     // (its pipe's type and its pitch: the LIST's filter)
+                    e.o["type"] = sess::str(pipe_type_of(r->get("build")));
+                    e.o["pitch"] = sess::real(jnum(x.get("pitch"), 1.0));
+                }
             }
             st.a.push_back(e);
         }

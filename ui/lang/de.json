@@ -1106,5 +1106,22 @@
  "Added {0}: voicing it for its pitch.": "{0} hinzugefügt: wird für seine Tonhöhe intoniert.",
  "Room for 1 more stop.": "Platz für 1 weiteres Register.",
  "Room for {0} more stops.": "Platz für {0} weitere Register.",
- "No room for more stops: the organ's stop word is full.": "Kein Platz für weitere Register: das Registerwort der Orgel ist voll."
+ "No room for more stops: the organ's stop word is full.": "Kein Platz für weitere Register: das Registerwort der Orgel ist voll.",
+ "Principal": "Prinzipal",
+ "Open flute": "Offene Flöte",
+ "Stopped flute": "Gedackt",
+ "Chimney flute": "Rohrflöte",
+ "Conical": "Konisch",
+ "String": "Streicher",
+ "Trumpet": "Trompete",
+ "Oboe": "Oboe",
+ "Clarinet": "Klarinette",
+ "Vox humana": "Vox humana",
+ "ANY TYPE": "JEDE BAUART",
+ "ANY LENGTH": "JEDE FUSSLAGE",
+ "NEW": "NEU",
+ "Added {0} to the {1}: voicing it for its pitch.": "{0} hinzugefügt ({1}): wird für seine Tonhöhe intoniert.",
+ "None on this organ: NEW builds one from the type's base pipe.": "Keines in dieser Orgel: NEU baut eines aus der Grundpfeife der Bauart.",
+ "None on this organ.": "Keines in dieser Orgel.",
+ "Choose a stop, or a type and a length: NEW builds one from its pipe.": "Wählen Sie ein Register, oder eine Bauart und eine Fußlage: NEU baut eines aus ihrer Pfeife."
 }

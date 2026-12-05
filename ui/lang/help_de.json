@@ -4386,5 +4386,41 @@
  "builder/terms/29/1": {
   "en": "Press twice: the stop leaves the organ (its rank with it, where no other stop draws it).",
   "t": "Zweimal drücken: Das Register verlässt die Orgel (seine Reihe mit ihm, wo kein anderes Register sie zieht)."
+ },
+ "builder/terms/30": {
+  "en": "NEW STOPS",
+  "t": "NEUE REGISTER"
+ },
+ "builder/terms/31/0": {
+  "en": "Type, length",
+  "t": "Bauart, Fußlage"
+ },
+ "builder/terms/31/1": {
+  "en": "Over the list: the stops of one pipe type (principal, flutes, string, reeds ...) and one length (32′ to 1′, mutations too). The list shows only those.",
+  "t": "Über der Liste: die Register einer Pfeifenbauart (Prinzipal, Flöten, Streicher, Zungen …) und einer Fußlage (32′ bis 1′, auch Aliquoten). Die Liste zeigt nur diese."
+ },
+ "builder/terms/32/0": {
+  "en": "NEW",
+  "t": "NEU"
+ },
+ "builder/terms/32/1": {
+  "en": "With a type and a length chosen: a new stop built from that type's base pipe -- the middle of the published scales -- on the chosen stop's division, its level set like the organ's own ranks of that type. Voiced at once; then turn its knobs.",
+  "t": "Mit gewählter Bauart und Fußlage: ein neues Register aus der Grundpfeife dieser Bauart – der Mitte der veröffentlichten Mensuren – im Werk des gewählten Registers, seine Lautstärke wie die der orgeleigenen Reihen dieser Bauart. Sofort intoniert; dann drehen Sie seine Regler."
+ },
+ "builder/terms/33/0": {
+  "en": "ADD",
+  "t": "HINZUFÜGEN"
+ },
+ "builder/terms/33/1": {
+  "en": "On the STOP page: a copy of the chosen stop's rank at another length, on a division of your choice.",
+  "t": "Auf der Seite REGISTER: eine Kopie der Reihe des gewählten Registers in einer anderen Fußlage, in einem Werk Ihrer Wahl."
+ },
+ "builder/terms/34/0": {
+  "en": "Room",
+  "t": "Platz"
+ },
+ "builder/terms/34/1": {
+  "en": "A console has room for a few more stops (7 to each controller of its stop word); the STOP page says how many.",
+  "t": "Ein Spieltisch hat Platz für einige weitere Register (7 je Controller seines Registerworts); die Seite REGISTER sagt, wie viele."
  }
 }

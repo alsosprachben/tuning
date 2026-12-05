@@ -90,7 +90,6 @@ EXTRA = {
     ("laptop", "play", "lead"): [("vel", [(1184, 364)])],          # (VEL: how hard a touch plays, the keys and pads alike or not)
     ("laptop", "play", "kit"): [("vel", [(1656, 364)]), ("key", [(1656, 364), "press 110 470 200", (1824, 364)])],   # (VEL; VEL shut, a pad struck, then KEY)
     ("laptop", "play", "userkit"): [("key", ["press 110 480 200", (1824, 364)])],
-    ("laptop", "setup", "lead"): [("device", [(1606, 419)])],          # (the right column's DEVICE key)
     ("ipad", "seq", "kit"): [("play", [(90, 285)]), ("stopped", [(90, 285)])],
     ("laptop", "seq", "kit"): [("play", [(119, 430)]), ("stopped", [(119, 430)])],
     ("laptop", "effects", "lead"): [("series", [(138, 542)]), ("multi", [(320, 542)]), ("parallel", [(518, 542)]),
@@ -189,8 +188,9 @@ def tour(nvx, out, layout, session, ps, keep_ppm):
                 shots.append(ppm)
     # THE ORGAN BUILDER: the organs to open; then a copy of Audsley's opened on part 1, its Major
     # Flute's pipe, rank and stop pages, and (the laptop's, where the list shows it) the Trumpet's pipe
-    B = {"laptop": dict(row=(200, 481, 46), pages=[(676, 480), (882, 480), (1088, 480)]),
-         "ipad": dict(row=(150, 348, 40), pages=[(457, 350), (613, 350), (769, 350)])}[layout]
+    # (the list under its FIND row -- TYPE, LENGTH, NEW: find is TYPE's centre)
+    B = {"laptop": dict(row=(200, 529, 46), pages=[(676, 480), (882, 480), (1088, 480)], find=(124, 478)),
+         "ipad": dict(row=(150, 400, 40), pages=[(457, 350), (613, 350), (769, 350)], find=(80, 350))}[layout]
 
     def shot(nm):
         ppm = os.path.join(d, "builder_%s.ppm" % nm)
@@ -209,6 +209,9 @@ def tour(nvx, out, layout, session, ps, keep_ppm):
     if layout == "laptop":
         steps += ["tap %.0f %.0f" % B["pages"][0], "tap %.0f %.0f" % (x0, y0 + 11 * rh), "wait 400"]
         shot("trumpet_pipe")
+    steps += ["tap %.0f %.0f" % B["find"], "wait 400"]
+    shot("find_types")
+    steps += ["tap %.0f %.0f" % B["find"], "wait 300"]
     x, y = help_xy(layout)
     ppm = os.path.join(d, "help.ppm")
     steps += ["tap %.0f %.0f" % (x, y), "wait 500", "shot " + ppm, "quit"]
