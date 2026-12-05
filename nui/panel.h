@@ -71,6 +71,11 @@ inline void field_set(App &a, int i, int v)
     default: part_set(a, r, "channel", v - 1); break;
     }
 }
+// (a field's label: LEVEL and KEY a console's on a keyboard part -- console_label)
+inline std::string field_label(App &a, int i)
+{
+    return i == 0 || i == 5 ? console_label(a, a.row, T(FIELDS[i].label)) : std::string(T(FIELDS[i].label));
+}
 inline std::string field_text(int i, int v)
 {
     switch (i) {
@@ -274,7 +279,9 @@ inline void draw_display(App &a)
         const float fx = X + 14 + i * (fw + 8), fy = Y + 80;
         float v = (float)field_get(a, i);
         const int f = lcd_field(a, FIELDS[i].label, fx, fy, fw, 52, v, (float)FIELDS[i].lo, (float)FIELDS[i].hi,
-                                T(FIELDS[i].label), field_text(i, (int)v), a.field == i, 21, i == 0 ? 0.5f : 1.0f);
+                                field_label(a, i), field_text(i, (int)v), a.field == i, 21, i == 0 ? 0.5f : 1.0f);
+        if (i == 0 || i == 5)               // (a keyboard part's: its console's, greyed)
+            console_veil(a, a.row, fx, fy, fw, 52);
         if (f & (K_TAP | K_ACTIVE))
             a.field = i;
         if (f & K_CHANGED)
@@ -318,7 +325,7 @@ inline void draw_keys(App &a)
     if (steps && p)
         field_set(a, a.field, field_get(a, a.field) + steps);
     look::dial_cap(a, cx, cy, r, a.jog.rot);
-    text_c(a, a.bold, 14, cx, cy + r + 10, LCD, T(FIELDS[a.field].label));
+    text_c(a, a.bold, 14, cx, cy + r + 10, LCD, field_label(a, a.field));
 }
 
 // ---- THE iPad's PANEL (App::tab: a 1133x744-point canvas, its text half
@@ -365,7 +372,9 @@ inline void draw_display_tab(App &a)
         const float fx = X + 8 + i * (fw + 5), fy = Y + 50;
         float v = (float)field_get(a, i);
         const int f = lcd_field(a, FIELDS[i].label, fx, fy, fw, 46, v, (float)FIELDS[i].lo, (float)FIELDS[i].hi,
-                                T(FIELDS[i].label), field_text(i, (int)v), a.field == i, 21, i == 0 ? 0.5f : 1.0f);
+                                field_label(a, i), field_text(i, (int)v), a.field == i, 21, i == 0 ? 0.5f : 1.0f);
+        if (i == 0 || i == 5)               // (a keyboard part's: its console's, greyed)
+            console_veil(a, a.row, fx, fy, fw, 46);
         if (f & (K_TAP | K_ACTIVE))
             a.field = i;
         if (f & K_CHANGED)
@@ -443,7 +452,9 @@ inline void draw_display_phone(App &a)
         const float fx = FX + 4 + i * (fw + 4);
         float v = (float)field_get(a, i);
         const int f = lcd_field(a, FIELDS[i].label, fx, FY + 4, fw, 36, v, (float)FIELDS[i].lo, (float)FIELDS[i].hi,
-                                T(FIELDS[i].label), field_text(i, (int)v), a.field == i, 21, i == 0 ? 0.5f : 1.0f);
+                                field_label(a, i), field_text(i, (int)v), a.field == i, 21, i == 0 ? 0.5f : 1.0f);
+        if (i == 0 || i == 5)               // (a keyboard part's: its console's, greyed)
+            console_veil(a, a.row, fx, FY + 4, fw, 36);
         if (f & (K_TAP | K_ACTIVE))
             a.field = i;
         if (f & K_CHANGED)
@@ -483,7 +494,7 @@ inline void draw_corner_jog(App &a)
     look::dial_cap(a, dcx, dcy, dr, a.jog.rot);
     dl()->PopClipRect();
     // (the field it turns, small, above it in the strip)
-    const std::string lb = T(FIELDS[a.field].label);
+    const std::string lb = field_label(a, a.field);
     const float tw = text_w(a, a.bold, 14, lb) * k;
     text(a, a.bold, 14, (sr + (W - sr - tw) / 2 - a.org.x) / k, (cy - Rc - 6 - a.lh(14) * k - a.org.y) / k, LCD, lb);
 }
@@ -510,7 +521,7 @@ inline void draw_keys_tab(App &a)
     if (steps && p)
         field_set(a, a.field, field_get(a, a.field) + steps);
     look::dial_cap(a, cx, cy, r, a.jog.rot);
-    text_c(a, a.bold, 14, cx, cy + r + 6, LCD, T(FIELDS[a.field].label));
+    text_c(a, a.bold, 14, cx, cy + r + 6, LCD, field_label(a, a.field));
 }
 
 }  // namespace nui

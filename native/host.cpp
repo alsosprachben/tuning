@@ -5396,6 +5396,12 @@ std::vector<panel::PartRow> nv_host::part_rows()
         r.hi = pa.hi;
         r.tr = pa.tr;
         r.level = pa.level;
+        if (r.joined >= 0)                      // (a keyboard part: its console's -- the first part's level and transpose, which it plays at)
+            for (const PartAt &o : pats)
+                if (!o.gone && o.pid == pa.joined) {
+                    r.tr = o.tr;
+                    r.level = o.level;
+                }
         r.muted = pa.muted;
         r.solo = pa.solo ? 1 : solo_n.load() > 0 ? 2 : 0;
         r.touch_fixed = pa.fixed < 0 ? !nv_part_patch_touch_sensitive(part, pa.pi) : pa.fixed != 0;
@@ -5439,11 +5445,26 @@ void nv_host::part_set(size_t row, int channel, int lo, int hi, int tr, double l
     unsigned excl;
     bool psolo;
     std::vector<int> kbd;
+    size_t own = (size_t)-1;                    // (a keyboard part's level or transpose: its console's, the first part's)
+    int own_ch = 0, own_lo = 0, own_hi = 127, own_tr = 0;
+    double own_level = 0.0;
+    bool own_muted = false;
     {
         std::lock_guard<std::mutex> lk(parts_mu);
         if (row >= pats.size() || pats[row].gone)
             return;
         PartAt &pa = pats[row];
+        if (pa.joined >= 0)
+            for (size_t o = 0; o < pats.size(); o++)
+                if (!pats[o].gone && pats[o].pid == pa.joined && o != row) {
+                    own = o;
+                    own_ch = pats[o].channel, own_lo = pats[o].lo, own_hi = pats[o].hi, own_muted = pats[o].muted;
+                    if (tr == pats[o].tr && level == pats[o].level)
+                        own = (size_t)-1;           // (unchanged: the console's left as it is)
+                    own_tr = tr, own_level = level;
+                    tr = pa.tr, level = pa.level;   // (the keyboard part's own kept, for when it leaves)
+                    break;
+                }
         pa.channel = channel;
         pa.lo = lo;
         pa.hi = hi;
@@ -5468,6 +5489,8 @@ void nv_host::part_set(size_t row, int channel, int lo, int hi, int tr, double l
         nv_part_patch_level(part, pi, level, out);
         console_settle();                   // (a keyboard part's channel or mute: its console's keyboards)
     });
+    if (own != (size_t)-1)
+        part_set(own, own_ch, own_lo, own_hi, own_tr, own_level, own_muted);
 }
 
 // AN ORGAN CONSOLE's KEYBOARDS (live's Part.keyboards): the channel each is

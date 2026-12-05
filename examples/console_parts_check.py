@@ -12,6 +12,7 @@ Through the host library in step (ctypes, no device, --dry), as the app:
     "II.1 to I"/"II.2 to I" is drawn on part 1's card;
   - every stop retired: both silent (a console's empty registration);
   - the keyboard part muted: its keyboard silent; unmuted: back;
+  - its LEVEL and KEY turned: the console's (the first part's) move, both keyboards;
   - session written and read again: the keyboard part still the Second;
   - the keyboard part picked to the piano: it leaves, plays the piano on 2.
 
@@ -193,6 +194,22 @@ def main(argv):
     H.render(0.3)
     u2 = H.held(1)
     want(u2 > -70, "unmuted: channel 2 %.1f dB" % u2)
+
+    # LEVEL AND KEY: a keyboard part's are its console's -- the first part's, which every keyboard plays at
+    H.call({"call": "part_set", "row": 1, "level_db": -12})
+    H.render(0.5)
+    v2, v1 = H.held(1), H.held(0)
+    ps = H.parts()
+    want(abs((v2 - u2) + 12) < 1 and abs((v1 - m1) + 12) < 1 and ps[0].get("level_db") == -12
+         and ps[1].get("level_db") == -12, "part 2's LEVEL -12: the console's, both keyboards %+.1f, %+.1f dB (%s)"
+         % (v2 - u2, v1 - m1, [p.get("level_db") for p in ps[:2]]))
+    H.call({"call": "part_set", "row": 1, "level_db": 0, "transpose": 12})
+    H.render(0.5)
+    ps = H.parts()
+    want(ps[0].get("transpose") == 12 and ps[1].get("transpose") == 12 and ps[0].get("level_db") == 0,
+         "part 2's KEY +12: the console's (%s)" % [(p.get("level_db"), p.get("transpose")) for p in ps[:2]])
+    H.call({"call": "part_set", "row": 0, "transpose": 0})
+    H.render(0.5)
 
     # THE SESSION: written, then read again by a host of its own (--reload)
     H.d.nv_host_session_save.argtypes = [ctypes.c_void_p]

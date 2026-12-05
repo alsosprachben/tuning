@@ -4132,10 +4132,18 @@
   "t": "Toute la console de jeux sur cette carte, les jeux de tous les claviers. Un jeu sonne depuis la partie de son propre clavier, ou par un accouplement."
  },
  "keyboards/terms/4/0": {
+  "en": "LEVEL, KEY",
+  "t": "LEVEL, KEY"
+ },
+ "keyboards/terms/4/1": {
+  "en": "A keyboard part plays at its console's level and transpose: the first part's. Its LEVEL and KEY are greyed and marked with that part (→01); turning them moves the console's.",
+  "t": "Une partie de clavier joue au niveau et à la transposition de sa console : ceux de la première partie. Ses LEVEL et KEY sont grisés et marqués de cette partie (→01) ; les tourner change ceux de la console."
+ },
+ "keyboards/terms/5/0": {
   "en": "A file",
   "t": "Un fichier"
  },
- "keyboards/terms/4/1": {
+ "keyboards/terms/5/1": {
   "en": "Every channel a file gives this organ is one of its keyboards, in channel order; CC110 on a channel names its keyboard (0 the first).",
   "t": "Chaque canal qu’un fichier donne à cet orgue est l’un de ses claviers, dans l’ordre des canaux ; CC110 sur un canal nomme son clavier (0 le premier)."
  }

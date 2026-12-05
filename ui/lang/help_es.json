@@ -4132,10 +4132,18 @@
   "t": "Toda la consola de registros en esta tarjeta, los registros de todos los teclados. Un registro suena desde la parte de su propio teclado, o mediante un acoplamiento."
  },
  "keyboards/terms/4/0": {
+  "en": "LEVEL, KEY",
+  "t": "LEVEL, KEY"
+ },
+ "keyboards/terms/4/1": {
+  "en": "A keyboard part plays at its console's level and transpose: the first part's. Its LEVEL and KEY are greyed and marked with that part (→01); turning them moves the console's.",
+  "t": "Una parte de teclado suena con el nivel y la transposición de su consola: los de la primera parte. Su LEVEL y su KEY aparecen atenuados y marcados con esa parte (→01); girarlos cambia los de la consola."
+ },
+ "keyboards/terms/5/0": {
   "en": "A file",
   "t": "Un archivo"
  },
- "keyboards/terms/4/1": {
+ "keyboards/terms/5/1": {
   "en": "Every channel a file gives this organ is one of its keyboards, in channel order; CC110 on a channel names its keyboard (0 the first).",
   "t": "Cada canal que un archivo da a este órgano es uno de sus teclados, en orden de canal; CC110 en un canal nombra su teclado (0 el primero)."
  }

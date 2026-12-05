@@ -698,6 +698,25 @@ inline std::string pad2(int n)
     snprintf(b, sizeof b, "%02d", n);
     return b;
 }
+// A CONSOLE's KEYBOARD PART (a part playing a keyboard of an organ console
+// another part holds): its level and transpose are the console's -- the
+// first part's, which every keyboard plays at -- shown and moved there; its
+// controls greyed and labelled with that part ("LEVEL \xe2\x86\x9201")
+inline int console_of(const App &a, int r)
+{
+    const J *p = part(a, r);
+    return p && p->get("joined") ? (int)num(p, "joined", -1) : -1;
+}
+inline std::string console_label(const App &a, int r, const std::string &lb)
+{
+    const int o = console_of(a, r);
+    return o < 0 ? lb : lb + " \xe2\x86\x92" + pad2(o + 1);
+}
+inline void console_veil(App &a, int r, float x, float y, float w, float h, float rr = 6.0f)
+{
+    if (console_of(a, r) >= 0)
+        rect(a, x, y, w, h, IM_COL32(0x16, 0x18, 0x1b, 150), rr);
+}
 inline std::string db_text(double v)
 {
     char b[32];

@@ -4132,10 +4132,18 @@
   "t": "Der ganze Registerspieltisch auf dieser Karte, die Register aller Klaviaturen. Ein Register klingt vom Part seiner eigenen Klaviatur oder über eine Koppel."
  },
  "keyboards/terms/4/0": {
+  "en": "LEVEL, KEY",
+  "t": "LEVEL, KEY"
+ },
+ "keyboards/terms/4/1": {
+  "en": "A keyboard part plays at its console's level and transpose: the first part's. Its LEVEL and KEY are greyed and marked with that part (→01); turning them moves the console's.",
+  "t": "Ein Klaviatur-Part spielt mit Lautstärke und Transposition seines Spieltischs: denen des ersten Parts. Seine LEVEL und KEY sind ausgegraut und mit diesem Part markiert (→01); sie zu drehen verstellt die des Spieltischs."
+ },
+ "keyboards/terms/5/0": {
   "en": "A file",
   "t": "Eine Datei"
  },
- "keyboards/terms/4/1": {
+ "keyboards/terms/5/1": {
   "en": "Every channel a file gives this organ is one of its keyboards, in channel order; CC110 on a channel names its keyboard (0 the first).",
   "t": "Jeder Kanal, den eine Datei dieser Orgel gibt, ist eine ihrer Klaviaturen, in Kanalreihenfolge; CC110 auf einem Kanal nennt seine Klaviatur (0 die erste)."
  }

@@ -252,6 +252,8 @@ HELP = {
                 'No part plays this keyboard: tap to make one, on a free channel. Until then its stops sound only through a coupler drawn on another keyboard.'],
                ['ALL',
                 "The whole stop jamb on this card, every keyboard's stops. A stop sounds from its own keyboard's part, or through a coupler."],
+               ['LEVEL, KEY',
+                "A keyboard part plays at its console's level and transpose: the first part's. Its LEVEL and KEY are greyed and marked with that part (→01); turning them moves the console's."],
                ['A file',
                 'Every channel a file gives this organ is one of its keyboards, in channel order; CC110 on a channel names its keyboard (0 the first).']]},
     'rotary': {'title': 'Rotary',

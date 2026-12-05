@@ -223,7 +223,9 @@ inline void draw_parts(App &a)
         const float fy = sy + 170, fw = (sw - 20) / 2;
         float key = (float)pv(a, i, "transpose");
         const std::string kid = "key" + std::to_string(i), cid = "ch" + std::to_string(i);
-        f = lcd_field(a, kid.c_str(), x + 6, fy, fw, 44, key, -24, 24, nui::T("KEY"), signed_text((int)key), false, 14);
+        f = lcd_field(a, kid.c_str(), x + 6, fy, fw, 44, key, -24, 24, console_label(a, i, nui::T("KEY")), signed_text((int)key),
+                      false, 14);
+        console_veil(a, i, x + 6, fy, fw, 44);
         if (f & K_CHANGED)
             part_set(a, i, "transpose", key);
         if (f & K_RESET)
@@ -237,7 +239,9 @@ inline void draw_parts(App &a)
         const float fy0 = fy + 60, fh = std::max(60.0f, sh - (fy0 - sy) - 150);
         float lv = (float)pv(a, i, "level_db");
         const std::string lid = "lvl" + std::to_string(i);
-        f = fader(a, lid.c_str(), cx, fy0, fh, lv, -30, 10, 0.5f, {0.0f}, nui::T("LEVEL"), db_text(lv) + " dB");
+        f = fader(a, lid.c_str(), cx, fy0, fh, lv, -30, 10, 0.5f, {0.0f}, console_label(a, i, nui::T("LEVEL")),
+                  db_text(lv) + " dB");
+        console_veil(a, i, x + 2, fy0 - 4, sw - 4, fh + 46);
         if (f & K_CHANGED)
             part_set(a, i, "level_db", lv);
         if (f & K_RESET)
@@ -314,7 +318,8 @@ inline void draw_strips_tab(App &a, float X0, float X1, float sy, float Y1)
             part_cc(a, i, 10, "pan", 64);
         const float lv = (float)pv(a, i, "level_db");
         float lv01 = (lv + 30) / 40.0f;
-        f = knob(a, lid.c_str(), x + sw * 0.73f, ky, 46, lv01, T("LEVEL"), db_text(lv), false, {30 / 40.0f});
+        f = knob(a, lid.c_str(), x + sw * 0.73f, ky, 46, lv01, console_label(a, i, T("LEVEL")), db_text(lv), false, {30 / 40.0f});
+        console_veil(a, i, x + sw * 0.5f, ky - 30, sw * 0.5f - 2, 86);
         if (f & K_CHANGED)
             part_set(a, i, "level_db", std::round((lv01 * 40 - 30) * 2) / 2);
         if (f & K_RESET)
@@ -323,7 +328,9 @@ inline void draw_strips_tab(App &a, float X0, float X1, float sy, float Y1)
         const float fy = ky + 58, fw = (sw - 16) / 2;
         float key = (float)pv(a, i, "transpose");
         const std::string kid = "key" + std::to_string(i), cid = "ch" + std::to_string(i);
-        f = lcd_field(a, kid.c_str(), x + 5, fy, fw, 44, key, -24, 24, T("KEY"), signed_text((int)key), false, 21);
+        f = lcd_field(a, kid.c_str(), x + 5, fy, fw, 44, key, -24, 24, console_label(a, i, T("KEY")), signed_text((int)key), false,
+                      21);
+        console_veil(a, i, x + 5, fy, fw, 44);
         if (f & K_CHANGED)
             part_set(a, i, "transpose", key);
         if (f & K_RESET)
@@ -397,7 +404,8 @@ inline void draw_strips_phone(App &a, float X0, float X1, float sy, float Y1, fl
             part_cc(a, i, 10, "pan", 64);
         const float lv = (float)pv(a, i, "level_db");
         float lv01 = (lv + 30) / 40.0f;
-        f = knob(a, lid.c_str(), x + sw * 0.73f, ky, 30, lv01, T("LEVEL"), db_text(lv), false, {30 / 40.0f});
+        f = knob(a, lid.c_str(), x + sw * 0.73f, ky, 30, lv01, console_label(a, i, T("LEVEL")), db_text(lv), false, {30 / 40.0f});
+        console_veil(a, i, x + sw * 0.5f, ky - 20, sw * 0.5f - 2, 64);
         if (f & K_CHANGED)
             part_set(a, i, "level_db", std::round((lv01 * 40 - 30) * 2) / 2);
         if (f & K_RESET)
@@ -406,7 +414,9 @@ inline void draw_strips_phone(App &a, float X0, float X1, float sy, float Y1, fl
         const float by = sy + sh - 34 - 5, fy = by - 4 - 36, fw = (sw - 14) / 2;
         float key = (float)pv(a, i, "transpose");
         const std::string kid = "key" + std::to_string(i), cid = "ch" + std::to_string(i);
-        f = lcd_field(a, kid.c_str(), x + 5, fy, fw, 36, key, -24, 24, T("KEY"), signed_text((int)key), false, 21);
+        f = lcd_field(a, kid.c_str(), x + 5, fy, fw, 36, key, -24, 24, console_label(a, i, T("KEY")), signed_text((int)key), false,
+                      21);
+        console_veil(a, i, x + 5, fy, fw, 36);
         if (f & K_CHANGED)
             part_set(a, i, "transpose", key);
         if (f & K_RESET)
