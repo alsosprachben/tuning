@@ -21,7 +21,10 @@ Takes, one phrase, one division (the First Organ's open chest, 4 in), one common
   --centred: the literature's flute (CENTRED): cut-up 0.50, then the lip centred at cut-up 0.60, its
   jet's swing 3 (as every stop), 2 (Fletcher's fit), 1.5, and 1 EXAGGERATED
 
-    python3 examples/flute_ear_takes.py EXPORT.nvx OUT_DIR [--centred]
+  --flute=ORGAN:CLASS [--length=L]: another open flute (e.g. church:OrganWaldfluteProperties
+  --length=4: the pitch re 8', as pipe_new), as now and at take e's voicing (TAKE_E), builder pipes on the same chest
+
+    python3 examples/flute_ear_takes.py EXPORT.nvx OUT_DIR [--centred | --flute=...]
 """
 import json
 import os
@@ -36,7 +39,8 @@ sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(HERE, "examples"))
 
 FLUTE = "audsley:AudsleyMajorFluteProperties"
-PRINCIPAL = "audsley:AudsleyOrganProperties"         # (the major principal 8: the organ's own host rank)
+PRINCIPAL = "audsley:AudsleyOrganProperties"
+LENGTH = 1.0                                         # (pipe_new's length: the pitch re 8', 4 a 2', 0.25 a 32')         # (the major principal 8: the organ's own host rank)
 CUTS = (({"cutup": 1 / 3.0}, "cut-up 1/3"), ({"cutup": 0.40}, "cut-up 0.40"), ({"cutup": 0.50}, "cut-up 0.50"),
         ({"cutup": 0.60}, "cut-up 0.60 EXAGGERATED"))
 # --centred: THE LITERATURE's FLUTE (Fletcher & Douglas, JASA 68 1980; Pykett): the upper lip centred on the
@@ -49,6 +53,10 @@ CENTRED = (({"cutup": 0.50}, "cut-up 0.50"),
            ({"cutup": 0.60, "offset": 0.10, "sat": 2.0}, "lip centred swing 2"),
            ({"cutup": 0.60, "offset": 0.10, "sat": 1.5}, "lip centred swing 1.5"),
            ({"cutup": 0.60, "offset": 0.10, "sat": 1.0}, "lip centred swing 1 EXAGGERATED"))
+# --flute=ORGAN:CLASS (Ben 2026-12-05 "Other open flutes"): another open flute, as it is and at take
+# e's voicing, each a builder pipe from it on the same chest -- only the voicing differs
+TAKE_E = {"cutup": 0.60, "offset": 0.10, "sat": 2.0}
+OTHER = (({}, "as now"), (TAKE_E, "take e voicing"))
 # A FLUTE's LINE, C3 to A4 (8' written = sounding): quarter 72, the bottom held where the
 # low end shows
 PHRASE = [(48, 1), (52, 1), (55, 1), (60, 1.5), (59, .5), (57, 1), (55, 1), (53, .5), (52, .5), (50, 1),
@@ -69,7 +77,7 @@ def build(nvx, d):
     H.render(0.5)
     ranks = [PRINCIPAL, FLUTE]
     for ch, tag in CUTS:
-        r = H.call({"call": "pipe_new", "type": "flute", "length": 1.0, "from": FLUTE})
+        r = H.call({"call": "pipe_new", "type": "flute", "length": LENGTH, "from": FLUTE})
         pid = r["id"]
         g = H.call({"call": "layer_get", "id": pid})["layer"]
         p = dict(g["pipe"])
@@ -79,8 +87,8 @@ def build(nvx, d):
         H.call({"call": "layer_name", "id": pid, "name": "flute " + tag})
         r = H.call({"call": "rank_new", "pipe": pid})
         ranks.append(r["id"])
-        print("  pipe %s: the major flute, %s (was cut-up %.3f, offset %s, swing %s)"
-              % (pid, ch, g["pipe"]["cutup"], g["pipe"].get("offset"), g["pipe"].get("sat", "3 (all stops)")), flush=True)
+        print("  pipe %s: %s, %s (was cut-up %.3f, offset %s, swing %s)"
+              % (pid, FLUTE, ch, g["pipe"]["cutup"], g["pipe"].get("offset"), g["pipe"].get("sat", "3 (all stops)")), flush=True)
     r = H.call({"call": "organ_new", "name": "Flute takes", "row": 0})
     assert r["draft"].get("on"), r
     H.call({"call": "organ_division", "add": "audsley:div0"})
@@ -107,10 +115,14 @@ def build(nvx, d):
 
 def main(argv):
     import organ_ear_takes as E
-    global CUTS
+    global CUTS, FLUTE, LENGTH
     nvx, out = argv[1], argv[2]
     if "--centred" in argv:
         CUTS = CENTRED
+    fl = next((a.split("=", 1)[1] for a in argv if a.startswith("--flute=")), None)
+    if fl:
+        FLUTE, CUTS = fl, OTHER
+        LENGTH = float(next((a.split("=", 1)[1] for a in argv if a.startswith("--length=")), "1.0"))
     os.makedirs(out, exist_ok=True)
     E.PHRASE, E.BPM = PHRASE, BPM
     mid = os.path.join(out, "phrase.mid")
@@ -118,8 +130,9 @@ def main(argv):
     d = tempfile.mkdtemp(prefix="flutetakes_")
     try:
         names = build(nvx, d)
-        tags = ["a_major_principal_8", "b_major_flute_8_as_baked"] + [
-            "%s_flute_%s" % ("cdefgh"[i], t.replace("cut-up ", "cutup").replace("/", "-").replace(" ", "_"))
+        short = FLUTE.split(":")[-1].replace("Properties", "").replace("Audsley", "").replace("Organ", "").lower()
+        tags = ["a_major_principal_8", "b_%s_library_rank" % short] + [
+            "%s_%s_%s" % ("cdefgh"[i], "flute" if CUTS is not OTHER else short, t.replace("cut-up ", "cutup").replace("/", "-").replace(" ", "_"))
             for i, (_, t) in enumerate(CUTS)]
         raw = {}
         for tag, nm in zip(tags, names):
