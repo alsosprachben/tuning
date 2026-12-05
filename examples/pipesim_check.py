@@ -37,7 +37,7 @@ class Flue(ctypes.Structure):
                 ("taper", ctypes.c_double), ("wood", ctypes.c_int), ("offset", ctypes.c_double),
                 ("sat", ctypes.c_double), ("voice_lower", ctypes.c_int), ("morph", ctypes.c_int),
                 ("harmonic_from", ctypes.c_double), ("mouths", ctypes.c_double), ("vent", ctypes.c_double),
-                ("mouths_from", ctypes.c_double)]
+                ("mouths_from", ctypes.c_double), ("lip", ctypes.c_double)]
 
 
 class Reed(ctypes.Structure):
@@ -66,7 +66,8 @@ class FluePipe(ctypes.Structure):
                 ("chim_l", ctypes.c_double), ("chim_r", ctypes.c_double), ("taper", ctypes.c_double),
                 ("wood", ctypes.c_int), ("mouth", ctypes.c_double), ("mouths", ctypes.c_double),
                 ("cutup", ctypes.c_double), ("flue", ctypes.c_double), ("offset", ctypes.c_double),
-                ("sat", ctypes.c_double), ("vent", ctypes.c_double), ("morph", ctypes.c_int)]
+                ("sat", ctypes.c_double), ("vent", ctypes.c_double), ("morph", ctypes.c_int),
+                ("lip", ctypes.c_double)]
 
 
 class ReedPipe(ctypes.Structure):
@@ -90,7 +91,7 @@ def flue_of(d):
                 wood=int(bool(d.get("wood", False))), offset=d.get("offset", 0.1),
                 sat=d.get("sat", -1.0), voice_lower=int(d.get("voice_lower", True)), morph=int(bool(d.get("morph"))),
                 harmonic_from=d.get("harmonic_from", 0.0), mouths=d.get("mouths", 0.0), vent=d.get("vent", 0.0),
-                mouths_from=d.get("mouths_from", 0.0))
+                mouths_from=d.get("mouths_from", 0.0), lip=d.get("lip", 0.0))
 
 
 def reed_of(d):
@@ -112,7 +113,8 @@ def layers_of(lay):
         pipe = FluePipe(at_hz=p["at_hz"], d=p["d"], end=ENDS[p["end"]], chim_l=cl, chim_r=cr,
                         taper=p.get("taper", 0.0), wood=int(bool(p.get("wood", False))), mouth=p["mouth"],
                         mouths=p.get("mouths", 0.0), cutup=p["cutup"], flue=p["flue"], offset=p.get("offset", 0.1),
-                        sat=p.get("sat", -1.0), vent=p.get("vent", 0.0), morph=int(bool(p.get("morph"))))
+                        sat=p.get("sat", -1.0), vent=p.get("vent", 0.0), morph=int(bool(p.get("morph"))),
+                        lip=p.get("lip", 0.0))
     else:
         pipe = ReedPipe(form=0 if p["form"] == "cone" else 1, at_hz=p["at_hz"], a_top=p.get("a_top", 0.0),
                         a_in=p.get("a_in", 0.0), a_cyl=p.get("a_cyl", 0.0), length=p["length"],
@@ -432,10 +434,12 @@ def pieces(L):
     forms = {"principal harmonic": dict(F.STOPS["principal"], harmonic_from=200.0),
              "waldflute harmonic": dict(F.STOPS["waldflute"], harmonic_from=200.0),
              "waldflute two mouths": dict(F.STOPS["waldflute"], mouths=2),
+             "waldflute rounded lip": dict(F.STOPS["waldflute"], lip=0.03),
              "dolce inverted": dict(F.STOPS["principal"], end="conical", taper=1.26)}
     for stop, key in (("principal", 60), ("principal", 48), ("principal", 36), ("gedakt", 48), ("gedakt", 60),
                       ("rohrflute", 72), ("waldflute", 60), ("principal harmonic", 72), ("waldflute harmonic", 60),
-                      ("waldflute two mouths", 60), ("dolce inverted", 60)):
+                      ("waldflute two mouths", 60), ("waldflute rounded lip", 60), ("waldflute rounded lip", 48),
+                      ("dolce inverted", 60)):
         f0 = 440.0 * 2 ** ((key - 69) / 12)
         t = time.time()
         fr, db, lvl, info = F.steady(forms.get(stop, stop), f0)

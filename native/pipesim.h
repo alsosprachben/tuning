@@ -31,6 +31,7 @@ typedef struct {
     double mouths;              // mouths (0: 1; 2 a Doppelflöte's)
     double vent;                // the vent's diameter over the pipe's (0: VENT_DIAMETER)
     double mouths_from;         // the mouths from this sounding Hz up (0: every pipe)
+    double lip;                 // the upper lip's rounding, its radius over the diameter (0: sharp)
 } NvFlueStop;
 
 // A reed stop's resonator and tongue (reedpipe_sim.STOPS): an inverted cone
@@ -61,6 +62,7 @@ typedef struct {
     int wood;
     double mouth, mouths, cutup, flue, offset, sat, vent;
     int morph;
+    double lip;                 // the upper lip's radius over the diameter (0: sharp; fluepipe_sim.split_width)
 } NvFluePipe;
 typedef struct {
     int form;                   // NV_PS_CONE, NV_PS_CYLINDER

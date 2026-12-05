@@ -413,6 +413,18 @@ def geometry(stop, f0, toe=True):
     return dict(a=a, B=B, W=W, h=h, p=p, end=s["end"], s=s, harm=harm)
 
 
+def split_width(g, b):
+    """THE UPPER LIP's ROUNDING (Ben 2026-12-05, Audsley's wood flutes: "0.50 helps, 0.60 doesn't
+    make any further change ... please try more"): the width over which the lip divides the jet
+    between the pipe and the room. A sharp lip divides it at one line, the jet's own profile the
+    only spread (b); a lip rounded to radius R (a wood flute's thick upper lip, rounded, leathered)
+    takes the jet round its curve, the dividing point moving over ~R as the jet swings -- the two
+    spreads added in quadrature. The radius a share of the pipe's diameter (`lip`, as the flue's
+    height is): a voicer's choice, named for the ear; 0 the sharp lip every stop had."""
+    r = g["s"].get("lip", 0.0) * 2 * g["a"]
+    return math.sqrt(b * b + r * r) if r > 0 else b
+
+
 def _sections(g, L):
     end = g["end"]
     wood = bool(g["s"].get("wood", False))
@@ -516,6 +528,7 @@ def simulate(stop, f0, secs=1.5, vel=100, pressure=None, seed=1, out_sr=48000):
     B, W, h = g["B"], g["W"], g["h"]
     Sm = B * W
     b = 0.4 * h + JET_SPREAD * W                  # the jet widens on its way to the lip
+    bs = split_width(g, b)                        # (...and a rounded lip divides it over more)
     y0 = g["s"].get("offset", 0.1) * h
     dd = 4 / math.pi * math.sqrt(2 * h * W)
     jgain = math.exp(min(JET_MU / h * W, JET_EXP_MAX))
@@ -560,7 +573,7 @@ def simulate(stop, f0, secs=1.5, vel=100, pressure=None, seed=1, out_sr=48000):
             sat = g["s"].get("sat", ETA_SAT)
             if sat:
                 eta = sat * b * math.tanh(eta / (sat * b))
-            qin = B * b * u * (1 + math.tanh((eta - y0) / b)) * (1 + turb[i])
+            qin = B * b * u * (1 + math.tanh((eta - y0) / bs)) * (1 + turb[i])
         else:
             qin = 0.0
         djet = kdrv * (qin - qin_prev) * SR      # (the sign the loop's phase asks: loop_gain)
@@ -606,6 +619,7 @@ def steady(stop, f0, pressure=None, nh=32, npts=512, gain=None, guess=None):
     B, W, h = g["B"], g["W"], g["h"]
     Sm = B * W
     b = 0.4 * h + JET_SPREAD * W
+    bs = split_width(g, b)
     y0 = g["s"].get("offset", 0.1) * h
     uj = math.sqrt(2 * g["p"] / RHO)
     dd = 4 / math.pi * math.sqrt(2 * h * W)
@@ -649,7 +663,7 @@ def steady(stop, f0, pressure=None, nh=32, npts=512, gain=None, guess=None):
             a1 = 2 * math.sqrt(float(np.sum(np.abs(eh) ** 2))) + 1e-30
             eh = eh * (sat * b * math.tanh(a1 / (sat * b)) / a1)
         eta = synth(eh)
-        qin = B * b * uj * (1 + np.tanh((eta - y0) / b))
+        qin = B * b * uj * (1 + np.tanh((eta - y0) / bs))
         vt = synth(v)
         dp = 1j * m * w * kdrv * harm(qin) - harm(kv * (vt * Sm) * np.abs(vt * Sm))
         r = Q - Yof(m * fr) * dp
@@ -700,6 +714,7 @@ def onset(stop, f0, vel=100, secs=0.6, nh=16, npts=256, seed_rel=1e-3, steady_so
     B, W, h = g["B"], g["W"], g["h"]
     Sm = B * W
     b = 0.4 * h + JET_SPREAD * W
+    bs = split_width(g, b)
     y0 = g["s"].get("offset", 0.1) * h
     dd = 4 / math.pi * math.sqrt(2 * h * W)
     kdrv = RHO * dd / Sm
@@ -761,7 +776,7 @@ def onset(stop, f0, vel=100, secs=0.6, nh=16, npts=256, seed_rel=1e-3, steady_so
         if sat:
             a1 = 2 * math.sqrt(float(np.sum(np.abs(eh) ** 2))) + 1e-30
             eh = eh * (sat * b * math.tanh(a1 / (sat * b)) / a1)
-        qin = B * b * uj * (1 + np.tanh((synth(eh) - y0) / b))
+        qin = B * b * uj * (1 + np.tanh((synth(eh) - y0) / bs))
         mean_in[0] = float(np.mean(qin))
         return 1j * m * w * kdrv * harm(qin)
 
