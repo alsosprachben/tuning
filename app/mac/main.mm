@@ -128,6 +128,7 @@ int main(int argc, char *argv[])
         std::vector<std::string> a = {"nvlive", nvx, "--app-windowed", "--session=" + std::string(sup.UTF8String) + "/session.json"};
         if (exists(fx))
             a.push_back("--file-export=" + fx);
+        a.push_back("--cold-start=1");                  // (a phrase after a rest: the core warmed for its first note)
         for (int i = 1; i < argc; i++)                  // (the app's own arguments, after; Finder's -psn_ left out)
             if (strncmp(argv[i], "-psn_", 5) != 0)
                 a.push_back(argv[i]);

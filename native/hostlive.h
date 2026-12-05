@@ -2000,6 +2000,8 @@ struct nv_host {
     {
         if (module_on.load(std::memory_order_acquire) && module_feed)
             module_feed(this, std::move(m));
+        else if (cold_blocks > 0)
+            cold_input(std::move(m));           // (a COLD START: nv_host_set_cold_start)
         else
             enqueue(std::move(m));
     }
@@ -2041,6 +2043,10 @@ struct nv_host {
     long long cold_frames = 48000, phrase_shift = 0, last_midi_f = -1;
     double warm_frac = 0.6;
     std::atomic<long long> warm_until{-1};
+    std::atomic<long long> blk_n0{-1};          // (the block last begun: an unstamped event's place, the cold start's)
+    long long cold_at(long long f, bool on);    // (the frame a phrase's event is heard at: under timed_mu)
+    void cold_input(Midi &&m);                  // (a key played, a phrase's shift on it)
+    void warm(long long t_in, long long frames, long long next_n0);    // (the waiting block's spare time kept busy)
     double master_now;
     std::atomic<bool> rt_on;
     std::mutex bmu;

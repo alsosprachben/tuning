@@ -161,6 +161,8 @@ extern "C" int nui_pick_take(char *path, int cap)
 
 // THE AUDIO ROUTE as iOS has it: its rate, its buffer, its latency, each
 // output (a USB adapter's own rate shows here) -- at the start, and at each change
+extern "C" void nv_live_route_changed(void);     // (nvlive.cpp)
+
 static void audio_route(const char *why)
 {
     AVAudioSession *s = [AVAudioSession sharedInstance];
@@ -206,6 +208,7 @@ static void audio_session()
                                                       char b[48];
                                                       snprintf(b, sizeof b, "route changed (reason %d)", why);
                                                       audio_route(b);
+                                                      nv_live_route_changed();      // (its workgroup read again)
                                                   }];
 }
 
@@ -335,6 +338,7 @@ int main(int argc, char *argv[])
     //  GPU than a laptop's, where 100 busy slots was the threshold -- Mars
     //  had the governor shedding partials)
     a.push_back("--auto-gpu-min=1");
+    a.push_back("--cold-start=1");                  // (a phrase after a rest: the core warmed for its first note)
     std::vector<char *> av;
     for (auto &s : a)
         av.push_back(&s[0]);

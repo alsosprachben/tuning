@@ -2708,6 +2708,8 @@ void nv_host::rec(const char *fmt, ...)
 // ONE BLOCK, the audio thread's: the panel's posts, the keyboard's events,
 // the builder's patches swapped in, the render (into buf, interleaved),
 // the governor and the panel's snapshot
+extern "C" { static void timed_due(nv_host *h, long long n0); }
+
 void nv_host::render_block(long long n0, float *buf, bool step)
 {
     // (an allocation watcher preloaded -- tests/live/allocwatch.c, alloc_check.py -- told when
@@ -2729,6 +2731,8 @@ void nv_host::render_block(long long n0, float *buf, bool step)
         return;
     }
     trip_len = 0;
+    blk_n0.store(n0, std::memory_order_relaxed);
+    timed_due(this, n0);                // (the stamped MIDI, from every caller: nvlive's own loop calls this alone)
     // ...or a trip begun: N blocks at once, where the GPU is open and the blocks are made ahead
     const long long TB = gpu_trip > 1 && gpu_have.load(std::memory_order_relaxed) && (rub_on || trip_test)
                          && n0 % ((long long)gpu_trip * BLK) == 0 ? (long long)gpu_trip * BLK : BLK;
@@ -6148,12 +6152,50 @@ int nv_host_pull_step(nv_host *h, float *L, float *R, int frames, int step)
     // spare time up to warm_frac of its length -- so the core is up to speed
     // when the note's first real block comes (a slowed core ran 544 slots in
     // 4.4 ms after a pause, warm ~0.3: the underrun Ben heard after a rest)
-    if (h->cold_blocks > 0 && h->play_n0 <= h->warm_until.load(std::memory_order_relaxed)) {
-        const long long until = t_in + (long long)(h->warm_frac * 1e9 * frames / h->SR);
-        while (rt::now_ns() < until) {
-        }
-    }
+    h->warm(t_in, frames, h->play_n0);
     return 0;
+}
+
+// ...kept busy where the block is made (pull_step's callback, the rubato render thread, nvlive's
+// own loop): after a block that waits for a cold phrase's first note -- the next to be made at or
+// before it -- the time since t_in to warm_frac of the frames' length
+void nv_host::warm(long long t_in, long long frames, long long next_n0)
+{
+    if (cold_blocks <= 0 || next_n0 > warm_until.load(std::memory_order_relaxed))
+        return;
+    const long long until = t_in + (long long)(warm_frac * 1e9 * (double)frames / SR);
+    while (rt::now_ns() < until) {
+    }
+}
+
+// THE COLD START's SHIFT at frame f: a note-on after cold_s with no MIDI begins a phrase, every
+// event of it cold_blocks later (its intervals as played); the waiting block warms the core
+long long nv_host::cold_at(long long f, bool on)
+{
+    const long long last = last_midi_f;
+    if (last < 0 || f - last >= cold_frames) {
+        phrase_shift = on ? (long long)cold_blocks * BLK : 0;
+        if (on)
+            warm_until.store(f + phrase_shift, std::memory_order_relaxed);
+    }
+    last_midi_f = f;
+    return f + phrase_shift;
+}
+
+// A KEY PLAYED (a device's MIDI, the Keys card's -- unstamped: heard at the next block) with a
+// cold start on: stamped at that next block, plus the phrase's shift. The app's live input --
+// the retired app stamped its own (nv_host_midi_at); this one's arrives unstamped
+void nv_host::cold_input(Midi &&m)
+{
+    reclaim();
+    std::lock_guard<std::mutex> lk(timed_mu);
+    const long long b = blk_n0.load(std::memory_order_relaxed);
+    const long long next = b < 0 ? 0 : b + BLK;
+    const bool on = m.type == 0 && m.b > 0;
+    if (on)
+        hold_kick.store(true, std::memory_order_relaxed);
+    const long long f = cold_at(next, on);
+    push_timed(std::move(m), f);
 }
 
 // A COLD START (an app's real time): a note-on after cold_s with no MIDI
@@ -6272,6 +6314,7 @@ void nv_host::rub_loop()
         }
         if (made_here <= 0)
             continue;
+        warm(woke, made_here, play_n0);         // (a cold phrase's waiting block: the core warmed for its first note)
         const long long done_t = rt::now_ns();
         hint.work((done_t - woke) * BLK / made_here, done_t);   // (a block's time, as the session's target is a block's)
         // KEPT BUSY: the music is already handed over (rub_done) -- nothing waits on this. To
@@ -6582,22 +6625,10 @@ void nv_host_midi_at(nv_host *h, const uint8_t *msg, int n, long long frame)
         frame -= h->rub_owed_now();
     if (n >= 3 && (msg[0] & 0xF0) == 0x90 && msg[2] > 0)
         h->hold_kick.store(true, std::memory_order_relaxed);    // (the render thread kept busy from its next waking)
-    if (h->cold_blocks > 0 && n > 0) {
-        // (a cold start's shift: a phrase's events one block later, the note-on
-        // that begins it after cold_s of no MIDI setting it)
-        const long long f = frame > 0 ? frame : h->play_n0;
-        const long long last = h->last_midi_f;
-        const bool on = n >= 3 && (msg[0] & 0xF0) == 0x90 && msg[2] > 0;
-        if (last < 0 || f - last >= h->cold_frames) {
-            h->phrase_shift = on ? (long long)h->cold_blocks * h->BLK : 0;
-            if (on)
-                h->warm_until.store(f + h->phrase_shift, std::memory_order_relaxed);
-        }
-        h->last_midi_f = f;
-        frame = f + h->phrase_shift;
-    }
     h->reclaim();
     std::lock_guard<std::mutex> lk(h->timed_mu);     // (the parse's running status: the stamping threads')
+    if (h->cold_blocks > 0 && n > 0)                // (a cold start's shift: nv_host::cold_at)
+        frame = h->cold_at(frame > 0 ? frame : h->play_n0, n >= 3 && (msg[0] & 0xF0) == 0x90 && msg[2] > 0);
     h->timed_parse.feed(msg, n, [&](Midi &&m) {
         if (h->module_on.load(std::memory_order_acquire) && h->module_feed_at)
             h->module_feed_at(h, std::move(m), frame);      // (the module mode's reading of it, at its frame)

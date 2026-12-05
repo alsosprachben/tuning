@@ -22,6 +22,7 @@ namespace nv {
 namespace rtj {
 inline std::atomic<void *> g_wg{nullptr};
 inline std::atomic<unsigned> g_gen{0};
+inline std::atomic<int> g_joined{0};            // (the threads in it now: a log's, a check's)
 
 // the device's workgroup (retained by the caller; an old one is not
 // released: a helper may still be leaving it)
@@ -44,15 +45,20 @@ struct Member {
         if (joined) {
             os_workgroup_leave(joined, &tok);
             joined = nullptr;
+            g_joined.fetch_sub(1);
         }
         os_workgroup_t w = (os_workgroup_t)g_wg.load();
-        if (w && os_workgroup_join(w, &tok) == 0)
+        if (w && os_workgroup_join(w, &tok) == 0) {
             joined = w;
+            g_joined.fetch_add(1);
+        }
     }
     ~Member()
     {
-        if (joined)
+        if (joined) {
             os_workgroup_leave(joined, &tok);
+            g_joined.fetch_sub(1);
+        }
     }
 };
 }  // namespace rtj
@@ -63,6 +69,7 @@ namespace nv {
 namespace rtj {
 inline std::atomic<void *> g_wg{nullptr};
 inline std::atomic<unsigned> g_gen{0};
+inline std::atomic<int> g_joined{0};
 inline void set(void *) {}
 }  // namespace rtj
 }  // namespace nv

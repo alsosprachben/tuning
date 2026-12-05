@@ -98,6 +98,7 @@
 #include <TargetConditionals.h>
 #endif
 #include "hostlive.h"
+#include "rtjoin.h"
 #include "host.h"
 #ifdef NV_NATIVE_UI
 extern "C" int nui_run(nv_host *h, const char *fonts_dir, int windowed, int (*stopped)(void));   // (nui/nui.cpp)
@@ -128,6 +129,13 @@ static void stall_window(const std::string &st, double sr, long long *from, long
 // not touched; cleared as each such render begins
 static std::atomic<bool> g_heard_stop{false};
 extern "C" void nv_live_render_stop(void) { g_heard_stop = true; }
+// (the app's audio route changed -- iOS's observer: the output's workgroup read again)
+extern "C" void nv_live_route_changed(void)
+{
+#ifdef __APPLE__
+    macio::route_changed();
+#endif
+}
 
 int nv_host::run(int argc, char **argv)
 {
@@ -785,6 +793,18 @@ int nv_host::run(int argc, char **argv)
     signal(SIGTERM, on_signal);
     ins.opened = [this](const std::string &p, const std::string &n) { input_opened(p, n); };     // (a Messenger's input: its knobs read --
     ins.identity = [this](const std::string &p, const std::string &n, const std::vector<uint8_t> &x) { input_identity(p, n, x); };  //  by its name, or its answer)
+    {
+        // A COLD START (--cold-start=BLOCKS; the Apple apps pass 1, as the retired SwiftUI app
+        // set): a phrase after a second at rest heard a block later, the same for all its notes,
+        // and the waiting block keeps the core busy so it is up to speed for the first note (a
+        // slowed core after a rest: the underrun Ben heard on the iPad)
+        const int cb = atoi(opt(argc, argv, "cold-start", "0").c_str());
+        if (cb > 0) {
+            nv_host_set_cold_start(this, cb, 1.0, 0.6);
+            fprintf(stderr, "nvlive: cold start: a phrase after 1 s at rest %d block%s later, the core warmed meanwhile\n",
+                    cold_blocks, cold_blocks == 1 ? "" : "s");
+        }
+    }
     reader = std::thread(midi_reader_ins, &ins, [this](Midi &&m) { input(std::move(m)); });
     // the register's jobs on their own thread, off the audio one (--reg-sync: in step)
     rsync = false; nort = getenv("TUNING_RT") && !strcmp(getenv("TUNING_RT"), "0"); nopanel = !isatty(1);
@@ -983,7 +1003,15 @@ int nv_host::run(int argc, char **argv)
         bool rubbing = false;
         unsigned lat_asked = lat;
         long stat_tick = 0;
+        const long long wg_told_at = (long long)(3.0 * SR);     // (the workgroup's members, said once)
+        long long wg_frames = 0;
         while (!g_stop) {
+            NV_RT_HELPER();                             // (this thread too: the output's audio workgroup, where there is one)
+            if (wg_frames >= 0 && (wg_frames += P) >= wg_told_at) {
+                wg_frames = -1;
+                if (nv::rtj::g_wg.load())
+                    fprintf(stderr, "nvlive: %d threads in the output's audio workgroup\n", nv::rtj::g_joined.load());
+            }
             // THE CARD's AUDIO BUFFER AND DEVICE BUFFER, CHANGED (THIS DEVICE; this thread owns
             // the output): the queue's depth moved where the output can while it plays, the
             // rubato wait and the recovery's cushion with it
@@ -1048,7 +1076,9 @@ int nv_host::run(int argc, char **argv)
                 }
                 continue;
             }
+            const long long tb = rt::now_ns();
             render_block(n0, buf.data());
+            warm(tb, BLK, n0 + BLK);                    // (a cold phrase's waiting block)
             long w = A.writei(A.pcm, buf.data(), (unsigned long)BLK);
             if (w < 0) {
                 underruns += w == -32;                  // -EPIPE: the device ran dry

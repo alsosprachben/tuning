@@ -31,6 +31,7 @@
 #endif
 #include <CoreFoundation/CoreFoundation.h>
 #include <CoreMIDI/CoreMIDI.h>
+#include "rtjoin.h"
 #include <algorithm>
 #include <atomic>
 #include <fcntl.h>
@@ -459,8 +460,50 @@ struct Audio {
         ring.assign(cap * 2, 0.0f);
         if (AudioUnitInitialize(unit) != noErr || AudioOutputUnitStart(unit) != noErr)
             return -EIO;
+        g_out().store(this);
+        join_workgroup("at the start");
+#if !TARGET_OS_IPHONE
+        // (macOS: another output chosen -- the default unit follows it, its workgroup another)
+        AudioObjectPropertyAddress pa{kAudioHardwarePropertyDefaultOutputDevice, kAudioObjectPropertyScopeGlobal,
+                                      kAudioObjectPropertyElementMain};
+        AudioObjectAddPropertyListener(kAudioObjectSystemObject, &pa, out_changed, this);
+#endif
         return 0;
     }
+
+    // THE OUTPUT's AUDIO WORKGROUP (macOS 11, iOS 14): handed to the engine's helper threads
+    // (rtjoin.h -- the render thread, the room's, the GPU setup's team, nvlive's own audio
+    // thread), each joining it at its next pass: woken promptly on a fast core, their work
+    // counted with the audio's by the performance controller. Read again when the output
+    // changes (iOS: the route; macOS: the default device). The retired SwiftUI app did this
+    // (nv_host_join_output_workgroup); the native app never had
+    bool join_workgroup(const char *why)
+    {
+        os_workgroup_t wg = nullptr;
+        UInt32 size = sizeof wg;
+        if (!unit || AudioUnitGetProperty(unit, kAudioOutputUnitProperty_OSWorkgroup, kAudioUnitScope_Global, 0, &wg,
+                                          &size) != noErr || !wg) {
+            fprintf(stderr, "nvlive: no audio workgroup %s\n", why);
+            return false;
+        }
+        if (wg != (os_workgroup_t)nv::rtj::g_wg.load()) {
+            nv::rtj::set(wg);
+            fprintf(stderr, "nvlive: the output's audio workgroup %s: the engine's helpers join it\n", why);
+        }
+        return true;
+    }
+    static std::atomic<Audio *> &g_out()
+    {
+        static std::atomic<Audio *> a{nullptr};
+        return a;
+    }
+#if !TARGET_OS_IPHONE
+    static OSStatus out_changed(AudioObjectID, UInt32, const AudioObjectPropertyAddress *, void *ref)
+    {
+        ((Audio *)ref)->join_workgroup("after the output changed");
+        return noErr;
+    }
+#endif
 
     // snd_pcm_writei: n frames, waiting while the ring has no room; -EPIPE
     // once after an underrun (the caller's recover, as ALSA's)
@@ -492,6 +535,12 @@ struct Audio {
     void close()
     {
         if (unit) {
+#if !TARGET_OS_IPHONE
+            AudioObjectPropertyAddress pa{kAudioHardwarePropertyDefaultOutputDevice, kAudioObjectPropertyScopeGlobal,
+                                          kAudioObjectPropertyElementMain};
+            AudioObjectRemovePropertyListener(kAudioObjectSystemObject, &pa, out_changed, this);
+#endif
+            g_out().store(nullptr);
             AudioOutputUnitStop(unit);
             AudioUnitUninitialize(unit);
             AudioComponentInstanceDispose(unit);
@@ -499,6 +548,13 @@ struct Audio {
         }
     }
 };
+
+// (iOS: the route changed -- the app's observer calls this, off the audio thread)
+inline void route_changed()
+{
+    if (Audio *a = Audio::g_out().load())
+        a->join_workgroup("after the route changed");
+}
 
 }  // namespace macio
 
