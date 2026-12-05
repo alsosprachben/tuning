@@ -4204,12 +4204,12 @@
   "t": "Pulsa dos veces: el órgano desaparece. La parte lo toca hasta que elijas otro."
  },
  "builder/terms/5/0": {
-  "en": "APPLY",
-  "t": "APLICAR"
+  "en": "VOICING",
+  "t": "ARMONIZANDO"
  },
  "builder/terms/5/1": {
-  "en": "Lit when a knob of one of yours has moved. The open organ's stops of that pipe or rank are voiced again; the progress shows on the key.",
-  "t": "Se ilumina cuando se ha movido un mando de uno tuyo. Los registros del órgano abierto con ese tubo o hilera se vuelven a armonizar; el progreso aparece en la tecla."
+  "en": "Your pipes, ranks and divisions keep a change as you let go of the knob: there is no key to save them. Where your organ has a stop of it, the stop is voiced again, and the progress shows here. Go on building meanwhile; a stop or a division is added when it is done.",
+  "t": "Tus tubos, hileras y divisiones guardan un cambio al soltar el mando: no hay tecla para guardarlos. Donde tu órgano tiene un registro de ellos, se vuelve a armonizar, y el progreso aparece aquí. Sigue construyendo mientras tanto; un registro o una división se añade cuando termina."
  },
  "builder/terms/6": {
   "en": "PIPES",

@@ -1100,7 +1100,6 @@
  "A division of yours made: its wind, keyboard and box are yours to set.": "自分の鍵盤部を作りました。風圧・鍵盤・スウェルボックスを設定できます。",
  "A rank of it made: ADD TO ORGAN places it on a division.": "ランクを作りました。オルガンに追加で鍵盤部に載せます。",
  "ADD TO ORGAN": "オルガンに追加",
- "APPLY": "適用",
  "Audsley": "Audsley",
  "Back to the organ as saved.": "保存したオルガンに戻しました。",
  "Built in: NEW DIVISION makes one of yours from it.": "内蔵：新しい鍵盤部で自分のものを作ります。",
@@ -1148,5 +1147,7 @@
  "{0}: built in, not changed -- NEW ORGAN builds one of yours": "{0}：内蔵・変更なし ― 新しいオルガンで自分のものを作ります",
  "None of that type and length: NEW PIPE builds one from the type's base pipe, or from a pipe chosen below.": "その種類とフィートのものはありません。新しいパイプで種類の基本パイプ、または下で選んだパイプから作ります。",
  "OTHER LENGTHS: ANY CAN START NEW PIPE": "他のフィート：どれでも新しいパイプの元にできます",
- "NEW PIPE AT {0}": "{0}で新しいパイプ"
+ "NEW PIPE AT {0}": "{0}で新しいパイプ",
+ "Saved: {0}": "保存しました：{0}",
+ "Still voicing: press it again when VOICING is done.": "整音中です。整音中の表示が終わったらもう一度押してください。"
 }

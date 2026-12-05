@@ -4204,12 +4204,12 @@
   "t": "2回押すとオルガンが消えます。別のものを選ぶまでパートはそれを鳴らします。"
  },
  "builder/terms/5/0": {
-  "en": "APPLY",
-  "t": "適用"
+  "en": "VOICING",
+  "t": "整音中"
  },
  "builder/terms/5/1": {
-  "en": "Lit when a knob of one of yours has moved. The open organ's stops of that pipe or rank are voiced again; the progress shows on the key.",
-  "t": "自分のもののつまみを動かすと点灯します。開いているオルガンのそのパイプやランクのストップを整音し直し、進み具合をキーに表示します。"
+  "en": "Your pipes, ranks and divisions keep a change as you let go of the knob: there is no key to save them. Where your organ has a stop of it, the stop is voiced again, and the progress shows here. Go on building meanwhile; a stop or a division is added when it is done.",
+  "t": "自分のパイプ・ランク・鍵盤部は、つまみを離した時点で変更を保存します。保存のキーはありません。オルガンにそのストップがあれば整音し直し、進み具合をここに表示します。その間も組み立てを続けられます。ストップや鍵盤部の追加は整音が終わってからです。"
  },
  "builder/terms/6": {
   "en": "PIPES",

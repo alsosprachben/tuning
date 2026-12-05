@@ -1127,8 +1127,9 @@ HELP['builder'] = {
         ['SAVE…', 'Keeps it under a name: it is then in the LIBRARY, and a session that plays it keeps it.'],
         ['REVERT', 'Back to the organ as last saved.'],
         ['DELETE', 'Press twice: the organ is gone. The part plays it until you choose another.'],
-        ['APPLY', 'Lit when a knob of one of yours has moved. The open organ\'s stops of that pipe or rank are '
-                  'voiced again; the progress shows on the key.'],
+        ['VOICING', 'Your pipes, ranks and divisions keep a change as you let go of the knob: there is no key '
+                    'to save them. Where your organ has a stop of it, the stop is voiced again, and the progress '
+                    'shows here. Go on building meanwhile; a stop or a division is added when it is done.'],
         'PIPES',
         ['Type, length', 'Over the list: one pipe type (principal, flutes, string, reeds ...) and one length '
                          '(32′ to 1′, mutations too). The list shows only those, yours first.'],

@@ -4204,12 +4204,12 @@
   "t": "Appuyez deux fois : l'orgue disparaît. La partie le joue jusqu'à ce que vous en choisissiez un autre."
  },
  "builder/terms/5/0": {
-  "en": "APPLY",
-  "t": "APPLIQUER"
+  "en": "VOICING",
+  "t": "HARMONISATION"
  },
  "builder/terms/5/1": {
-  "en": "Lit when a knob of one of yours has moved. The open organ's stops of that pipe or rank are voiced again; the progress shows on the key.",
-  "t": "S'allume quand un bouton d'un des vôtres a bougé. Les jeux de l'orgue ouvert faits de ce tuyau ou de ce rang sont réharmonisés ; la progression s'affiche sur la touche."
+  "en": "Your pipes, ranks and divisions keep a change as you let go of the knob: there is no key to save them. Where your organ has a stop of it, the stop is voiced again, and the progress shows here. Go on building meanwhile; a stop or a division is added when it is done.",
+  "t": "Vos tuyaux, rangs et plans gardent une modification dès que vous lâchez le bouton : aucune touche pour les enregistrer. Là où votre orgue en a un jeu, il est réharmonisé, et la progression s'affiche ici. Continuez à construire entre-temps ; un jeu ou un plan s'ajoute quand c'est fini."
  },
  "builder/terms/6": {
   "en": "PIPES",

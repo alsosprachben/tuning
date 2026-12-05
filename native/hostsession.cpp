@@ -3916,7 +3916,12 @@ bool nv_host::draft_voice(const std::string &rank, const sess::J &build, std::st
             err = "no organ open";
             return false;
         }
-        if (draft.busy) {                   // (one after another: queued)
+        if (draft.busy) {                   // (one after another: queued -- a rank's newer change in its place)
+            for (auto &q : draft.queue)
+                if (q.first == rank) {
+                    q.second = sess::dump(build);
+                    return true;
+                }
             draft.queue.push_back({rank, sess::dump(build)});
             return true;
         }

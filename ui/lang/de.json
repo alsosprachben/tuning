@@ -1100,7 +1100,6 @@
  "A division of yours made: its wind, keyboard and box are yours to set.": "Ein eigenes Werk erstellt: Wind, Klaviatur und Schwellkasten stellen Sie ein.",
  "A rank of it made: ADD TO ORGAN places it on a division.": "Eine Reihe daraus erstellt: ZUR ORGEL setzt sie auf ein Werk.",
  "ADD TO ORGAN": "ZUR ORGEL",
- "APPLY": "ANWENDEN",
  "Audsley": "Audsley",
  "Back to the organ as saved.": "Zurück zur gesicherten Orgel.",
  "Built in: NEW DIVISION makes one of yours from it.": "Eingebaut: NEUES WERK macht daraus ein eigenes.",
@@ -1148,5 +1147,7 @@
  "{0}: built in, not changed -- NEW ORGAN builds one of yours": "{0}: eingebaut, unverändert -- NEUE ORGEL baut eine eigene",
  "None of that type and length: NEW PIPE builds one from the type's base pipe, or from a pipe chosen below.": "Keine dieser Art und Fußlage: NEUE PFEIFE baut eine aus der Grundpfeife der Art oder aus einer unten gewählten Pfeife.",
  "OTHER LENGTHS: ANY CAN START NEW PIPE": "ANDERE FUSSLAGEN: JEDE KANN EINE NEUE PFEIFE BEGINNEN",
- "NEW PIPE AT {0}": "NEUE PFEIFE IN {0}"
+ "NEW PIPE AT {0}": "NEUE PFEIFE IN {0}",
+ "Saved: {0}": "Gesichert: {0}",
+ "Still voicing: press it again when VOICING is done.": "Wird noch intoniert: erneut drücken, wenn INTONIERT fertig ist."
 }

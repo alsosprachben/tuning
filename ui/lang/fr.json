@@ -1100,7 +1100,6 @@
  "A division of yours made: its wind, keyboard and box are yours to set.": "Plan sonore à vous créé : son vent, son clavier et sa boîte sont à régler.",
  "A rank of it made: ADD TO ORGAN places it on a division.": "Rang créé : AJOUTER À L'ORGUE le place sur un plan sonore.",
  "ADD TO ORGAN": "AJOUTER À L'ORGUE",
- "APPLY": "APPLIQUER",
  "Audsley": "Audsley",
  "Back to the organ as saved.": "Retour à l'orgue enregistré.",
  "Built in: NEW DIVISION makes one of yours from it.": "Intégré : NOUVEAU PLAN en crée un à vous.",
@@ -1148,5 +1147,7 @@
  "{0}: built in, not changed -- NEW ORGAN builds one of yours": "{0} : intégré, non modifié -- NOUVEL ORGUE en crée un à vous",
  "None of that type and length: NEW PIPE builds one from the type's base pipe, or from a pipe chosen below.": "Aucun de ce type et de cette hauteur : NOUVEAU TUYAU en crée un depuis le tuyau de base du type, ou depuis un tuyau choisi plus bas.",
  "OTHER LENGTHS: ANY CAN START NEW PIPE": "AUTRES HAUTEURS : CHACUN PEUT LANCER UN NOUVEAU TUYAU",
- "NEW PIPE AT {0}": "NOUVEAU TUYAU EN {0}"
+ "NEW PIPE AT {0}": "NOUVEAU TUYAU EN {0}",
+ "Saved: {0}": "Enregistré : {0}",
+ "Still voicing: press it again when VOICING is done.": "Harmonisation en cours : appuyez à nouveau quand HARMONISATION est fini."
 }
