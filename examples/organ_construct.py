@@ -402,7 +402,7 @@ def describe_stops(host):
     return out
 
 
-def compile_stops(stops):
+def compile_stops(stops, classes=None):
     """The organ class's fields for its stops: stop_ranks (the rank tuples, classes resolved
     in tonelib), rank_divisions, mixture_compositions, rank_pipes, couplers,
     tremulant_divisions, tremulant_more."""
@@ -426,7 +426,7 @@ def compile_stops(stops):
             else:
                 more.append((d["name"], tuple(d["divisions"])))
             continue
-        spec = getattr(T, d["rank"]) if d.get("rank") else None
+        spec = ((classes or {}).get(d["rank"]) or getattr(T, d["rank"])) if d.get("rank") else None
         if k == "mixture":
             ratio = list(d["pitches"])
             if d.get("breaks"):
@@ -482,6 +482,133 @@ def check_stops():
     return bad
 
 
+# ---- STEP 4, THE ORGAN: a console, its ranks, its stops -> one playable organ class ----
+# THE CONSOLE (a template organ's: its divisions and keyboards, the stop word's controllers,
+# its boxes and their acoustics, its case): the organ's fields that are not stops or ranks
+CONSOLE_FIELDS = ("divisions", "keyboards", "stop_word_ccs", "swell_box_ccs", "swell_box_of", "swell_divisions",
+                  "swellbox_more", "case_spread", "case_projection", "rank_spatial_default")
+# what the stops add to the organ beside compile_stops' (per stop: its label, its place in the
+# case, drawn by default; and the crescendo's order, the STOPS card's rows)
+ORGAN_STOP_FIELDS = ("stop_labels", "rank_spatial", "default_stops", "crescendo_order", "stop_rows")
+
+
+def _plain(v):
+    """A class field as plain data (tuples to lists, recursively)."""
+    if isinstance(v, (list, tuple)):
+        return [_plain(x) for x in v]
+    if isinstance(v, dict):
+        return {k: _plain(x) for k, x in v.items()}
+    return v
+
+
+def describe_organ(host):
+    """An organ class as a description: its console (CONSOLE_FIELDS, those it sets itself), its
+    host's kind and own rank (the host is a rank too: its stop with no class of its own), each
+    rank's kind and fields (RANK_FIELDS), its stops (describe_stops, each with its label, its
+    place in the case and whether it is drawn by default), the crescendo's order and the rows."""
+    import tonelib as T
+    kinds = {getattr(T, c): c for c in KINDS.values()}
+
+    def kind_of(cls):
+        for b in cls.__mro__[1:]:
+            if b in kinds:
+                return kinds[b]
+        raise ValueError("%s: no kind among %s" % (cls.__name__, sorted(kinds.values())))
+
+    def fields(cls):
+        return {f: _plain(getattr(cls, f)) for f in RANK_FIELDS}
+    stops = describe_stops(host)
+    labels = dict(getattr(host, "stop_labels", None) or {})
+    spatial = dict(getattr(host, "rank_spatial", None) or {})
+    dflt = int(getattr(host, "default_stops", 0) or 0)
+    ranks = {}
+    for i, d in enumerate(stops):
+        if d["name"] in labels:
+            d["label"] = labels[d["name"]]
+        if d["name"] in spatial:
+            d["spatial"] = list(spatial[d["name"]])
+        if dflt >> i & 1:
+            d["default"] = True
+        c = d.get("rank")
+        if c and c not in ranks:
+            cls = getattr(T, c)
+            ranks[c] = dict(kind=kind_of(cls), **fields(cls))
+    own = {k for k in vars(host) if not k.startswith("__")}
+    return dict(name=host.__name__, kind=kind_of(host) if host.__name__ not in KINDS.values() else host.__name__,
+                host_rank=fields(host) if own & set(RANK_FIELDS) else None,
+                console={f: _plain(vars(host)[f]) for f in CONSOLE_FIELDS if f in own},
+                ranks=ranks, stops=stops,
+                crescendo_order=_plain(getattr(host, "crescendo_order", None)) if "crescendo_order" in own else None,
+                stop_rows=_plain(getattr(host, "stop_rows", None)) if "stop_rows" in own else None)
+
+
+def _tup(v):
+    return tuple(_tup(x) for x in v) if isinstance(v, list) else v
+
+
+def build_organ(desc):
+    """THE ORGAN PLAYABLE: a description as an organ class -- each rank rank_class of its kind,
+    the host its kind with its own rank's fields, the console's fields, and the stops compiled.
+    The class is tonelib's, playable as any organ (native.organ exports it)."""
+    import tonelib as T
+    classes = {}
+    for c, r in desc["ranks"].items():
+        base = getattr(T, KINDS.get(r["kind"], r["kind"]))
+        classes[c] = type(c, (base,), {f: (_points(r[f]) if f == "mode_gains_points" else _tup(r[f]))
+                                       for f in RANK_FIELDS})
+    host_base = getattr(T, KINDS.get(desc["kind"], desc["kind"]))
+    attrs = {}
+    if desc.get("host_rank"):
+        attrs.update({f: (_points(v) if f == "mode_gains_points" else _tup(v)) for f, v in desc["host_rank"].items()})
+    attrs.update({f: _tup(v) for f, v in desc["console"].items()})
+    stops = [dict(d) for d in desc["stops"]]
+    comp = compile_stops(stops, classes)
+    attrs.update(comp)
+    attrs["stop_labels"] = {d["name"]: d["label"] for d in stops if "label" in d}
+    attrs["rank_spatial"] = {d["name"]: tuple(d["spatial"]) for d in stops if "spatial" in d}
+    attrs["default_stops"] = sum(1 << i for i, d in enumerate(stops) if d.get("default"))
+    if desc.get("crescendo_order") is not None:
+        attrs["crescendo_order"] = list(desc["crescendo_order"])
+    if desc.get("stop_rows") is not None:
+        attrs["stop_rows"] = [list(r) for r in desc["stop_rows"]]
+    return type(desc["name"], (host_base,), attrs)
+
+
+def _points(v):
+    return tuple((float(a), tuple(float(x) for x in g)) for a, g in v)
+
+
+def check_organ():
+    """Audsley's organ described and built again on GM 19's kinds is his organ: the engine's
+    OrganSpec to the byte (native.organ), every pipe's voice (native._class) too."""
+    import json
+    import ctypes
+    import native as N
+    import tonelib as T
+    A = T.AudsleyOrganProperties
+    desc = json.loads(json.dumps(describe_organ(A)))        # (through a file's form)
+    B = build_organ(desc)
+    a, b = N.organ(A), N.organ(B)
+    ok = a is not None and b is not None
+    where = ""
+    if ok:
+        ba, bb = bytes(a), bytes(b)
+        if ba != bb:
+            ok = False
+            k = next(i for i in range(len(ba)) if ba[i] != bb[i])
+            off = 0
+            for f, t in type(a)._fields_:
+                sz = ctypes.sizeof(t)
+                if off <= k < off + sz:
+                    where = "%s (byte %d)" % (f, k - off)
+                    break
+                off += sz
+    print("  %s Audsley's organ described (%d ranks, %d stops) and built on GM 19's kinds: the engine's organ "
+          "%s" % ("ok   " if ok else "WRONG", len(desc["ranks"]), len(desc["stops"]),
+                  "to the byte" if ok else "differs at " + (where or "export")))
+    return 0 if ok else 1
+
+
 def check_plan():
     """rank_plan's anchors are the bake's own skeleton for every class of Audsley's organ
     (its bare tables), the celeste at its nominal pitch -- save the Pedal's 44-pipe
@@ -533,7 +660,7 @@ def main(argv):
         return
     if "--check-classes" in argv:
         os.environ["ORGAN_BUILD"] = "audsley"
-        sys.exit(1 if check_classes() + check_stops() else 0)
+        sys.exit(1 if check_classes() + check_stops() + check_organ() else 0)
     if "--check" in argv:
         import subprocess
         cls_bad = subprocess.run([sys.executable, os.path.abspath(__file__), "--check-classes"]).returncode
