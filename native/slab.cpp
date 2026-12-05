@@ -4944,7 +4944,7 @@ struct Part {
         for (int c = 0; c < NV_NCH; c++) {
             vol[c] = 100; expr[c] = 127; cpan[c] = 64; pedal_v[c] = 0;     // GM's power-on
             soft[c] = false; cgain[c] = 1.0; cgain_set[c] = false;
-            stopword[c][0] = stopword[c][1] = stopword[c][2] = stopword[c][3] = -1;
+            std::fill(stopword[c], stopword[c] + 128, -1);
             knee_v[c][0] = knee_v[c][1] = 127;          // (hooked shut: no limit)
             nrpn_msb[c] = nrpn_lsb[c] = 127;
             bend[c] = 1.0;
@@ -7356,7 +7356,7 @@ struct Part {
     long dropped = 0;                           // ranks the slab had no room for (live.dropped)
     // A HARMONIUM'S (live's): each channel's stop word as sent (CC43-45; -1
     // not yet), each part's wheel tremolo depth (trem_depth)
-    int stopword[NV_NCH][4];
+    int stopword[NV_NCH][128];      // (a stop word's controllers, by number: -1 none come)
     std::map<long long, double> trem_depth;
 
     // live._h8: a key's 8-foot pitch against its template's lowest partial
@@ -7479,24 +7479,44 @@ struct Part {
             S.stop_tremolo_arm(sl, og->htrem_depth, nv_htremolo_hz(og, og->htrem_hz, p, note));
     }
 
-    // live's CC43-45 on a harmonium: its stop word, a controller each seven
-    // stops, the default's bytes where none has come yet
-    void harmonium_word(int ch, int cc, int v, long long n0)
+    // live's STOP WORD on controllers of its own: a harmonium's CC43-46,
+    // Audsley's console's CC102-109 and 111 (live.py's) -- a controller each
+    // seven stops, the default's bytes where none has come yet; never a word
+    // led by CC11 (the pipe organ's: expression live, its stops the panel's)
+    void stop_word(int ch, int cc, int v, long long n0)
     {
-        stopword[ch][cc - 43] = v;
+        stopword[ch][cc] = v;
         for (size_t pi = 0; pi < patches.size(); pi++) {
             const OrganSpec *og = patches[pi].organ;
-            if (!og || og->wccs[0] != 43 || !(hears_ch(patches[pi], pc(ch))))
+            if (!og || og->n_wccs < 1 || og->wccs[0] == 11 || !(hears_ch(patches[pi], pc(ch))))
+                continue;
+            bool mine = false;
+            for (int i = 0; i < og->n_wccs; i++)
+                mine = mine || og->wccs[i] == cc;
+            if (!mine)
                 continue;
             long long word = 0;
-            for (int i = 0; i < og->n_wccs && i < 4; i++)
-                word |= (long long)(stopword[ch][i] >= 0 ? stopword[ch][i] : (og->default_stops >> (7 * i)) & 0x7F)
+            for (int i = 0; i < og->n_wccs && i < NV_MAX_WCC; i++) {
+                const int c = og->wccs[i] & 127;
+                word |= (long long)(stopword[ch][c] >= 0 ? stopword[ch][c] : (og->default_stops >> (7 * i)) & 0x7F)
                         << (7 * i);
+            }
             std::vector<char> want(og->n_rank, 0);
-            for (int i = 0; i < og->n_rank; i++)
+            for (int i = 0; i < og->n_rank && i < 63; i++)
                 want[i] = (word >> i) & 1;
             set_stops((int)pi, want, n0);
         }
+    }
+
+    // whether a voice with a stop word on controller cc (not CC11's word) is a part here
+    bool stop_word_on(int cc) const
+    {
+        for (const Patch &p : patches)
+            if (p.organ && p.organ->n_wccs > 0 && p.organ->wccs[0] != 11)
+                for (int i = 0; i < p.organ->n_wccs; i++)
+                    if (p.organ->wccs[i] == cc)
+                        return true;
+        return false;
     }
 
     // live's CC1 on a voice with a tremolo (its 'tremolo' role): the depth, on
@@ -8765,15 +8785,6 @@ struct Part {
                 S.f4[F4_logrA][s] *= k;
             }
         }
-    }
-
-    // whether a harmonium (a stop word on CC43) is a part here
-    bool harmonium_on() const
-    {
-        for (const Patch &p : patches)
-            if (p.organ && p.organ->wccs[0] == 43)
-                return true;
-        return false;
     }
 
     // whether a Hammond part (on a rotor, or its wheel a swell) listens on channel ch
@@ -11953,6 +11964,9 @@ struct Part {
                         break;
                     }
         }
+        if ((cc >= 43 && cc <= 46) || (cc >= 102 && cc <= 111 && cc != 110))
+            stopword[ch][cc] = v;               // (a stop word's byte kept, a voice of it here or not yet -- a file's
+                                                //  word sent before its organ is built: live.py's, which keeps every byte)
         if (cc == 7 || cc == 11) {
             (cc == 7 ? vol : expr)[ch] = v;
             if (cc == 7)
@@ -11966,8 +11980,8 @@ struct Part {
             }
         } else if (cc == 21 || cc == 22) {      // a harmonium's knee boards (Double-Expression)
             knee_v[ch][cc - 21] = v;
-        } else if (cc >= 43 && cc <= 46 && harmonium_on()) {
-            harmonium_word(ch, cc, v, n0);
+        } else if (((cc >= 43 && cc <= 46) || (cc >= 102 && cc <= 111 && cc != 110)) && stop_word_on(cc)) {
+            stop_word(ch, cc, v, n0);
         } else if (cc == 10) {
             int was = cpan[ch];
             if (v != was) {

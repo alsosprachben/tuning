@@ -4791,7 +4791,7 @@ class Live:
         # that reached the engine, from the keyboard (after routing) or the
         # panel. Culled by construction -- a later value replaces an earlier.
         self.chanstate = {}
-        self.stopword = {}           # channel -> [CC43, CC44, CC45], a harmonium's stop word
+        self.stopword = {}           # channel -> {CC: value}, a stop word's controllers (harmonium CC43-46, Audsley's CC102-111)
         self.knee = {}               # (channel, half) -> a harmonium's knee set-point, Pa (Double-Expression)
         self.prolong = {}            # (part, channel) -> the keys its Prolongement holds latched
         self.hvel = {}               # (channel, key) -> the velocity it was struck at (a harmonium's touch)
@@ -6489,22 +6489,25 @@ class Live:
                 for part in parts:
                     if self._listens(part, ch) and part.organ and getattr(part.patch, "coupler_switches", ()):
                         self.set_couplers(part, msg.value, n0)
-            elif msg.control in (43, 44, 45, 46):   # a harmonium's stop word
-                # CC43 low seven, CC44 the next, CC45 the Debain's three more --
-                # on a voice that says its stop word lives there (the
-                # harmonium, whose CC11 is the bellows). The pipe organ's
-                # registration is the panel's here.
-                w = self.stopword.setdefault(ch, [None, None, None, None])
-                w[msg.control - 43] = msg.value
+            elif msg.control in (43, 44, 45, 46) or (102 <= msg.control <= 111 and msg.control != B.KEYBOARD_CC):
+                # A STOP WORD on controllers of its own: the harmonium's CC43
+                # low seven, CC44 the next, CC45/46 the Debain's more (its CC11
+                # the bellows); Audsley's console nine, CC102-109 and 111 (CC110
+                # its KEYBOARD) -- on a voice that says its word lives there.
+                # The pipe organ's CC11/43 word is the panel's here (CC11 is
+                # expression live). A controller not come yet: the default's.
+                w = self.stopword.setdefault(ch, {})
+                w[msg.control] = msg.value
                 for part in parts:
                     if not (self._listens(part, ch) and part.organ):
                         continue
-                    if part.patch.stop_word_ccs[0] != 43:
+                    ccs = part.patch.stop_word_ccs
+                    if ccs[0] == 11 or msg.control not in ccs:
                         continue
                     ds = part.patch.default_stops
                     word = 0
-                    for _i in range(len(part.patch.stop_word_ccs)):
-                        word |= (w[_i] if w[_i] is not None else (ds >> (7 * _i)) & 0x7F) << (7 * _i)
+                    for _i, _c in enumerate(ccs):
+                        word |= (w[_c] if _c in w else (ds >> (7 * _i)) & 0x7F) << (7 * _i)
                     names = part.patch.rank_names
                     self.set_stops(part, {names[i] for i in range(len(names)) if (word >> i) & 1}, n0)
             elif msg.control == 91:                 # reverb send
