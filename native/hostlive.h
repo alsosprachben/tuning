@@ -1306,6 +1306,10 @@ struct nv_host {
         // build lands over it
         int want = -1, want_var = 0;
         bool want_dr = false;
+        // (the builder's draft built anew: its stops drawn again, by name, when the
+        // organ keep_oid swaps in -- under keep_mu)
+        std::vector<std::string> keep_drawn;
+        int keep_oid = 0;
         // ITS PLACE ON THE KEYBOARD (livetui's PARTS columns), the host's copy
         // of the patch's: the channel bits it leaves out (a drum set beside
         // it: 10's), its keys, transpose, level, mute; taken away (its index
@@ -2333,6 +2337,7 @@ struct nv_host {
         OrganSpec *og = nullptr;
         int oid = 0;
         bool gone = false;
+        bool hidden = false;                // (the builder card's draft: played, never listed or written)
         Export::Stops st;                   // (its card's: names = its ranks' keys, labels, rows)
     };
     mutable std::mutex uorg_mu;
@@ -2349,6 +2354,46 @@ struct nv_host {
     bool uorg_save(const std::string &id, const std::string &name, int fp, int fv, const std::string &desc, std::string &err,
                    std::string &id_out);
     bool uorg_delete(const std::string &id);
+    // THE BUILDER CARD's DRAFT: an organ opened to be voiced (one of mine, or a copy of a
+    // built-in's shipped description, ui/organs/), played on a part as a hidden user organ;
+    // each rank voiced again on a thread of its own (nv_uorgan_rank_voice: seconds), the draft
+    // built anew and the parts on it picked to it; saved as one of mine, or reverted
+    struct Draft {
+        bool on = false;
+        std::string id;                     // (the organ of mine it is, "" not saved yet)
+        std::string name;
+        int fp = 19, fv = 40;
+        sess::J desc;                       // (now)
+        sess::J first;                      // (as first opened: every rank's "old")
+        std::string saved;                  // (as last saved, JSON: dirty when it differs)
+        std::map<std::string, sess::J> base;    // (each rank's first build as the device voices it: the gain rule's "old")
+        std::map<std::string, std::pair<double, double>> delta;    // (each voiced rank's balance move and table power move, dB)
+        double ref_shift = 0.0;             // (the reference rank's balance level moved, dB)
+        int uidx = -1;                      // (its hidden organ in uorgs)
+        bool dirty = false;
+        // the job
+        bool busy = false;
+        std::string job_rank, job_err;
+        double job_prog = 0.0;
+        volatile int cancel = 0;
+        double job_s = 0.0;
+    };
+    std::mutex keep_mu;                     // (PartAt keep_drawn / keep_oid)
+    mutable std::mutex draft_mu;
+    Draft draft;
+    std::thread voicer;
+    std::string ui_file(const char *rel) const;     // (a shipped file under ui/: presets_default_path's place)
+    bool draft_open(const std::string &id, int fp, int fv, size_t row, std::string &err);
+    bool draft_install(std::string &err);   // (the draft's desc built and played: the parts on it picked to it)
+    bool draft_voice(const std::string &rank, const sess::J &build, std::string &err);
+    bool draft_stop(const std::string &stop, const std::string *label, bool remove, std::string &err);
+    bool draft_save(const std::string &name, std::string &err);
+    void draft_revert();
+    void draft_close();
+    sess::J draft_state(bool full);
+    bool draft_playing();
+    void draft_job(const std::string &rank, const std::string &build);
+    void draft_gains();                     // (every rank's gain from its first and its moves: the gain rule)
     bool moog_pn_of(int prog, int var, double *pn) const;    // (live._moog_class)
     std::vector<std::string> pending_drawn; // a preset's stops (names), for its organ once it is swapped in
     int pending_drawn_prog = -1;

@@ -2030,7 +2030,7 @@ extern "C" char *nv_ui_call(nv_host *h, nv_ui_watch *w, const char *req)
         std::lock_guard<std::mutex> lk(h->uorg_mu);
         for (size_t j = 0; j < h->uorgs.size(); j++) {
             const auto &u = *h->uorgs[j];
-            if (u.gone)
+            if (u.gone || u.hidden)
                 continue;
             J o = sess::obj(), fr = sess::arr();
             o.o["id"] = sess::str(u.id);
@@ -2087,6 +2087,51 @@ extern "C" char *nv_ui_call(nv_host *h, nv_ui_watch *w, const char *req)
             ok = false;
             r.o["error"] = sess::str("no such organ");
         }
+    } else if (call == "organ_draft") {        // THE BUILDER CARD: {id} one of mine, or {frame} a built-in's copy; on the row
+        const J *id = q.get("id"), *fr = q.get("frame");
+        int fp = 19, fv = 40;
+        if (fr && fr->is(J::ARR) && fr->a.size() == 2) {
+            fp = fr->a[0].i(19);
+            fv = fr->a[1].i(40);
+        }
+        std::string err;
+        if (!h->draft_open(id && id->is(J::STR) ? id->s : "", fp, fv, row, err)) {
+            ok = false;
+            r.o["error"] = sess::str(err.empty() ? "not opened" : err);
+        } else
+            r.o["draft"] = h->draft_state(true);
+    } else if (call == "draft") {              // its state: {full: 0} only the job's (the card's poll)
+        r.o["draft"] = h->draft_state(arg_i(q, "full", 1) != 0);
+    } else if (call == "rank_voice") {         // {rank, build}: voiced again on its thread (poll draft)
+        const J *rk = q.get("rank"), *b = q.get("build");
+        std::string err;
+        if (!rk || !rk->is(J::STR) || !b || !b->is(J::OBJ) || !h->draft_voice(rk->s, *b, err)) {
+            ok = false;
+            r.o["error"] = sess::str(err.empty() ? "no rank or construction" : err);
+        }
+    } else if (call == "draft_stop") {         // {stop, label?, remove?}
+        const J *st = q.get("stop"), *lb = q.get("label");
+        std::string err, l = lb && lb->is(J::STR) ? lb->s : "";
+        if (!st || !st->is(J::STR) || !h->draft_stop(st->s, lb && lb->is(J::STR) ? &l : nullptr, arg_i(q, "remove", 0) != 0, err)) {
+            ok = false;
+            r.o["error"] = sess::str(err.empty() ? "no such stop" : err);
+        } else
+            r.o["draft"] = h->draft_state(true);
+    } else if (call == "draft_save") {         // {name?}: written as one of mine (organs.json)
+        const J *nm = q.get("name");
+        std::string err;
+        if (!h->draft_save(nm && nm->is(J::STR) ? nm->s : "", err)) {
+            ok = false;
+            r.o["error"] = sess::str(err.empty() ? "not saved" : err);
+        } else
+            r.o["draft"] = h->draft_state(false);
+    } else if (call == "draft_revert") {       // every rank back to as opened
+        h->draft_revert();
+        r.o["draft"] = h->draft_state(true);
+    } else if (call == "draft_close") {
+        h->draft_close();
+        std::lock_guard<std::mutex> lk(h->draft_mu);
+        h->draft.on = false;
     } else if (call == "piano") {              // the card opened (or shut: open false)
         if (w) {
             w->piano = arg_i(q, "open", 1) != 0;

@@ -2002,6 +2002,22 @@ int nv_host::open(int argc, char **argv)
         nv_part_swap(part, pa.pi, c, dr ? prog : prog & 127, dr, pq[1], pq[6], pq[7], pq[8], pq[9], pq[6] >= 0,
                    dr ? E.kit_choke.data() : nullptr, regd ? note : nullptr);
         attach_drone(pa.pi, prog, dr, var);     // (a pungi's drone patch, built with it)
+        if (!dr && (var >> 20)) {               // (the builder's draft built anew: the player's stops kept)
+            std::vector<std::string> keep;
+            {
+                std::lock_guard<std::mutex> lk(keep_mu);
+                if (pa.keep_oid && nv_voicing_oid((var >> 20) & 2047) == pa.keep_oid) {
+                    keep.swap(pa.keep_drawn);
+                    pa.keep_oid = 0;
+                }
+            }
+            if (!keep.empty()) {
+                std::vector<const char *> nm;
+                for (const auto &x : keep)
+                    nm.push_back(x.c_str());
+                nv_part_set_drawn_names(part, pa.pi, nm.data(), (int)nm.size());
+            }
+        }
         // A PRESET's STOPS, for this organ -- again at each swap of it (the
         // preset's tuner rebuilds it after its program: live builds the two
         // as one patch), until another program or a stop drawn by hand
@@ -5896,6 +5912,7 @@ bool nv_host::part_delete(size_t row, std::string &why)
 
 void nv_host::teardown()
 {
+    draft_close();                          // (a voicing under way stopped, its thread joined)
     if (builder.joinable()) {               // (an in-process run starts none: as a guard)
         *quit = true;
         bcv.notify_all();
@@ -6021,6 +6038,7 @@ void nv_host_close(nv_host *h)
 {
     *h->quit = true;
     h->bcv.notify_one();
+    h->draft_close();                           // (a voicing under way stopped, its thread joined)
     if (h->builder.joinable())
         h->builder.join();
     nv_host_set_rubato(h, 0, h->rub_frac);   // (its render thread stopped first: it renders through the part)
@@ -6703,7 +6721,7 @@ int nv_host_patches(nv_host *h, nv_host_patch *out, int cap)
     std::lock_guard<std::mutex> lk(h->uorg_mu);
     for (size_t j = 0; j < h->uorgs.size(); j++) {
         const auto &u = *h->uorgs[j];
-        if (u.gone || !u.og)
+        if (u.gone || u.hidden || !u.og)
             continue;
         if (out && n < cap) {
             nv_host_patch &o = out[n];
