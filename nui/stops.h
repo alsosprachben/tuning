@@ -190,6 +190,21 @@ inline void draw_stops(App &a)
         text(a, a.font, 14, X1 - text_w(a, a.font, 14, info), 147, SILK_DIM, info);
     } else
         text(a, a.font, 14, X1 - text_w(a, a.font, 14, info), HY + 1, SILK_DIM, info);
+    // A CONSOLE's PART: its keyboard's tabs, or ALL -- the whole jamb (a keyboard's
+    // stops sound only from the part playing it, or through a coupler)
+    if (T.st.get("keyboard")) {
+        const bool all = T.st.get("all") && T.st.get("all")->b;
+        const std::string lb = nui::T("ALL");
+        const float bw = text_w(a, a.font, 21, lb) + 28;
+        // (beside the count, never over it: the count's widest -- every stop drawn -- held clear)
+        const std::string widest = TF("{0} of {1} drawn", {std::to_string(names.size()), std::to_string(names.size())});
+        const float bx = PH ? X1 - bw : X1 - text_w(a, a.font, 14, widest) - bw - 16, by = PH ? 112 : HY - 10;
+        if (button(a, "stopsall", bx, by, bw, PH ? 40 : 34, lb, all, true, 21)) {
+            J r = call(a, std::string("{\"call\":\"stops\",\"row\":") + std::to_string(a.row) + ",\"all\":" + (all ? "0" : "1") + "}");
+            if (const J *s2 = r.get("stops"))
+                stops_take(*s2, a);
+        }
+    }
     const bool drive_page = PH && (has_drive || has_kbd) && spage == nrp;
     const int r0 = PH ? spage * rpp : 0, r1 = PH ? std::min(nrows, r0 + rpp) : nrows;      // (the rows shown)
 
@@ -341,21 +356,25 @@ inline void draw_stops(App &a)
         }
     }
 
-    // AN ORGAN CONSOLE's KEYBOARDS: the channel each manual and pedalboard is
-    // played on -- the first the part's own; the rest a channel each, or none
-    // (its divisions then reached only through its couplers)
+    // AN ORGAN CONSOLE's KEYBOARDS: each manual and pedalboard, the part that
+    // plays it and that part's channel -- a keyboard a part (the first the
+    // console's own part's); one no part plays: + PART makes one, on a channel
+    // of its own (its stops then on its own card)
     if (has_kbd && (!PH || drive_page)) {
         const float kx = PH ? X0 : X1 - DW, ky = JY0, kw = PH ? X1 - X0 : DW, kh = JY1 - JY0;
         look::tray(a, kx, ky, kw, kh, 10);
         heading(a, kx + 14, ky + 12, nui::T("KEYBOARDS"), "keyboards");
         const int nk = std::min(6, (int)kbs->a.size()), ped = (int)num(kbp, "pedalboards", 0);
-        std::vector<int> chs;
-        for (int k = 0; k < nk; k++)
-            chs.push_back((int)kbs->a[(size_t)k].d());
-        for (int k = 0; k < nk; k++) {          // (a change shown at once; the parts' push confirms it)
-            auto ht = a.hold.find("kbd" + std::to_string(k));
-            if (ht != a.hold.end() && ImGui::GetTime() < ht->second.second)
-                chs[(size_t)k] = (int)ht->second.first;
+        const int owner = kbp->get("joined") ? (int)num(kbp, "joined", a.row) : a.row;
+        std::vector<int> who((size_t)nk, -1);   // (the part playing each keyboard, its row)
+        who[0] = owner;
+        for (int i = 0; i < nparts(a); i++) {
+            const J *pi = part(a, i);
+            if (pi && pi->get("joined") && (int)num(pi, "joined", -1) == owner) {
+                const int k = (int)num(pi, "keyboard", -1);
+                if (k >= 1 && k < nk)
+                    who[(size_t)k] = i;
+            }
         }
         static const char *ROMAN[] = {"I", "II", "III", "IV", "V", "VI"};      // i18n-skip (numerals)
         const float fh = IP ? 44 : 50, fg = IP ? 8 : 12, fy0 = ky + (IP ? 44 : 56);
@@ -363,24 +382,32 @@ inline void draw_stops(App &a)
         int man = 0;
         for (int k = 0; k < nk; k++) {
             const bool pedal = (ped >> k) & 1;
-            const std::string lb = pedal ? std::string(nui::T("PEDAL")) : TF("MANUAL {0}", {ROMAN[std::min(man, 5)]});
+            const std::string kn = pedal ? std::string(nui::T("PEDAL")) : TF("MANUAL {0}", {ROMAN[std::min(man, 5)]});
             if (!pedal)
                 man++;
             const float x = PH ? kx + 14 + (k % 2) * (fw + fg) : kx + 14, y = fy0 + (PH ? k / 2 : k) * (fh + fg);
             if (y + fh > ky + kh - 6)
                 break;                          // (no room for more: never under the tray's edge)
-            float v = (float)(chs[(size_t)k] + 1);
+            const int r = who[(size_t)k];
             const std::string id = "kbd" + std::to_string(k);
-            const int f = lcd_field(a, id.c_str(), x, y, fw, fh, v, k == 0 ? 1 : 0, 16, lb.c_str(),
-                                    v >= 1 ? TF("CH {0}", {std::to_string((int)v)}) : std::string(nui::T("NONE")), false, 14);
-            if (f & (K_CHANGED | K_RESET)) {
-                const int nv = (f & K_RESET) ? (k == 0 ? chs[0] : -1) : (int)v - 1;
+            if (r < 0) {                        // (no part plays it: one made)
+                if (button(a, id.c_str(), x, y, fw, fh, kn + "  " + nui::T("+ PART"), false, true, 14))
+                    call(a, "{\"call\":\"part_layer\",\"row\":" + std::to_string(owner) + ",\"keyboard\":" +
+                                std::to_string(k) + "}");
+                continue;
+            }
+            int ch = (int)pv(a, r, "channel", -1);
+            auto ht = a.hold.find(id);          // (a change shown at once; the parts' push confirms it)
+            if (ht != a.hold.end() && ImGui::GetTime() < ht->second.second)
+                ch = (int)ht->second.first;
+            float v = (float)(ch + 1);
+            const std::string lb = kn + " \xc2\xb7 " + TF("PART {0}", {pad2(r + 1)});
+            const int f = lcd_field(a, id.c_str(), x, y, fw, fh, v, 1, 16, lb.c_str(),
+                                    v >= 1 ? TF("CH {0}", {std::to_string((int)v)}) : std::string(nui::T("ALL CH")), false, 14);
+            if (f & K_CHANGED) {
+                const int nv = (int)v - 1;
                 a.hold[id] = {(double)nv, ImGui::GetTime() + 0.6};
-                chs[(size_t)k] = nv;
-                std::string d = "[";
-                for (int j = 0; j < nk; j++)
-                    d += (j ? "," : "") + std::to_string(chs[(size_t)j]);
-                call(a, "{\"call\":\"part_keyboards\",\"row\":" + std::to_string(a.row) + ",\"channels\":" + d + "]}");
+                call(a, "{\"call\":\"part_set\",\"row\":" + std::to_string(r) + ",\"channel\":" + std::to_string(nv) + "}");
             }
         }
     }

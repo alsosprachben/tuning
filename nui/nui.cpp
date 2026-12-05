@@ -750,8 +750,11 @@ extern "C" int nui_run(nv_host *h, const char *fonts_dir, int windowed, int (*st
         touch_load(hello.get("ui"));
         lang_apply(a);
     }
-    if (const J *ps = call(a, "{\"call\":\"parts\"}").get("parts"))
-        a.parts = *ps;
+    {                                       // (the reply held: a pointer into a temporary dies with it)
+        const J pr = call(a, "{\"call\":\"parts\"}");
+        if (const J *ps = pr.get("parts"))
+            a.parts = *ps;
+    }
 
     const char *sp = getenv("NUI_SCRIPT");
     std::vector<Step> script = sp ? load_script(home_path(sp).c_str()) : std::vector<Step>();

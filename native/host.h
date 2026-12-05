@@ -198,6 +198,9 @@ void nv_host_part_pick(nv_host *h, int row, int pick);
 /* LAYER (a copy over the same keys), SPLIT (its range halved into two),
    DELETE: 0, or -1 and why (cap bytes of it) */
 int nv_host_part_layer(nv_host *h, int row);
+/* ...a console organ's part: the new part a keyboard part of its console,
+   playing keyboard (-1 the first free) */
+int nv_host_part_layer_kbd(nv_host *h, int row, int keyboard);
 int nv_host_part_split(nv_host *h, int row, char *why, int cap);
 int nv_host_part_delete(nv_host *h, int row, char *why, int cap);
 /* solo (again on a soloed part: out of it), fixed touch (1) or velocity (0) */

@@ -1854,7 +1854,7 @@ extern "C" char *nv_ui_call(nv_host *h, nv_ui_watch *w, const char *req)
         }
     } else if (call == "part_layer" || call == "part_split" || call == "part_delete") {
         char why[256] = {};
-        const int rc = call == "part_layer"   ? nv_host_part_layer(h, row)
+        const int rc = call == "part_layer"   ? nv_host_part_layer_kbd(h, row, (int)arg_i(q, "keyboard", -1))
                        : call == "part_split" ? nv_host_part_split(h, row, why, sizeof why)
                                               : nv_host_part_delete(h, row, why, sizeof why);
         if (rc != 0) {

@@ -4096,40 +4096,40 @@
   "t": "Claviers"
  },
  "keyboards/intro": {
-  "en": "An organ with several keyboards, its manuals and pedalboard, played by one part: each keyboard on its own MIDI channel. The stops, the wind and the pipes are the organ's, shared: a pipe two keyboards reach sounds once. Couplers are stops: draw one to play another division from this keyboard.",
-  "t": "Un orgue à plusieurs claviers, ses claviers manuels et son pédalier, joué par une seule partie : chaque clavier sur son propre canal MIDI. Les jeux, le vent et les tuyaux sont ceux de l'orgue, partagés : un tuyau qu'atteignent deux claviers sonne une fois. Les accouplements sont des jeux : tirez-en un pour jouer une autre division depuis ce clavier."
+  "en": "An organ with several keyboards is played a part a keyboard, each part on its own MIDI channel with its own STOPS card: its keyboard's stops and the couplers onto it. Underneath it is one organ: the wind and the pipes are shared, and a pipe two keyboards reach sounds once.",
+  "t": "Un orgue à plusieurs claviers se joue avec une partie par clavier, chaque partie sur son propre canal MIDI avec sa propre carte STOPS : les jeux de son clavier et les accouplements vers lui. En dessous, c’est un seul orgue : le vent et les tuyaux sont partagés, et un tuyau que deux claviers atteignent sonne une fois."
  },
  "keyboards/terms/0/0": {
   "en": "MANUAL I",
   "t": "CLAVIER I"
  },
  "keyboards/terms/0/1": {
-  "en": "The first manual, on the part's own channel (CH on the PARTS card).",
-  "t": "Le premier clavier, sur le canal propre de la partie (CAN sur la carte PARTIES)."
+  "en": "The first manual, played by the part that first took the organ, on its own channel.",
+  "t": "Le premier clavier, joué par la partie qui a pris l’orgue en premier, sur son propre canal."
  },
  "keyboards/terms/1/0": {
-  "en": "MANUAL II, III…",
-  "t": "CLAVIER II, III…"
+  "en": "MANUAL II, III…, PEDAL",
+  "t": "CLAVIER II, III…, PÉDALE"
  },
  "keyboards/terms/1/1": {
-  "en": "Each further manual, on a channel of its own, or NONE.",
-  "t": "Chaque autre clavier, sur un canal à lui, ou AUCUN."
+  "en": "Each further keyboard, played by a part of its own: pick the same organ on another part, or tap + PART. Its channel is the one set here or on the PARTS card.",
+  "t": "Chaque autre clavier, joué par une partie à lui : choisissez le même orgue sur une autre partie, ou touchez + PARTIE. Son canal est celui réglé ici ou sur la carte PARTS."
  },
  "keyboards/terms/2/0": {
-  "en": "PEDAL",
-  "t": "PÉDALIER"
+  "en": "+ PART",
+  "t": "+ PARTIE"
  },
  "keyboards/terms/2/1": {
-  "en": "The pedalboard, on a channel of its own, or NONE.",
-  "t": "Le pédalier, sur un canal à lui, ou AUCUN."
+  "en": "No part plays this keyboard: tap to make one, on a free channel. Until then its stops sound only through a coupler drawn on another keyboard.",
+  "t": "Aucune partie ne joue ce clavier : touchez pour en créer une, sur un canal libre. D’ici là, ses jeux ne sonnent que par un accouplement tiré sur un autre clavier."
  },
  "keyboards/terms/3/0": {
-  "en": "NONE",
-  "t": "AUCUN"
+  "en": "ALL",
+  "t": "TOUS"
  },
  "keyboards/terms/3/1": {
-  "en": "No channel plays this keyboard: its divisions sound only through a coupler drawn to another one.",
-  "t": "Aucun canal ne joue ce clavier : ses divisions ne sonnent qu'à travers un accouplement tiré sur un autre."
+  "en": "The whole stop jamb on this card, every keyboard's stops. A stop sounds from its own keyboard's part, or through a coupler.",
+  "t": "Toute la console de jeux sur cette carte, les jeux de tous les claviers. Un jeu sonne depuis la partie de son propre clavier, ou par un accouplement."
  },
  "keyboards/terms/4/0": {
   "en": "A file",
@@ -4137,6 +4137,6 @@
  },
  "keyboards/terms/4/1": {
   "en": "Every channel a file gives this organ is one of its keyboards, in channel order; CC110 on a channel names its keyboard (0 the first).",
-  "t": "Chaque canal qu'un fichier donne à cet orgue est l'un de ses claviers, dans l'ordre des canaux ; CC110 sur un canal nomme son clavier (0 le premier)."
+  "t": "Chaque canal qu’un fichier donne à cet orgue est l’un de ses claviers, dans l’ordre des canaux ; CC110 sur un canal nomme son clavier (0 le premier)."
  }
 }

@@ -1028,5 +1028,7 @@
  "KEYBOARDS": "KLAVIATUREN",
  "PEDAL": "PEDAL",
  "MANUAL {0}": "MANUAL {0}",
- "NONE": "KEINS"
+ "NONE": "KEINS",
+ "+ PART": "+ PART",
+ "PART {0}": "PART {0}"
 }

@@ -243,17 +243,17 @@ HELP = {
                ["BACK TO THE PATCH'S n",
                 "You have turned it; tap to put the patch's own back. Double-tapping the knob does the same."]]},
     'keyboards': {'title': 'Keyboards',
-     'intro': "An organ with several keyboards, its manuals and pedalboard, played by one part: each keyboard on its "
-              "own MIDI channel. The stops, the wind and the pipes are the organ's, shared: a pipe two keyboards reach "
-              'sounds once. Couplers are stops: draw one to play another division from this keyboard.',
-     'terms': [['MANUAL I', "The first manual, on the part's own channel (CH on the PARTS card)."],
-               ['MANUAL II, III…', 'Each further manual, on a channel of its own, or NONE.'],
-               ['PEDAL', 'The pedalboard, on a channel of its own, or NONE.'],
-               ['NONE',
-                'No channel plays this keyboard: its divisions sound only through a coupler drawn to another one.'],
+     'intro': "An organ with several keyboards is played a part a keyboard, each part on its own MIDI channel with its own STOPS card: its keyboard's stops and the couplers onto it. Underneath it is one organ: the wind and the pipes are shared, and a pipe two keyboards reach sounds once.",
+     'terms': [['MANUAL I',
+                'The first manual, played by the part that first took the organ, on its own channel.'],
+               ['MANUAL II, III…, PEDAL',
+                'Each further keyboard, played by a part of its own: pick the same organ on another part, or tap + PART. Its channel is the one set here or on the PARTS card.'],
+               ['+ PART',
+                'No part plays this keyboard: tap to make one, on a free channel. Until then its stops sound only through a coupler drawn on another keyboard.'],
+               ['ALL',
+                "The whole stop jamb on this card, every keyboard's stops. A stop sounds from its own keyboard's part, or through a coupler."],
                ['A file',
-                'Every channel a file gives this organ is one of its keyboards, in channel order; CC110 on a channel '
-                'names its keyboard (0 the first).']]},
+                'Every channel a file gives this organ is one of its keyboards, in channel order; CC110 on a channel names its keyboard (0 the first).']]},
     'rotary': {'title': 'Rotary',
      'intro': 'How the rotating speaker is heard. Organs stand their cabinet in the room; the Rotary insertion effect '
               'records it with two mics. Either can be switched, part by part, and the part keeps it through program '

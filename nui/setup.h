@@ -45,10 +45,12 @@ inline void setup_card(App &a, bool open)
     su_take(call(a, std::string("{\"call\":\"setup\",\"open\":") + (open ? "1" : "0") + "}"));
     if (open) {
         su_take(call(a, "{\"call\":\"module\"}"));
-        if (U.rooms.empty())
-            if (const J *rs = call(a, "{\"call\":\"hello\"}").get("rooms"); rs && rs->is(J::ARR))
+        if (U.rooms.empty()) {              // (the reply held: a pointer into a temporary dies with it)
+            const J hr = call(a, "{\"call\":\"hello\"}");
+            if (const J *rs = hr.get("rooms"); rs && rs->is(J::ARR))
                 for (const J &r : rs->a)
                     U.rooms.push_back(r.is(J::STR) ? r.s : "");
+        }
     }
 }
 

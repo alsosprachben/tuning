@@ -1867,7 +1867,7 @@ struct nv_host {
     void part_keyboard(size_t row, int k);  // (a keyboard part's keyboard asked for)
     void part_add(const PartSpec &sp);
     void part_added(const PartSpec &sp, void *c);
-    bool part_layer(size_t row);
+    bool part_layer(size_t row, int keyboard = -1);   // (keyboard: a console organ's for the new part, -1 the first free)
     bool part_split(size_t row, std::string &why);
     bool part_delete(size_t row, std::string &why);
     void pick_row(size_t row, int sp, int mp = -1);     // (mp: a drum set's map, -1 the part's default)

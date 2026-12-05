@@ -5380,14 +5380,14 @@ std::vector<panel::PartRow> nv_host::part_rows()
             continue;
         panel::PartRow r;
         r.index = (int)i;
-        if (pa.joined >= 0 && row_of.count(pa.joined)) {
+        const OrganSpec *cog = pa.drums ? nullptr : organ_of(pa.program & 127, pa.var & 4095);
+        if (!cog || !cog->console || cog->n_kbd < 2)
+            cog = nullptr;
+        if (cog && pa.joined >= 0 && row_of.count(pa.joined)) {
             r.joined = row_of[pa.joined];
             r.keyboard = pa.keyboard;
-        } else if (!pa.drums) {                 // (a console organ's own part: its first keyboard)
-            const OrganSpec *og = organ_of(pa.program & 127, pa.var & 4095);
-            if (og && og->console && og->n_kbd > 1)
-                r.keyboard = 0;
-        }
+        } else if (cog)                         // (a console organ's own part: its first keyboard)
+            r.keyboard = 0;
         r.program = pa.drums ? map_base(pa.program) : pa.program & 127;    // (a map's own set: its program there)
         r.var = pa.drums ? 0 : pa.var;
         r.drums = pa.drums;
@@ -5400,6 +5400,14 @@ std::vector<panel::PartRow> nv_host::part_rows()
         r.solo = pa.solo ? 1 : solo_n.load() > 0 ? 2 : 0;
         r.touch_fixed = pa.fixed < 0 ? !nv_part_patch_touch_sensitive(part, pa.pi) : pa.fixed != 0;
         r.name = patch_name(r.program, r.var, r.drums);
+        if (cog && r.keyboard >= 0 && r.keyboard < cog->n_kbd) {     // (its keyboard: "II", "Pedal" -- the couplers' numerals)
+            static const char *ROMAN[] = {"I", "II", "III", "IV", "V", "VI"};
+            int man = 0;
+            for (int k = 0; k < r.keyboard; k++)
+                man += !((cog->kbd_pedal >> k) & 1);
+            r.name += (cog->kbd_pedal >> r.keyboard) & 1 ? std::string(" \xc2\xb7 Pedal")
+                                                          : std::string(" \xc2\xb7 ") + ROMAN[std::min(man, 5)];
+        }
         if (pa.drums && pa.program >= 128) {    // (a map's own set: its name, and the module's whose it is)
             static const char *STD[5] = {"", "SC-55", "SC-88", "SC-88Pro", "SC-8850"};
             const int mp = map_of(pa.program);
@@ -5762,7 +5770,7 @@ static nv_host::PartSpec spec_of(const nv_host::PartAt &pa)
 }
 
 // livetui.add_part: the part copied -- same keys, same channel
-bool nv_host::part_layer(size_t row)
+bool nv_host::part_layer(size_t row, int keyboard)
 {
     PartSpec sp;
     {
@@ -5770,6 +5778,21 @@ bool nv_host::part_layer(size_t row)
         if (row >= pats.size() || pats[row].gone)
             return false;
         sp = spec_of(pats[row]);
+    }
+    sp.keyboard = keyboard;                     // (a console organ's: the keyboard the new part plays, -1 the first free)
+    if (keyboard >= 0) {                        // (...asked for a keyboard: on a channel of its own, the first no part has -- not 10)
+        std::lock_guard<std::mutex> lk(parts_mu);
+        std::vector<char> taken(16, 0);
+        taken[9] = 1;
+        for (const PartAt &pa : pats)
+            if (!pa.gone && pa.channel >= 0)
+                taken[(size_t)pa.channel] = 1;
+        for (int c = 0; c < 16; c++)
+            if (!taken[(size_t)c]) {
+                sp.channel = c;
+                break;
+            }
+        sp.kbd.clear();
     }
     part_add(sp);
     return true;

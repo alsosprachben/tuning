@@ -1028,5 +1028,7 @@
  "KEYBOARDS": "CLAVIERS",
  "PEDAL": "PÉDALIER",
  "MANUAL {0}": "CLAVIER {0}",
- "NONE": "AUCUN"
+ "NONE": "AUCUN",
+ "+ PART": "+ PARTIE",
+ "PART {0}": "PARTIE {0}"
 }

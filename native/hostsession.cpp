@@ -1476,6 +1476,12 @@ int nv_host_part_layer(nv_host *h, int row)
     return row_index(h, row, i) && h->part_layer(i) ? 0 : -1;
 }
 
+int nv_host_part_layer_kbd(nv_host *h, int row, int keyboard)
+{
+    size_t i;
+    return row_index(h, row, i) && h->part_layer(i, keyboard) ? 0 : -1;
+}
+
 int nv_host_part_split(nv_host *h, int row, char *why, int cap)
 {
     size_t i;

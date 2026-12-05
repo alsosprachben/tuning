@@ -4096,40 +4096,40 @@
   "t": "Klaviaturen"
  },
  "keyboards/intro": {
-  "en": "An organ with several keyboards, its manuals and pedalboard, played by one part: each keyboard on its own MIDI channel. The stops, the wind and the pipes are the organ's, shared: a pipe two keyboards reach sounds once. Couplers are stops: draw one to play another division from this keyboard.",
-  "t": "Eine Orgel mit mehreren Klaviaturen, ihren Manualen und dem Pedal, gespielt von einem Part: jede Klaviatur auf ihrem eigenen MIDI-Kanal. Register, Wind und Pfeifen gehören der Orgel und werden geteilt: Eine Pfeife, die zwei Klaviaturen erreichen, klingt einmal. Koppeln sind Register: Zieh eine, um ein anderes Werk von dieser Klaviatur aus zu spielen."
+  "en": "An organ with several keyboards is played a part a keyboard, each part on its own MIDI channel with its own STOPS card: its keyboard's stops and the couplers onto it. Underneath it is one organ: the wind and the pipes are shared, and a pipe two keyboards reach sounds once.",
+  "t": "Eine Orgel mit mehreren Klaviaturen wird mit einem Part je Klaviatur gespielt, jeder Part auf seinem eigenen MIDI-Kanal mit seiner eigenen STOPS-Karte: die Register seiner Klaviatur und die Koppeln zu ihr. Darunter ist es eine Orgel: Wind und Pfeifen sind gemeinsam, und eine Pfeife, die zwei Klaviaturen erreichen, klingt einmal."
  },
  "keyboards/terms/0/0": {
   "en": "MANUAL I",
   "t": "MANUAL I"
  },
  "keyboards/terms/0/1": {
-  "en": "The first manual, on the part's own channel (CH on the PARTS card).",
-  "t": "Das erste Manual, auf dem eigenen Kanal des Parts (CH auf der PARTS-Karte)."
+  "en": "The first manual, played by the part that first took the organ, on its own channel.",
+  "t": "Das erste Manual, gespielt vom Part, der die Orgel zuerst nahm, auf seinem eigenen Kanal."
  },
  "keyboards/terms/1/0": {
-  "en": "MANUAL II, III…",
-  "t": "MANUAL II, III…"
+  "en": "MANUAL II, III…, PEDAL",
+  "t": "MANUAL II, III…, PEDAL"
  },
  "keyboards/terms/1/1": {
-  "en": "Each further manual, on a channel of its own, or NONE.",
-  "t": "Jedes weitere Manual, auf einem eigenen Kanal, oder KEINS."
+  "en": "Each further keyboard, played by a part of its own: pick the same organ on another part, or tap + PART. Its channel is the one set here or on the PARTS card.",
+  "t": "Jede weitere Klaviatur, von einem eigenen Part gespielt: Wähle dieselbe Orgel auf einem anderen Part oder tippe + PART. Ihr Kanal ist der hier oder auf der PARTS-Karte eingestellte."
  },
  "keyboards/terms/2/0": {
-  "en": "PEDAL",
-  "t": "PEDAL"
+  "en": "+ PART",
+  "t": "+ PART"
  },
  "keyboards/terms/2/1": {
-  "en": "The pedalboard, on a channel of its own, or NONE.",
-  "t": "Das Pedal, auf einem eigenen Kanal, oder KEINS."
+  "en": "No part plays this keyboard: tap to make one, on a free channel. Until then its stops sound only through a coupler drawn on another keyboard.",
+  "t": "Kein Part spielt diese Klaviatur: Tippe, um einen zu erstellen, auf einem freien Kanal. Bis dahin klingen ihre Register nur über eine Koppel, die auf einer anderen Klaviatur gezogen ist."
  },
  "keyboards/terms/3/0": {
-  "en": "NONE",
-  "t": "KEINS"
+  "en": "ALL",
+  "t": "ALLE"
  },
  "keyboards/terms/3/1": {
-  "en": "No channel plays this keyboard: its divisions sound only through a coupler drawn to another one.",
-  "t": "Kein Kanal spielt diese Klaviatur: Ihre Werke klingen nur über eine Koppel, die an einer anderen gezogen ist."
+  "en": "The whole stop jamb on this card, every keyboard's stops. A stop sounds from its own keyboard's part, or through a coupler.",
+  "t": "Der ganze Registerspieltisch auf dieser Karte, die Register aller Klaviaturen. Ein Register klingt vom Part seiner eigenen Klaviatur oder über eine Koppel."
  },
  "keyboards/terms/4/0": {
   "en": "A file",
@@ -4137,6 +4137,6 @@
  },
  "keyboards/terms/4/1": {
   "en": "Every channel a file gives this organ is one of its keyboards, in channel order; CC110 on a channel names its keyboard (0 the first).",
-  "t": "Jeder Kanal, den eine Datei dieser Orgel gibt, ist eine ihrer Klaviaturen, in der Reihenfolge der Kanäle; CC110 auf einem Kanal nennt seine Klaviatur (0 die erste)."
+  "t": "Jeder Kanal, den eine Datei dieser Orgel gibt, ist eine ihrer Klaviaturen, in Kanalreihenfolge; CC110 auf einem Kanal nennt seine Klaviatur (0 die erste)."
  }
 }

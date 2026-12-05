@@ -36,6 +36,7 @@ STATES = [
     ("synthbrass", dict(program=62, variation=0), ["voice"]),
     ("drawbar", dict(program=16, variation=0), ["stops", "amp", "piano"]),
     ("church", dict(program=19, variation=0), ["stops"]),
+    ("audsley", dict(program=19, variation=40), ["stops"]),     # (a console organ: the card its part's keyboard's)
     ("harmonium", dict(program=20, variation=0), ["stops"]),
     ("piano", dict(program=0, variation=0), ["piano", "voice", "amp", "library"]),
     ("upright", dict(program=1, variation=0), ["voice"]),

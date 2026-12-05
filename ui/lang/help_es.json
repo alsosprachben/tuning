@@ -4096,40 +4096,40 @@
   "t": "Teclados"
  },
  "keyboards/intro": {
-  "en": "An organ with several keyboards, its manuals and pedalboard, played by one part: each keyboard on its own MIDI channel. The stops, the wind and the pipes are the organ's, shared: a pipe two keyboards reach sounds once. Couplers are stops: draw one to play another division from this keyboard.",
-  "t": "Un órgano con varios teclados, sus manuales y su pedalero, tocado por un solo part: cada teclado en su propio canal MIDI. Los registros, el viento y los tubos son del órgano y se comparten: un tubo al que llegan dos teclados suena una vez. Los acoplamientos son registros: tira de uno para tocar otra división desde este teclado."
+  "en": "An organ with several keyboards is played a part a keyboard, each part on its own MIDI channel with its own STOPS card: its keyboard's stops and the couplers onto it. Underneath it is one organ: the wind and the pipes are shared, and a pipe two keyboards reach sounds once.",
+  "t": "Un órgano con varios teclados se toca con una parte por teclado, cada parte en su propio canal MIDI con su propia tarjeta STOPS: los registros de su teclado y los acoplamientos hacia él. Por debajo es un solo órgano: el viento y los tubos son compartidos, y un tubo que alcanzan dos teclados suena una vez."
  },
  "keyboards/terms/0/0": {
   "en": "MANUAL I",
   "t": "MANUAL I"
  },
  "keyboards/terms/0/1": {
-  "en": "The first manual, on the part's own channel (CH on the PARTS card).",
-  "t": "El primer manual, en el canal propio del part (CH en la tarjeta PARTS)."
+  "en": "The first manual, played by the part that first took the organ, on its own channel.",
+  "t": "El primer manual, tocado por la parte que tomó el órgano primero, en su propio canal."
  },
  "keyboards/terms/1/0": {
-  "en": "MANUAL II, III…",
-  "t": "MANUAL II, III…"
+  "en": "MANUAL II, III…, PEDAL",
+  "t": "MANUAL II, III…, PEDAL"
  },
  "keyboards/terms/1/1": {
-  "en": "Each further manual, on a channel of its own, or NONE.",
-  "t": "Cada manual más, en un canal propio, o NINGUNO."
+  "en": "Each further keyboard, played by a part of its own: pick the same organ on another part, or tap + PART. Its channel is the one set here or on the PARTS card.",
+  "t": "Cada teclado más, tocado por una parte propia: elige el mismo órgano en otra parte, o toca + PARTE. Su canal es el que se ajusta aquí o en la tarjeta PARTS."
  },
  "keyboards/terms/2/0": {
-  "en": "PEDAL",
-  "t": "PEDAL"
+  "en": "+ PART",
+  "t": "+ PARTE"
  },
  "keyboards/terms/2/1": {
-  "en": "The pedalboard, on a channel of its own, or NONE.",
-  "t": "El pedalero, en un canal propio, o NINGUNO."
+  "en": "No part plays this keyboard: tap to make one, on a free channel. Until then its stops sound only through a coupler drawn on another keyboard.",
+  "t": "Ninguna parte toca este teclado: toca para crear una, en un canal libre. Hasta entonces sus registros suenan solo mediante un acoplamiento tirado en otro teclado."
  },
  "keyboards/terms/3/0": {
-  "en": "NONE",
-  "t": "NINGUNO"
+  "en": "ALL",
+  "t": "TODOS"
  },
  "keyboards/terms/3/1": {
-  "en": "No channel plays this keyboard: its divisions sound only through a coupler drawn to another one.",
-  "t": "Ningún canal toca este teclado: sus divisiones suenan solo a través de un acoplamiento tirado en otro."
+  "en": "The whole stop jamb on this card, every keyboard's stops. A stop sounds from its own keyboard's part, or through a coupler.",
+  "t": "Toda la consola de registros en esta tarjeta, los registros de todos los teclados. Un registro suena desde la parte de su propio teclado, o mediante un acoplamiento."
  },
  "keyboards/terms/4/0": {
   "en": "A file",
@@ -4137,6 +4137,6 @@
  },
  "keyboards/terms/4/1": {
   "en": "Every channel a file gives this organ is one of its keyboards, in channel order; CC110 on a channel names its keyboard (0 the first).",
-  "t": "Cada canal que un archivo da a este órgano es uno de sus teclados, en el orden de los canales; CC110 en un canal nombra su teclado (0 el primero)."
+  "t": "Cada canal que un archivo da a este órgano es uno de sus teclados, en orden de canal; CC110 en un canal nombra su teclado (0 el primero)."
  }
 }
