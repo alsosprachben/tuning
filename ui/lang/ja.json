@@ -1157,5 +1157,8 @@
  "ON THIS ORGAN": "このオルガン",
  "YOURS": "自分のもの",
  "AUDSLEY'S ORGAN": "AUDSLEYのオルガン",
- "THE CHURCH ORGAN": "教会のオルガン"
+ "THE CHURCH ORGAN": "教会のオルガン",
+ "A division of yours made: ADD TO ORGAN puts it on your organ.": "自分の鍵盤部を作りました。オルガンに追加で自分のオルガンに加えます。",
+ "My division": "マイ鍵盤部",
+ "None yet: choose one below, and ADD TO ORGAN.": "まだありません。下から選んで、オルガンに追加を押します。"
 }

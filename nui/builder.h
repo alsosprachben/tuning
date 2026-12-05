@@ -735,29 +735,78 @@ inline void draw_builder(App &a)
                     choose(str(shown[(size_t)tap], "id"));
             }
         } else if (C.page == 2) {
-            // the organ's divisions first, then every one to add from
-            const J *dl = bd_list("divisions");
-            std::vector<std::pair<std::string, bool>> shown;     // (id, in the organ)
-            std::set<std::string> in;
-            if (const J *dv = C.d.get("divisions"); on && dv && dv->is(J::ARR))
-                for (const J &x : dv->a) {
-                    shown.push_back({str(&x, "id"), true});
-                    in.insert(str(&x, "id"));
+            // NEW DIVISION over the list (as NEW PIPE): one of yours from the division chosen, else
+            // from the church organ's Hauptwerk -- its name asked; then the list in groups: the
+            // organ's (none yet, said), yours, each built-in organ's
+            {
+                const float fh = IP ? 44 : 40, fw = (LW - 16 - 6) / 2;
+                const J *sd = bd_find("divisions", C.sel[2]);
+                const std::string nd = T("NEW DIVISION");
+                const float fs = text_w(a, a.bold, BS, nd) <= fw - 10 ? BS : 14.0f;
+                if (button(a, "bdnewdv0", X0 + 8, ly, fw, fh, fit(a, a.bold, fs, nd, fw - 10), false, true, fs)) {
+                    const std::string from = sd ? C.sel[2] : std::string("church:div0");
+                    J r = call(a, "{\"call\":\"division_new\",\"from\":" + jstr(from) + "}");
+                    if (r.get("error"))
+                        bd_say(str(&r, "error"));
+                    else {
+                        bd_layers(a);
+                        choose(str(&r, "id"));
+                        C.add_div = str(&r, "id");
+                        const J *nr = bd_find("divisions", str(&r, "id"));
+                        bd_say(on ? T("A division of yours made: ADD TO ORGAN puts it on your organ.")
+                                  : T("A division of yours made: its wind, keyboard and box are yours to set."));
+                        bd_name_it("division", str(&r, "id"), sd ? (nr ? str(nr, "name") : std::string()) : T("My division"));
+                        return;
+                    }
                 }
-            if (dl && dl->is(J::ARR))
-                for (int pass = 0; pass < 2; pass++)
+                ly += fh + 8;
+            }
+            const J *dl = bd_list("divisions");
+            struct Row {
+                std::string id, head;           // (no id: a group's heading)
+                bool in = false;
+            };
+            std::vector<Row> shown;
+            std::set<std::string> in;
+            if (on) {
+                shown.push_back({"", T("ON THIS ORGAN"), false});
+                if (const J *dv = C.d.get("divisions"); dv && dv->is(J::ARR))
+                    for (const J &x : dv->a) {
+                        shown.push_back({str(&x, "id"), "", true});
+                        in.insert(str(&x, "id"));
+                    }
+                if (in.empty())
+                    shown.push_back({"", T("None yet: choose one below, and ADD TO ORGAN."), false});
+            }
+            auto group = [&](const std::string &head, const std::function<bool(const J &)> &want) {
+                std::vector<Row> g;
+                if (dl && dl->is(J::ARR))
                     for (const J &x : dl->a)
-                        if (flag(&x, "mine") == (pass == 0) && !in.count(str(&x, "id")))
-                            shown.push_back({str(&x, "id"), false});
+                        if (want(x) && !in.count(str(&x, "id")))
+                            g.push_back({str(&x, "id"), "", false});
+                if (g.empty())
+                    return;
+                shown.push_back({"", head, false});
+                shown.insert(shown.end(), g.begin(), g.end());
+            };
+            group(T("YOURS"), [&](const J &x) { return flag(&x, "mine"); });
+            group(T("AUDSLEY'S ORGAN"), [&](const J &x) { return str(&x, "source") == "audsley"; });
+            group(T("THE CHURCH ORGAN"), [&](const J &x) { return str(&x, "source") == "church"; });
             const int tap = scroll_list(a, "bddivs", X0 + 8, ly, LW - 16, Y1 - ly - 8, (int)shown.size(), rh, C.scroll[2], [&](int j, float ry) {
-                const J *x = bd_find("divisions", shown[(size_t)j].first);
+                const Row &w = shown[(size_t)j];
+                if (w.id.empty()) {
+                    const bool note = !w.in && w.head.size() > 40;       // (the organ's none yet: said, not a heading)
+                    const auto &f = note ? a.font : a.bold;
+                    text(a, f, 14, X0 + 16, ry + (rh - a.lh(14)) / 2, note ? SILK_DIM : SILK, fit(a, f, 14, w.head, LW - 40));
+                    return;
+                }
+                const J *x = bd_find("divisions", w.id);
                 if (!x)
                     return;
-                row_text(ry, LW - 8, shown[(size_t)j].first == C.sel[2], str(x, "name"),
-                         shown[(size_t)j].second ? std::string(T("in the organ")) : bd_src(*x), !shown[(size_t)j].second && on);
+                row_text(ry, LW - 8, w.id == C.sel[2], str(x, "name"), w.in ? std::string(T("in the organ")) : bd_src(*x), !w.in && on);
             });
-            if (tap >= 0)
-                choose(shown[(size_t)tap].first);
+            if (tap >= 0 && !shown[(size_t)tap].id.empty())
+                choose(shown[(size_t)tap].id);
         } else {
             // THE ORGAN's STOPS, by division
             std::vector<std::pair<int, int>> rows;     // (division, stop index -1 its heading)

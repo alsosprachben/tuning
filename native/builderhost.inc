@@ -787,6 +787,8 @@ bool nv_host::b_division_new(const std::string &from, std::string &id, std::stri
     }
     sess::J d = *t;
     d.o["source"] = sess::str("mine");
+    if (jstr_of(&d, "keyboard").empty())        // (a chest of the organ's one keyboard: the first, as the card shows it)
+        d.o["keyboard"] = sess::str("I");
     std::lock_guard<std::mutex> lk(lib_mu);
     d.o["name"] = sess::str(free_name(jstr_of(t, "name"), [&](const std::string &n) {
         for (auto &kv : mine.divisions.o)
