@@ -2097,6 +2097,21 @@ int nv_host::open(int argc, char **argv)
         const int var = en > 0 && !E.vents[en].ls.empty() ? E.vslot_v[E.vents[en].ls[0][0]] : 0;
         if (ch >= 0 && ch < 16)
             ch_var[ch] = var;
+        // THE USER BANK (program 19, banks USER_BANK0..: free in every map): the player's organ in
+        // that slot, as the card's pick has it -- its frame's program and variation, its oid in the
+        // voicing id. Read, never loaded, here (the block's thread): organs.json is read with the
+        // session (nv_host_session_load). An empty slot: the program's capital tone, as any bank
+        // the map has not
+        int u_fp = -1, u_fv = 0, u_oid = 0;
+        if (rxbank && msb >= USER_BANK0 && msb < USER_BANK0 + USER_SLOTS && lsb == 0) {
+            std::lock_guard<std::mutex> lk(uorg_mu);
+            for (const auto &u : uorgs)
+                if (!u->gone && !u->hidden && u->og && u->slot == msb - USER_BANK0 && u->fp == (prog & 127)) {
+                    u_fp = u->fp;
+                    u_fv = u->fv;
+                    u_oid = u->oid;
+                }
+        }
         if (!E.has_prog) {                      // (an export from before LPROG: no strings to tell apart)
             if (!told_old)
                 fprintf(stderr, "nvlive: this export has no LPROG section: program changes ignored "
@@ -2115,6 +2130,19 @@ int nv_host::open(int argc, char **argv)
                 pats[i].cab = pats[i].pk = -1;
                 pats[i].vmask = pats[i].vid = 0;
                 pats[i].own.clear();
+            }
+            if (u_oid && !pa.drums) {           // (a user organ: as pick_row's)
+                const int vid = voicing_vid(u_fp, u_fv, pa.vk, 0, "", false, u_oid);
+                if (vid > 0) {
+                    {
+                        std::lock_guard<std::mutex> lk(parts_mu);
+                        pats[i].vid = vid;
+                    }
+                    const int uv = with_voice(with_cab(u_fp, u_fv, 0, 0), vid);
+                    if (!pa.is(u_fp, false, uv))
+                        ask(i, u_fp, false, uv);
+                    continue;
+                }
             }
             const int pv = pa.drums ? 0 : with_cab(prog & 127, var, 0, 0);
             // a drum set in the map, where it has its own (live's kit_in_map:

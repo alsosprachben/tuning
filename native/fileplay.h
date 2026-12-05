@@ -947,6 +947,7 @@ struct Render {
         std::string sjs;
         put(sjs, st);
         const std::string live_export = h->export_path;
+        const std::string uorgs_src = h->uorgs_path(), layers_src = h->layers_path();
         {
             std::lock_guard<std::mutex> lk(mu);
             kind = k;
@@ -989,6 +990,22 @@ struct Render {
                 if (FILE *f = fopen(sp.c_str(), "w")) {
                     fwrite(sjs.data(), 1, sjs.size(), f);
                     fclose(f);
+                }
+                // (the player's organs and layers beside it: the user bank a file selects, 019.100 on)
+                for (const std::string &src : {uorgs_src, layers_src}) {
+                    if (src.empty())
+                        continue;
+                    FILE *fi = fopen(src.c_str(), "rb");
+                    if (!fi)
+                        continue;
+                    FILE *fo = fopen((tmp + src.substr(src.rfind('/'))).c_str(), "wb");
+                    char buf[65536];
+                    size_t n;
+                    while (fo && (n = fread(buf, 1, sizeof buf, fi)) > 0)
+                        fwrite(buf, 1, n, fo);
+                    if (fo)
+                        fclose(fo);
+                    fclose(fi);
                 }
                 say(N_("rendering as heard (the live engine, on the CPU)"));
                 const std::vector<std::string> args = {exe + "nvlive", live_export, "--test", in, o, "--session=" + sp,

@@ -16,7 +16,12 @@ host a process:
   session  written: the part's "organ" its id, organs.json beside it; read
            again by a host of its own: the same organ, its stops as drawn,
            sounding;
-  delete   organ_delete: gone from the list and the picker.
+  delete   organ_delete: gone from the list and the picker;
+  bank     read again, program 19 under bank 100 + its slot (MIDI's bank select, a keyboard's
+           or a file's) plays it, its card and a stop sounding; an empty slot, bank 0, and
+           another program under its bank do not;
+  heard    a file selecting that bank rendered as heard (the Files card's: organs.json copied
+           beside its session) sounds unlike bank 0's church organ; with no organs.json, as it.
 
     python3 examples/user_organ_check.py EXPORT.nvx
 """
@@ -223,8 +228,114 @@ def reload(nvx, path):
     good = ok and on == {"my viol 8", "major flute 8"} and lv > -70
     print("  %s the session read again: part 1 %s, its stops %s, %.1f dB"
           % ("ok   " if good else "WRONG", H.parts()[0].get("name"), sorted(on), lv))
+    wrong = 0 if good else 1
+
+    # THE USER BANK FROM MIDI: program 19 under bank 100 + its slot plays the organ there (a
+    # keyboard's or a file's bank select, on the block's thread: organs.json read with the
+    # session); an empty slot the program's own; bank 0 the capital
+    def want(ok, what):
+        nonlocal wrong
+        wrong += not ok
+        print("  %s %s" % ("ok   " if ok else "WRONG", what))
+
+    og = json.load(open(os.path.join(os.path.dirname(path), "organs.json")))["organs"]
+    slot = next(o["slot"] for o in og if o["name"] == "Trimmed")
+    ch = H.parts()[0].get("channel", 0)
+    ch = ch if isinstance(ch, int) and 0 <= ch < 16 else 0
+
+    def select(msb, prog=19):
+        H.d.nv_host_midi(H.h, bytes([0xB0 | ch, 0, msb]), 3)
+        H.d.nv_host_midi(H.h, bytes([0xB0 | ch, 32, 0]), 3)
+        H.d.nv_host_midi(H.h, bytes([0xC0 | ch, prog]), 2)
+        H.render(0.3)
+
+    select(0)
+    ok = H.until(lambda: not H.parts()[0].get("name", "").startswith("Trimmed"), 60)
+    p0 = H.parts()[0]
+    want(ok and p0.get("program") == 19, "bank 0, program 19: the church organ (%s)"
+         % {k: p0.get(k) for k in ("program", "variation", "name")})
+    select(100 + slot)
+    ok = H.until(lambda: H.parts()[0].get("name", "").startswith("Trimmed"), 60)
+    H.render(1.0)
+    p0 = H.parts()[0]
+    names = H.call({"call": "stops", "row": 0})["stops"]["names"]
+    want(ok and len(names) == 60 and "my viol 8" in names, "bank %d, program 19: Trimmed, its own card (%s, %d tabs)"
+         % (100 + slot, {k: p0.get(k) for k in ("program", "variation", "name")}, len(names)))
+    lv, _ = play(H, 0, {"my viol 8"}, 1.5)
+    want(lv > -70, "its \"my viol 8\" from the bank select: %.1f dB" % lv)
+    empty = next(b for b in range(125, 99, -1) if b - 100 not in {o["slot"] for o in og})
+    select(empty)
+    ok = H.until(lambda: not H.parts()[0].get("name", "").startswith("Trimmed"), 60)
+    p0 = H.parts()[0]
+    want(ok and p0.get("program") == 19, "bank %d, an empty slot: program 19's own (%s)"
+         % (empty, {k: p0.get(k) for k in ("program", "variation", "name")}))
+    select(100 + slot, 20)
+    H.until(lambda: H.parts()[0].get("program") == 20, 60)
+    p0 = H.parts()[0]
+    want(p0.get("program") == 20 and not p0.get("name", "").startswith("Trimmed"),
+         "bank %d, program 20: not the user bank's (%s)" % (100 + slot, {k: p0.get(k) for k in ("program", "name")}))
     H.d.nv_host_close(H.h)
-    return 0 if good else 1
+    return wrong
+
+
+def heard(nvx, d):
+    """a FILE selecting the user bank, rendered as heard (fileplay's Render: nvlive --test on a
+    session copied to a folder of its own, organs.json and layers.json beside it): bank 100 +
+    Trimmed's slot sounds unlike bank 0's church organ; without organs.json, as bank 0's"""
+    import mido
+    from scipy.io import wavfile
+    og = json.load(open(os.path.join(d, "organs.json")))["organs"]
+    slot = next(o["slot"] for o in og if o["name"] == "Trimmed")
+
+    def mid(path, msb):
+        m = mido.MidiFile(type=0, ticks_per_beat=480)
+        t = mido.MidiTrack()
+        m.tracks.append(t)
+        t.append(mido.MetaMessage("set_tempo", tempo=500000, time=0))
+        t.append(mido.Message("control_change", channel=0, control=0, value=msb, time=0))
+        t.append(mido.Message("control_change", channel=0, control=32, value=0, time=0))
+        t.append(mido.Message("program_change", channel=0, program=19, time=0))
+        for n in (48, 60, 64, 67):
+            t.append(mido.Message("note_on", channel=0, note=n, velocity=100, time=480 if n == 48 else 0))
+        for i, n in enumerate((48, 60, 64, 67)):
+            t.append(mido.Message("note_off", channel=0, note=n, velocity=0, time=2400 if i == 0 else 0))
+        m.save(path)
+
+    def render(name, msb, organs):
+        w = os.path.join(d, "heard_" + name)
+        os.makedirs(w, exist_ok=True)
+        shutil.copy(os.path.join(d, "session.json"), w)
+        for f in ("organs.json", "layers.json") if organs else ():
+            if os.path.exists(os.path.join(d, f)):
+                shutil.copy(os.path.join(d, f), w)
+        mid(os.path.join(w, "in.mid"), msb)
+        out = os.path.join(w, "out.wav")
+        r = subprocess.run([os.path.join(HERE, "nvlive"), nvx, "--test", os.path.join(w, "in.mid"), out,
+                            "--session=" + os.path.join(w, "session.json"), "--programs", "--cpu"],
+                           capture_output=True, text=True)
+        if r.returncode or not os.path.exists(out):
+            print(r.stderr[-2000:])
+            return None
+        sr, x = wavfile.read(out)
+        x = x.astype(np.float64)
+        x = x.mean(axis=1) if x.ndim > 1 else x
+        x /= 32768.0 if x.dtype != np.float32 and np.abs(x).max() > 2 else 1.0
+        return bands(x[int(1.2 * sr):int(5.5 * sr)], sr)
+
+    a = render("user", 100 + slot, True)
+    b = render("capital", 0, True)
+    c = render("none", 100 + slot, False)
+    wrong = 0
+    if a is None or b is None or c is None:
+        print("  WRONG a render as heard failed")
+        return 1
+    dab, dcb = float(np.max(np.abs(a - b))), float(np.max(np.abs(c - b)))
+    for ok, what in ((dab > 3.0, "a file's bank %d, program 19, as heard: Trimmed -- its octave bands %.1f dB from "
+                                 "bank 0's church organ" % (100 + slot, dab)),
+                     (dcb < 1.0, "the same file with no organs.json: the church organ (%.1f dB from bank 0's)" % dcb)):
+        wrong += not ok
+        print("  %s %s" % ("ok   " if ok else "WRONG", what))
+    return wrong
 
 
 def main(argv):
@@ -240,6 +351,7 @@ def main(argv):
         wrong = subprocess.run([sys.executable, os.path.abspath(__file__), nvx, "--builtin", d,
                                 os.path.join(d, "builtin.npy")]).returncode
         wrong += subprocess.run([sys.executable, os.path.abspath(__file__), nvx, "--main", d]).returncode
+        wrong += heard(nvx, d)
     finally:
         shutil.rmtree(d, ignore_errors=True)
     print("user organ playable: %d wrong" % wrong)

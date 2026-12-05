@@ -651,6 +651,8 @@ bool nv_host::uorg_build(UOrgan &u, std::string &err)
 
 void nv_host::uorgs_load()
 {
+    if (uorgs_path().empty())                   // (no session yet: read when there is one)
+        return;
     {
         std::lock_guard<std::mutex> lk(uorg_mu);
         if (uorgs_read)
@@ -1179,6 +1181,7 @@ int nv_host::scene_recall(const std::vector<std::string> &events)
 // the first part's organ once it is in
 void nv_host::apply_setup(const sess::J &setup, bool at_start)
 {
+    uorgs_load();                               // (the user bank's organs, before a bank select asks for one on the block's thread)
     const sess::J *x;
     const sess::J &session = setup;         // (the code below reads it by the session's name)
     if (!at_start) {
