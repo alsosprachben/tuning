@@ -1711,10 +1711,12 @@ void nv_host::apply_setup(const sess::J &setup, bool at_start)
         const int want_v = bk && bk->is(sess::J::NUM) ? (int)bk->i() & 4095 : 0;
         const auto *wst = want_p >= 0 ? E.stops_for(want_p, want_v) : nullptr;
         bool mine = false;                      // (a user organ's: its own stops, once it is swapped in)
+        int mine_oid = 0;
         if (const sess::J *og = parts->a[0].get("organ"); og && og->is(sess::J::STR))
             if (const UOrgan *u = uorg_by_id(og->s); u && u->og && u->fp == want_p && u->fv == want_v) {
                 wst = &u->st;
                 mine = true;
+                mine_oid = u->oid;
             }
         if (dn && dn->is(sess::J::ARR) && wst && !(dv && dv->d() != 0.0) && !wst->names.empty()) {
             const auto &names = wst->names;
@@ -1735,9 +1737,11 @@ void nv_host::apply_setup(const sess::J &setup, bool at_start)
                 for (size_t ri = 0; ri < names.size(); ri++)
                     if (want[ri])
                         w.push_back(names[ri]);
-                post([this, w, want_p](long long) {     // (the swap reads it, on this thread)
+                post([this, w, want_p, want_v, mine_oid](long long) {     // (the swap reads it, on this thread)
                     pending_drawn = w;
                     pending_drawn_prog = want_p;
+                    pending_drawn_var = want_v;
+                    pending_drawn_oid = mine_oid;
                     pending_drawn_in = false;
                 });
             }

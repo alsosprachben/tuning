@@ -2024,7 +2024,12 @@ int nv_host::open(int argc, char **argv)
         // (a swap BEFORE the organ's -- the old program rebuilt for the
         // preset's tuner, on its way already -- leaves them waiting: only one
         // after the organ has come in is "another program")
-        if (pa.pi == 0 && !dr && prog == pending_drawn_prog) {
+        // (THAT ORGAN, not another of program 19: the library's variations and the player's
+        //  organs all are -- a pick of another kept drawing the saved stops' names on it, none
+        //  of them its own: Church Organ's principal alone, Audsley's silent, Ben 2026-12-05)
+        const bool that_organ = pending_drawn_oid ? (var >> 20) && nv_voicing_oid((var >> 20) & 2047) == pending_drawn_oid
+                                                  : !(var >> 20) && (var & 4095) == pending_drawn_var;
+        if (pa.pi == 0 && !dr && prog == pending_drawn_prog && that_organ) {
             std::vector<const char *> nm;
             for (const auto &x : pending_drawn)
                 nm.push_back(x.c_str());

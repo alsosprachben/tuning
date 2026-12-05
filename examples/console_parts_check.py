@@ -47,6 +47,8 @@ class Host:
         d.nv_ui_free.argtypes = [vp]
         av = [b"nvlive", nvx.encode(), b"--cpu", b"--no-pipeline", b"--no-register", b"--reg-sync",
               b"--no-governor", b"--dry"] + [x.encode() for x in extra]
+        if "--gpu" in extra or any(x.startswith("--gpu-") for x in extra):     # (a device's GPU: --cpu left out)
+            av = [a for a in av if a not in (b"--cpu", b"--gpu")]
         self.h = d.nv_host_open_args(len(av), (cp * len(av))(*av), ctypes.create_string_buffer(256), 256)
         assert self.h, "the host refused"
         if session:                             # (the app's: its session's path, read at the start)
