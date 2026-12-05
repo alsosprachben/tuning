@@ -28,7 +28,27 @@ def main(argv):
     print(buf.value.decode(errors="replace"), end="")
     print("the user's organ: %d wrong" % max(wrong, 0) if wrong >= 0 else "the user's organ: no check run")
     w2 = voiced(L, nvx)
-    return 0 if wrong == 0 and w2 == 0 else 1
+    w3 = built(L, nvx)
+    return 0 if wrong == 0 and w2 == 0 and w3 == 0 else 1
+
+
+def built(L, nvx):
+    """AN ORGAN BUILT FROM ITS DESCRIPTION (nv_uorgan_build): Audsley's organ described
+    (organ_construct.describe_organ, as JSON) and built on the device from GM 19's kinds, its
+    console from his organ scrambled, is his organ to the byte."""
+    import subprocess
+    js = subprocess.run([sys.executable, os.path.join(HERE, "examples", "organ_construct.py"), "--organ-json",
+                         "audsley"], capture_output=True, text=True, check=True).stdout
+    js = js[js.index("{"):]
+    f = L.nv_uorgan_build_selftest
+    f.argtypes = [ctypes.c_char_p, ctypes.c_char_p, ctypes.c_char_p, ctypes.c_int]
+    f.restype = ctypes.c_int
+    buf = ctypes.create_string_buffer(16384)
+    wrong = f(nvx.encode(), js.encode(), buf, len(buf))
+    print(buf.value.decode(errors="replace"), end="")
+    print("an organ built from its description: %d wrong" % max(wrong, 0) if wrong >= 0
+          else "an organ built from its description: no check run")
+    return wrong if wrong >= 0 else 1
 
 
 def pairs():

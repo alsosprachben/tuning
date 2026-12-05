@@ -14,6 +14,7 @@
 #include "nv.h"
 #include "nvown.h"
 #include "pipesim.h"
+#include "session.h"
 
 #include <algorithm>
 #include <cstdio>
@@ -272,6 +273,384 @@ int nv_uorgan_voice_pipe(OrganSpec *o, int k, const NvBakedStop *t, const NvRank
     return 1;
 }
 
+// ---- STEP 4, THE ORGAN BUILT FROM ITS DESCRIPTION (organ_construct.build_organ) ----
+// console: an organ whose console it takes (its divisions, keyboards, stop word, boxes, case,
+// wind); kinds: the organ whose pipes are the kinds (GM 19's: an open principal, a stopped
+// flute, a string, its reeds); json: describe_organ's. Every rank, pipe and rank-indexed table
+// made again from the description: the organ's own, or null and why in err.
+namespace {
+
+struct KindRank {
+    const char *cls, *rank;
+};
+const KindRank KIND_RANKS[] = {{"FlueOrganProperties", "principal 8"},      {"OrganGedaktProperties", "flute 8"},
+                               {"OrganGambaProperties", "gamba 8"},         {"OrganTrumpetProperties", "trumpet 8"},
+                               {"OrganClarionProperties", "reed 4"},        {"OrganCromorneProperties", "reed 8"},
+                               {"OrganOboeProperties", "oboe 8"},           {"OrganBassonProperties", "reed 16"},
+                               {"OrganVoxHumanaProperties", "vox humana 8"}};
+
+int named_rank(const OrganSpec *o, const std::string &n)
+{
+    for (int i = 0; i < o->n_rank; i++)
+        if (n == o->rank[i].key)
+            return i;
+    return -1;
+}
+
+// the kinds organ's rank of a kind (its class's name), -1 none
+int kind_rank(const OrganSpec *kinds, const std::string &cls)
+{
+    for (const KindRank &k : KIND_RANKS)
+        if (cls == k.cls)
+            return named_rank(kinds, k.rank);
+    return -1;
+}
+
+double num(const sess::J *j, double d = 0.0) { return j ? j->d(d) : d; }
+
+// a rank's fields (RANK_FIELDS) as the pipe's tables and voice
+bool rank_tables(const sess::J &f, NvBakedStop &t, NvRankVoice &v, const std::string &name, std::string &why)
+{
+    const sess::J *pts = f.get("mode_gains_points");
+    if (!pts || !pts->is(sess::J::ARR) || pts->a.empty() || pts->a.size() > 8) {
+        why = name + ": its tables (1 to 8)";
+        return false;
+    }
+    t = NvBakedStop{};
+    t.n_pts = (int)pts->a.size();
+    for (int i = 0; i < t.n_pts; i++) {
+        const sess::J &pt = pts->a[(size_t)i];
+        if (pt.a.size() != 2 || pt.a[1].a.size() != 32) {
+            why = name + ": a table of 32 harmonics";
+            return false;
+        }
+        t.pts_hz[i] = pt.a[0].d();
+        for (int h = 0; h < 32; h++)
+            t.pts_g[i][h] = pt.a[1].a[(size_t)h].d();
+    }
+    v = NvRankVoice{};
+    snprintf(v.name, sizeof v.name, "%s", name.c_str());
+    v.initial_gain = num(f.get("initial_gain"));
+    v.speech_cycles = num(f.get("speech_cycles"));
+    v.speech_exp = num(f.get("speech_harmonic_exp"));
+    v.attack_s = num(f.get("attack_time"));
+    return true;
+}
+
+}  // namespace
+
+OrganSpec *nv_uorgan_build(const OrganSpec *console, const OrganSpec *kinds, const char *json, char *err, int errlen)
+{
+    sess::J d;
+    std::string why;
+    auto fail = [&](const std::string &w) -> OrganSpec * {
+        say(err, errlen, w);
+        return nullptr;
+    };
+    if (!console || !kinds || !json || !sess::parse(json, d) || !d.is(sess::J::OBJ))
+        return fail("no console, no kinds, or the description is not a JSON object");
+    const sess::J *stops = d.get("stops"), *ranks = d.get("ranks"), *hr = d.get("host_rank");
+    const std::string oname = d.get("name") ? d.get("name")->s : "", hkind = d.get("kind") ? d.get("kind")->s : "";
+    if (!stops || !stops->is(sess::J::ARR) || !ranks || !ranks->is(sess::J::OBJ))
+        return fail("a description has its stops (a list) and its ranks (an object)");
+    const int n = (int)stops->a.size();
+    if (n < 1 || n > NV_MAX_RANK || n > 7 * console->n_wccs)
+        return fail("stops: " + std::to_string(n) + " (1 to " + std::to_string(std::min(NV_MAX_RANK, 7 * console->n_wccs))
+                    + ", the stop word's reach)");
+    const int hk = kind_rank(kinds, hkind);
+    if (hk < 0)
+        return fail("the host's kind " + hkind + " is not one of the kinds");
+    OrganSpec *o = new OrganSpec(*console);
+    nv::own::own_all(o);
+    const OrganRank blank_r = kinds->rank[NV_MAX_RANK - 1];
+    const OrganPipe blank_p = kinds->pipe[NV_MAX_PIPE - 1];
+    // THE PIPES: the host's (its kind's, voiced as its own rank), then each rank's at its first stop
+    std::vector<std::string> pipe_cls = {oname};
+    for (int k = 0; k < NV_MAX_PIPE; k++)
+        o->pipe[k] = blank_p;
+    o->pipe[0] = kinds->pipe[std::max(kinds->rank[hk].spec, 0)];
+    o->n_pipe = 1;
+    NvBakedStop t;
+    NvRankVoice v;
+    if (hr && hr->is(sess::J::OBJ)) {
+        if (!rank_tables(*hr, t, v, oname, why)) {
+            delete o;
+            return fail(why);
+        }
+        nv_uorgan_voice_pipe(o, 0, &t, &v);
+    }
+    // THE RANK-INDEXED TABLES, every one made again (nothing of the console's ranks kept)
+    {
+#define NV_UB_ZERO(field, T)                                                                   \
+    {                                                                                          \
+        T *a_ = NV_OWN(*o, OrganSpec, field);                                                  \
+        for (int i_ = 0; i_ < NV_MAX_RANK; i_++)                                               \
+            a_[i_] = T();                                                                      \
+    }
+        NV_UB_ZERO(fam_a, double);
+        NV_UB_ZERO(fam_b, double);
+        NV_UB_ZERO(draw_u, double);
+        NV_UB_ZERO(draw_e, double);
+        NV_UB_ZERO(rank_div, int);
+        NV_UB_ZERO(touch_cyc, double);
+        NV_UB_ZERO(touch_att, double);
+        NV_UB_ZERO(rank_choir, int);
+        NV_UB_ZERO(rank_half, int);
+        NV_UB_ZERO(rank_hpipe, int);
+        NV_UB_ZERO(cpl_tab, int);
+        NV_UB_ZERO(cpl_bit, int);
+        NV_UB_ZERO(cpl_want, int);
+        NV_UB_ZERO(order, int);
+        NV_UB_ZERO(pipe_src1, int);
+        NV_UB_ZERO(pipe_semis, int);
+#undef NV_UB_ZERO
+        int *kr = NV_OWN(*o, OrganSpec, kcpl_rank), *kd = NV_OWN(*o, OrganSpec, kcpl_divs);
+        int *kk = NV_OWN(*o, OrganSpec, kcpl_kbd), *ks = NV_OWN(*o, OrganSpec, kcpl_semis);
+        for (int i = 0; i < NV_MAX_KCPL; i++)
+            kr[i] = kd[i] = kk[i] = ks[i] = 0;
+        double(*lv)[NV_MAX_RANK] = NV_OWN(*o, OrganSpec, lvl_db);
+        long long *lm = NV_OWN(*o, OrganSpec, lvl_mask);
+        for (int g = 0; g < 8; g++) {
+            for (int i = 0; i < NV_MAX_RANK; i++)
+                lv[g][i] = 0.0;
+            lm[g] = 0;
+            o->lvl_rank[g] = 0;
+        }
+        o->n_lvl = 0;
+        o->n_sus = 0;
+        for (int q = 0; q < 4; q++)
+            o->sus_rank[q] = 0;
+    }
+    for (int i = 0; i < NV_MAX_RANK; i++)
+        o->rank[i] = blank_r;
+    std::vector<std::string> names;
+    for (const sess::J &sd : stops->a)
+        names.push_back(sd.get("name") ? sd.get("name")->s : "");
+    double *fa = NV_OWN(*o, OrganSpec, fam_a), *fb = NV_OWN(*o, OrganSpec, fam_b);
+    double *du = NV_OWN(*o, OrganSpec, draw_u), *de = NV_OWN(*o, OrganSpec, draw_e);
+    double *tc = NV_OWN(*o, OrganSpec, touch_cyc), *ta = NV_OWN(*o, OrganSpec, touch_att);
+    int *rd = NV_OWN(*o, OrganSpec, rank_div), *ct = NV_OWN(*o, OrganSpec, cpl_tab);
+    int *ps = NV_OWN(*o, OrganSpec, pipe_src1), *pm = NV_OWN(*o, OrganSpec, pipe_semis);
+    int *kcr = NV_OWN(*o, OrganSpec, kcpl_rank), *kcd = NV_OWN(*o, OrganSpec, kcpl_divs);
+    int *kck = NV_OWN(*o, OrganSpec, kcpl_kbd), *kcs = NV_OWN(*o, OrganSpec, kcpl_semis);
+    int *ord = NV_OWN(*o, OrganSpec, order);
+    int trem = -1, n_more = 0, n_kcpl = 0;
+    long long dflt = 0;
+    for (int i = 0; i < n; i++) {
+        const sess::J &sd = stops->a[(size_t)i];
+        const std::string kind = sd.get("kind") ? sd.get("kind")->s : "";
+        OrganRank &r = o->rank[i];
+        char *key = NV_OWN(r, OrganRank, key);
+        memset(key, 0, 64);
+        if (names[(size_t)i].size() >= 64) {
+            delete o;
+            return fail(names[(size_t)i] + ": a stop's name under 64 bytes");
+        }
+        snprintf(key, 64, "%s", names[(size_t)i].c_str());
+        r.keylen = (int)names[(size_t)i].size();
+        r.gain = num(sd.get("gain"));
+        const sess::J *cp = sd.get("compass");
+        r.lo = cp && cp->is(sess::J::ARR) ? (int)cp->a[0].i() : 0;
+        r.hi = cp && cp->is(sess::J::ARR) ? (int)cp->a[1].i() : 127;
+        rd[i] = (int)num(sd.get("division"));
+        ct[i] = -1;
+        if (sd.get("default") && sd.get("default")->b)
+            dflt |= 1LL << i;
+        if (kind == "coupler" || kind == "tremulant") {
+            r.n_ratio = 0;
+            r.spec = r.pipe = 0;
+            r.no_leak = 0;
+            if (kind == "coupler") {
+                if (n_kcpl >= NV_MAX_KCPL) {
+                    delete o;
+                    return fail("more than " + std::to_string(NV_MAX_KCPL) + " couplers");
+                }
+                int m = 0;
+                for (const sess::J &x : sd.get("from_divisions")->a)
+                    m |= 1 << (int)x.i();
+                kcr[n_kcpl] = i;
+                kcd[n_kcpl] = m;
+                kck[n_kcpl] = (int)num(sd.get("to_keyboard"));
+                kcs[n_kcpl] = (int)num(sd.get("semis"));
+                n_kcpl++;
+            } else if (trem < 0) {
+                trem = i;
+                const sess::J *dv = sd.get("divisions");
+                int m = 0;
+                for (int q = 0; q < o->n_div; q++) {
+                    bool in = !dv || dv->is(sess::J::NUL);
+                    if (dv && dv->is(sess::J::ARR))
+                        for (const sess::J &x : dv->a)
+                            in = in || x.i() == q;
+                    m |= (int)in << q;
+                }
+                o->trem_div_mask = m;
+            } else {
+                if (n_more >= 2) {
+                    delete o;
+                    return fail("more than three tremulants");
+                }
+                int m = 0;
+                for (const sess::J &x : sd.get("divisions")->a)
+                    m |= 1 << (int)x.i();
+                o->trem_more_rank[n_more] = i;
+                o->trem_more_mask[n_more] = m;
+                n_more++;
+            }
+            continue;
+        }
+        if (kind != "rank" && kind != "mixture") {
+            delete o;
+            return fail(names[(size_t)i] + ": a stop's kind is rank, mixture, tremulant or coupler");
+        }
+        // the rank's class: its pipe (the kind's, voiced as it), or the host's own
+        const sess::J *rc = sd.get("rank");
+        const bool own = rc && rc->is(sess::J::STR);
+        const sess::J *rf = own ? ranks->get(rc->s) : nullptr;
+        const std::string rkind = rf && rf->get("kind") ? rf->get("kind")->s : hkind;
+        const int tk = kind_rank(kinds, rkind);
+        if ((own && !rf) || tk < 0) {
+            delete o;
+            return fail(names[(size_t)i] + ": its rank " + (own ? rc->s : std::string("(the host's)")) + " or its kind");
+        }
+        r = kinds->rank[tk];               // (its kind's release, band by band, and the rest of a pipe rank)
+        key = NV_OWN(r, OrganRank, key);
+        memset(key, 0, 64);
+        snprintf(key, 64, "%s", names[(size_t)i].c_str());
+        r.keylen = (int)names[(size_t)i].size();
+        r.gain = num(sd.get("gain"));
+        r.lo = cp && cp->is(sess::J::ARR) ? (int)cp->a[0].i() : 0;
+        r.hi = cp && cp->is(sess::J::ARR) ? (int)cp->a[1].i() : 127;
+        double *ra = NV_OWN(r, OrganRank, ratio);
+        int *cn = NV_OWN(r, OrganRank, comp_n);
+        double *ch = NV_OWN(r, OrganRank, comp_hz);
+        double(*cr)[8] = (double(*)[8])NV_OWN(r, OrganRank, comp_r);
+        memset(ra, 0, NV_BYTES_OrganRank_ratio);
+        memset(cn, 0, NV_BYTES_OrganRank_comp_n);
+        memset(ch, 0, NV_BYTES_OrganRank_comp_hz);
+        memset(cr, 0, NV_BYTES_OrganRank_comp_r);
+        r.n_comp = 0;
+        if (kind == "mixture") {
+            const sess::J *pp = sd.get("pitches");
+            r.compound = 1;
+            r.n_ratio = (int)pp->a.size();
+            for (int q = 0; q < r.n_ratio && q < 8; q++)
+                ra[q] = pp->a[(size_t)q].d();
+            const sess::J *br = sd.get("breaks");
+            if (br && br->is(sess::J::ARR)) {
+                r.n_comp = (int)br->a.size();
+                for (int q = 0; q < r.n_comp && q < 64; q++) {
+                    ch[q] = br->a[(size_t)q].a[0].d();
+                    cn[q] = (int)br->a[(size_t)q].a[1].a.size();
+                    for (int j = 0; j < cn[q] && j < 8; j++)
+                        cr[q][j] = br->a[(size_t)q].a[1].a[(size_t)j].d();
+                }
+            }
+        } else {
+            r.compound = 0;
+            r.n_ratio = 1;
+            const double dc = num(sd.get("detune_cents"));
+            ra[0] = dc != 0.0 ? num(sd.get("pitch")) * std::pow(2.0, dc / 1200.0) : num(sd.get("pitch"));
+        }
+        // its pipe: the host's (-1), or its class's, added at its first stop
+        int spec = -1;
+        if (own) {
+            auto it = std::find(pipe_cls.begin(), pipe_cls.end(), rc->s);
+            if (it != pipe_cls.end())
+                spec = (int)(it - pipe_cls.begin());
+            else {
+                spec = nv_uorgan_add_pipe(o, 0);
+                if (spec < 0) {
+                    delete o;
+                    return fail("more than " + std::to_string(NV_MAX_PIPE) + " pipes");
+                }
+                o->pipe[spec] = kinds->pipe[std::max(kinds->rank[tk].spec, 0)];
+                if (!rank_tables(*rf, t, v, rc->s + "Rank", why)) {
+                    delete o;
+                    return fail(why);
+                }
+                nv_uorgan_voice_pipe(o, spec, &t, &v);
+                pipe_cls.push_back(rc->s);
+            }
+        }
+        r.spec = spec;
+        r.pipe = -1;
+        r.no_leak = own ? 1 : 0;
+        r.only_drawn = 0;
+        if (o->spiral) {
+            const sess::J *sp = sd.get("spatial");
+            r.sp_off = sp ? sp->a[0].d() : o->spatial_default[0];
+            r.sp_split = sp ? sp->a[1].d() : o->spatial_default[1];
+        }
+        // its wind: its class's (every kind answers its own), the host's for the host's rank
+        const sess::J *wf = own ? rf : hr;
+        if (wf) {
+            fa[i] = num(wf->get("wind_pitch_exp"));
+            fb[i] = num(wf->get("wind_level_exp"));
+            du[i] = num(wf->get("wind_draw_units"), 1.0);
+            de[i] = num(wf->get("wind_draw_exp"), kinds->draw_exp);
+            tc[i] = num(wf->get("speech_cycles"));
+            ta[i] = num(wf->get("attack_time"));
+        } else {                            // (a plain host: its kind's own rank's)
+            fa[i] = kinds->fam_a[hk], fb[i] = kinds->fam_b[hk], du[i] = kinds->draw_u[hk], de[i] = kinds->draw_e[hk];
+            tc[i] = kinds->touch_cyc[hk], ta[i] = kinds->touch_att[hk];
+        }
+        const sess::J *bw = sd.get("borrow");
+        if (bw && bw->is(sess::J::ARR)) {
+            const auto it = std::find(names.begin(), names.end(), bw->a[0].s);
+            if (it == names.end()) {
+                delete o;
+                return fail(names[(size_t)i] + ": borrows a stop the organ has not: " + bw->a[0].s);
+            }
+            ps[i] = (int)(it - names.begin()) + 1;
+            pm[i] = (int)bw->a[1].i();
+        }
+    }
+    o->n_rank = n;
+    // the scalars a rank's index: the Tremulant's (by its name, as the export), the others none
+    auto idx = [&](const char *nm) {
+        const auto it = std::find(names.begin(), names.end(), nm);
+        return it == names.end() ? -1 : (int)(it - names.begin());
+    };
+    o->trem_rank = idx("tremulant");
+    if (trem < 0)
+        o->trem_div_mask = 0;
+    o->n_trem_more = n_more;
+    for (int q = n_more; q < 2; q++)
+        o->trem_more_rank[q] = o->trem_more_mask[q] = 0;
+    o->expr_rank = idx("expression");
+    o->perc_rank = idx("percussion");
+    o->htrem_rank = idx("tremolo");
+    o->prolong_rank = idx("prolongement");
+    o->gj_rank = -1;
+    o->gj_mask = 0;
+    for (int q = 0; q < 2; q++)             // (a harmonium's stops: a pipe organ has none, as the export leaves them)
+        o->fixe_rank[q] = o->fexpr_rank[q] = o->meta_rank[q] = 0;
+    o->siren_up = 0;
+    o->n_kcpl = n_kcpl;
+    o->default_stops = dflt;
+    // the crescendo's order (every stop in its order where the description gives none)
+    {
+        const sess::J *co = d.get("crescendo_order");
+        int k = 0;
+        if (co && co->is(sess::J::ARR)) {
+            for (const sess::J &x : co->a) {
+                const auto it = std::find(names.begin(), names.end(), x.s);
+                if (it == names.end()) {
+                    delete o;
+                    return fail("the crescendo names a stop the organ has not: " + x.s);
+                }
+                ord[k++] = (int)(it - names.begin());
+            }
+        } else
+            for (; k < n; k++)
+                ord[k] = k;
+        o->n_order = k;
+    }
+    say(err, errlen, "");
+    return o;
+}
+
 void nv_uorgan_free(OrganSpec *o) { delete o; }
 
 // Two organs the same in value, their tables' bytes included (the identity's check): 1 the
@@ -331,6 +710,19 @@ std::string class_name_of(const std::string &s)
     const size_t b = s.find('|');
     return b == std::string::npos ? s : s.substr(b + 1);
 }
+
+}  // namespace
+
+// whether byte off of an OrganSpec lies in a table's pointer (a slot)
+bool nv_uorgan_slot_ptr(size_t off)
+{
+    for (int i = 0; i < NV_NSLOTS_OrganSpec; i++)
+        if (off >= NV_SLOTS_OrganSpec[i].off && off < NV_SLOTS_OrganSpec[i].off + sizeof(void *))
+            return true;
+    return false;
+}
+
+namespace {
 
 // pipe ka of a and kb of b the same, every table (its slots in OrganSpec) and byte -- the
 // template's gain aside (each note sets its own): where they differ in at
@@ -461,6 +853,71 @@ extern "C" int nv_uorgan_selftest(const char *export_path, char *out, int outlen
         const bool r2 = !nv_uorgan_take(base, far, 1, nullptr, why, sizeof why);
         want(r2, std::string("a rank out of range refused: ") + why);
     }
+    say(out, outlen, rep);
+    return wrong;
+}
+
+// THE CHECK OF A DESCRIBED ORGAN BUILT: json (Audsley's organ described) built on GM 19's kinds,
+// its console from his organ SCRAMBLED (every rank-indexed table reversed: a field the build
+// forgot would keep the reversed one), must be his organ to the byte, every table
+extern "C" int nv_uorgan_build_selftest(const char *export_path, const char *json, char *out, int outlen)
+{
+    std::string rep;
+    int wrong = 0;
+    static nvh::Export E;
+    if (!nvh::read_export(export_path, E) || E.prog_organ.size() < 20 || E.prog_organ[19] < 0) {
+        say(out, outlen, "cannot read " + std::string(export_path));
+        return -1;
+    }
+    const OrganSpec *gm = &E.organs[(size_t)E.prog_organ[19]], *aud = nullptr;
+    for (const OrganSpec &o : E.organs)
+        if (&o != gm && rank_named(&o, "major principal 8") >= 0)
+            aud = &o;
+    if (!aud) {
+        say(out, outlen, "no Audsley organ in the export");
+        return -1;
+    }
+    char why[256];
+    std::vector<int> rev;
+    for (int i = aud->n_rank - 1; i >= 0; i--)
+        rev.push_back(i);
+    OrganSpec *scr = nv_uorgan_take(aud, rev.data(), (int)rev.size(), nullptr, why, sizeof why);
+    want_line(rep, wrong, scr != nullptr, std::string("his organ scrambled ") + why);
+    if (!scr) {
+        say(out, outlen, rep);
+        return wrong;
+    }
+    // (the console's own fields, take's clearing undone: they are not the stops')
+    scr->console = aud->console, scr->n_kbd = aud->n_kbd, scr->kbd_pedal = aud->kbd_pedal;
+    for (int k = 0; k < NV_MAX_KBD; k++)
+        scr->kbd_divs[k] = aud->kbd_divs[k];
+    OrganSpec *b = nv_uorgan_build(scr, gm, json, why, sizeof why);
+    want_line(rep, wrong, b != nullptr, std::string("built from the description ") + why);
+    if (b) {
+        int same = nv_uorgan_same(aud, b, why, sizeof why);
+        std::string at = why;
+        if (!same) {                    // (where: a rank, a pipe, or the organ's own)
+            for (int i = 0; i < NV_MAX_RANK && same == 0; i++) {
+                const unsigned char *x = (const unsigned char *)&aud->rank[i], *y = (const unsigned char *)&b->rank[i];
+                for (size_t q = 0; q < sizeof(OrganRank); q++)
+                    if (x[q] != y[q] && !nv_uorgan_slot_ptr(offsetof(OrganSpec, rank) + (size_t)i * sizeof(OrganRank) + q)) {
+                        at += "; rank " + std::to_string(i) + " (" + aud->rank[i].key + ") byte " + std::to_string(q);
+                        break;
+                    }
+                if (at != why)
+                    break;
+            }
+            for (int k = 0; k < NV_MAX_PIPE && at == why; k++) {
+                std::string w;
+                if (!same_pipe_bytes(aud, k, b, k, w))
+                    at += "; pipe " + std::to_string(k) + ": " + w;
+            }
+        }
+        want_line(rep, wrong, same == 1, std::string("Audsley's organ built from its description on GM 19's kinds is his organ")
+                                              + (same ? ", to the byte" : ": differs at " + at));
+        nv_uorgan_free(b);
+    }
+    nv_uorgan_free(scr);
     say(out, outlen, rep);
     return wrong;
 }

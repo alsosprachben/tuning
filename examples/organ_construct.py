@@ -536,7 +536,9 @@ def describe_organ(host):
     own = {k for k in vars(host) if not k.startswith("__")}
     return dict(name=host.__name__, kind=kind_of(host) if host.__name__ not in KINDS.values() else host.__name__,
                 host_rank=fields(host) if own & set(RANK_FIELDS) else None,
-                console={f: _plain(vars(host)[f]) for f in CONSOLE_FIELDS if f in own},
+                console=dict({f: _plain(vars(host)[f]) for f in CONSOLE_FIELDS if f in own},
+                             # (the case's default place, resolved: the device has no class to ask)
+                             rank_spatial_default=_plain(getattr(host, "rank_spatial_default", (0.0, 0.0)))),
                 ranks=ranks, stops=stops,
                 crescendo_order=_plain(getattr(host, "crescendo_order", None)) if "crescendo_order" in own else None,
                 stop_rows=_plain(getattr(host, "stop_rows", None)) if "stop_rows" in own else None)
@@ -576,6 +578,14 @@ def build_organ(desc):
 
 def _points(v):
     return tuple((float(a), tuple(float(x) for x in g)) for a, g in v)
+
+
+def organ_json(spec_name="audsley"):
+    """The description of an organ (organ_specs' host) as JSON: the device's input."""
+    import json
+    import organ_specs as OS
+    import tonelib as T
+    return json.dumps(describe_organ(getattr(T, OS.ORGANS[spec_name]["host"])))
 
 
 def check_organ():
@@ -650,6 +660,10 @@ def check_plan():
 
 
 def main(argv):
+    if "--organ-json" in argv:
+        os.environ["ORGAN_BUILD"] = argv[argv.index("--organ-json") + 1]
+        print(organ_json(argv[argv.index("--organ-json") + 1]))
+        return
     if "--balance-cases" in argv:
         import json
         print(json.dumps(balance_cases(argv[argv.index("--balance-cases") + 1])))
