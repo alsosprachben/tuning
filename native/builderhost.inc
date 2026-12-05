@@ -226,7 +226,7 @@ bool nv_host::b_open(size_t row, std::string &err)
         draft.layout = lay;
         draft.desc = d;
         draft.first = d;
-        draft.saved = sess::dump(lay);
+        draft.saved = draft.built = sess::dump(lay);
     }
     return draft_install(err);
 }
@@ -272,7 +272,7 @@ bool nv_host::b_organ_new(const std::string &name, size_t row, std::string &err)
     draft.layout = lay;
     draft.desc = sess::obj();
     draft.first = sess::obj();
-    draft.saved = sess::dump(lay);
+    draft.saved = draft.built = sess::dump(lay);
     return true;
 }
 
@@ -661,6 +661,122 @@ bool nv_host::b_layer_name(const std::string &id, const std::string &name, std::
     return true;
 }
 
+// ---- SAVED AS IT GOES: UNDO's history, the record written, the bank's build ----
+sess::J nv_host::b_snapshot()
+{
+    sess::J s = sess::obj();
+    std::lock_guard<std::mutex> lk(draft_mu);
+    if (draft.on && draft.layered) {
+        s.o["layout"] = draft.layout;
+        s.o["slot"] = sess::integer(draft.slot);
+    }
+    std::lock_guard<std::mutex> lk2(lib_mu);
+    s.o["pipes"] = mine.pipes;
+    s.o["ranks"] = mine.ranks;
+    s.o["divisions"] = mine.divisions;
+    return s;
+}
+
+void nv_host::b_hist_push(sess::J s)
+{
+    std::lock_guard<std::mutex> lk(draft_mu);
+    b_hist.push_back(std::move(s));
+    if (b_hist.size() > 30)
+        b_hist.erase(b_hist.begin());
+}
+
+// UNDO: the last change taken back -- the player's layers as they were, and the organ's record when it
+// is the same organ open; its build made again (the voicings as they were, in its record)
+bool nv_host::b_hist_undo(std::string &err)
+{
+    sess::J e;
+    bool organ = false;
+    {
+        std::lock_guard<std::mutex> lk(draft_mu);
+        if (draft.busy) {
+            err = "still voicing";
+            return false;
+        }
+        if (b_hist.empty()) {
+            err = "nothing to undo";
+            return false;
+        }
+        e = std::move(b_hist.back());
+        b_hist.pop_back();
+        {
+            std::lock_guard<std::mutex> lk2(lib_mu);
+            for (const char *k : {"pipes", "ranks", "divisions"})
+                if (const sess::J *x = e.get(k); x && x->is(sess::J::OBJ))
+                    (k[0] == 'p' ? mine.pipes : k[0] == 'r' ? mine.ranks : mine.divisions) = *x;
+        }
+        if (draft.on && draft.layered) {
+            const sess::J *l = e.get("layout");
+            if (l && (int)jnum(e.get("slot"), -2.0) == draft.slot)
+                draft.layout = *l;
+            draft.desc = sess::obj();
+            organ = true;
+        }
+    }
+    mine_write();
+    return !organ || b_changed(err);
+}
+
+// (each change: the open organ's record into organs.json as it is -- its entry's build untouched)
+void nv_host::b_record_save()
+{
+    std::string id, nm, lay, desc;
+    {
+        std::lock_guard<std::mutex> lk(draft_mu);
+        if (!draft.on || !draft.layered || draft.id.empty())
+            return;
+        draft.layout.o["name"] = sess::str(draft.name);
+        lay = sess::dump(draft.layout);
+        if (lay == draft.saved)
+            return;
+        id = draft.id;
+        nm = draft.name;
+        desc = sess::dump(draft.desc);
+    }
+    bool found = false;
+    {
+        std::lock_guard<std::mutex> lk(uorg_mu);
+        for (auto &u : uorgs)
+            if (!u->gone && !u->hidden && u->id == id) {
+                u->layout = lay;
+                u->name = nm;
+                u->desc = desc;
+                found = true;
+            }
+    }
+    if (found && (uorgs_write() || session_path.empty())) {
+        std::lock_guard<std::mutex> lk(draft_mu);
+        draft.saved = lay;
+    }
+}
+
+// (the card closed: the bank's entry built again from its record, when it changed -- or when the
+//  voicing ends)
+void nv_host::b_keep()
+{
+    {
+        std::lock_guard<std::mutex> lk(draft_mu);
+        if (!draft.on || !draft.layered)
+            return;
+        if (draft.busy) {
+            draft.keep = true;
+            return;
+        }
+        draft.keep = false;
+        if (sess::dump(draft.layout) == draft.built)
+            return;
+    }
+    std::string err;
+    if (draft_save("", err)) {
+        std::lock_guard<std::mutex> lk(draft_mu);
+        draft.built = draft.saved;
+    }
+}
+
 bool nv_host::b_division_new(const std::string &from, std::string &id, std::string &err)
 {
     olib::Libs L = lib_with_mine();
@@ -951,21 +1067,6 @@ bool nv_host::b_stops_out(const std::string &stop, int clear_division, std::stri
     return b_changed(err);
 }
 
-bool nv_host::b_undo(std::string &err)
-{
-    {
-        std::lock_guard<std::mutex> lk(draft_mu);
-        if (!draft.on || !draft.layered || draft.undo.empty() || draft.busy) {
-            err = draft.busy ? "still voicing" : "nothing to undo";
-            return false;
-        }
-        draft.layout = draft.undo.back();
-        draft.undo.pop_back();
-        draft.desc = sess::obj();
-    }
-    return b_changed(err);
-}
-
 // SOLO: the stop drawn alone on the part, every other pushed in
 bool nv_host::b_solo(size_t row, const std::string &stop, std::string &err)
 {
@@ -1022,6 +1123,7 @@ sess::J nv_host::b_state()
 {
     sess::J o = draft_state(false);
     std::lock_guard<std::mutex> lk(draft_mu);
+    o.o["can_undo"] = sess::boolean(!b_hist.empty());
     if (!draft.on || !draft.layered)
         return o;
     // (looked up in place, mine first: the card polls this while it voices)
@@ -1044,8 +1146,6 @@ sess::J nv_host::b_state()
     } L{F};
     o.o["slot"] = sess::integer(draft.slot);
     o.o["bank"] = sess::integer(draft.slot >= 0 ? USER_BANK0 + draft.slot : -1);
-    o.o["can_undo"] = sess::boolean(!draft.undo.empty());
-    o.o["dirty"] = sess::boolean(sess::dump(draft.layout) != draft.saved);
     sess::J dv = sess::arr();
     if (const sess::J *ds = draft.layout.get("divisions"))
         for (const auto &x : ds->a) {

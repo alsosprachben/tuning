@@ -7,7 +7,8 @@
 //   RANKS      every rank; NEW RANK (on a pipe) makes one of yours from it; ADD TO ORGAN places it on
 //              a division of the organ open -- the division the only question
 //   DIVISIONS  the organ's divisions and every one to add from; yours: wind, keyboard, swell box
-//   ORGAN      its stops by division: SOLO (draw it, push the rest), RENAME, REMOVE, CLEAR, UNDO
+//   ORGAN      its stops by division: SOLO (draw it, push the rest), RENAME, REMOVE, CLEAR
+// Everything saves as it is made; UNDO (at the top) takes back the last change, of any layer.
 // The card opens on the part's organ and never changes the part: a built-in organ is browsed; NEW
 // ORGAN makes one of yours in the user bank (019.100 on), the part moving to it at its first stop.
 // (native/builderhost.inc; examples/builder_check.py)
@@ -128,7 +129,8 @@ inline void builder_card(App &a, bool open)
         C.edit_for.clear();
         for (bool &d : C.detail)
             d = false;
-    }
+    } else
+        call(a, "{\"call\":\"builder_close\"}");      // (the organ's bank build made again: it saved as it went)
     C.naming.clear();                   // (a name half typed: not kept past the card)
 }
 
@@ -390,12 +392,11 @@ inline void draw_builder(App &a)
     }
     C.was_busy = flag(&C.d, "busy");
 
-    // THE HEADING's WORDS: the organ open (its bank, saved or not), or the part's built-in one; a message
+    // THE HEADING's WORDS: the organ open (its bank: saved as it goes), or the part's built-in one; a message
     {
         std::string s;
         if (on)
-            s = str(&C.d, "name") + "  019." + std::to_string((int)num(&C.d, "bank", 100)) +
-                (flag(&C.d, "dirty") ? std::string(" \xc2\xb7 ") + T("not saved") : "");
+            s = str(&C.d, "name") + "  019." + std::to_string((int)num(&C.d, "bank", 100));
         else if (const J *p = part(a, a.row))
             s = PH ? TF("{0}: built in", {str(p, "name")}) : TF("{0}: built in, not changed -- NEW ORGAN builds one of yours", {str(p, "name")});
         if (!C.msg.empty())
@@ -418,7 +419,7 @@ inline void draw_builder(App &a)
         look::module(a, x - 20, NTOP, W + 40, Y1 - NTOP, 10);
         const float NY = PH ? NTOP + 26 : Y0 + (IP ? 30 : 44), NH = PH ? 40 : IP ? 48 : 56, NW = PH ? W - 112 : W;
         text(a, a.bold, 14, x, PH ? NTOP + 6 : Y0 + (IP ? 10 : 16), SILK,
-             C.naming == "organ" || C.naming == "organ_stop" || C.naming == "organ_div" ? T("THE NEW ORGAN's NAME") : C.naming == "save" ? T("SAVE THIS ORGAN AS")
+             C.naming == "organ" || C.naming == "organ_stop" || C.naming == "organ_div" ? T("THE NEW ORGAN's NAME") : C.naming == "save" ? T("THE ORGAN's NAME")
              : C.naming == "pipe" ? T("THE PIPE's NAME") : C.naming == "rank" ? T("THE RANK's NAME")
              : C.naming == "division" ? T("THE DIVISION's NAME") : T("THE STOP's NAME"));
         look::lcd_window(a, x, NY, NW, NH, true);
@@ -491,6 +492,7 @@ inline void draw_builder(App &a)
                 if (!r.get("error"))
                     bd_say(TF("Saved as {0}.", {nm}));
                 r = call(a, "{\"call\":\"draft\"}");
+                bd_layers(a);
             } else
                 r = call(a, "{\"call\":\"stop_label\",\"stop\":" + jstr(C.sel[3]) + ",\"label\":" + jstr(nm) + "}");
             if (r.get("error"))
@@ -501,7 +503,6 @@ inline void draw_builder(App &a)
     }
 
     // THE ORGAN's KEYS: NEW ORGAN; its own -- save, revert, delete (two presses); APPLY at the right
-    const bool dirty_d = flag(&C.d, "dirty");
     {
         const float kw = IP ? (PH ? 150 : 170) : 220;
         float x = X0;
@@ -510,20 +511,29 @@ inline void draw_builder(App &a)
             C.name = T("My organ");
         }
         x += kw + 6;
+        // (every change is saved as it is made: RENAME, UNDO -- the last change, of the organ or of a
+        //  pipe, rank or division of yours -- and DELETE)
+        const float sw = IP ? (PH ? 100 : 140) : 180;
         if (on) {
-            const float sw = IP ? (PH ? 100 : 140) : 180;
-            if (button(a, "bdsave", x, Y0, sw, BH, T("SAVE\xe2\x80\xa6"), dirty_d, !busy, BS)) {
+            const std::string rn = T("RENAME\xe2\x80\xa6");
+            const float rs = text_w(a, a.bold, BS, rn) <= sw - 10 ? BS : 14.0f;   // (a long word a size smaller)
+            if (button(a, "bdsave", x, Y0, sw, BH, fit(a, a.bold, rs, rn, sw - 10), false, !busy, rs)) {
                 C.naming = "save";
                 C.name = str(&C.d, "name");
             }
             x += sw + 6;
-            if (button(a, "bdrevert", x, Y0, sw, BH, T("REVERT"), false, !busy && dirty_d, BS)) {
-                bd_take(call(a, "{\"call\":\"draft_revert\"}"));
-                bd_take(call(a, "{\"call\":\"draft\"}"));
-                C.wait_until = ImGui::GetTime() + 30;
-                bd_say(T("Back to the organ as saved."));
-            }
-            x += sw + 6;
+        }
+        if (button(a, "bdundo", x, Y0, sw, BH, T("UNDO"), false, flag(&C.d, "can_undo") && !busy, BS)) {
+            J r = call(a, "{\"call\":\"undo\"}");
+            bd_say(r.get("error") ? str(&r, "error") : std::string(T("The last change taken back.")));
+            bd_take(r);
+            bd_take(call(a, "{\"call\":\"draft\"}"));
+            bd_layers(a);
+            C.edit_for.clear();
+            C.wait_until = ImGui::GetTime() + 30;
+        }
+        x += sw + 6;
+        if (on) {
             const bool armed = ImGui::GetTime() < C.del_armed;
             if (armed)
                 a.animate = true;
@@ -870,13 +880,6 @@ inline void draw_builder(App &a)
                 kx = RX + 12;
                 ky += KH + 16;
             }
-            if ((sx_ = slot(kbw), true) && button(a, "bdundo", sx_, ky, kbw, KH, T("UNDO"), false, flag(&C.d, "can_undo") && !busy, BS)) {
-                J r = call(a, "{\"call\":\"undo\"}");
-                if (r.get("error"))
-                    bd_say(str(&r, "error"));
-                bd_take(r);
-                C.wait_until = ImGui::GetTime() + 30;
-            }
             keys_done(12);
             const int room = (int)num(&C.d, "room", 0);
             text(a, a.font, 14, RX + 12, y, SILK_DIM, room == 1 ? T("Room for 1 more stop.") : TF("Room for {0} more stops.", {std::to_string(room)}));
@@ -1003,7 +1006,7 @@ inline void draw_builder(App &a)
                     if (armed) {
                         C.rm_armed = 0;
                         J r = call(a, "{\"call\":\"organ_division\",\"remove\":" + std::to_string(at) + "}");
-                        bd_say(r.get("error") ? str(&r, "error") : T("Removed with its stops: UNDO on ORGAN puts them back."));
+                        bd_say(r.get("error") ? str(&r, "error") : T("Removed with its stops: UNDO puts them back."));
                         bd_take(r);
                         C.wait_until = ImGui::GetTime() + 30;
                     } else {

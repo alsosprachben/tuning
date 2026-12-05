@@ -4176,6 +4176,14 @@ void nv_host::draft_job(const std::string &rank, const std::string &build)
     if (!draft_install(err))
         return finish(err);
     finish("");
+    b_record_save();                    // (its voicings into the record; the bank's build, the card closed)
+    bool keep;
+    {
+        std::lock_guard<std::mutex> lk(draft_mu);
+        keep = draft.keep && draft.queue.empty();
+    }
+    if (keep)
+        b_keep();
 }
 
 // (a pitch's name: 8' at 1, 2-2/3 at 3 -- an organist's)
@@ -4263,6 +4271,8 @@ bool nv_host::draft_save(const std::string &name, std::string &err)
     std::lock_guard<std::mutex> lk(draft_mu);
     draft.id = got;
     draft.saved = draft.layered ? lay : desc;
+    if (draft.layered)
+        draft.built = lay;              // (its bank build made from it, just now)
     draft.dirty = false;
     return true;
 }

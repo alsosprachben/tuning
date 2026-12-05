@@ -4180,20 +4180,20 @@
   "t": "Demande son nom et crée un orgue vide dans la banque utilisateur (programme 19, banques 100 à 125 : l'écran affiche 019.100 et au-delà). La partie passe à lui à son premier jeu."
  },
  "builder/terms/2/0": {
-  "en": "SAVE…",
-  "t": "ENREGISTRER…"
+  "en": "RENAME…",
+  "t": "RENOMMER…"
  },
  "builder/terms/2/1": {
-  "en": "Keeps it under a name: it is then in the LIBRARY, and a session that plays it keeps it.",
-  "t": "L'enregistre sous un nom : il est alors dans la BIBLIOTHÈQUE, et une session qui le joue le garde."
+  "en": "The organ's name, shown on the display and in the LIBRARY. There is no SAVE key: every change is saved as you make it.",
+  "t": "Le nom de l'orgue, à l'écran et dans la BIBLIOTHÈQUE. Pas de touche d'enregistrement : chaque modification est enregistrée dès que vous la faites."
  },
  "builder/terms/3/0": {
-  "en": "REVERT",
-  "t": "RÉTABLIR"
+  "en": "UNDO",
+  "t": "ANNULER L'ACTION"
  },
  "builder/terms/3/1": {
-  "en": "Back to the organ as last saved.",
-  "t": "Retour à l'orgue tel qu'enregistré la dernière fois."
+  "en": "Takes back the last change -- a stop or a division added or removed, a knob of a pipe, rank or division of yours, a name. Press again for the one before.",
+  "t": "Annule la dernière modification -- un jeu ou un plan ajouté ou retiré, un bouton d'un tuyau, d'un rang ou d'un plan à vous, un nom. Appuyez encore pour la précédente."
  },
  "builder/terms/4/0": {
   "en": "DELETE",

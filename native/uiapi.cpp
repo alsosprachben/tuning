@@ -226,6 +226,11 @@ static bool builder_call(nv_host *h, const std::string &call, const J &q, int ro
     };
     std::string err, id, name;
     bool good = false;
+    // (UNDO's: every change but the organ's making, its SOLO and UNDO itself)
+    const bool undoable = call != "organ_new" && call != "stop_solo" && call != "undo";
+    sess::J before = undoable ? h->b_snapshot() : sess::J();
+    if (call == "organ_new")
+        h->b_keep();                            // (the organ open before: its bank build as it is now)
     if (call == "organ_new")
         good = h->b_organ_new(S("name").empty() ? std::string("My organ") : S("name"), (size_t)row, err);
     else if (call == "pipe_new")
@@ -251,7 +256,7 @@ static bool builder_call(nv_host *h, const std::string &call, const J &q, int ro
     else if (call == "stops_clear")
         good = h->b_stops_out("", (int)arg_i(q, "division", -1), err);
     else if (call == "undo")
-        good = h->b_undo(err);
+        good = h->b_hist_undo(err);
     else if (call == "stop_solo")
         good = h->b_solo((size_t)row, S("stop"), err);
     else if (call == "stop_label")
@@ -260,6 +265,10 @@ static bool builder_call(nv_host *h, const std::string &call, const J &q, int ro
         good = h->b_layer_name(S("id"), S("name"), err);
     if (good && (call == "pipe_new" || call == "rank_new" || call == "division_new" || call == "layer_name"))
         h->mine_write();
+    if (good && undoable)
+        h->b_hist_push(std::move(before));
+    if (good)
+        h->b_record_save();                     // (saved as it goes: no SAVE key)
     if (!good)
         r.o["error"] = sess::str(err.empty() ? "not done" : err);
     if (!id.empty())
@@ -2160,7 +2169,11 @@ extern "C" char *nv_ui_call(nv_host *h, nv_ui_watch *w, const char *req)
                 h->draft.dirty = true;
             }
         }
+    } else if (call == "builder_close") {      // the card shut: the open organ's bank build made again (saved as it went)
+        h->b_keep();
+        r.o["draft"] = h->b_state();
     } else if (call == "builder_open") {       // THE BUILDER CARD on the row: the part's organ (one of mine: open), never changed
+        h->b_keep();
         std::string err;
         if (!h->b_open((size_t)row, err)) {
             ok = false;

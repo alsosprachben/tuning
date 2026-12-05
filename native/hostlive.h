@@ -2409,6 +2409,8 @@ struct nv_host {
         sess::J layout;
         std::vector<sess::J> undo;
         int row = -1, slot = -1;
+        std::string built;                  // (the record its bank build was made from; keep: build it when the voicing ends)
+        bool keep = false;
         std::deque<std::pair<std::string, std::string>> queue;
         void reset()                        // (all but the job's cancel flag, which the voicer may still read)
         {
@@ -2453,11 +2455,20 @@ struct nv_host {
     bool b_rank_set(const std::string &id, const sess::J &changes, std::string &err);
     bool b_division_new(const std::string &from, std::string &id, std::string &err);
     bool b_layer_name(const std::string &id, const std::string &name, std::string &err);
+    // THE BUILDER SAVES ITSELF (Ben 2026-12-05 "save itself with undo and/or delete"): before each change
+    // the open organ's record (one of the player's) and the player's layers, for UNDO (draft_mu); after it
+    // the record written (b_record_save: organs.json, no build -- the parts play the draft's own); the
+    // bank's build made again as the card closes (b_keep)
+    std::vector<sess::J> b_hist;
+    sess::J b_snapshot();
+    void b_hist_push(sess::J s);
+    bool b_hist_undo(std::string &err);
+    void b_record_save();
+    void b_keep();
     bool b_division_set(const std::string &id, const sess::J &changes, std::string &err);
     bool b_organ_division(const std::string &add, int remove_at, std::string &err);
     bool b_stop_add(const std::string &rid, int division, std::string &name, std::string &err);
     bool b_stops_out(const std::string &stop, int clear_division, std::string &err);
-    bool b_undo(std::string &err);
     bool b_solo(size_t row, const std::string &stop, std::string &err);
     bool b_label(const std::string &stop, const std::string &label, std::string &err);
     sess::J b_state();

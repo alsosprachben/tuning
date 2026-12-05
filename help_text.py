@@ -1124,8 +1124,10 @@ HELP['builder'] = {
         'The organ',
         ['NEW ORGAN…', 'Asks its name, and makes an empty organ in the user bank (program 19, banks 100 to '
                        '125: the display shows 019.100 and up). The part moves to it at its first stop.'],
-        ['SAVE…', 'Keeps it under a name: it is then in the LIBRARY, and a session that plays it keeps it.'],
-        ['REVERT', 'Back to the organ as last saved.'],
+        ['RENAME…', 'The organ\'s name, shown on the display and in the LIBRARY. There is no SAVE key: every '
+                    'change is saved as you make it.'],
+        ['UNDO', 'Takes back the last change -- a stop or a division added or removed, a knob of a pipe, rank '
+                 'or division of yours, a name. Press again for the one before.'],
         ['DELETE', 'Press twice: the organ is gone. The part plays it until you choose another.'],
         ['VOICING', 'Your pipes, ranks and divisions keep a change as you let go of the knob: there is no key '
                     'to save them. Where your organ has a stop of it, the stop is voiced again, and the progress '

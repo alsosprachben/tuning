@@ -17,8 +17,10 @@ Through the host library in step (ctypes, no device, --dry), as the app:
   in use    deleting the 32' pipe refused (its rank uses it), the built-in Trumpet refused;
   pipe      the pipe's construction set as it is: the organ as it was; its resonator's top
             halved: voiced again, its brightness moved;
-  saved     draft_save: organs.json the organ's record (slot 0), layers.json the pipe and rank;
-            the session read again in a new host: the organ in the bank, built, playing;
+  undo      UNDO: the pipe's change taken back, in layers.json and in its sound;
+  saved     no SAVE: organs.json the organ's record with its stops (slot 0), layers.json the pipe
+            and rank; the card closed (its bank build); the session read again in a new host: the
+            organ in the bank, built, playing;
   room      an organ of Audsley's seven divisions built to 40 built-in stops on their own
             chests (nothing to voice): built, the room left;
   old       an organs.json from before the layers (a description on a frame) read: its record
@@ -174,15 +176,27 @@ def main_host(nvx, d):
     want(not s.get("error") and abs(c2 - c0) > 20, "its resonator's top halved: voiced in %.1f s, brightness %.0f -> %.0f Hz, "
          "%.1f -> %.1f dB (%s)" % (secs, c0, c2, lv0, lv2, s.get("error", "ok")))
 
-    # SAVED, READ AGAIN
-    H.call({"call": "draft_save", "name": "Test"})
-    H.render(0.5)
+    # UNDO: the pipe's change taken back -- its record, and its sound
+    a_half = json.load(open(os.path.join(d, "layers.json")))["pipes"][pid]["pipe"].get("a_top")
+    r = H.call({"call": "undo"})
+    wait_voiced(H, 60)
+    lv4, _, c4 = held(H)
+    a_back = json.load(open(os.path.join(d, "layers.json")))["pipes"][pid]["pipe"].get("a_top")
+    want(not r.get("error") and a_back == g["pipe"].get("a_top") and a_half != a_back and abs(c4 - c0) < 10 and abs(lv4 - lv0) < 0.5,
+         "UNDO: the resonator's top %s -> %s in layers.json, brightness %.0f -> %.0f Hz (was %.0f), %.1f dB (%s)"
+         % (a_half, a_back, c2, c4, c0, lv4, r.get("error", "ok")))
+    lv2 = lv4
+
+    # SAVED AS IT WENT (no SAVE): organs.json the organ's record with its stops; the card closed: built
     og = json.load(open(os.path.join(d, "organs.json")))
     ly = json.load(open(os.path.join(d, "layers.json")))
     o = og["organs"][0] if og.get("organs") else {}
-    want(o.get("slot") == 0 and "layout" in o and pid in ly.get("pipes", {}) and rid in ly.get("ranks", {}),
-         "saved: organs.json Test in slot %s with its record; layers.json %d pipe(s), %d rank(s)"
-         % (o.get("slot"), len(ly.get("pipes", {})), len(ly.get("ranks", {}))))
+    n_st = len([x for x in o.get("layout", {}).get("stops", []) if x.get("kind") in ("rank", "mixture")])
+    want(o.get("slot") == 0 and n_st == 2 and pid in ly.get("pipes", {}) and rid in ly.get("ranks", {}),
+         "saved as it went: organs.json Test in slot %s, %d stops in its record; layers.json %d pipe(s), %d rank(s)"
+         % (o.get("slot"), n_st, len(ly.get("pipes", {})), len(ly.get("ranks", {}))))
+    H.call({"call": "builder_close"})
+    H.render(0.5)
     H.d.nv_host_close(H.h)
     H = U.host(nvx, sess)
     H.render(0.5)

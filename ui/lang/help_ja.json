@@ -4180,20 +4180,20 @@
   "t": "名前を尋ね、ユーザーバンク（プログラム19、バンク100〜125。表示は019.100以降）に空のオルガンを作ります。最初のストップでパートがそれに切り替わります。"
  },
  "builder/terms/2/0": {
-  "en": "SAVE…",
-  "t": "保存…"
+  "en": "RENAME…",
+  "t": "名前を変える…"
  },
  "builder/terms/2/1": {
-  "en": "Keeps it under a name: it is then in the LIBRARY, and a session that plays it keeps it.",
-  "t": "名前を付けて保存します。ライブラリに入り、それを鳴らすセッションに残ります。"
+  "en": "The organ's name, shown on the display and in the LIBRARY. There is no SAVE key: every change is saved as you make it.",
+  "t": "オルガンの名前です。表示とライブラリに出ます。保存のキーはなく、変更はするたびに保存されます。"
  },
  "builder/terms/3/0": {
-  "en": "REVERT",
-  "t": "元に戻す"
+  "en": "UNDO",
+  "t": "取り消す"
  },
  "builder/terms/3/1": {
-  "en": "Back to the organ as last saved.",
-  "t": "最後に保存したオルガンに戻します。"
+  "en": "Takes back the last change -- a stop or a division added or removed, a knob of a pipe, rank or division of yours, a name. Press again for the one before.",
+  "t": "直前の変更を取り消します。ストップや鍵盤部の追加・削除、自分のパイプ・ランク・鍵盤部のつまみ、名前の変更など。もう一度押すとその前の変更を取り消します。"
  },
  "builder/terms/4/0": {
   "en": "DELETE",
