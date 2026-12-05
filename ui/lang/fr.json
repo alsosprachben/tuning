@@ -1153,5 +1153,9 @@
  "An organ of yours first: its name, and the division goes on it.": "D'abord un orgue à vous : son nom, puis le plan y est ajouté.",
  "The last change taken back.": "Dernière modification annulée.",
  "Removed with its stops: UNDO puts them back.": "Retiré avec ses jeux : ANNULER L'ACTION les remet.",
- "THE ORGAN's NAME": "NOM DE L'ORGUE"
+ "THE ORGAN's NAME": "NOM DE L'ORGUE",
+ "ON THIS ORGAN": "DANS CET ORGUE",
+ "YOURS": "LES VÔTRES",
+ "AUDSLEY'S ORGAN": "ORGUE D'AUDSLEY",
+ "THE CHURCH ORGAN": "L'ORGUE D'ÉGLISE"
 }

@@ -1153,5 +1153,9 @@
  "An organ of yours first: its name, and the division goes on it.": "Zuerst eine eigene Orgel: ihr Name, dann kommt das Werk hinein.",
  "The last change taken back.": "Die letzte Änderung zurückgenommen.",
  "Removed with its stops: UNDO puts them back.": "Mit seinen Registern entfernt: RÜCKGÄNGIG holt sie zurück.",
- "THE ORGAN's NAME": "NAME DER ORGEL"
+ "THE ORGAN's NAME": "NAME DER ORGEL",
+ "ON THIS ORGAN": "IN DIESER ORGEL",
+ "YOURS": "EIGENE",
+ "AUDSLEY'S ORGAN": "AUDSLEYS ORGEL",
+ "THE CHURCH ORGAN": "DIE KIRCHENORGEL"
 }

@@ -190,8 +190,8 @@ def tour(nvx, out, layout, session, ps, keep_ppm):
     # pipe's values); then a new organ of mine -- a 32' trumpet pipe from Audsley's Trumpet, a rank of
     # it, Audsley's Pedal, the stop on it -- and its pipe (knobs), rank, divisions, the stop; TYPE open
     # (the list's first row's centre; the TYPE key's)
-    B = {"laptop": dict(row=(344, 585, 46), stop=(344, 583), find=(132, 534)),
-         "ipad": dict(row=(220, 454, 40), stop=(220, 442), find=(80, 404))}[layout]
+    B = {"laptop": dict(row=(344, 585, 46), stop=(344, 583), find=(132, 534), div=(826, 599)),
+         "ipad": dict(row=(220, 454, 40), stop=(220, 442), find=(80, 404), div=(564, 456))}[layout]
 
     def shot(nm):
         ppm = os.path.join(d, "builder_%s.ppm" % nm)
@@ -212,6 +212,9 @@ def tour(nvx, out, layout, session, ps, keep_ppm):
     shot("pipe_mine")
     steps += ["page 1", "wait 300", "tap %.0f %.0f" % B["row"][:2], "wait 400"]
     shot("rank_mine")
+    steps += ["tap %.0f %.0f" % B["div"], "wait 400"]     # (the rank's division key: its choices)
+    shot("rank_divs")
+    steps += ["tap %.0f %.0f" % B["div"], "wait 300"]
     steps += ["page 2", "wait 300", "tap %.0f %.0f" % B["row"][:2], "wait 400"]
     shot("division")
     steps += ["page 3", "wait 300", "tap %.0f %.0f" % B["stop"], "wait 400"]

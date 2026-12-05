@@ -40,7 +40,8 @@ struct BuilderUi {
     std::string name_for, pend_rank, pend_div;   // (the one named; ADD TO ORGAN's rank and division, its organ being named)
     double msg_until = 0, del_armed = 0, rm_armed = 0, wait_until = 0;
     bool was_busy = false;
-    int add_div = 0;                    // (ADD TO ORGAN's division)
+    std::string add_div;                // (ADD TO ORGAN's division: the one last made or looked at, else the organ's first)
+    bool div_open = false;              // (its choices open over the rank's values)
     int f_type = -1, f_len = -1;        // (the filter: PIPE_TYPE, LENGTH -- -1 any)
     int finding = 0;                    // (its choices open over the list: 1 the types, 2 the lengths)
 };
@@ -780,7 +781,10 @@ inline void draw_builder(App &a)
     look::tray(a, RX, BY, RW, Y1 - BY, 9);
     const float rowY = BY + (PH ? 8 : 10), KH = PH ? 40 : BH;
     const float kbw = PH ? (C.page == 3 ? 128 : 150) : IP ? 180 : 240;
-    if (PH && button(a, "bdback", RX + 8, rowY, 110, KH, T("BACK"), false, true, BS)) {
+    if (C.page != 1)
+        C.div_open = false;
+    const bool choosing = PH && C.page == 1 && C.div_open;    // (the phone's division choices over its keys)
+    if (PH && !choosing && button(a, "bdback", RX + 8, rowY, 110, KH, T("BACK"), false, true, BS)) {
         C.detail[C.page] = false;
         return;
     }
@@ -904,13 +908,16 @@ inline void draw_builder(App &a)
         if (C.page == 1)
             if (const J *og = rec->get("organs"); og && og->is(J::ARR) && !og->a.empty())
                 info += " \xc2\xb7 " + TF("in {0}", {og->a[0].is(J::STR) ? og->a[0].s : std::string()});
-        title(str(rec, "name"), info);
+        if (!choosing)
+            title(str(rec, "name"), info);
     }
 
     // ITS KEYS: a pipe's NEW RANK; a rank's ADD TO ORGAN (on a division); a division's ADD / REMOVE / NEW; DELETE
     keys_from();
     bool labelled = false;
-    {
+    if (C.page == 2 && !id.empty())             // (a division looked at: ADD TO ORGAN's on RANKS)
+        C.add_div = id;
+    if (!choosing) {
         if (C.page == 0 && C.f_len >= 0 && std::fabs(num(rec, "length", 1) / LENGTH[C.f_len].ratio - 1) > 1e-3) {
             // (a pipe of another length: the start of one of yours at the length chosen)
             const std::string nl = TF("NEW PIPE AT {0}", {std::string(LENGTH[C.f_len].name) + "\xe2\x80\xb2"});
@@ -936,44 +943,46 @@ inline void draw_builder(App &a)
                 }
             }
         } else if (C.page == 1) {
-            // (the divisions: the organ's own, then every other -- one of them added with the stop)
-            std::vector<std::string> did, dn;
+            // (the divisions: the organ's own, yours, then the built-in organs' -- one not on the organ
+            //  joins it with the stop)
+            std::vector<std::string> on_ids;
             if (const J *dv = C.d.get("divisions"); on && dv && dv->is(J::ARR))
-                for (const J &x2 : dv->a) {
-                    did.push_back(str(&x2, "id"));
-                    dn.push_back(str(&x2, "name"));
-                }
-            if (const J *all = bd_list("divisions"); all && all->is(J::ARR))
-                for (const J &x2 : all->a)
-                    if (std::find(did.begin(), did.end(), str(&x2, "id")) == did.end()) {
-                        did.push_back(str(&x2, "id"));
-                        dn.push_back(TF("{0} ({1})", {str(&x2, "name"), bd_src(x2)}));
-                    }
-            if (C.add_div >= (int)dn.size())
-                C.add_div = 0;
-            if (!dn.empty()) {
+                for (const J &x2 : dv->a)
+                    on_ids.push_back(str(&x2, "id"));
+            auto known = [&](const std::string &d) { return !d.empty() && bd_find("divisions", d); };
+            if (!known(C.add_div))
+                C.add_div = !on_ids.empty() ? on_ids[0] : std::string();
+            if (!known(C.add_div))
+                if (const J *all = bd_list("divisions"); all && all->is(J::ARR))
+                    for (const J &x2 : all->a)
+                        if (C.add_div.empty() || (flag(&x2, "mine") && !flag(bd_find("divisions", C.add_div), "mine")))
+                            C.add_div = str(&x2, "id");
+            if (known(C.add_div)) {
+                const J *cur = bd_find("divisions", C.add_div);
+                const bool there = std::find(on_ids.begin(), on_ids.end(), C.add_div) != on_ids.end();
+                const std::string nm = there ? str(cur, "name") : TF("{0} ({1})", {str(cur, "name"), bd_src(*cur)});
                 const float dw = PH ? 170 : IP ? 200 : 300;
                 const float dx = slot(dw);
-                if (PH) {                       // (the phone's: the division's name on the key, no label under it)
-                    if (button(a, "bdadddiv", dx, ky, dw, KH, fit(a, a.bold, BS, dn[(size_t)C.add_div], dw - 12), false, true, BS))
-                        C.add_div = (C.add_div + 1) % (int)dn.size();
-                } else {
-                    bd_choice(a, "bdadddiv", dx + dw / 2, ky + KH / 2, dw, KH, T("Division"), dn, C.add_div, C.add_div, [&](int i) { C.add_div = i; });
+                if (button(a, "bdadddiv", dx, ky, dw, KH, fit(a, a.bold, BS, nm, dw - 12) + " \xe2\x96\xbe", C.div_open, true, BS))
+                    C.div_open = !C.div_open;
+                if (!PH) {
+                    label_c(a, a.bold, 14, dx + dw / 2, ky + KH + 4, SILK_DIM, T("Division"), dw + 30);
                     labelled = true;
                     lab_gap = a.lh(14) + 6;
                 }
                 const int room = on ? (int)num(&C.d, "room", 0) : 1;
                 if ((sx_ = slot(kbw), true) && button(a, "bdaddstop", sx_, ky, kbw, KH, fit(a, a.bold, BS, T("ADD TO ORGAN"), kbw - 10), false, room > 0, BS)) {
+                    C.div_open = false;
                     if (busy)
                         bd_say(T("Still voicing: press it again when VOICING is done."));
                     else if (!on) {             // (no organ of yours: its name first, then the stop on it)
                         C.naming = "organ_stop";
                         C.name = T("My organ");
                         C.pend_rank = id;
-                        C.pend_div = did[(size_t)C.add_div];
+                        C.pend_div = C.add_div;
                         bd_say(T("An organ of yours first: its name, and the rank goes on it."));
                     } else {
-                        bd_place(a, id, did[(size_t)C.add_div]);
+                        bd_place(a, id, C.add_div);
                         return;
                     }
                 }
@@ -1023,6 +1032,7 @@ inline void draw_builder(App &a)
                     bd_layers(a);
                     choose(str(&r, "id"));
                     bd_say(T("A division of yours made: its wind, keyboard and box are yours to set."));
+                    C.add_div = str(&r, "id");
                     const J *nd = bd_find("divisions", str(&r, "id"));
                     bd_name_it("division", str(&r, "id"), nd ? str(nd, "name") : std::string());
                     return;
@@ -1046,6 +1056,63 @@ inline void draw_builder(App &a)
             }
         }
         keys_done(labelled ? a.lh(14) + 18 : 14);
+    }
+
+    // THE DIVISION's CHOICES (a rank's ADD TO ORGAN): every division as a key, in groups -- the organ's,
+    // yours, each built-in organ's; the phone's over its keys row, five to a row
+    if (C.page == 1 && C.div_open) {
+        std::vector<std::string> on_ids;
+        if (const J *dv = C.d.get("divisions"); on && dv && dv->is(J::ARR))
+            for (const J &x2 : dv->a)
+                on_ids.push_back(str(&x2, "id"));
+        struct Cell {
+            std::string id, label;              // (no id: a group's heading)
+        };
+        std::vector<Cell> cells;
+        if (PH)
+            cells.push_back({"-", T("CANCEL")});
+        auto group = [&](const std::string &head, const std::function<bool(const J &)> &in) {
+            std::vector<Cell> g;
+            if (const J *all = bd_list("divisions"); all && all->is(J::ARR))
+                for (const J &x2 : all->a)
+                    if (in(x2))
+                        g.push_back({str(&x2, "id"), str(&x2, "name")});
+            if (g.empty())
+                return;
+            cells.push_back({"", head});
+            cells.insert(cells.end(), g.begin(), g.end());
+        };
+        auto here = [&](const J &x2) { return std::find(on_ids.begin(), on_ids.end(), str(&x2, "id")) != on_ids.end(); };
+        group(T("ON THIS ORGAN"), here);
+        group(T("YOURS"), [&](const J &x2) { return !here(x2) && flag(&x2, "mine"); });
+        group(T("AUDSLEY'S ORGAN"), [&](const J &x2) { return !here(x2) && str(&x2, "source") == "audsley"; });
+        group(T("THE CHURCH ORGAN"), [&](const J &x2) { return !here(x2) && str(&x2, "source") == "church"; });
+        const int gc = PH || IP ? 5 : 4;
+        const float gx = RX + 12, cw2 = (RW - 24 - (gc - 1) * 6) / gc, ch = PH ? 32 : IP ? 34 : 44;
+        const float gy = PH ? rowY : y + 4;
+        if (PH)                                  // (its keys row covered)
+            look::tray(a, RX, BY, RW, Y1 - BY, 9);
+        int col = 0;
+        float yy = gy;
+        for (const Cell &c : cells) {
+            if (c.id.empty() && col) {           // (a group's heading starts a row)
+                col = 0;
+                yy += ch + 6;
+            }
+            const float cx = gx + col * (cw2 + 6);
+            if (c.id.empty())
+                text(a, a.bold, 14, cx + 2, yy + (ch - a.lh(14)) / 2, SILK_DIM, fit(a, a.bold, 14, c.label, cw2 - 4));
+            else if (button(a, ("bddv:" + c.id).c_str(), cx, yy, cw2, ch, fit(a, a.bold, 14, c.label, cw2 - 10), c.id == C.add_div, true, 14)) {
+                if (c.id != "-")
+                    C.add_div = c.id;
+                C.div_open = false;
+            }
+            if (++col == gc) {
+                col = 0;
+                yy += ch + 6;
+            }
+        }
+        return;
     }
 
     // ITS VALUES: knobs for yours, the values for a built-in one

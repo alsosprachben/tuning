@@ -1153,5 +1153,9 @@
  "An organ of yours first: its name, and the division goes on it.": "まず自分のオルガンを作ります。名前を付けると、鍵盤部がそこに加わります。",
  "The last change taken back.": "直前の変更を取り消しました。",
  "Removed with its stops: UNDO puts them back.": "ストップごと外しました。取り消すで戻ります。",
- "THE ORGAN's NAME": "オルガンの名前"
+ "THE ORGAN's NAME": "オルガンの名前",
+ "ON THIS ORGAN": "このオルガン",
+ "YOURS": "自分のもの",
+ "AUDSLEY'S ORGAN": "AUDSLEYのオルガン",
+ "THE CHURCH ORGAN": "教会のオルガン"
 }
