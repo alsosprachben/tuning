@@ -4408,12 +4408,12 @@
   "t": "Mit gewählter Bauart und Fußlage: ein neues Register aus der Grundpfeife dieser Bauart – der Mitte der veröffentlichten Mensuren – im Werk des gewählten Registers, seine Lautstärke wie die der orgeleigenen Reihen dieser Bauart. Sofort intoniert; dann drehen Sie seine Regler."
  },
  "builder/terms/33/0": {
-  "en": "ADD",
-  "t": "HINZUFÜGEN"
+  "en": "CHANGE, COPY",
+  "t": "ÄNDERN, KOPIEREN"
  },
  "builder/terms/33/1": {
-  "en": "On the STOP page: a copy of the chosen stop's rank at another length, on a division of your choice.",
-  "t": "Auf der Seite REGISTER: eine Kopie der Reihe des gewählten Registers in einer anderen Fußlage, in einem Werk Ihrer Wahl."
+  "en": "On the STOP page the length and division keys start at the chosen stop's own. CHANGE voices this stop again at the length shown (and moves it to the division shown); COPY makes a new stop of its rank there instead, and leaves this one as it is.",
+  "t": "Auf der Seite REGISTER beginnen die Tasten für Fußlage und Werk bei denen des gewählten Registers. ÄNDERN intoniert dieses Register in der gezeigten Fußlage neu (und setzt es in das gezeigte Werk); KOPIEREN macht dort stattdessen ein neues Register aus seiner Reihe und lässt dieses, wie es ist."
  },
  "builder/terms/34/0": {
   "en": "Room",

@@ -1123,5 +1123,10 @@
  "Added {0} to the {1}: voicing it for its pitch.": "{0}を追加({1}):その音高に整音中。",
  "None on this organ: NEW builds one from the type's base pipe.": "このオルガンにはありません:新規でこの種類の基本パイプから作ります。",
  "None on this organ.": "このオルガンにはありません。",
- "Choose a stop, or a type and a length: NEW builds one from its pipe.": "ストップを選ぶか、種類とフィートを選んでください:新規でそのパイプから作ります。"
+ "Choose a stop, or a type and a length: NEW builds one from its pipe.": "ストップを選ぶか、種類とフィートを選んでください:新規でそのパイプから作ります。",
+ "Length": "フィート",
+ "CHANGE": "変更",
+ "Voicing it again at {0}.": "{0}で整音し直しています。",
+ "COPY": "複製",
+ "Copied as {0}: voicing it for its length.": "{0}として複製:そのフィートに整音中。"
 }

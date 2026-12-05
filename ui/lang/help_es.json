@@ -4408,12 +4408,12 @@
   "t": "Con un tipo y una altura elegidos: un registro nuevo hecho del tubo base de ese tipo –el término medio de las escalas publicadas– en la división del registro elegido, con el nivel de los registros del órgano de ese tipo. Se armoniza al momento; luego gire sus mandos."
  },
  "builder/terms/33/0": {
-  "en": "ADD",
-  "t": "AÑADIR"
+  "en": "CHANGE, COPY",
+  "t": "CAMBIAR, COPIAR"
  },
  "builder/terms/33/1": {
-  "en": "On the STOP page: a copy of the chosen stop's rank at another length, on a division of your choice.",
-  "t": "En la página REGISTRO: una copia de la hilera del registro elegido en otra altura, en la división que elija."
+  "en": "On the STOP page the length and division keys start at the chosen stop's own. CHANGE voices this stop again at the length shown (and moves it to the division shown); COPY makes a new stop of its rank there instead, and leaves this one as it is.",
+  "t": "En la página REGISTRO, las teclas de altura y división empiezan en las del registro elegido. CAMBIAR armoniza de nuevo este registro a la altura mostrada (y lo pasa a la división mostrada); COPIAR crea allí un registro nuevo de su hilera y deja este como está."
  },
  "builder/terms/34/0": {
   "en": "Room",

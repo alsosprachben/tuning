@@ -19,7 +19,8 @@ Through the host library in step (ctypes, no device, --dry), as the app:
   new stop  the Major Flute's rank copied at 4' (draft_add): voiced for its pitch, on the STOPS card,
             drawn alone an octave up; removed, the organ as it was;
   built up  every stop's pipe type the device's and pipe_types.py's alike; a stopped flute 4'
-            from its base pipe (draft_new): voiced, an octave up; removed, the organ as it was;
+            from its base pipe (draft_new): voiced, an octave up; changed to 8' in place
+            (draft_restop): re-voiced, an octave down, its label 8; removed, the organ as it was;
   reference the Major Principal's cut-up raised: every rank whose speech is scaled from its
             ("modes") follows, the rest kept; put back, every rank as opened to the bit.
 
@@ -204,6 +205,27 @@ def main_host(nvx, d):
         P = np.abs(np.fft.rfft(y * np.hanning(len(y))))
         peak = f[np.argmax(P * (f > 100))]
         want(abs(peak / 523.25 - 1) < 0.03 and lv4 > -70, "drawn alone: %.1f dB, its strongest partial %.0f Hz (c'' 523)" % (lv4, peak))
+        # CHANGED IN PLACE (draft_restop): the same stop at 8', re-voiced; its label's number follows
+        r = H.call({"call": "draft_restop", "stop": nm, "pitch": 1.0, "division": 1})
+        t0 = time.time()
+        while r.get("ok", True):
+            H.render(0.1)
+            s = H.call({"call": "draft", "full": 0})["draft"]
+            if not s.get("busy") and (s.get("error") or s.get("playing")):
+                break
+            if time.time() - t0 > 300:
+                break
+        full = H.call({"call": "draft"})["draft"]
+        st8 = next((x for x in full["stops"] if x["name"] == nm), {})
+        rk8 = full["ranks"].get(st8.get("voice", ""), {})
+        lv8, x8 = U.play(H, 0, {nm}, 2.0)
+        y = x8[int(0.25 * H.sr):]
+        P = np.abs(np.fft.rfft(y * np.hanning(len(y))))
+        peak8 = np.fft.rfftfreq(len(y), 1.0 / H.sr)[np.argmax(P * (np.fft.rfftfreq(len(y), 1.0 / H.sr) > 100))]
+        want(r.get("ok", True) and st8.get("label") == "stopped flute 8" and st8.get("pitch") == 1.0
+             and rk8.get("build", {}).get("place", {}).get("ratio") == 1.0 and abs(peak8 / 261.63 - 1) < 0.03,
+             "changed to 8' in place (%.1f s): label %r, its strongest partial %.0f Hz (c' 262) (%s)"
+             % (time.time() - t0, st8.get("label"), peak8, r.get("error", s.get("error", "ok"))))
         r = H.call({"call": "draft_stop", "stop": nm, "remove": 1})
         want(len(r.get("draft", {}).get("stops", [])) == len(first["stops"]), "removed: the organ's stops as they were")
         H.call({"call": "draft_revert"})

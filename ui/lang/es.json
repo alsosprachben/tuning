@@ -1123,5 +1123,10 @@
  "Added {0} to the {1}: voicing it for its pitch.": "{0} añadido ({1}): armonizándolo para su altura.",
  "None on this organ: NEW builds one from the type's base pipe.": "Ninguno en este órgano: NUEVO construye uno a partir del tubo base del tipo.",
  "None on this organ.": "Ninguno en este órgano.",
- "Choose a stop, or a type and a length: NEW builds one from its pipe.": "Elija un registro, o un tipo y una altura: NUEVO construye uno a partir de su tubo."
+ "Choose a stop, or a type and a length: NEW builds one from its pipe.": "Elija un registro, o un tipo y una altura: NUEVO construye uno a partir de su tubo.",
+ "Length": "Altura",
+ "CHANGE": "CAMBIAR",
+ "Voicing it again at {0}.": "Armonizándolo de nuevo a {0}.",
+ "COPY": "COPIAR",
+ "Copied as {0}: voicing it for its length.": "Copiado como {0}: armonizándolo para su altura."
 }

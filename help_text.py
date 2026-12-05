@@ -1158,8 +1158,9 @@ HELP['builder'] = {
         ['NEW', 'With a type and a length chosen: a new stop built from that type\'s base pipe -- the middle of '
                 "the published scales -- on the chosen stop's division, its level set like the organ's own "
                 'ranks of that type. Voiced at once; then turn its knobs.'],
-        ['ADD', "On the STOP page: a copy of the chosen stop's rank at another length, on a division of your "
-                'choice.'],
+        ['CHANGE, COPY', "On the STOP page the length and division keys start at the chosen stop's own. CHANGE "
+                         'voices this stop again at the length shown (and moves it to the division shown); COPY '
+                         'makes a new stop of its rank there instead, and leaves this one as it is.'],
         ['Room', "A console has room for a few more stops (7 to each controller of its stop word); the STOP "
                  'page says how many.'],
     ],

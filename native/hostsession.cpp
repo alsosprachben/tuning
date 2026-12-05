@@ -4068,6 +4068,86 @@ bool nv_host::draft_new(const std::string &type, double pitch, int division, std
     return draft_add(tmpl, pitch, division < 0 ? tdiv : division, name, err, bp->get("pipe"), &word);
 }
 
+bool nv_host::draft_restop(const std::string &stop, double pitch, int division, std::string &err)
+{
+    std::string cls, bj;
+    bool voice = false;
+    {
+        std::lock_guard<std::mutex> lk(draft_mu);
+        if (!draft.on || draft.busy) {
+            err = draft.on ? "still voicing" : "no organ open";
+            return false;
+        }
+        if (!(pitch > 0.05 && pitch < 20.0)) {
+            err = "no such length";
+            return false;
+        }
+        auto st = draft.desc.o.find("stops");
+        if (st == draft.desc.o.end() || !st->second.is(sess::J::ARR)) {
+            err = "no stops";
+            return false;
+        }
+        sess::J *ts = nullptr;
+        for (auto &x : st->second.a)
+            if (x.get("name") && x.get("name")->s == stop)
+                ts = &x;
+        const sess::J *tk = ts ? ts->get("kind") : nullptr;
+        if (!ts || !tk || tk->s != "rank") {
+            err = "only a single rank's stop changes its length";
+            return false;
+        }
+        const sess::J *rc = ts->get("rank");
+        const sess::J *nm = draft.desc.get("name");
+        cls = rc && rc->is(sess::J::STR) ? rc->s : nm && nm->is(sess::J::STR) ? nm->s : "";
+        // (its rank its own: another stop drawing it would change with it)
+        for (const auto &x : st->second.a) {
+            if (&x == ts)
+                continue;
+            const sess::J *r2 = x.get("rank");
+            const sess::J *k2 = x.get("kind");
+            const std::string c2 = r2 && r2->is(sess::J::STR) ? r2->s : (k2 && k2->s == "rank" && nm ? nm->s : "");
+            if (c2 == cls) {
+                err = "another stop draws this rank: COPY it to change its length";
+                return false;
+            }
+        }
+        sess::J *r = rank_in(draft.desc, cls);
+        if (!r || !r->get("build")) {
+            err = "that stop's rank has no construction";
+            return false;
+        }
+        ts->o["division"] = sess::integer(division);
+        const double tp = jnum(ts->get("pitch"), 1.0);
+        if (std::fabs(pitch / tp - 1.0) > 1e-9) {
+            ts->o["pitch"] = sess::real(pitch);
+            // (its label's number -- or its name's, shown where it has no label -- its length's)
+            const sess::J *lb = ts->get("label");
+            std::string words = lb && lb->is(sess::J::STR) && !lb->s.empty() ? lb->s : stop;
+            while (!words.empty() && (isdigit((unsigned char)words.back()) || words.back() == '-' || words.back() == '/' || words.back() == ' '))
+                words.pop_back();
+            ts->o["label"] = sess::str((words.empty() ? std::string("stop") : words) + " " + pitch_name(pitch));
+            sess::J b = *r->get("build");
+            sess::J &pl = b.o["place"];
+            const double f0 = pitch / tp;
+            pl.o["ratio"] = sess::real(jnum(pl.get("ratio"), tp) * f0);
+            pl.o.erase("anchors");
+            if (sess::J *rg = &b.o["regulation"]; rg->is(sess::J::ARR))
+                for (auto &e : rg->a)
+                    if (e.is(sess::J::ARR) && e.a.size() == 2)
+                        e.a[0] = sess::real(e.a[0].d() * f0);
+            bj = sess::dump(b);
+            voice = true;
+        }
+        draft.dirty = true;
+    }
+    if (voice) {
+        sess::J b;
+        sess::parse(bj, b);
+        return draft_voice(cls, b, err);
+    }
+    return draft_install(err);
+}
+
 bool nv_host::draft_save(const std::string &name, std::string &err)
 {
     std::string id, desc, got;

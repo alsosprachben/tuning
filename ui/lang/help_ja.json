@@ -4408,12 +4408,12 @@
   "t": "種類とフィートを選ぶと:その種類の基本パイプ(公表された寸法の中央値)から新しいストップを作り、選んだストップの鍵盤部に置き、音量はオルガンの同種の列に合わせます。すぐに整音され、その後ノブで調整できます。"
  },
  "builder/terms/33/0": {
-  "en": "ADD",
-  "t": "追加"
+  "en": "CHANGE, COPY",
+  "t": "変更、複製"
  },
  "builder/terms/33/1": {
-  "en": "On the STOP page: a copy of the chosen stop's rank at another length, on a division of your choice.",
-  "t": "ストップのページ:選んだストップの列を別のフィートで複製し、好きな鍵盤部に置きます。"
+  "en": "On the STOP page the length and division keys start at the chosen stop's own. CHANGE voices this stop again at the length shown (and moves it to the division shown); COPY makes a new stop of its rank there instead, and leaves this one as it is.",
+  "t": "ストップのページのフィートと鍵盤部のキーは、選んだストップ自身の値から始まります。変更はこのストップを表示のフィートで整音し直し(表示の鍵盤部へ移し)、複製は代わりにその列から新しいストップを作り、このストップはそのままにします。"
  },
  "builder/terms/34/0": {
   "en": "Room",

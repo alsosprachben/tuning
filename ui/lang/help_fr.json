@@ -4408,12 +4408,12 @@
   "t": "Avec un type et une hauteur choisis : un nouveau jeu construit à partir du tuyau de base de ce type – le milieu des tailles publiées – dans le plan du jeu choisi, son niveau réglé comme les rangs de ce type de l’orgue. Harmonisé aussitôt ; tournez ensuite ses boutons."
  },
  "builder/terms/33/0": {
-  "en": "ADD",
-  "t": "AJOUTER"
+  "en": "CHANGE, COPY",
+  "t": "CHANGER, COPIER"
  },
  "builder/terms/33/1": {
-  "en": "On the STOP page: a copy of the chosen stop's rank at another length, on a division of your choice.",
-  "t": "Sur la page JEU : une copie du rang du jeu choisi à une autre hauteur, dans le plan de votre choix."
+  "en": "On the STOP page the length and division keys start at the chosen stop's own. CHANGE voices this stop again at the length shown (and moves it to the division shown); COPY makes a new stop of its rank there instead, and leaves this one as it is.",
+  "t": "Sur la page JEU, les touches de hauteur et de plan partent de celles du jeu choisi. CHANGER réharmonise ce jeu à la hauteur affichée (et le place dans le plan affiché) ; COPIER crée plutôt un nouveau jeu de son rang à cet endroit et laisse celui-ci tel quel."
  },
  "builder/terms/34/0": {
   "en": "Room",

@@ -1123,5 +1123,10 @@
  "Added {0} to the {1}: voicing it for its pitch.": "{0} ajouté ({1}) : harmonisation à sa hauteur.",
  "None on this organ: NEW builds one from the type's base pipe.": "Aucun dans cet orgue : NOUVEAU en construit un à partir du tuyau de base du type.",
  "None on this organ.": "Aucun dans cet orgue.",
- "Choose a stop, or a type and a length: NEW builds one from its pipe.": "Choisissez un jeu, ou un type et une hauteur : NOUVEAU en construit un à partir de son tuyau."
+ "Choose a stop, or a type and a length: NEW builds one from its pipe.": "Choisissez un jeu, ou un type et une hauteur : NOUVEAU en construit un à partir de son tuyau.",
+ "Length": "Hauteur",
+ "CHANGE": "CHANGER",
+ "Voicing it again at {0}.": "Nouvelle harmonisation à {0}.",
+ "COPY": "COPIER",
+ "Copied as {0}: voicing it for its length.": "Copié en {0} : harmonisation à sa hauteur."
 }

@@ -32,6 +32,7 @@ struct BuilderUi {
     bool was_busy = false;
     int add_pitch = 5, add_div = -1;    // (a new stop's pitch -- LENGTH, 4' -- and division, -1 the template's)
     int f_type = -1, f_len = -1;        // (the LIST's filter: PIPE_TYPE, LENGTH -- -1 any)
+    std::string add_for;                // (the stop the STOP page's length and division keys started from)
     int finding = 0;                    // (its choices open over the list: 1 the types, 2 the lengths)
 };
 // (the pipe types, pipe_types.json's -- by construction, examples/pipe_types.py)
@@ -621,15 +622,12 @@ inline void draw_builder(App &a)
             } else
                 C.rm_armed = ImGui::GetTime() + 3;
         }
-        // A NEW STOP FROM THIS RANK: its pitch, its division; voiced at once for its pitch
+        // ITS LENGTH AND DIVISION: the keys start at the stop's own; CHANGE re-voices this stop at
+        // them, COPY makes a new stop of its rank at them (Ben 2026-12-05: two size keys read as one)
         y += BH + (PH ? 10 : IP ? 18 : 24);
         if (str(&s, "kind") == "rank" && !C.rank.empty()) {
             const int room = (int)num(&C.d, "room", 64);
-            if (!PH) {
-                text(a, a.bold, 14, RX + 12, y, SILK, T("A NEW STOP FROM THIS RANK"));
-                y += LH + 4;
-            }
-            const float cw2 = IP ? 120 : 150, dw2 = 300, bh = BH;     // (the pitch's key; the division's, its names long)
+            const float cw2 = IP ? 120 : 150, dw2 = PH ? 250 : 300, bh = BH, kw = PH ? 150 : IP ? 170 : 190;
             std::vector<std::string> pn;
             for (int i = 0; i < N_LENGTH; i++)          // (32' to 1', the mutations too: the NEW row's)
                 pn.push_back(std::string(LENGTH[i].name) + "\xe2\x80\xb2");
@@ -640,15 +638,40 @@ inline void draw_builder(App &a)
                     dn.push_back(x.is(J::STR) ? x.s : "?");
             if (dn.empty())
                 dn.push_back("I");
-            const int sdiv = (int)num(&s, "division", 0);
-            if (C.add_div < 0 || C.add_div >= (int)dn.size())
-                C.add_div = std::min(std::max(sdiv, 0), (int)dn.size() - 1);
+            const int sdiv = std::min(std::max((int)num(&s, "division", 0), 0), (int)dn.size() - 1);
+            int slen = -1;
+            for (int i = 0; i < N_LENGTH; i++)
+                if (std::fabs(num(&s, "pitch", 1.0) / LENGTH[i].ratio - 1) < 1e-3)
+                    slen = i;
+            if (C.add_for != str(&s, "name")) {    // (another stop chosen: the keys at its own)
+                C.add_for = str(&s, "name");
+                C.add_pitch = slen >= 0 ? slen : 3;
+                C.add_div = sdiv;
+            }
             const float cy2 = y + bh / 2;
-            bd_choice(a, "bdaddp", RX + 12 + cw2 / 2, cy2, cw2, bh, T("Pitch"), pn, C.add_pitch, C.add_pitch,
+            bd_choice(a, "bdaddp", RX + 12 + cw2 / 2, cy2, cw2, bh, T("Length"), pn, C.add_pitch, slen,
                       [&](int i) { C.add_pitch = i; });
-            bd_choice(a, "bdaddd", RX + 24 + cw2 + dw2 / 2, cy2, dw2, bh, T("Division"), dn, C.add_div, C.add_div,
+            bd_choice(a, "bdaddd", RX + 24 + cw2 + dw2 / 2, cy2, dw2, bh, T("Division"), dn, C.add_div, sdiv,
                       [&](int i) { C.add_div = i; });
-            if (button(a, "bdadd", RX + 36 + cw2 + dw2, y, IP ? 150 : 190, bh, T("ADD"), false, room > 0 && !busy, BS)) {
+            const bool moved = C.add_pitch != slen || C.add_div != sdiv;
+            const float bx = RX + 36 + cw2 + dw2;
+            if (button(a, "bdchange", bx, y, kw, bh, T("CHANGE"), moved && !busy, moved && !busy, BS)) {
+                J r = call(a, "{\"call\":\"draft_restop\",\"stop\":" + jstr(str(&s, "name")) + ",\"pitch\":" +
+                              jnum(LENGTH[C.add_pitch].ratio) + ",\"division\":" + std::to_string(C.add_div) + "}");
+                if (r.get("error"))
+                    bd_say(str(&r, "error"));
+                else {
+                    const bool relen = C.add_pitch != slen;
+                    bd_take(r);
+                    C.add_for.clear();
+                    if (relen) {
+                        C.d.o["busy"] = sess::boolean(true);
+                        bd_say(TF("Voicing it again at {0}.", {std::string(LENGTH[C.add_pitch].name) + "\xe2\x80\xb2"}));
+                    }
+                    C.wait_until = ImGui::GetTime() + 60;
+                }
+            }
+            if (button(a, "bdadd", bx + kw + 6, y, kw, bh, T("COPY"), false, room > 0 && !busy, BS)) {
                 J r = call(a, "{\"call\":\"draft_add\",\"stop\":" + jstr(str(&s, "name")) + ",\"pitch\":" +
                               jnum(LENGTH[C.add_pitch].ratio) + ",\"division\":" + std::to_string(C.add_div) + "}");
                 if (r.get("error"))
@@ -663,7 +686,7 @@ inline void draw_builder(App &a)
                     bd_pick_rank();
                     C.d.o["busy"] = sess::boolean(true);
                     C.wait_until = ImGui::GetTime() + 60;
-                    bd_say(TF("Added {0}: voicing it for its pitch.", {nm}));
+                    bd_say(TF("Copied as {0}: voicing it for its length.", {nm}));
                 }
             }
             y += bh + a.lh(14) + (PH ? 16 : 14);

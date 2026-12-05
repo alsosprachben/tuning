@@ -2397,6 +2397,9 @@ struct nv_host {
     // (8' = 1): the type's base pipe, its rank's level, regulation and wind from the organ's rank of
     // the same type nearest that pitch (else of the same kind) -- voiced at once
     bool draft_new(const std::string &type, double pitch, int division, std::string &name, std::string &err);
+    // the stop itself changed: re-voiced at pitch (8' = 1), on division -- its rank its own (a
+    // stop's rank no other stop draws); its label's number follows its length
+    bool draft_restop(const std::string &stop, double pitch, int division, std::string &err);
     bool draft_save(const std::string &name, std::string &err);
     void draft_revert();
     void draft_close();
