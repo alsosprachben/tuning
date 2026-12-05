@@ -30,7 +30,7 @@ struct BuilderUi {
     std::string naming, name, msg;      // (a name being typed: "save" or "label")
     double msg_until = 0, del_armed = 0, rm_armed = 0, wait_until = 0;
     bool was_busy = false;
-    int add_pitch = 3, add_div = -1;    // (a new stop's pitch -- ADD_PITCH -- and division, -1 the template's)
+    int add_pitch = 5, add_div = -1;    // (a new stop's pitch -- LENGTH, 4' -- and division, -1 the template's)
     int f_type = -1, f_len = -1;        // (the LIST's filter: PIPE_TYPE, LENGTH -- -1 any)
     int finding = 0;                    // (its choices open over the list: 1 the types, 2 the lengths)
 };
@@ -49,12 +49,6 @@ static const struct {
 } LENGTH[] = {{"32", 0.25}, {"16", 0.5}, {"10-2/3", 0.75}, {"8", 1.0}, {"5-1/3", 1.5}, {"4", 2.0},
               {"3-1/5", 2.5}, {"2-2/3", 3.0}, {"2", 4.0}, {"1-3/5", 5.0}, {"1-1/3", 6.0}, {"1", 8.0}};
 static const int N_LENGTH = 12;
-// (a new stop's pitches: an organist's names, 8' = 1)
-static const struct {
-    const char *name;
-    double ratio;
-} ADD_PITCH[] = {{"16", 0.5}, {"8", 1.0}, {"5-1/3", 1.5}, {"4", 2.0}, {"2-2/3", 3.0}, {"2", 4.0}, {"1-3/5", 5.0}, {"1-1/3", 6.0}, {"1", 8.0}};
-static const int N_ADD_PITCH = 9;
 static BuilderUi g_bd;
 
 inline void bd_say(const std::string &m)
@@ -624,8 +618,8 @@ inline void draw_builder(App &a)
             }
             const float cw2 = IP ? 120 : 150, dw2 = 300, bh = BH;     // (the pitch's key; the division's, its names long)
             std::vector<std::string> pn;
-            for (int i = 0; i < N_ADD_PITCH; i++)
-                pn.push_back(std::string(ADD_PITCH[i].name) + "\xe2\x80\xb2");
+            for (int i = 0; i < N_LENGTH; i++)          // (32' to 1', the mutations too: the NEW row's)
+                pn.push_back(std::string(LENGTH[i].name) + "\xe2\x80\xb2");
             const J *dv = C.d.get("divisions");
             std::vector<std::string> dn;
             if (dv && dv->is(J::ARR))
@@ -643,7 +637,7 @@ inline void draw_builder(App &a)
                       [&](int i) { C.add_div = i; });
             if (button(a, "bdadd", RX + 36 + cw2 + dw2, y, IP ? 150 : 190, bh, T("ADD"), false, room > 0 && !busy, BS)) {
                 J r = call(a, "{\"call\":\"draft_add\",\"stop\":" + jstr(str(&s, "name")) + ",\"pitch\":" +
-                              jnum(ADD_PITCH[C.add_pitch].ratio) + ",\"division\":" + std::to_string(C.add_div) + "}");
+                              jnum(LENGTH[C.add_pitch].ratio) + ",\"division\":" + std::to_string(C.add_div) + "}");
                 if (r.get("error"))
                     bd_say(str(&r, "error"));
                 else {
