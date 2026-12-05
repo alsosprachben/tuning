@@ -278,6 +278,95 @@ def reload(nvx, path):
     return wrong
 
 
+def bank_mid(path, msb):
+    """a chord on channel 1 under bank msb, program 19 (CC0, CC32 0, then the program)"""
+    import mido
+    m = mido.MidiFile(type=0, ticks_per_beat=480)
+    t = mido.MidiTrack()
+    m.tracks.append(t)
+    t.append(mido.MetaMessage("set_tempo", tempo=500000, time=0))
+    t.append(mido.Message("control_change", channel=0, control=0, value=msb, time=0))
+    t.append(mido.Message("control_change", channel=0, control=32, value=0, time=0))
+    t.append(mido.Message("program_change", channel=0, program=19, time=0))
+    for n in (48, 60, 64, 67):
+        t.append(mido.Message("note_on", channel=0, note=n, velocity=100, time=480 if n == 48 else 0))
+    for i, n in enumerate((48, 60, 64, 67)):
+        t.append(mido.Message("note_off", channel=0, note=n, velocity=0, time=2400 if i == 0 else 0))
+    m.save(path)
+
+
+def wav_bands(path, t0=1.2, t1=5.5):
+    from scipy.io import wavfile
+    sr, x = wavfile.read(path)
+    x = x.astype(np.float64)
+    x = x.mean(axis=1) if x.ndim > 1 else x
+    return bands(x[int(t0 * sr):int(t1 * sr)], sr)
+
+
+def best(nvx, fx, d):
+    """a FILE selecting the user bank, rendered BEST QUALITY (the Files card's: nvrender in the
+    host, the user bank written beside it -- uorgfile.h): bank 100 + Trimmed's slot sounds unlike
+    bank 0's church organ, and as its own render as heard does; with no organ of the player's,
+    as bank 0's. Its registration the one drawn on the session's part playing it (remembered:
+    uorg_remember)"""
+    import ctypes
+    from console_parts_check import Host
+    og = json.load(open(os.path.join(d, "organs.json")))["organs"]
+    slot = next(o["slot"] for o in og if o["name"] == "Trimmed")
+    out = {}
+    for name, organs in (("with", True), ("without", False)):
+        w = os.path.join(d, "best_" + name)
+        os.makedirs(os.path.join(w, "renders"), exist_ok=True)
+        shutil.copy(os.path.join(d, "session.json"), w)
+        if organs:
+            for f in ("organs.json", "layers.json"):
+                if os.path.exists(os.path.join(d, f)):
+                    shutil.copy(os.path.join(d, f), w)
+        H = Host(nvx, ["--no-drums"], session=os.path.join(w, "session.json"), load=True)
+        H.d.nv_ui_files_config.argtypes = [ctypes.c_char_p, ctypes.c_char_p]
+        H.d.nv_ui_files_config(fx.encode(), os.path.join(w, "renders").encode())
+        H.render(0.5)
+        for tag, msb in (("user", 100 + slot), ("capital", 0)):
+            if tag == "capital" and not organs:
+                continue
+            m = os.path.join(w, "%s.mid" % tag)
+            bank_mid(m, msb)
+            H.call({"call": "file_render", "path": m, "mode": "auto", "kind": "best", "whole": 1})
+            st = {}
+            for _ in range(1200):
+                H.render(0.2)
+                st = H.call({"call": "files"})["files"]["render"]
+                if not st.get("busy"):
+                    break
+            if not st.get("out") or not os.path.exists(st["out"]) or st.get("msg") != "rendered":
+                print("  WRONG best render %s %s: %s / %s" % (name, tag, st.get("msg"), st.get("last")))
+                out[(name, tag)] = None
+            else:
+                out[(name, tag)] = wav_bands(st["out"])
+        H.d.nv_host_close(H.h)
+    a, b, c = out.get(("with", "user")), out.get(("with", "capital")), out.get(("without", "user"))
+    def heard_of(n):
+        f = os.path.join(d, "heard_" + n, "out.wav")
+        return wav_bands(f) if os.path.exists(f) else None
+    h, hc = heard_of("user"), heard_of("capital")
+    if a is None or b is None or c is None:
+        return 1
+    dab, dcb = float(np.max(np.abs(a - b))), float(np.max(np.abs(c - b)))
+    def shape(x, y):                    # (the octave bands' shapes, 125 Hz-4 kHz: each against its loudest)
+        return float(np.max(np.abs((x - x.max()) - (y - y.max()))[:6]))
+    dah = shape(a, h) if h is not None else 99.0
+    dbase = shape(b, hc) if hc is not None else 0.0     # (the two engines on the church organ: their own difference)
+    wrong = 0
+    for ok, what in ((dab > 3.0, "a file's bank %d, program 19, best quality: Trimmed -- its octave bands %.1f dB from "
+                                 "bank 0's church organ" % (100 + slot, dab)),
+                     (dah < dbase + 3.0, "...its octave bands' shape as its render as heard (within %.1f dB, 125 Hz-4 kHz; "
+                                         "the church organ's two renders %.1f dB apart)" % (dah, dbase)),
+                     (dcb < 1.0, "the same file with no organs of the player's: the church organ (%.1f dB from bank 0's)" % dcb)):
+        wrong += not ok
+        print("  %s %s" % ("ok   " if ok else "WRONG", what))
+    return wrong
+
+
 def heard(nvx, d):
     """a FILE selecting the user bank, rendered as heard (fileplay's Render: nvlive --test on a
     session copied to a folder of its own, organs.json and layers.json beside it): bank 100 +
@@ -287,20 +376,6 @@ def heard(nvx, d):
     og = json.load(open(os.path.join(d, "organs.json")))["organs"]
     slot = next(o["slot"] for o in og if o["name"] == "Trimmed")
 
-    def mid(path, msb):
-        m = mido.MidiFile(type=0, ticks_per_beat=480)
-        t = mido.MidiTrack()
-        m.tracks.append(t)
-        t.append(mido.MetaMessage("set_tempo", tempo=500000, time=0))
-        t.append(mido.Message("control_change", channel=0, control=0, value=msb, time=0))
-        t.append(mido.Message("control_change", channel=0, control=32, value=0, time=0))
-        t.append(mido.Message("program_change", channel=0, program=19, time=0))
-        for n in (48, 60, 64, 67):
-            t.append(mido.Message("note_on", channel=0, note=n, velocity=100, time=480 if n == 48 else 0))
-        for i, n in enumerate((48, 60, 64, 67)):
-            t.append(mido.Message("note_off", channel=0, note=n, velocity=0, time=2400 if i == 0 else 0))
-        m.save(path)
-
     def render(name, msb, organs):
         w = os.path.join(d, "heard_" + name)
         os.makedirs(w, exist_ok=True)
@@ -308,7 +383,7 @@ def heard(nvx, d):
         for f in ("organs.json", "layers.json") if organs else ():
             if os.path.exists(os.path.join(d, f)):
                 shutil.copy(os.path.join(d, f), w)
-        mid(os.path.join(w, "in.mid"), msb)
+        bank_mid(os.path.join(w, "in.mid"), msb)
         out = os.path.join(w, "out.wav")
         r = subprocess.run([os.path.join(HERE, "nvlive"), nvx, "--test", os.path.join(w, "in.mid"), out,
                             "--session=" + os.path.join(w, "session.json"), "--programs", "--cpu"],
@@ -352,6 +427,11 @@ def main(argv):
                                 os.path.join(d, "builtin.npy")]).returncode
         wrong += subprocess.run([sys.executable, os.path.abspath(__file__), nvx, "--main", d]).returncode
         wrong += heard(nvx, d)
+        fx = os.environ.get("NV_FILE_EXPORT", os.path.expanduser("~/nvx/file.nvx"))
+        if os.path.exists(fx):
+            wrong += best(nvx, fx, d)
+        else:
+            print("  (no file export at %s: best quality not checked)" % fx)
     finally:
         shutil.rmtree(d, ignore_errors=True)
     print("user organ playable: %d wrong" % wrong)

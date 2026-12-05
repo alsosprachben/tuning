@@ -704,6 +704,11 @@ struct Player {
 struct Render {
     std::mutex mu;
     std::thread th;
+    ~Render()                                   // (a render's thread done or not, joined: a process ends whole)
+    {
+        if (th.joinable())
+            th.join();
+    }
     std::atomic<bool> busy{false}, stopped{false};
     std::atomic<pid_t> pid{-1};
     std::string kind, name, stage, last, out, msg, ask, ask_why;
@@ -1043,6 +1048,9 @@ struct Render {
             }
             const std::string dry = tmp + "/dry.wav";
             std::vector<std::string> common = {"nvrender", file_export, in, dry};     // (in this process: inproc)
+            // (the player's organs, built: a file's user bank, 019.100 on, renders them)
+            if (h->uorgs_pack(tmp + "/user_organs.nvuo") > 0)
+                common.push_back("--user-organs=" + tmp + "/user_organs.nvuo");
             if (!tuner.empty())
                 common.push_back("--tuner=" + tuner);
             if (!east.empty())

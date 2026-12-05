@@ -2369,6 +2369,8 @@ struct nv_host {
     bool uorgs_read = false;
     std::string uorgs_path() const;
     void uorgs_load();                      // (once: organs.json read, each built)
+    int uorgs_pack(const std::string &path);
+    void uorg_remember(const sess::J &parts);  // (a user organ's default: the stops last drawn on a part playing it)   // (the built ones in the user bank, for a render: uorgfile.h; how many, -1 not written)
     bool uorgs_write() const;
     bool uorg_build(UOrgan &u, std::string &err);
     const UOrgan *uorg_by_id(const std::string &id);

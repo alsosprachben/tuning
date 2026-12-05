@@ -5,6 +5,7 @@
 // nvlive, the terminal client, links them from the library as before.
 #include <dlfcn.h>
 #include <unistd.h>
+#include "uorgfile.h"
 #include "selfexe.h"
 #include <algorithm>
 #include <cmath>
@@ -735,6 +736,91 @@ bool nv_host::uorgs_write() const
     }
     d.o["organs"] = os;
     return sess::save(path, d);
+}
+
+// A USER ORGAN's REGISTRATION REMEMBERED (Ben 2026-12-05): the stops last drawn on a part
+// playing it, its default -- what a file's bank select (live, as heard, best quality) draws
+// where the file draws none, as a built-in organ's default registration. Read from the parts
+// as the session writes them (session_state); kept in organs.json (its stops' "default")
+void nv_host::uorg_remember(const sess::J &parts)
+{
+    if (!parts.is(sess::J::ARR))
+        return;
+    // (a record's stops -- a layout's, a description's -- "default" as drawn)
+    auto flag = [](sess::J &d, const std::set<std::string> &on) {
+        sess::J *ss = d.get("stops") ? &d.o["stops"] : nullptr;
+        if (!ss || !ss->is(sess::J::ARR))
+            return;
+        for (sess::J &st : ss->a) {
+            const sess::J *nm = st.get("name");
+            if (nm && nm->is(sess::J::STR) && on.count(nm->s))
+                st.o["default"] = sess::boolean(true);
+            else
+                st.o.erase("default");
+        }
+    };
+    auto flag_s = [&](std::string &js, const std::set<std::string> &on) {
+        sess::J d;
+        if (js.empty() || !sess::parse(js, d))
+            return;
+        flag(d, on);
+        js = sess::dump(d);
+    };
+    bool changed = false;
+    for (const sess::J &pd : parts.a) {
+        const sess::J *oj = pd.get("organ"), *dn = pd.get("drawn");
+        if (!oj || !oj->is(sess::J::STR) || !dn || !dn->is(sess::J::ARR) || dn->a.empty())
+            continue;
+        std::set<std::string> on;
+        for (const sess::J &x : dn->a)
+            if (x.is(sess::J::STR))
+                on.insert(x.s);
+        bool here = false;
+        {
+            std::lock_guard<std::mutex> lk(uorg_mu);
+            for (auto &u : uorgs) {
+                if (u->gone || u->hidden || u->id != oj->s || !u->og)
+                    continue;
+                long long m = 0;
+                for (int i = 0; i < u->og->n_rank && i < 63; i++)
+                    if (on.count(std::string(u->og->rank[i].key, (size_t)std::max(0, u->og->rank[i].keylen))))
+                        m |= 1LL << i;
+                if (!m || m == u->og->default_stops)
+                    continue;
+                u->og->default_stops = m;
+                flag_s(u->layout, on);
+                flag_s(u->desc, on);
+                here = changed = true;
+            }
+        }
+        if (here) {                             // (the builder's open organ: its record likewise, kept at its next save)
+            std::lock_guard<std::mutex> lk(draft_mu);
+            if (draft.id == oj->s)
+                flag(draft.layout, on);
+        }
+    }
+    if (changed)
+        uorgs_write();
+}
+
+// THE USER BANK FOR A RENDER (best quality: nvrender --user-organs): each built organ with its
+// slot and frame, written as uorgfile.h has it. How many; -1 not written
+int nv_host::uorgs_pack(const std::string &path)
+{
+    uorgs_load();
+    std::vector<nvuo::Entry> es;
+    std::vector<const OrganSpec *> os;
+    std::lock_guard<std::mutex> lk(uorg_mu);
+    for (const auto &u : uorgs)
+        if (!u->gone && !u->hidden && u->og && u->slot >= 0 && u->slot < USER_SLOTS) {
+            nvuo::Entry e;
+            e.slot = u->slot, e.fp = u->fp, e.fv = u->fv, e.name = u->name;
+            es.push_back(e);
+            os.push_back(u->og);
+        }
+    if (es.empty())
+        return 0;
+    return nvuo::write(path, es, os) ? (int)es.size() : -1;
 }
 
 const nv_host::UOrgan *nv_host::uorg_by_id(const std::string &id)
@@ -2028,6 +2114,7 @@ sess::J nv_host::session_state(const std::vector<std::array<int, 7>> &routes)
     else
         p0.o.erase("bank");
     put_drawn(p0, rows.empty() ? 0 : rows[0].pi, sp < 128 ? sp : -1, sp < 128 ? shown_var.load() : 0);
+    uorg_remember(parts);
     // A MODULE MODE ON (module.h): what it changes -- the parts, the
     // standard, each channel's mix, the insertion effect, the user drum sets,
     // the room (a sequencer's GS reverb sets it) -- are the module's, not the player's: the setup it set aside is what

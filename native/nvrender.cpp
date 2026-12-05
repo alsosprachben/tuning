@@ -51,6 +51,7 @@
 #include <dlfcn.h>
 #include <functional>
 #include <map>
+#include "uorgfile.h"
 #include "nvreloc.h"
 #include "nvown.h"
 #include "kernels.h"             // (the kernels, linked in: no dlopen of our own)
@@ -663,6 +664,12 @@ struct Export {
     std::vector<int> vgs, vgm2;
     std::vector<double> cabt;             // the cabinet choices' speakers (VARS' last): 36 a choice, native.cab_terms
     std::vector<double> mtab;             // MTAB: moog.py's tables by knob position (a Messenger-mode knob's)
+    // THE PLAYER's ORGANS (--user-organs, uorgfile.h): their structs and tables, and the
+    // classes made for them (its frame's, each its organ in place) -- each made class's source,
+    // whose room it takes (use_room)
+    std::vector<uint64_t> uo_mem, uo_blob;
+    std::vector<std::unique_ptr<uint64_t[]>> made;
+    std::vector<std::pair<int, int>> made_from;
 };
 
 static bool read_export(const char *path, Export &E)
@@ -994,6 +1001,82 @@ static bool read_export(const char *path, Export &E)
     return ok;
 }
 
+// THE USER BANK (Ben 2026-12-05): each organ the player built (uorgfile.h, written by the
+// host for this render) a variation of its frame's program at bank 100 + its slot (CC0, every
+// map) -- as the live host's asked has it: its frame's classes at each key, each made again with
+// its organ in place (the live engine's voice_organ), in a slot of its own; its entry's program
+// class the made key 60's. Before K is laid out (the variations' keys). How many; -1 refused
+static int add_user_organs(Export &E, const std::string &path, std::string &why)
+{
+    std::vector<nvuo::Entry> es;
+    if (!nvuo::read(path, es, E.uo_mem, E.uo_blob, why))
+        return -1;
+    if (E.vgs.empty() || E.vmap.size() % 128) {
+        why = "the export has no bank select";
+        return -1;
+    }
+    const size_t norg = E.organ_mem.size() * 8 / sizeof(OrganSpec);
+    const size_t ncls0 = E.classes.size();
+    int added = 0;
+    for (size_t j = 0; j < es.size(); j++) {
+        const nvuo::Entry &u = es[j];
+        const int msb = 100 + u.slot;
+        if (u.fp < 0 || u.fp > 127 || u.slot < 0 || msb > 127)
+            continue;
+        // (its frame's classes, key by key: the frame variation's first layer's, else the program's)
+        const int fen = u.fv & 127 ? E.vgs[((size_t)u.fp) * 128 + (u.fv & 127)] : 0;
+        int src[128];
+        for (int k = 0; k < 128; k++)
+            src[k] = fen > 0 && fen < (int)E.vents.size() && !E.vents[fen].ls.empty()
+                         ? E.vmap[128 * (size_t)E.vents[fen].ls[0][0] + k] : E.cmap[128 * (size_t)u.fp + k];
+        // (its organ after the export's)
+        const size_t oi = norg + (size_t)added;
+        E.organ_mem.resize(((oi + 1) * sizeof(OrganSpec) + 7) / 8, 0);
+        memcpy((char *)E.organ_mem.data() + oi * sizeof(OrganSpec), (const char *)E.uo_mem.data() + j * sizeof(OrganSpec),
+               sizeof(OrganSpec));
+        E.organs = (OrganSpec *)E.organ_mem.data();
+        // (each distinct class made again, its organ this one)
+        std::map<int, int> made;
+        int row[128];
+        for (int k = 0; k < 128; k++) {
+            row[k] = -1;
+            if (src[k] < 0 || src[k] >= (int)ncls0)
+                continue;
+            auto it = made.find(src[k]);
+            if (it == made.end()) {
+                std::unique_ptr<uint64_t[]> b(new uint64_t[(sizeof(NoteClass) + 7) / 8]);
+                memcpy(b.get(), E.classes[(size_t)src[k]].data(), sizeof(NoteClass));
+                const int ci = (int)E.classes.size();
+                E.classes.push_back(ClassRef{(unsigned char *)b.get()});
+                E.made.push_back(std::move(b));
+                E.cls_organ.push_back((int)oi);
+                E.made_from.push_back({ci, src[k]});
+                it = made.emplace(src[k], ci).first;
+            }
+            row[k] = it->second;
+        }
+        if (row[60] < 0)
+            continue;
+        const int slot = (int)(E.vmap.size() / 128);
+        E.vmap.insert(E.vmap.end(), row, row + 128);
+        E.nslot = slot + 1;
+        Export::VarEnt v;
+        v.ls.push_back({slot, 0, 0, 127});
+        if (fen > 0 && fen < (int)E.vents.size()) {
+            v.trim[0] = E.vents[fen].trim[0];
+            v.trim[1] = E.vents[fen].trim[1];
+        }
+        v.pcls = row[60];
+        const int en = (int)E.vents.size();
+        E.vents.push_back(v);
+        for (int m = 0; m < 5; m++)
+            E.vgs[((size_t)m * 128 + (size_t)u.fp) * 128 + (size_t)msb] = en;
+        fprintf(stderr, "nvrender: my organ %s at %03d.%d\n", u.name.c_str(), u.fp, msb);
+        added++;
+    }
+    return added;
+}
+
 // A FILE's ROOM (blockrender.prepare: its GS reverb macro, or TUNING_ROOM):
 // the export's own, or another it carries -- every class's room bytes
 // written in (the map is private: the file untouched), its name the
@@ -1019,6 +1102,12 @@ static bool use_room(Export &E, const std::string &name)
                     src += rg.second;
                 }
             }
+        }
+        for (const auto &mf : E.made_from) {    // (a class made for a user organ: its source's room)
+            unsigned char *dst = (unsigned char *)E.classes[(size_t)mf.first].data();
+            const unsigned char *src = (const unsigned char *)E.classes[(size_t)mf.second].data();
+            for (const auto &rg : E.room_rng)
+                memcpy(dst + rg.first, src + rg.first, rg.second);
         }
         E.k[K_REFLECT] = r.reflect ? 1.0 : 0.0;
         E.room = name;
@@ -1108,6 +1197,13 @@ static int run(int argc, char **argv)
     // (the libraries it records: an app's own copies where it carries them)
     for (std::string *lp : {&E.libs[0], &E.libs[1], &E.libs[2], &E.lobe_lib, &E.cone_lib})
         *lp = nv_reloc_lib(*lp);
+    // THE USER BANK (--user-organs=PATH): before the variations' keys are laid out
+    for (int i = 4; i < argc; i++)
+        if (!strncmp(argv[i], "--user-organs=", 14)) {
+            std::string why;
+            if (add_user_organs(E, argv[i] + 14, why) < 0)
+                fprintf(stderr, "nvrender: the user bank not read: %s\n", why.c_str());
+        }
     // the variations' keys after the drum sets' (NV_K_VAR + 128 x slot + key)
     E.dmap.resize(256, -1);                 // (the drones' region, NV_K_DRONE: before the variations)
     E.cmap.insert(E.cmap.end(), E.dmap.begin(), E.dmap.end());
