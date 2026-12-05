@@ -577,11 +577,24 @@ inline void draw_builder(App &a)
         float y = KY0 + 4;
         std::string lb = str(&s, "label");
         const float bw = PH ? 140 : IP ? 200 : 240, kx = PH ? RX + RW - 2 * bw - 18 : RX + 12;
-        text(a, a.font, 21, RX + 12, PH ? y + (BH - a.lh(21)) / 2 : y, LCD,
-             fit(a, a.font, 21, lb.empty() ? str(&s, "name") : lb, PH ? kx - RX - 24 : RW - 24));
+        std::string shown = lb.empty() ? str(&s, "name") : lb;
+        if (PH && !lb.empty())              // (renamed: its real length beside the label)
+            for (int i = 0; i < N_LENGTH; i++)
+                if (!str(&s, "type").empty() && std::fabs(num(&s, "pitch", 0) / LENGTH[i].ratio - 1) < 1e-3)
+                    shown += std::string(" (") + LENGTH[i].name + "\xe2\x80\xb2)";
+        text(a, a.font, 21, RX + 12, PH ? y + (BH - a.lh(21)) / 2 : y, LCD, fit(a, a.font, 21, shown, PH ? kx - RX - 24 : RW - 24));
         if (!PH) {
             y += a.lh(21) + 8;
             std::string info = str(&s, "kind");
+            if (!str(&s, "type").empty()) {     // (its pipe's type and its real length: a RENAME leaves both)
+                info += " \xc2\xb7 ";
+                for (int i = 0; i < N_PIPE_TYPE; i++)
+                    if (str(&s, "type") == PIPE_TYPE[i].id)
+                        info += T(PIPE_TYPE[i].name);
+                for (int i = 0; i < N_LENGTH; i++)
+                    if (std::fabs(num(&s, "pitch", 0) / LENGTH[i].ratio - 1) < 1e-3)
+                        info += std::string(" ") + LENGTH[i].name + "\xe2\x80\xb2";
+            }
             if (!C.rank.empty())
                 info += " \xc2\xb7 " + C.rank;
             text(a, a.font, 14, RX + 12, y, SILK_DIM, fit(a, a.font, 14, info, RW - 24));
