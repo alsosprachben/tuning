@@ -226,6 +226,19 @@ inline void fingers_step(Fingers &F, const std::map<unsigned long long, std::pai
                 on(n.second.first, n.second.second);
         }
 }
+// (one finger lifted -- iOS took its touch for a gesture of its own: let go now, not at the next frame drawn)
+template <class Off>
+inline void fingers_lift(Fingers &F, unsigned long long finger, Off off)
+{
+    auto it = F.held.find(finger);
+    if (it == F.held.end())
+        return;
+    if (--F.down[it->second] <= 0) {
+        off(it->second);
+        F.down.erase(it->second);
+    }
+    F.held.erase(it);
+}
 template <class Off>
 inline void fingers_release(Fingers &F, Off off)
 {

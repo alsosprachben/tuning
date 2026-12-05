@@ -72,6 +72,8 @@ STATES = [  # (shot, patch, card, taps after opening)
                                                                  card('builder'), 'wait 500', 'page 0']),
     ('builder_pipe', dict(program=19, variation=40), 'builder', ['page 0', 'wait 300', (200, 362)]),
     ('builder_rank', dict(program=19, variation=40), 'builder', ['page 2']),
+    ('builder_stop', dict(program=19, variation=40), 'builder', ['page 3']),
+    ('builder_reopen', dict(program=19, variation=40), 'builder', [(70, 182)]),      # (ORGANS... tapped: the organs again)
     # (MOST VOICES' ANY NUMBER: its sheet, the slider dragged, SET -- Ben's brother's slider, 2026-12-03;
     #  a tap's x is the screen's less the safe area's 62)
     ('setup_voices_sheet', dict(program=0, variation=0), 'setup', ['page 4', 'drag 480 390 480 170 500', 'wait 300', 'drag 480 390 480 170 500', 'wait 300', 'drag 480 390 480 170 500', 'wait 2000', (688, 374)]),

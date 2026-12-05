@@ -102,6 +102,18 @@ inline void drums_release(App &a)
     D.flast.clear();
     D.pdrag = false;
 }
+inline void drums_lift(App &a, unsigned long long finger)
+{
+    DrumsUi &D = g_drums;
+    fingers_lift(D.F, finger, [&](int k) {
+        if (D.frow >= 0)
+            call(a, "{\"call\":\"drum_hit\",\"row\":" + std::to_string(D.frow) + ",\"key\":" + std::to_string(k) + ",\"v\":0}");
+    });
+    D.f0.erase(finger);
+    D.flast.erase(finger);
+    if (D.pdrag && D.sfinger == finger)
+        D.pdrag = false;
+}
 inline void drums_card(App &a, bool open)
 {
     DrumsUi &D = g_drums;

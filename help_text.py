@@ -1121,7 +1121,7 @@ HELP['builder'] = {
              'seconds. The part plays the new organ as soon as it is built, with your stops still drawn.',
     'terms': [
         'The organ',
-        ['OPEN…', 'A new copy of a built-in organ, or one of yours to voice further.'],
+        ['ORGANS…', 'Back to the organs: a new copy of a built-in organ, or one of yours to voice further.'],
         ['SAVE…', 'Keeps it as one of yours under a name: it is then in the LIBRARY under MY ORGANS, and a '
                   'session that plays it keeps it.'],
         ['REVERT', 'Every rank back to the organ as you opened it.'],

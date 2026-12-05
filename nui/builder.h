@@ -30,7 +30,14 @@ struct BuilderUi {
     std::string naming, name, msg;      // (a name being typed: "save" or "label")
     double msg_until = 0, del_armed = 0, rm_armed = 0, wait_until = 0;
     bool was_busy = false;
+    int add_pitch = 3, add_div = -1;    // (a new stop's pitch -- ADD_PITCH -- and division, -1 the template's)
 };
+// (a new stop's pitches: an organist's names, 8' = 1)
+static const struct {
+    const char *name;
+    double ratio;
+} ADD_PITCH[] = {{"16", 0.5}, {"8", 1.0}, {"5-1/3", 1.5}, {"4", 2.0}, {"2-2/3", 3.0}, {"2", 4.0}, {"1-3/5", 5.0}, {"1-1/3", 6.0}, {"1", 8.0}};
+static const int N_ADD_PITCH = 9;
 static BuilderUi g_bd;
 
 inline void bd_say(const std::string &m)
@@ -354,7 +361,7 @@ inline void draw_builder(App &a)
     {
         const float kw = IP ? (PH ? 112 : 150) : 200;
         float x = X0;
-        if (button(a, "bdopen", x, Y0, kw, BH, T("OPEN\xe2\x80\xa6"), false, !busy, BS)) {
+        if (button(a, "bdopen", x, Y0, kw, BH, T("ORGANS\xe2\x80\xa6"), false, !busy, BS)) {
             C.choose = true;
             J o = call(a, "{\"call\":\"organs\"}");
             C.mine = o.get("organs") ? *o.get("organs") : J();
@@ -457,24 +464,28 @@ inline void draw_builder(App &a)
     }
     const J &s = st->a[(size_t)C.sel];
     if (page == 2) {                    // THE STOP: its name; taken out (two presses)
+        // (the phone's: its name beside its keys, one row)
         float y = KY0 + 4;
         std::string lb = str(&s, "label");
-        text(a, a.font, 21, RX + 12, y, LCD, lb.empty() ? str(&s, "name") : lb);
-        y += a.lh(21) + 8;
-        std::string info = str(&s, "kind");
-        if (!C.rank.empty())
-            info += " \xc2\xb7 " + C.rank;
-        text(a, a.font, 14, RX + 12, y, SILK_DIM, fit(a, a.font, 14, info, RW - 24));
-        y += LH + 10;
-        const float bw = IP ? 200 : 240;
-        if (button(a, "bdlabel", RX + 12, y, bw, BH, T("RENAME\xe2\x80\xa6"), false, !busy, BS)) {
+        const float bw = PH ? 140 : IP ? 200 : 240, kx = PH ? RX + RW - 2 * bw - 18 : RX + 12;
+        text(a, a.font, 21, RX + 12, PH ? y + (BH - a.lh(21)) / 2 : y, LCD,
+             fit(a, a.font, 21, lb.empty() ? str(&s, "name") : lb, PH ? kx - RX - 24 : RW - 24));
+        if (!PH) {
+            y += a.lh(21) + 8;
+            std::string info = str(&s, "kind");
+            if (!C.rank.empty())
+                info += " \xc2\xb7 " + C.rank;
+            text(a, a.font, 14, RX + 12, y, SILK_DIM, fit(a, a.font, 14, info, RW - 24));
+            y += LH + 10;
+        }
+        if (button(a, "bdlabel", kx, y, bw, BH, T("RENAME\xe2\x80\xa6"), false, !busy, BS)) {
             C.naming = "label";
             C.name = lb.empty() ? str(&s, "name") : lb;
         }
         const bool armed = ImGui::GetTime() < C.rm_armed;
         if (armed)
             a.animate = true;
-        if (button(a, "bdremove", RX + 18 + bw, y, bw, BH, armed ? T("AGAIN") : T("REMOVE"), armed && std::fmod(ImGui::GetTime(), 0.8) < 0.4,
+        if (button(a, "bdremove", kx + bw + 6, y, bw, BH, armed ? T("AGAIN") : T("REMOVE"), armed && std::fmod(ImGui::GetTime(), 0.8) < 0.4,
                    !busy, BS)) {
             if (armed) {
                 C.rm_armed = 0;
@@ -484,8 +495,58 @@ inline void draw_builder(App &a)
                 C.sel = -1;
                 bd_take(r.get("draft") ? r : call(a, "{\"call\":\"draft\"}"));
                 C.wait_until = ImGui::GetTime() + 30;
+                return;                         // (its stop is gone: nothing more of it to draw)
             } else
                 C.rm_armed = ImGui::GetTime() + 3;
+        }
+        // A NEW STOP FROM THIS RANK: its pitch, its division; voiced at once for its pitch
+        y += BH + (PH ? 10 : IP ? 18 : 24);
+        if (str(&s, "kind") == "rank" && !C.rank.empty()) {
+            const int room = (int)num(&C.d, "room", 64);
+            if (!PH) {
+                text(a, a.bold, 14, RX + 12, y, SILK, T("A NEW STOP FROM THIS RANK"));
+                y += LH + 4;
+            }
+            const float cw2 = IP ? 150 : 190, bh = BH;
+            std::vector<std::string> pn;
+            for (int i = 0; i < N_ADD_PITCH; i++)
+                pn.push_back(std::string(ADD_PITCH[i].name) + "\xe2\x80\xb2");
+            const J *dv = C.d.get("divisions");
+            std::vector<std::string> dn;
+            if (dv && dv->is(J::ARR))
+                for (const J &x : dv->a)
+                    dn.push_back(x.is(J::STR) ? x.s : "?");
+            if (dn.empty())
+                dn.push_back("I");
+            const int sdiv = (int)num(&s, "division", 0);
+            if (C.add_div < 0 || C.add_div >= (int)dn.size())
+                C.add_div = std::min(std::max(sdiv, 0), (int)dn.size() - 1);
+            const float cy2 = y + bh / 2;
+            bd_choice(a, "bdaddp", RX + 12 + cw2 / 2, cy2, cw2, bh, T("Pitch"), pn, C.add_pitch, C.add_pitch,
+                      [&](int i) { C.add_pitch = i; });
+            bd_choice(a, "bdaddd", RX + 24 + cw2 * 1.5f, cy2, cw2, bh, T("Division"), dn, C.add_div, C.add_div,
+                      [&](int i) { C.add_div = i; });
+            if (button(a, "bdadd", RX + 36 + cw2 * 2, y, IP ? 150 : 190, bh, T("ADD"), false, room > 0 && !busy, BS)) {
+                J r = call(a, "{\"call\":\"draft_add\",\"stop\":" + jstr(str(&s, "name")) + ",\"pitch\":" +
+                              jnum(ADD_PITCH[C.add_pitch].ratio) + ",\"division\":" + std::to_string(C.add_div) + "}");
+                if (r.get("error"))
+                    bd_say(str(&r, "error"));
+                else {
+                    const std::string nm = str(&r, "name");
+                    bd_take(r);
+                    if (const J *st2 = bd_stops())
+                        for (size_t i = 0; i < st2->a.size(); i++)
+                            if (str(&st2->a[i], "name") == nm)
+                                C.sel = (int)i;
+                    bd_pick_rank();
+                    C.d.o["busy"] = sess::boolean(true);
+                    C.wait_until = ImGui::GetTime() + 60;
+                    bd_say(TF("Added {0}: voicing it for its pitch.", {nm}));
+                }
+            }
+            y += bh + a.lh(14) + (PH ? 16 : 14);
+            text(a, a.font, 14, RX + 12, y, SILK_DIM, fit(a, a.font, 14, room > 0 ? (room == 1 ? T("Room for 1 more stop.") :
+                 TF("Room for {0} more stops.", {std::to_string(room)})) : T("No room for more stops: the organ's stop word is full."), RW - 24));
         }
         return;
     }

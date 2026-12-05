@@ -4172,12 +4172,12 @@
   "t": "L'orgue"
  },
  "builder/terms/1/0": {
-  "en": "OPEN…",
-  "t": "OUVRIR…"
+  "en": "ORGANS…",
+  "t": "ORGUES…"
  },
  "builder/terms/1/1": {
-  "en": "A new copy of a built-in organ, or one of yours to voice further.",
-  "t": "Une nouvelle copie d'un orgue intégré, ou l'un des vôtres à harmoniser encore."
+  "en": "Back to the organs: a new copy of a built-in organ, or one of yours to voice further.",
+  "t": "Retour aux orgues : une nouvelle copie d’un orgue intégré, ou l’un des vôtres à harmoniser encore."
  },
  "builder/terms/2/0": {
   "en": "SAVE…",

@@ -4172,12 +4172,12 @@
   "t": "オルガン"
  },
  "builder/terms/1/0": {
-  "en": "OPEN…",
-  "t": "開く…"
+  "en": "ORGANS…",
+  "t": "オルガン…"
  },
  "builder/terms/1/1": {
-  "en": "A new copy of a built-in organ, or one of yours to voice further.",
-  "t": "内蔵オルガンの新しいコピー、またはさらに整音する自分のオルガン。"
+  "en": "Back to the organs: a new copy of a built-in organ, or one of yours to voice further.",
+  "t": "オルガン一覧に戻る:内蔵オルガンの新しいコピー、または整音を続ける自分のオルガン。"
  },
  "builder/terms/2/0": {
   "en": "SAVE…",

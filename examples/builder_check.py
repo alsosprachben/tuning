@@ -16,6 +16,8 @@ Through the host library in step (ctypes, no device, --dry), as the app:
             octave bands above 1 kHz down against "opened";
   saved     draft_save: organs.json has it, its Major Flute's construction the raised cut-up;
   revert    draft_revert: every rank as opened, nothing voiced;
+  new stop  the Major Flute's rank copied at 4' (draft_add): voiced for its pitch, on the STOPS card,
+            drawn alone an octave up; removed, the organ as it was;
   reference the Major Principal's cut-up raised: every rank whose speech is scaled from its
             ("modes") follows, the rest kept; put back, every rank as opened to the bit.
 
@@ -129,6 +131,43 @@ def main_host(nvx, d):
     s = H.call({"call": "draft_revert"})["draft"]
     back = all(s["ranks"][k]["gain"] == v["gain"] and not s["ranks"][k]["voiced"] for k, v in first["ranks"].items())
     want(back and s["dirty"], "reverted: every rank as opened, nothing voiced, unsaved against the saved one")
+    # A NEW STOP: the Major Flute's rank copied at 4' on its own division, voiced for its pitch; drawn alone,
+    # a key sounds an octave up; removed, the organ as it was
+    r = H.call({"call": "draft_add", "stop": "major flute 8", "pitch": 2.0, "division": 1})
+    nm = r.get("name", "")
+    want(r.get("ok", True) and nm == "major flute 4" and r.get("draft", {}).get("room") == 1,
+         "a new stop added: %r, room for %s more (%s)" % (nm, r.get("draft", {}).get("room"), r.get("error", "ok")))
+    if nm:
+        t0 = time.time()
+        while True:
+            H.render(0.1)
+            s = H.call({"call": "draft", "full": 0})["draft"]
+            if not s.get("busy") and (s.get("error") or s.get("playing")):
+                break
+            if time.time() - t0 > 300:
+                break
+        full = H.call({"call": "draft"})["draft"]
+        new = next((x for x in full["stops"] if x["name"] == nm), {})
+        rk = full["ranks"].get(new.get("voice", ""), {})
+        want(not s.get("error") and rk.get("voiced") and rk["build"]["place"]["ratio"] == 2.0,
+             "voiced for its pitch in %.1f s: ratio %s, gain %.4g against the 8's %.4g (%s)"
+             % (time.time() - t0, rk.get("build", {}).get("place", {}).get("ratio"), rk.get("gain", 0),
+                full["ranks"][FLUTE]["gain"], s.get("error", "no error")))
+        st = H.call({"call": "stops", "row": 0})["stops"]
+        lv4, x4 = U.play(H, 0, {nm}, 2.0)
+        y = x4[int(0.25 * H.sr):]
+        f = np.fft.rfftfreq(len(y), 1.0 / H.sr)
+        P = np.abs(np.fft.rfft(y * np.hanning(len(y))))
+        peak = f[np.argmax(P * (f > 100))]
+        want(nm in st["names"] and abs(peak / 523.25 - 1) < 0.03 and lv4 > -70,
+             "on the STOPS card, drawn alone: %.1f dB, its strongest partial %.0f Hz (c'' 523)" % (lv4, peak))
+        r = H.call({"call": "draft_stop", "stop": nm, "remove": 1})
+        full = r.get("draft", {})
+        want(len(full.get("stops", [])) == len(first["stops"]) and full.get("room") == 2,
+             "removed: %d stops again, room for %s" % (len(full.get("stops", [])), full.get("room")))
+        H.call({"call": "draft_revert"})
+        H.render(1.0)
+
     # THE REFERENCE: the Major Principal's cut-up raised -- the ranks whose speech is scaled from its
     # ("modes") voiced again with it; put back, every rank as opened
     REF = first["ranks"].get("AudsleyOrganProperties")

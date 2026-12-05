@@ -1098,5 +1098,13 @@
  "{0} stops": "{0} ストップ",
  "builder|VOICE": "整音",
  "builder|STOP": "ストップ",
- "Tongue drive": "タンの駆動"
+ "Tongue drive": "タンの駆動",
+ "ORGANS…": "オルガン…",
+ "A NEW STOP FROM THIS RANK": "この列から新しいストップ",
+ "Division": "鍵盤部",
+ "ADD": "追加",
+ "Added {0}: voicing it for its pitch.": "{0}を追加:その音高に整音中。",
+ "Room for 1 more stop.": "あと1ストップ追加できます。",
+ "Room for {0} more stops.": "あと{0}ストップ追加できます。",
+ "No room for more stops: the organ's stop word is full.": "これ以上ストップを追加できません:オルガンのストップワードが満杯です。"
 }

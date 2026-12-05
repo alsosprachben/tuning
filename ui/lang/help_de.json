@@ -4172,12 +4172,12 @@
   "t": "Die Orgel"
  },
  "builder/terms/1/0": {
-  "en": "OPEN…",
-  "t": "ÖFFNEN…"
+  "en": "ORGANS…",
+  "t": "ORGELN…"
  },
  "builder/terms/1/1": {
-  "en": "A new copy of a built-in organ, or one of yours to voice further.",
-  "t": "Eine neue Kopie einer eingebauten Orgel, oder eine Ihrer eigenen zum Weiterintonieren."
+  "en": "Back to the organs: a new copy of a built-in organ, or one of yours to voice further.",
+  "t": "Zurück zu den Orgeln: eine neue Kopie einer eingebauten Orgel, oder eine Ihrer eigenen zum Weiterintonieren."
  },
  "builder/terms/2/0": {
   "en": "SAVE…",

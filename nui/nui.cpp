@@ -63,6 +63,15 @@
 #include "sheet.h"
 
 namespace nui {
+// (a finger iOS cancelled: whatever it held on the keys or the pads let go)
+static void touch_cancel(App &a, unsigned long long finger)
+{
+    keys_lift(a, finger);
+    drums_lift(a, finger);
+}
+}  // namespace nui
+
+namespace nui {
 
 // (the system's languages, most wanted first: the first that has a table)
 std::string lang_system()
@@ -803,6 +812,20 @@ extern "C" int nui_run(nv_host *h, const char *fonts_dir, int windowed, int (*st
                     a.touch_seen = true;
                 } else if (e.type == SDL_EVENT_FINGER_UP || e.type == SDL_EVENT_FINGER_CANCELED)
                     a.touches.erase((unsigned long long)e.tfinger.fingerID);
+                // (a touch iOS took -- the swipe to the app switcher, Control Centre: its key or pad let go
+                //  now; the app stops drawing as it leaves, so the next frame would come too late)
+                if (e.type == SDL_EVENT_FINGER_CANCELED)
+                    touch_cancel(a, (unsigned long long)e.tfinger.fingerID);
+                // (leaving: every finger lifted, every key and pad let go -- SUSTAIN as the player left it)
+                if (e.type == SDL_EVENT_WILL_ENTER_BACKGROUND || e.type == SDL_EVENT_DID_ENTER_BACKGROUND ||
+                    e.type == SDL_EVENT_WINDOW_FOCUS_LOST || e.type == SDL_EVENT_TERMINATING) {
+                    for (const auto &t : std::map<unsigned long long, ImVec2>(a.touches))
+                        touch_cancel(a, t.first);
+                    touch_cancel(a, ~0ull);
+                    a.touches.clear();
+                    a.K.fingers = 0;
+                    io.AddMouseButtonEvent(0, false);
+                }
                 dirty = true;
             } while (SDL_PollEvent(&e));
         }

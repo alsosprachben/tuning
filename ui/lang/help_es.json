@@ -4172,12 +4172,12 @@
   "t": "El órgano"
  },
  "builder/terms/1/0": {
-  "en": "OPEN…",
-  "t": "ABRIR…"
+  "en": "ORGANS…",
+  "t": "ÓRGANOS…"
  },
  "builder/terms/1/1": {
-  "en": "A new copy of a built-in organ, or one of yours to voice further.",
-  "t": "Una copia nueva de un órgano integrado, o uno de los tuyos para seguir armonizándolo."
+  "en": "Back to the organs: a new copy of a built-in organ, or one of yours to voice further.",
+  "t": "De vuelta a los órganos: una copia nueva de un órgano incorporado, o uno de los suyos para seguir armonizándolo."
  },
  "builder/terms/2/0": {
   "en": "SAVE…",

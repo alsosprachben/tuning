@@ -2387,6 +2387,10 @@ struct nv_host {
     bool draft_install(std::string &err);   // (the draft's desc built and played: the parts on it picked to it)
     bool draft_voice(const std::string &rank, const sess::J &build, std::string &err);
     bool draft_stop(const std::string &stop, const std::string *label, bool remove, std::string &err);
+    // a new stop: a copy of stop tmpl's rank (a class of its own, to voice apart) at pitch (its
+    // ratio, 8' = 1), on division; voiced at once for its pitch -- its gain by the gain rule from
+    // the template's. The new stop's name back in name
+    bool draft_add(const std::string &tmpl, double pitch, int division, std::string &name, std::string &err);
     bool draft_save(const std::string &name, std::string &err);
     void draft_revert();
     void draft_close();

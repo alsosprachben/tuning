@@ -1098,5 +1098,13 @@
  "{0} stops": "{0} Register",
  "builder|VOICE": "INTONIEREN",
  "builder|STOP": "REGISTER",
- "Tongue drive": "Zungenantrieb"
+ "Tongue drive": "Zungenantrieb",
+ "ORGANS…": "ORGELN…",
+ "A NEW STOP FROM THIS RANK": "EIN NEUES REGISTER AUS DIESER REIHE",
+ "Division": "Werk",
+ "ADD": "HINZUFÜGEN",
+ "Added {0}: voicing it for its pitch.": "{0} hinzugefügt: wird für seine Tonhöhe intoniert.",
+ "Room for 1 more stop.": "Platz für 1 weiteres Register.",
+ "Room for {0} more stops.": "Platz für {0} weitere Register.",
+ "No room for more stops: the organ's stop word is full.": "Kein Platz für weitere Register: das Registerwort der Orgel ist voll."
 }

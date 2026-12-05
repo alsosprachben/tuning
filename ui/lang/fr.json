@@ -1098,5 +1098,13 @@
  "{0} stops": "{0} jeux",
  "builder|VOICE": "HARMONISER",
  "builder|STOP": "JEU",
- "Tongue drive": "Poussée de l'anche"
+ "Tongue drive": "Poussée de l'anche",
+ "ORGANS…": "ORGUES…",
+ "A NEW STOP FROM THIS RANK": "UN NOUVEAU JEU DE CE RANG",
+ "Division": "Plan sonore",
+ "ADD": "AJOUTER",
+ "Added {0}: voicing it for its pitch.": "{0} ajouté : harmonisation à sa hauteur.",
+ "Room for 1 more stop.": "Place pour 1 jeu de plus.",
+ "Room for {0} more stops.": "Place pour {0} jeux de plus.",
+ "No room for more stops: the organ's stop word is full.": "Plus de place pour d’autres jeux : le mot de registres de l’orgue est plein."
 }

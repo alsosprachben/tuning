@@ -3410,18 +3410,23 @@ bool nv_host::draft_install(std::string &err)
     }
     if (!uorg_build(*u, err))
         return false;
-    int old_oid = 0, old_uidx;
+    int saved_oid = 0, old_uidx;
     size_t idx;
+    std::string did;
     {
         std::lock_guard<std::mutex> lk(draft_mu);
         old_uidx = draft.uidx;
+        did = draft.id;
     }
     {
         std::lock_guard<std::mutex> lk(uorg_mu);
-        if (old_uidx >= 0 && (size_t)old_uidx < uorgs.size()) {
-            old_oid = uorgs[(size_t)old_uidx]->oid;
+        if (old_uidx >= 0 && (size_t)old_uidx < uorgs.size())
             uorgs[(size_t)old_uidx]->gone = true;
-        }
+        // (the organ it was saved as: a part moved to it by the save plays the draft's changes too)
+        if (!did.empty())
+            for (const auto &o : uorgs)
+                if (!o->gone && !o->hidden && o->id == did)
+                    saved_oid = o->oid;
         uorgs.push_back(std::move(u));
         idx = uorgs.size() - 1;
     }
@@ -3429,27 +3434,36 @@ bool nv_host::draft_install(std::string &err)
         std::lock_guard<std::mutex> lk(draft_mu);
         draft.uidx = (int)idx;
     }
-    // (the parts playing the draft as it was: picked to it as it is now)
     std::vector<size_t> rows;
-    if (old_oid) {
+    // (the parts playing the draft -- any of its organs so far, a pick to one still on its way, or the
+    //  organ it was saved as: picked to it as it is now, each one's stops drawn again by name)
+    std::map<int, std::vector<std::string>> mine;     // (oid -> its stops' names)
+    int new_oid = 0;
+    {
+        std::lock_guard<std::mutex> lk(uorg_mu);
+        for (size_t i = 0; i < uorgs.size(); i++)
+            if (i != idx && ((uorgs[i]->hidden && uorgs[i]->id == "~draft") || (saved_oid && uorgs[i]->oid == saved_oid)))
+                mine[uorgs[i]->oid] = uorgs[i]->st.names;
+        new_oid = uorgs[idx]->oid;
+    }
+    std::vector<int> row_oid;
+    {
         std::lock_guard<std::mutex> lk(parts_mu);
         for (size_t i = 0; i < pats.size(); i++) {
             const PartAt &pa = pats[i];
             const int v = pa.want >= 0 ? pa.want_var : pa.var;
-            if (!pa.gone && !(pa.want >= 0 ? pa.want_dr : pa.drums) && (v >> 20) && nv_voicing_oid((v >> 20) & 2047) == old_oid)
+            if (pa.gone || (pa.want >= 0 ? pa.want_dr : pa.drums) || !(v >> 20))
+                continue;
+            const int o = nv_voicing_oid((v >> 20) & 2047);
+            if (mine.count(o)) {
                 rows.push_back(i);
+                row_oid.push_back(o);
+            }
         }
     }
-    // (each one's stops drawn again when the new organ comes in: by name, the old organ's)
-    std::vector<std::string> old_names;
-    int new_oid = 0;
-    {
-        std::lock_guard<std::mutex> lk(uorg_mu);
-        if (old_uidx >= 0 && (size_t)old_uidx < uorgs.size())
-            old_names = uorgs[(size_t)old_uidx]->st.names;
-        new_oid = uorgs[idx]->oid;
-    }
-    for (size_t r : rows) {
+    for (size_t ri = 0; ri < rows.size(); ri++) {
+        const size_t r = rows[ri];
+        const std::vector<std::string> &names = mine[row_oid[ri]];
         int pi;
         {
             std::lock_guard<std::mutex> lk(parts_mu);
@@ -3458,9 +3472,9 @@ bool nv_host::draft_install(std::string &err)
         std::vector<char> d;
         drawn_of(pi, d);
         std::vector<std::string> keep;
-        for (size_t i = 0; i < d.size() && i < old_names.size(); i++)
+        for (size_t i = 0; i < d.size() && i < names.size(); i++)
             if (d[i])
-                keep.push_back(old_names[i]);
+                keep.push_back(names[i]);
         {
             std::lock_guard<std::mutex> lk(keep_mu);
             pats[r].keep_drawn = keep;
@@ -3802,6 +3816,155 @@ bool nv_host::draft_stop(const std::string &stop, const std::string *label, bool
     return draft_install(err);
 }
 
+// (a pitch's name: 8' at 1, 2-2/3 at 3 -- an organist's)
+static std::string pitch_name(double p)
+{
+    static const struct {
+        double r;
+        const char *n;
+    } N[] = {{0.25, "32"}, {0.5, "16"}, {2.0 / 3.0, "10-2/3"}, {1.0, "8"}, {1.5, "5-1/3"}, {2.0, "4"}, {2.5, "3-1/5"},
+             {3.0, "2-2/3"}, {4.0, "2"}, {5.0, "1-3/5"}, {6.0, "1-1/3"}, {8.0, "1"}};
+    for (const auto &x : N)
+        if (std::fabs(p / x.r - 1.0) < 1e-6)
+            return x.n;
+    char b[32];
+    snprintf(b, sizeof b, "%.3g", 8.0 / p);
+    return b;
+}
+
+bool nv_host::draft_add(const std::string &tmpl, double pitch, int division, std::string &name, std::string &err)
+{
+    std::string cls, bj;
+    sess::J saved_desc, saved_first;
+    {
+        std::lock_guard<std::mutex> lk(draft_mu);
+        if (!draft.on || draft.busy) {
+            err = draft.on ? "still voicing" : "no organ open";
+            return false;
+        }
+        if (!(pitch > 0.05 && pitch < 20.0)) {
+            err = "no such pitch";
+            return false;
+        }
+        auto st = draft.desc.o.find("stops");
+        if (st == draft.desc.o.end() || !st->second.is(sess::J::ARR)) {
+            err = "no stops";
+            return false;
+        }
+        const sess::J *ts = nullptr;
+        for (const auto &x : st->second.a)
+            if (x.get("name") && x.get("name")->s == tmpl)
+                ts = &x;
+        const sess::J *tk = ts ? ts->get("kind") : nullptr;
+        if (!ts || !tk || tk->s != "rank") {
+            err = "a new stop is a copy of a single rank's stop";
+            return false;
+        }
+        const sess::J *rc = ts->get("rank");
+        const sess::J *nm = draft.desc.get("name");
+        const std::string tcls = rc && rc->is(sess::J::STR) ? rc->s : nm && nm->is(sess::J::STR) ? nm->s : "";
+        const sess::J *tr = rank_in(draft.desc, tcls), *tf = rank_in(draft.first, tcls);
+        if (!tr || !tf || !tr->get("build")) {
+            err = "that stop's rank has no construction";
+            return false;
+        }
+        saved_desc = draft.desc;
+        saved_first = draft.first;
+        // its class: the template's, numbered
+        for (int k = 2;; k++) {
+            cls = tcls + "~" + std::to_string(k);
+            if (!rank_in(draft.desc, cls) && !rank_in(draft.first, cls))
+                break;
+        }
+        // its name: the template's words, its pitch's number in place of the template's
+        std::string base = ts->get("label") && ts->get("label")->is(sess::J::STR) ? ts->get("label")->s : tmpl;
+        while (!base.empty() && (isdigit((unsigned char)base.back()) || base.back() == '-' || base.back() == '/' || base.back() == ' '))
+            base.pop_back();
+        name = (base.empty() ? std::string("stop") : base) + " " + pitch_name(pitch);
+        auto taken = [&](const std::string &n) {
+            for (const auto &x : st->second.a)
+                if (x.get("name") && x.get("name")->s == n)
+                    return true;
+            return false;
+        };
+        for (int k = 2; taken(name); k++)
+            name = (base.empty() ? std::string("stop") : base) + " " + pitch_name(pitch) + " (" + std::to_string(k) + ")";
+        // the rank: the template's as now, and its first the template's first (the gain rule's "old")
+        sess::J r = *tr, f = *tf;
+        auto own_kind = [&](sess::J &x) {      // (the host's own rank: the organ's kind named)
+            if (!x.get("kind"))
+                if (const sess::J *k = draft.desc.get("kind"))
+                    x.o["kind"] = *k;
+        };
+        own_kind(r);
+        own_kind(f);
+        draft.desc.o["ranks"].o[cls] = r;
+        draft.first.o["ranks"].o[cls] = f;
+        if (auto b = draft.base.find(tcls); b != draft.base.end())
+            draft.base[cls] = b->second;
+        if (auto dl = draft.delta.find(tcls); dl != draft.delta.end())
+            draft.delta[cls] = dl->second;
+        // the stop
+        sess::J ns = *ts;
+        ns.o["name"] = sess::str(name);
+        ns.o.erase("label");
+        ns.o.erase("default");
+        ns.o["rank"] = sess::str(cls);
+        ns.o["division"] = sess::integer(division);
+        const double tp = jnum(ts->get("pitch"), 1.0);
+        ns.o["pitch"] = sess::real(pitch);
+        st->second.a.push_back(ns);
+        // on the card's rows: at the end of the first row holding a stop of its division, else a row of its own
+        auto &rows = draft.desc.o["stop_rows"];
+        bool put = false;
+        if (rows.is(sess::J::ARR)) {
+            for (auto &row : rows.a) {
+                if (put || !row.is(sess::J::ARR))
+                    continue;
+                for (const auto &x : row.a)
+                    for (const auto &s2 : st->second.a)
+                        if (!put && x.is(sess::J::STR) && s2.get("name") && s2.get("name")->s == x.s && s2.get("division")
+                            && (int)s2.get("division")->d() == division && s2.get("name")->s != name) {
+                            row.a.push_back(sess::str(name));
+                            put = true;
+                        }
+            }
+            if (!put) {
+                sess::J row = sess::arr();
+                row.a.push_back(sess::str(name));
+                rows.a.push_back(row);
+            }
+        }
+        // its construction at its pitch: the template's, its ratio moved, its anchors the device's for
+        // the new compass, its regulation carried with its keys
+        sess::J b = *r.get("build");
+        sess::J &pl = b.o["place"];
+        const double f0 = tp > 0.0 ? pitch / tp : 1.0;
+        pl.o["ratio"] = sess::real(jnum(pl.get("ratio"), tp) * f0);
+        if (f0 != 1.0) {
+            pl.o.erase("anchors");
+            if (sess::J *rg = &b.o["regulation"]; rg->is(sess::J::ARR))
+                for (auto &e : rg->a)
+                    if (e.is(sess::J::ARR) && e.a.size() == 2)
+                        e.a[0] = sess::real(e.a[0].d() * f0);
+        }
+        bj = sess::dump(b);
+        draft.dirty = true;
+    }
+    // (built at once with the template's tables: refused -- too many stops for its stop word -- undone)
+    if (!draft_install(err)) {
+        std::lock_guard<std::mutex> lk(draft_mu);
+        draft.desc = saved_desc;
+        draft.first = saved_first;
+        draft.base.erase(cls);
+        draft.delta.erase(cls);
+        return false;
+    }
+    sess::J b;
+    sess::parse(bj, b);
+    return draft_voice(cls, b, err);
+}
+
 bool nv_host::draft_save(const std::string &name, std::string &err)
 {
     std::string id, desc, got;
@@ -3908,6 +4071,10 @@ sess::J nv_host::draft_state(bool full)
             st.a.push_back(e);
         }
     o.o["stops"] = st;
+    // (room for more: the stop word's reach, 7 stops a controller, less the stops there are)
+    if (const sess::J *c = draft.desc.get("console"))
+        if (const sess::J *w = c->get("stop_word_ccs"); w && w->is(sess::J::ARR))
+            o.o["room"] = sess::integer(std::max(0L, std::min(64L, 7L * (long)w->a.size()) - (long)st.a.size()));
     sess::J rk = sess::obj();
     for (auto &kv : ranks_in(draft.desc)) {
         sess::J e = sess::obj();

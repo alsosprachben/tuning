@@ -1098,5 +1098,13 @@
  "{0} stops": "{0} registros",
  "builder|VOICE": "ARMONIZAR",
  "builder|STOP": "REGISTRO",
- "Tongue drive": "Impulso de la lengüeta"
+ "Tongue drive": "Impulso de la lengüeta",
+ "ORGANS…": "ÓRGANOS…",
+ "A NEW STOP FROM THIS RANK": "UN REGISTRO NUEVO DE ESTA HILERA",
+ "Division": "División",
+ "ADD": "AÑADIR",
+ "Added {0}: voicing it for its pitch.": "{0} añadido: armonizándolo para su altura.",
+ "Room for 1 more stop.": "Cabe 1 registro más.",
+ "Room for {0} more stops.": "Caben {0} registros más.",
+ "No room for more stops: the organ's stop word is full.": "No caben más registros: la palabra de registros del órgano está llena."
 }

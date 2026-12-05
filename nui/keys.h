@@ -58,6 +58,18 @@ inline void keys_release(App &a)
         call(a, "{\"call\":\"pedal_set\",\"row\":" + std::to_string(K.row) + ",\"cc\":64,\"v\":0}");
     K.sustain = false;
 }
+// (a finger -- ~0 the mouse -- iOS cancelled: the key it held let go, and the drum pad (drums.h))
+inline void keys_lift(App &a, unsigned long long finger)
+{
+    KeysUi &K = g_keys;
+    fingers_lift(K.F, finger, [&](int k) {
+        if (K.row >= 0)
+            keys_note(a, K.row, k, 0);
+        K.vel.erase(k);
+    });
+    K.f0.erase(finger);
+    K.order.erase(std::remove(K.order.begin(), K.order.end(), finger), K.order.end());
+}
 inline void keys_card(App &a, bool open)
 {
     KeysUi &K = g_keys;
