@@ -234,6 +234,37 @@ inline void split(const J &d, const std::string &src, Libs &L, J &organ, int fra
     organ.o["crescendo_order"] = d.get("crescendo_order") ? *d.get("crescendo_order") : sess::arr();
 }
 
+// a rank id's class in a compiled description ("audsley:AudsleyFlute4Properties" -> its class; "my:r3" -> "r3")
+inline std::string class_of(const std::string &rid) { return rid.substr(rid.find(':') + 1); }
+
+// ONE RANK as a description holds it: its record, its pipe's construction, kind and length back in
+// its build, its wind the given pressure's unless its own. false: why in err
+inline bool rank_object(const Libs &L, const std::string &rid, const J *pressure, J &r, std::string &err)
+{
+    auto ri = L.ranks.o.find(rid);
+    if (ri == L.ranks.o.end()) {
+        err = "no rank " + rid;
+        return false;
+    }
+    const std::string pid = sget(&ri->second, "pipe_id");
+    auto pi = L.pipes.o.find(pid);
+    if (pi == L.pipes.o.end()) {
+        err = "no pipe " + pid;
+        return false;
+    }
+    r = ri->second;
+    for (const char *x : {"pipe_id", "name", "source", "baked_at", "level_from", "voiced"})
+        r.o.erase(x);
+    J b = r.o["build"];
+    b.o["kind"] = pi->second.get("kind") ? *pi->second.get("kind") : J();
+    b.o["pipe"] = pi->second.get("pipe") ? *pi->second.get("pipe") : sess::obj();
+    b.o["place"].o["ratio"] = pi->second.get("length") ? *pi->second.get("length") : sess::real(1.0);
+    if (!b.get("pressure"))
+        b.o["pressure"] = pressure ? *pressure : sess::real(996.36);
+    r.o["build"] = b;
+    return true;
+}
+
 // ---- COMPILE: an organ and the layers it names into a description nv_uorgan_build takes ----
 inline bool compile(const J &organ, const Libs &L, J &d, std::string &err)
 {
@@ -322,23 +353,22 @@ inline bool compile(const J &organ, const Libs &L, J &d, std::string &err)
                     return false;
                 }
                 const bool is_host = rid == host_id;
-                const std::string cls = is_host ? host_cls : rid.substr(rid.find(':') + 1);
+                const std::string cls = is_host ? host_cls : class_of(rid);
                 s.o["rank"] = hn ? J() : sess::str(cls);
-                if (!done.count(rid)) {
+                const J *vo = organ.get("voiced") ? organ.get("voiced")->get(rid) : nullptr;
+                if (!done.count(rid) && vo && vo->is(J::OBJ)) {
+                    done.insert(rid);           // (voiced in this organ -- its wind, its pipe as edited: as it was voiced)
+                    if (is_host)
+                        d.o["host_rank"] = *vo;
+                    else
+                        ranks.o[cls] = *vo;
+                } else if (!done.count(rid)) {
                     done.insert(rid);
-                    J r = ri->second;
-                    for (const char *x : {"pipe_id", "name", "source", "baked_at"})
-                        r.o.erase(x);
-                    J b = r.o["build"];
-                    b.o["kind"] = pi->second.get("kind") ? *pi->second.get("kind") : J();
-                    b.o["pipe"] = pi->second.get("pipe") ? *pi->second.get("pipe") : sess::obj();
-                    b.o["place"].o["ratio"] = pi->second.get("length") ? *pi->second.get("length") : sess::real(1.0);
-                    if (!b.get("pressure")) {
-                        const int hd = (int)s.get("division")->d();
-                        const J *pz = hd >= 0 && hd < (int)div.size() ? div[(size_t)hd]->get("pressure") : nullptr;
-                        b.o["pressure"] = pz ? *pz : sess::real(996.36);
-                    }
-                    r.o["build"] = b;
+                    const int hd = (int)s.get("division")->d();
+                    const J *pz = hd >= 0 && hd < (int)div.size() ? div[(size_t)hd]->get("pressure") : nullptr;
+                    J r;
+                    if (!rank_object(L, rid, pz, r, err))
+                        return false;
                     if (is_host)
                         d.o["host_rank"] = r;
                     else

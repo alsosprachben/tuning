@@ -254,7 +254,7 @@ inline void draw_display(App &a)
             snprintf(b, sizeof b, T("DRUM SET %d"), prog);
         else
             snprintf(b, sizeof b, T("PROGRAM %03d%s \xc2\xb7 %s"), prog, var ? ("." + std::to_string(var)).c_str() : "",
-                     var == 127 ? "MT-32" : var == 126 ? "CM-64 PCM" : T(FAMILIES[(prog >> 3) & 15]));  // i18n-skip
+                     !str(p, "organ").empty() ? T("USER") : var == 127 ? "MT-32" : var == 126 ? "CM-64 PCM" : T(FAMILIES[(prog >> 3) & 15]));  // i18n-skip
         fam = std::string(b) + " \xc2\xb7 " + (ch < 0 ? std::string(T("ALL CH")) : TF("CH {0}", {std::to_string(ch + 1)}));
     }
     // (after PART -- a language's longer word moves it on, never back from where the name starts)
@@ -347,7 +347,7 @@ inline void draw_display_tab(App &a)
             snprintf(b, sizeof b, T("DRUM SET %d"), prog);
         else
             snprintf(b, sizeof b, T("PROGRAM %03d%s \xc2\xb7 %s"), prog, var ? ("." + std::to_string(var)).c_str() : "",
-                     var == 127 ? "MT-32" : var == 126 ? "CM-64 PCM" : T(FAMILIES[(prog >> 3) & 15]));  // i18n-skip
+                     !str(p, "organ").empty() ? T("USER") : var == 127 ? "MT-32" : var == 126 ? "CM-64 PCM" : T(FAMILIES[(prog >> 3) & 15]));  // i18n-skip
         fam = std::string(b) + " \xc2\xb7 " + (ch < 0 ? std::string(T("ALL CH")) : TF("CH {0}", {std::to_string(ch + 1)}));
     }
     // (the part and its name 4x code7; the rest 2x)
@@ -412,7 +412,7 @@ inline void draw_display_phone(App &a)
             snprintf(b, sizeof b, T("DRUM SET %d"), prog);
         else
             snprintf(b, sizeof b, T("PROGRAM %03d%s \xc2\xb7 %s"), prog, var ? ("." + std::to_string(var)).c_str() : "",
-                     var == 127 ? "MT-32" : var == 126 ? "CM-64 PCM" : T(FAMILIES[(prog >> 3) & 15]));  // i18n-skip
+                     !str(p, "organ").empty() ? T("USER") : var == 127 ? "MT-32" : var == 126 ? "CM-64 PCM" : T(FAMILIES[(prog >> 3) & 15]));  // i18n-skip
         fam = std::string(b) + " \xc2\xb7 " + (ch < 0 ? std::string(T("ALL CH")) : TF("CH {0}", {std::to_string(ch + 1)}));
     }
     // (the engine's load at the line's right end, a warning before it; the part's line takes what is left)

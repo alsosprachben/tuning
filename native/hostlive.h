@@ -2341,6 +2341,14 @@ struct nv_host {
     void lib_load();
     olib::Libs lib_with_mine();                         // (both, one set of ids: a copy)
     sess::J lib_selftest();                             // (builder_check: layers compiled + consoles from divisions)
+    static constexpr int USER_BANK0 = 100, USER_SLOTS = 26;     // (program 19, banks 100-125: free in every map)
+    std::string layers_path() const;                    // (layers.json beside the session: the player's pipes, ranks, divisions)
+    void mine_load();
+    bool mine_write();
+    // an organ saved before the layers (a description on a frame) as an organ record: each rank,
+    // pipe and division a built-in's where it is one, unchanged, else the player's own
+    sess::J legacy_layout(const sess::J &desc, int fp, int fv);
+    int free_slot() const;                              // (uorg_mu held: the first free, -1 full)
     // a console from an organ record's divisions (each division's source organ and index)
     bool lib_plan(const sess::J &organ, const olib::Libs &L, NvConsolePlan &pl, std::string &err);
     struct UOrgan {
@@ -2348,6 +2356,7 @@ struct nv_host {
         int fp = 19, fv = 0;                // (its frame: program, variation)
         std::string desc;                   // (its description, JSON: organ_construct.describe_organ's)
         std::string layout;                 // (its organ record, layers by id -- its console from its divisions; "" an old one: its frame's)
+        int slot = -1;                      // (its place in the user bank: program 19, bank USER_BANK0 + slot)
         OrganSpec *og = nullptr;
         int oid = 0;
         bool gone = false;
@@ -2356,6 +2365,7 @@ struct nv_host {
     };
     mutable std::mutex uorg_mu;
     std::vector<std::unique_ptr<UOrgan>> uorgs;
+    bool uorg_compile(UOrgan &u, std::string &err);     // (its desc from its layout and the layers)
     bool uorgs_read = false;
     std::string uorgs_path() const;
     void uorgs_load();                      // (once: organs.json read, each built)
@@ -2366,7 +2376,8 @@ struct nv_host {
     int uorg_pick(const std::string &id);   // (its pick code: UORG_PICK + its index; -1 none)
     static constexpr int UORG_PICK = 0x10000;
     bool uorg_save(const std::string &id, const std::string &name, int fp, int fv, const std::string &desc, std::string &err,
-                   std::string &id_out);
+                   std::string &id_out,
+                   const std::string &layout = std::string());
     bool uorg_delete(const std::string &id);
     // THE BUILDER CARD's DRAFT: an organ opened to be voiced (one of mine, or a copy of a
     // built-in's shipped description, ui/organs/), played on a part as a hidden user organ;
@@ -2392,30 +2403,30 @@ struct nv_host {
         double job_prog = 0.0;
         volatile int cancel = 0;
         double job_s = 0.0;
+        // THE LAYERS (builderhost.inc): an organ of the player's, its record; UNDO's; the row it was
+        // opened on; its slot; ranks waiting to be voiced (class, build)
+        bool layered = false;
+        sess::J layout;
+        std::vector<sess::J> undo;
+        int row = -1, slot = -1;
+        std::deque<std::pair<std::string, std::string>> queue;
+        void reset()                        // (all but the job's cancel flag, which the voicer may still read)
+        {
+            on = layered = busy = dirty = false;
+            id.clear(), name.clear(), saved.clear(), job_rank.clear(), job_err.clear();
+            fp = 19, fv = 40, uidx = -1, row = slot = -1;
+            desc = first = pool = layout = sess::J();
+            base.clear(), delta.clear(), undo.clear(), queue.clear();
+            ref_shift = job_prog = job_s = 0.0;
+        }
     };
     std::mutex keep_mu;                     // (PartAt keep_drawn / keep_oid)
     mutable std::mutex draft_mu;
     Draft draft;
     std::thread voicer;
     std::string ui_file(const char *rel) const;     // (a shipped file under ui/: presets_default_path's place)
-    // empty: the frame's console only (keyboards, divisions, couplers, tremulants), no ranks -- built from scratch
-    bool draft_open(const std::string &id, int fp, int fv, size_t row, std::string &err, bool empty = false);
     bool draft_install(std::string &err);   // (the draft's desc built and played: the parts on it picked to it)
     bool draft_voice(const std::string &rank, const sess::J &build, std::string &err);
-    bool draft_stop(const std::string &stop, const std::string *label, bool remove, std::string &err);
-    // a new stop: a copy of stop tmpl's rank (a class of its own, to voice apart) at pitch (its
-    // ratio, 8' = 1), on division; voiced at once for its pitch -- its gain by the gain rule from
-    // the template's. The new stop's name back in name
-    // (pipe: its pipe in place of the template's -- draft_new's; word: the new stop's name's words)
-    bool draft_add(const std::string &tmpl, double pitch, int division, std::string &name, std::string &err,
-                   const sess::J *pipe = nullptr, const std::string *word = nullptr, bool from_frame = false);
-    // a new stop BUILT UP from a pipe type (pipe_types.json: principal, flute, stopped ...) at pitch
-    // (8' = 1): the type's base pipe, its rank's level, regulation and wind from the organ's rank of
-    // the same type nearest that pitch (else of the same kind) -- voiced at once
-    bool draft_new(const std::string &type, double pitch, int division, std::string &name, std::string &err);
-    // the stop itself changed: re-voiced at pitch (8' = 1), on division -- its rank its own (a
-    // stop's rank no other stop draws); its label's number follows its length
-    bool draft_restop(const std::string &stop, double pitch, int division, std::string &err);
     bool draft_save(const std::string &name, std::string &err);
     void draft_revert();
     void draft_close();
@@ -2423,6 +2434,32 @@ struct nv_host {
     bool draft_playing();
     void draft_job(const std::string &rank, const std::string &build);
     void draft_gains();                     // (every rank's gain from its first and its moves: the gain rule)
+    // THE BUILDER CARD BY LAYERS (builderhost.inc)
+    olib::Libs lib_with_mine_locked();
+    bool b_recompile(std::vector<std::pair<std::string, std::string>> &to_voice, std::string &err);
+    void b_sync();
+    bool b_changed(std::string &err, bool keep_undo = true);
+    void b_mark();
+    void b_tidy_rows();
+    bool b_open(size_t row, std::string &err);
+    bool b_organ_new(const std::string &name, size_t row, std::string &err);
+    sess::J b_lists();
+    sess::J b_get(const std::string &id);
+    bool b_pipe_new(const std::string &type, double length, const std::string &from, std::string &id, std::string &err);
+    bool b_pipe_set(const std::string &id, const sess::J &pipe, std::string &err);
+    bool b_revoice(const std::function<bool(const std::string &rid, sess::J &build)> &edit, std::string &err);
+    bool b_delete(const std::string &id, std::string &err);
+    bool b_rank_new(const std::string &pipe, std::string &id, std::string &err);
+    bool b_rank_set(const std::string &id, const sess::J &changes, std::string &err);
+    bool b_division_new(const std::string &from, std::string &id, std::string &err);
+    bool b_division_set(const std::string &id, const sess::J &changes, std::string &err);
+    bool b_organ_division(const std::string &add, int remove_at, std::string &err);
+    bool b_stop_add(const std::string &rid, int division, std::string &name, std::string &err);
+    bool b_stops_out(const std::string &stop, int clear_division, std::string &err);
+    bool b_undo(std::string &err);
+    bool b_solo(size_t row, const std::string &stop, std::string &err);
+    bool b_label(const std::string &stop, const std::string &label, std::string &err);
+    sess::J b_state();
     bool moog_pn_of(int prog, int var, double *pn) const;    // (live._moog_class)
     std::vector<std::string> pending_drawn; // a preset's stops (names), for its organ once it is swapped in
     int pending_drawn_prog = -1;

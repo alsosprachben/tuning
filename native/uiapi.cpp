@@ -212,6 +212,62 @@ J knob_table()
     return a;
 }
 
+// THE BUILDER's CHANGES (builderhost.inc): each answers {id?, name?, draft} -- or {error}; false: not one of them
+static bool builder_call(nv_host *h, const std::string &call, const J &q, int row, J &r)
+{
+    static const std::set<std::string> B = {"organ_new", "pipe_new", "pipe_set", "layer_delete", "rank_new", "rank_set",
+                                            "division_new", "division_set", "organ_division", "stop_add", "stop_remove",
+                                            "stops_clear", "undo", "stop_solo", "stop_label"};
+    if (!B.count(call))
+        return false;
+    auto S = [&](const char *k) {
+        const J *v = q.get(k);
+        return v && v->is(J::STR) ? v->s : std::string();
+    };
+    std::string err, id, name;
+    bool good = false;
+    if (call == "organ_new")
+        good = h->b_organ_new(S("name").empty() ? std::string("My organ") : S("name"), (size_t)row, err);
+    else if (call == "pipe_new")
+        good = h->b_pipe_new(S("type"), arg_d(q, "length", 1.0), S("from"), id, err);
+    else if (call == "pipe_set")
+        good = q.get("pipe") && q.get("pipe")->is(J::OBJ) && h->b_pipe_set(S("id"), *q.get("pipe"), err);
+    else if (call == "layer_delete")
+        good = h->b_delete(S("id"), err);
+    else if (call == "rank_new")
+        good = h->b_rank_new(S("pipe"), id, err);
+    else if (call == "rank_set")
+        good = q.get("changes") && q.get("changes")->is(J::OBJ) && h->b_rank_set(S("id"), *q.get("changes"), err);
+    else if (call == "division_new")
+        good = h->b_division_new(S("from"), id, err);
+    else if (call == "division_set")
+        good = q.get("changes") && q.get("changes")->is(J::OBJ) && h->b_division_set(S("id"), *q.get("changes"), err);
+    else if (call == "organ_division")
+        good = h->b_organ_division(S("add"), (int)arg_i(q, "remove", -1), err);
+    else if (call == "stop_add")
+        good = h->b_stop_add(S("rank"), (int)arg_i(q, "division", -1), name, err);
+    else if (call == "stop_remove")
+        good = h->b_stops_out(S("stop"), -1, err);
+    else if (call == "stops_clear")
+        good = h->b_stops_out("", (int)arg_i(q, "division", -1), err);
+    else if (call == "undo")
+        good = h->b_undo(err);
+    else if (call == "stop_solo")
+        good = h->b_solo((size_t)row, S("stop"), err);
+    else if (call == "stop_label")
+        good = h->b_label(S("stop"), S("label"), err);
+    if (good && (call == "pipe_new" || call == "rank_new" || call == "division_new"))
+        h->mine_write();
+    if (!good)
+        r.o["error"] = sess::str(err.empty() ? "not done" : err);
+    if (!id.empty())
+        r.o["id"] = sess::str(id);
+    if (!name.empty())
+        r.o["name"] = sess::str(name);
+    r.o["draft"] = h->b_state();
+    return true;
+}
+
 J parts_of(nv_host *h)
 {
     int n = nv_host_parts(h, nullptr, 0);
@@ -223,11 +279,15 @@ J parts_of(nv_host *h)
         const nv_host_partinfo &p = ps[(size_t)i];
         J o = sess::obj();
         o.o["row"] = sess::integer(p.row);
+        int shown_var = p.variation;
         if (const int vid = !p.drums && (size_t)i < rr.size() ? (rr[(size_t)i].var >> 20) & 2047 : 0)
-            if (const nv_host::UOrgan *u = h->uorg_by_oid(nv_voicing_oid(vid)))
+            if (const nv_host::UOrgan *u = h->uorg_by_oid(nv_voicing_oid(vid))) {
                 o.o["organ"] = sess::str(u->id);        // (the player's own organ: its id, organs.json's)
+                if (u->slot >= 0)                       // (shown in the user bank, never as its frame's)
+                    shown_var = nv_host::USER_BANK0 + u->slot;
+            }
         o.o["program"] = sess::integer(p.program);
-        o.o["variation"] = sess::integer(p.variation);
+        o.o["variation"] = sess::integer(shown_var);
         o.o["drums"] = sess::boolean(p.drums != 0);
         o.o["channel"] = sess::integer(p.channel);
         o.o["lo"] = sess::integer(p.lo);
@@ -2040,6 +2100,8 @@ extern "C" char *nv_ui_call(nv_host *h, nv_ui_watch *w, const char *req)
             fr.a.push_back(sess::integer(u.fp));
             fr.a.push_back(sess::integer(u.fv));
             o.o["frame"] = fr;
+            o.o["slot"] = sess::integer(u.slot);
+            o.o["bank"] = sess::integer(u.slot >= 0 ? nv_host::USER_BANK0 + u.slot : -1);
             o.o["built"] = sess::boolean(u.og != nullptr);
             if (u.og)
                 o.o["pick"] = sess::integer(nv_host::UORG_PICK + (long)j);
@@ -2096,64 +2158,27 @@ extern "C" char *nv_ui_call(nv_host *h, nv_ui_watch *w, const char *req)
                 h->draft.dirty = true;
             }
         }
-    } else if (call == "organ_draft") {        // THE BUILDER CARD: {id} one of mine, or {frame} a built-in's copy; on the row
-        const J *id = q.get("id"), *fr = q.get("frame");
-        int fp = 19, fv = 40;
-        if (fr && fr->is(J::ARR) && fr->a.size() == 2) {
-            fp = fr->a[0].i(19);
-            fv = fr->a[1].i(40);
-        }
+    } else if (call == "builder_open") {       // THE BUILDER CARD on the row: the part's organ (one of mine: open), never changed
         std::string err;
-        if (!h->draft_open(id && id->is(J::STR) ? id->s : "", fp, fv, row, err, arg_i(q, "empty", 0) != 0)) {
+        if (!h->b_open((size_t)row, err)) {
             ok = false;
             r.o["error"] = sess::str(err.empty() ? "not opened" : err);
-        } else
-            r.o["draft"] = h->draft_state(true);
-    } else if (call == "draft") {              // its state: {full: 0} only the job's (the card's poll)
-        r.o["draft"] = h->draft_state(arg_i(q, "full", 1) != 0);
-    } else if (call == "rank_voice") {         // {rank, build}: voiced again on its thread (poll draft)
-        const J *rk = q.get("rank"), *b = q.get("build");
-        std::string err;
-        if (!rk || !rk->is(J::STR) || !b || !b->is(J::OBJ) || !h->draft_voice(rk->s, *b, err)) {
-            ok = false;
-            r.o["error"] = sess::str(err.empty() ? "no rank or construction" : err);
         }
-    } else if (call == "draft_stop") {         // {stop, label?, remove?}
-        const J *st = q.get("stop"), *lb = q.get("label");
-        std::string err, l = lb && lb->is(J::STR) ? lb->s : "";
-        if (!st || !st->is(J::STR) || !h->draft_stop(st->s, lb && lb->is(J::STR) ? &l : nullptr, arg_i(q, "remove", 0) != 0, err)) {
+        r.o["draft"] = h->b_state();
+    } else if (call == "draft") {              // the open organ (its divisions, stops, room) and the job
+        r.o["draft"] = h->b_state();
+    } else if (call == "layers") {             // every pipe, rank and division: the built-in organs' and mine
+        r.o["layers"] = h->b_lists();
+    } else if (call == "layer_get") {          // {id}: one pipe, rank or division (its construction)
+        const J *id = q.get("id");
+        J x = id && id->is(J::STR) ? h->b_get(id->s) : J();
+        if (x.is(J::NUL)) {
             ok = false;
-            r.o["error"] = sess::str(err.empty() ? "no such stop" : err);
+            r.o["error"] = sess::str("no such pipe, rank or division");
         } else
-            r.o["draft"] = h->draft_state(true);
-    } else if (call == "draft_add") {          // {stop (the template), pitch (8' = 1), division}: voiced at once
-        const J *st = q.get("stop"), *pt = q.get("pitch"), *dv = q.get("division");
-        std::string err, name;
-        if (!st || !st->is(J::STR) || !pt || !h->draft_add(st->s, pt->d(1.0), dv ? dv->i(0) : 0, name, err)) {
-            ok = false;
-            r.o["error"] = sess::str(err.empty() ? "not added" : err);
-        } else {
-            r.o["name"] = sess::str(name);
-            r.o["draft"] = h->draft_state(true);
-        }
-    } else if (call == "draft_new") {          // {type (pipe_types.json), pitch (8' = 1), division}: built up, voiced at once
-        const J *ty = q.get("type"), *pt = q.get("pitch"), *dv = q.get("division");
-        std::string err, name;
-        if (!ty || !ty->is(J::STR) || !pt || !h->draft_new(ty->s, pt->d(1.0), dv ? dv->i(-1) : -1, name, err)) {
-            ok = false;
-            r.o["error"] = sess::str(err.empty() ? "not added" : err);
-        } else {
-            r.o["name"] = sess::str(name);
-            r.o["draft"] = h->draft_state(true);
-        }
-    } else if (call == "draft_restop") {       // {stop, pitch (8' = 1), division}: the stop itself, re-voiced at its length
-        const J *st = q.get("stop"), *pt = q.get("pitch"), *dv = q.get("division");
-        std::string err;
-        if (!st || !st->is(J::STR) || !pt || !h->draft_restop(st->s, pt->d(1.0), dv ? dv->i(0) : 0, err)) {
-            ok = false;
-            r.o["error"] = sess::str(err.empty() ? "not changed" : err);
-        } else
-            r.o["draft"] = h->draft_state(true);
+            r.o["layer"] = x;
+    } else if (builder_call(h, call, q, row, r)) {     // (the builder's changes: builder_call)
+        ok = !r.get("error");
     } else if (call == "draft_save") {         // {name?}: written as one of mine (organs.json)
         const J *nm = q.get("name");
         std::string err;

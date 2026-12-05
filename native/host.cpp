@@ -6726,7 +6726,7 @@ int nv_host_patches(nv_host *h, nv_host_patch *out, int cap)
         if (out && n < cap) {
             nv_host_patch &o = out[n];
             o.program = u.fp & 127;
-            o.variation = u.fv & 4095;
+            o.variation = u.slot >= 0 ? nv_host::USER_BANK0 + u.slot : u.fv & 4095;    // (the user bank's)
             o.drums = 0;
             o.native = 1;
             o.pick = nv_host::UORG_PICK + (int)j;
