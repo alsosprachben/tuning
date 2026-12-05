@@ -15,7 +15,9 @@ Through the host library in step (ctypes, no device, --dry), as the app:
             playing it once built (the draft's "playing"), its stops as the player drew them, its
             octave bands above 1 kHz down against "opened";
   saved     draft_save: organs.json has it, its Major Flute's construction the raised cut-up;
-  revert    draft_revert: every rank as opened, nothing voiced.
+  revert    draft_revert: every rank as opened, nothing voiced;
+  reference the Major Principal's cut-up raised: every rank whose speech is scaled from its
+            ("modes") follows, the rest kept; put back, every rank as opened to the bit.
 
     python3 examples/builder_check.py EXPORT.nvx
 """
@@ -127,6 +129,47 @@ def main_host(nvx, d):
     s = H.call({"call": "draft_revert"})["draft"]
     back = all(s["ranks"][k]["gain"] == v["gain"] and not s["ranks"][k]["voiced"] for k, v in first["ranks"].items())
     want(back and s["dirty"], "reverted: every rank as opened, nothing voiced, unsaved against the saved one")
+    # THE REFERENCE: the Major Principal's cut-up raised -- the ranks whose speech is scaled from its
+    # ("modes") voiced again with it; put back, every rank as opened
+    REF = first["ranks"].get("AudsleyOrganProperties")
+    deps = [k for k, v in first["ranks"].items() if v["build"]["place"].get("speech") == "modes"]
+
+    def voice_rank(rank, build, what, limit=900):
+        t0 = time.time()
+        r = H.call({"call": "rank_voice", "rank": rank, "build": build})
+        if not r.get("ok", True):
+            want(False, "%s: %s" % (what, r.get("error")))
+            return None
+        while True:
+            H.render(0.1)
+            s = H.call({"call": "draft", "full": 0})["draft"]
+            if not s.get("busy") and (s.get("error") or s.get("playing")):
+                return s, time.time() - t0
+            if time.time() - t0 > limit:
+                want(False, "%s: still voicing after %d s" % (what, limit))
+                return None
+    if REF:
+        rb = json.loads(json.dumps(REF["build"]))
+        rb["pipe"]["cutup"] = rb["pipe"]["cutup"] * 1.3
+        got = voice_rank("AudsleyOrganProperties", rb, "the reference's cut-up raised")
+        if got:
+            s, sec = got
+            full = H.call({"call": "draft"})["draft"]
+            moved = [k for k in deps if full["ranks"][k]["voiced"]
+                     and full["ranks"][k]["build"]["place"].get("speech_ref") != first["ranks"][k]["build"]["place"].get("speech_ref")]
+            others = all(full["ranks"][k]["gain"] == v["gain"] for k, v in first["ranks"].items()
+                         if k not in deps and k != "AudsleyOrganProperties"
+                         and not isinstance(v["build"].get("balance"), (int, float)))     # (the pinned follow it)
+            want(not s.get("error") and len(moved) == len(deps) and others,
+                 "the reference voiced again in %.0f s: %d of %d ranks scaled from its speech followed, the unpinned rest kept (%s)"
+                 % (sec, len(moved), len(deps), s.get("error", "no error")))
+            got = voice_rank("AudsleyOrganProperties", REF["build"], "the reference put back")
+            if got:
+                s, sec = got
+                full = H.call({"call": "draft"})["draft"]
+                back = all(full["ranks"][k]["gain"] == v["gain"] and not full["ranks"][k]["voiced"]
+                           and full["ranks"][k]["build"] == v["build"] for k, v in first["ranks"].items())
+                want(back, "the reference put back (%.0f s): every rank as opened, to the bit" % sec)
     H.d.nv_host_close(H.h)
     return wrong
 

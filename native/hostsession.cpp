@@ -3471,10 +3471,10 @@ bool nv_host::draft_install(std::string &err)
     return true;
 }
 
-// EVERY RANK's GAIN, the gain rule: its first gain moved by its own balance level's move (a
-// "sim" rank's: its pipe's simulated level against the reference's -- the reference's own move
-// shared by every "sim" rank), less its tables' power move at its level keys; a rank at a fixed
-// balance (or the reference) by its tables' alone. An untouched rank keeps its first gain to the bit
+// EVERY RANK's GAIN, the gain rule: its first gain moved by its own simulated balance level's move,
+// less its tables' power move at its level keys -- the reference's too (voiced louder, it is
+// louder). A rank pinned at a level against the reference (balance a number: the Vox Humana) moves
+// with the reference instead. An untouched rank keeps its first gain to the bit
 void nv_host::draft_gains()
 {
     for (auto &rk : ranks_in(draft.desc)) {
@@ -3483,11 +3483,11 @@ void nv_host::draft_gains()
         if (!f || !b)
             continue;
         const sess::J *bal = b->get("balance");
-        const bool sim = bal && bal->is(sess::J::STR) && bal->s == "sim";
+        const bool pinned = bal && bal->is(sess::J::NUM);
         auto dl = draft.delta.find(rk.first);
         const double own = dl != draft.delta.end() ? dl->second.first : 0.0;
         const double dp = dl != draft.delta.end() ? dl->second.second : 0.0;
-        const double move = (sim ? own - draft.ref_shift : 0.0) - dp;
+        const double move = (pinned ? draft.ref_shift : own) - dp;
         const double g0 = jnum(f->get("initial_gain"));
         rk.second->o["initial_gain"] = move == 0.0 ? f->o.at("initial_gain") : sess::real(g0 * std::pow(10.0, move / 20.0));
     }
@@ -3526,16 +3526,11 @@ bool nv_host::draft_voice(const std::string &rank, const sess::J &build, std::st
 void nv_host::draft_job(const std::string &rank, const std::string &build)
 {
     auto t0 = std::chrono::steady_clock::now();
-    std::string voicing, orig, err;
-    bool have_base;
+    std::string first_v, err;
     {
         std::lock_guard<std::mutex> lk(draft_mu);
-        const sess::J *v = draft.desc.get("voicing");
-        voicing = v ? sess::dump(*v) : "{}";
-        const sess::J *f = rank_in(draft.first, rank);
-        const sess::J *fb = f ? f->get("build") : nullptr;
-        orig = fb ? sess::dump(*fb) : "";
-        have_base = draft.base.count(rank) > 0;
+        const sess::J *v = draft.first.get("voicing");
+        first_v = v ? sess::dump(*v) : "{}";
     }
     auto finish = [&](const std::string &e) {
         std::lock_guard<std::mutex> lk(draft_mu);
@@ -3544,73 +3539,199 @@ void nv_host::draft_job(const std::string &rank, const std::string &build)
         draft.job_prog = 1.0;
         draft.job_s = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
     };
-    std::vector<char> buf(1 << 20);
-    auto run = [&](const std::string &bj, sess::J &out, double p0, double p1) {
+    // (a voicing's own buffer and error: the followers' run side by side, each on a thread of its own)
+    struct Run {
+        std::vector<char> buf = std::vector<char>(1 << 20);
+        std::string err;
+    };
+    Run main_run;
+    std::string &err_main = main_run.err;
+    auto run = [&](Run &R, const std::string &bj, const std::string &vj, sess::J &out, double p0, double p1) {
+        std::string &err = R.err;
         VoiceCtx c{this, p0, p1};
-        const int ok = nv_uorgan_rank_voice(bj.c_str(), voicing.c_str(), buf.data(), (int)buf.size(), voice_progress, &c,
-                                            &draft.cancel);
-        sess::parse(buf.data(), out);
+        const int ok = nv_uorgan_rank_voice(bj.c_str(), vj.c_str(), R.buf.data(), (int)R.buf.size(),
+                                            p1 > p0 ? voice_progress : nullptr, &c, &draft.cancel);
+        sess::parse(R.buf.data(), out);
         if (!ok) {
             const sess::J *e = out.get("error");
             err = e && e->is(sess::J::STR) ? e->s : "not voiced";
         }
         return ok != 0;
     };
-    const bool same = build == orig;            // (back to its first construction: its first rank, exactly)
-    sess::J base, now;
-    if (!same) {
-        if (!have_base) {
-            if (!run(orig, base, 0.0, 0.5))
-                return finish(err);
+    // ONE RANK VOICED from build under the organ's voicing vj, over p0..p1 of the job: its first
+    // (its first construction under the first voicing: the gain rule's "old", kept) against its now;
+    // back to both firsts, exactly its first rank. base/now given back (now empty when the first)
+    auto voice_one = [&](Run &R, const std::string &rk, const std::string &bj, const std::string &vj, double p0, double p1,
+                         sess::J &base, sess::J &now) {
+        std::string orig;
+        bool have_base;
+        {
             std::lock_guard<std::mutex> lk(draft_mu);
-            draft.base[rank] = base;
-        } else {
-            std::lock_guard<std::mutex> lk(draft_mu);
-            base = draft.base[rank];
+            const sess::J *f = rank_in(draft.first, rk);
+            const sess::J *fb = f ? f->get("build") : nullptr;
+            orig = fb ? sess::dump(*fb) : "";
+            have_base = draft.base.count(rk) > 0;
+            if (have_base)
+                base = draft.base[rk];
         }
-        if (!run(build, now, have_base ? 0.0 : 0.5, 1.0))
-            return finish(err);
-    }
-    {
+        const bool same = bj == orig && vj == first_v;
+        now = sess::J();
+        if (!same) {
+            const double pm = have_base ? p0 : (p0 + p1) / 2;
+            if (!have_base) {
+                if (!run(R, orig, first_v, base, p0, pm))
+                    return false;
+                std::lock_guard<std::mutex> lk(draft_mu);
+                draft.base[rk] = base;
+            }
+            if (!run(R, bj, vj, now, pm, p1))
+                return false;
+        }
         std::lock_guard<std::mutex> lk(draft_mu);
-        sess::J *r = rank_in(draft.desc, rank);
-        const sess::J *f = rank_in(draft.first, rank);
+        sess::J *r = rank_in(draft.desc, rk);
+        const sess::J *f = rank_in(draft.first, rk);
         if (!r || !f)
-            return;
+            return true;
         sess::J nb;
-        sess::parse(build, nb);
+        sess::parse(bj, nb);
         const sess::J *bal = nb.get("balance");
         const bool is_ref = bal && bal->is(sess::J::STR) && bal->s == "reference";
         if (same) {
             *r = *f;
-            draft.delta.erase(rank);
+            draft.delta.erase(rk);
             if (is_ref)
                 draft.ref_shift = 0.0;
-        } else {
-            const double own = jnum(now.get("balance_db")) - jnum(base.get("balance_db"));
-            const double dp = table_power_db(now.get("points"), nb) - table_power_db(base.get("points"), nb);
-            draft.delta[rank] = {is_ref ? 0.0 : own, dp};
-            if (is_ref)
-                draft.ref_shift = own;
-            r->o["mode_gains_points"] = now.o["points"];
-            if (const sess::J *pts = now.get("points"); pts && !pts->a.empty())
-                r->o["mode_gains"] = pts->a.back().a[1];
-            // (its speech and wind moved as its construction moved them: the device's first against its now)
-            auto moved = [&](const char *field, const char *k, bool ratio) {
-                const sess::J *fv = f->get(field), *a = now.get(k), *b0 = base.get(k);
-                if (!fv || !fv->is(sess::J::NUM) || !a || !b0 || !a->is(sess::J::NUM) || !b0->is(sess::J::NUM))
-                    return;
-                const double x = ratio ? (b0->d() != 0.0 ? fv->d() * a->d() / b0->d() : fv->d()) : fv->d() + a->d() - b0->d();
-                r->o[field] = sess::real(x);
-            };
-            moved("speech_cycles", "speech_cycles", true);
-            moved("speech_harmonic_exp", "speech_exp", false);
-            moved("wind_pitch_exp", "wind_a", false);
-            moved("wind_level_exp", "wind_b", false);
-            moved("wind_draw_units", "draw_at_unit", true);
-            moved("wind_draw_exp", "draw_exp", false);
-            r->o["build"] = nb;
+            return true;
         }
+        const double own = jnum(now.get("balance_db")) - jnum(base.get("balance_db"));
+        const double dp = table_power_db(now.get("points"), nb) - table_power_db(base.get("points"), nb);
+        draft.delta[rk] = {own, dp};
+        if (is_ref)
+            draft.ref_shift = own;
+        r->o["mode_gains_points"] = now.o["points"];
+        if (const sess::J *pts = now.get("points"); pts && !pts->a.empty())
+            r->o["mode_gains"] = pts->a.back().a[1];
+        // (its speech and wind moved as its construction moved them: the device's first against its now)
+        auto moved = [&](const char *field, const char *k, bool ratio) {
+            const sess::J *fv = f->get(field), *a = now.get(k), *b0 = base.get(k);
+            if (!fv || !fv->is(sess::J::NUM) || !a || !b0 || !a->is(sess::J::NUM) || !b0->is(sess::J::NUM))
+                return;
+            const double x = ratio ? (b0->d() != 0.0 ? fv->d() * a->d() / b0->d() : fv->d()) : fv->d() + a->d() - b0->d();
+            r->o[field] = sess::real(x);
+        };
+        moved("speech_cycles", "speech_cycles", true);
+        moved("speech_harmonic_exp", "speech_exp", false);
+        moved("wind_pitch_exp", "wind_a", false);
+        moved("wind_level_exp", "wind_b", false);
+        moved("wind_draw_units", "draw_at_unit", true);
+        moved("wind_draw_exp", "draw_exp", false);
+        r->o["build"] = nb;
+        return true;
+    };
+
+    // THE RANK, and -- the reference's -- the ranks whose speech is scaled from its (place.speech
+    // "modes"): its speech moved by its construction (the device's first against its now), so theirs
+    std::string cur_v;
+    std::vector<std::string> deps;
+    bool is_ref = false;
+    {
+        std::lock_guard<std::mutex> lk(draft_mu);
+        const sess::J *v = draft.desc.get("voicing");
+        cur_v = v ? sess::dump(*v) : "{}";
+        sess::J nb;
+        sess::parse(build, nb);
+        const sess::J *bal = nb.get("balance");
+        is_ref = bal && bal->is(sess::J::STR) && bal->s == "reference";
+        if (is_ref)
+            for (auto &kv : ranks_in(draft.desc)) {
+                const sess::J *pl = kv.second->get("build")->get("place");
+                const sess::J *sp = pl ? pl->get("speech") : nullptr;
+                if (kv.first != rank && sp && sp->is(sess::J::STR) && sp->s == "modes")
+                    deps.push_back(kv.first);
+            }
+    }
+    const double share = 1.0 / (1.0 + 0.5 * (double)deps.size());   // (a follower: half a rank's time, its first known)
+    sess::J base, now;
+    // (the reference under the first voicing: its own speech is its own, and back to its first construction
+    // it is its first rank -- the followers then back to theirs)
+    if (!voice_one(main_run, rank, build, is_ref ? first_v : cur_v, 0.0, share, base, now))
+        return finish(err_main);
+    if (is_ref && !deps.empty()) {
+        // the organ's voicing: its speech reference the reference's pipe as now, its speech as moved
+        sess::J fv, nv, nb;
+        sess::parse(first_v, fv);
+        sess::parse(build, nb);
+        nv = fv;
+        double rc = 1.0, re = 0.0;
+        if (!now.is(sess::J::NUL)) {
+            const double b0 = jnum(base.get("speech_cycles"), 0.0), a0 = jnum(now.get("speech_cycles"), 0.0);
+            rc = b0 > 0.0 && a0 > 0.0 ? a0 / b0 : 1.0;
+            re = jnum(now.get("speech_exp")) - jnum(base.get("speech_exp"));
+            sess::J lay = sess::obj(), ch = sess::obj();
+            lay.o["kind"] = sess::str("flue");
+            if (const sess::J *pp = nb.get("pipe"))
+                lay.o["pipe"] = *pp;
+            if (const sess::J *rr = nb.get("rank"))
+                lay.o["rank"] = *rr;
+            ch.o["pressure"] = sess::real(jnum(nb.get("pressure")));
+            lay.o["chest"] = ch;
+            nv.o["speech_ref"] = lay;
+            nv.o["speech_cycles"] = sess::real(jnum(fv.get("speech_cycles")) * rc);
+            nv.o["speech_exp"] = sess::real(jnum(fv.get("speech_exp")) + re);
+        }
+        const std::string nvj = sess::dump(nv);
+        {
+            std::lock_guard<std::mutex> lk(draft_mu);
+            draft.desc.o["voicing"] = nv;
+        }
+        // (side by side: a few threads, the audio's cores left -- each takes the next follower)
+        std::vector<std::string> bjs(deps.size());
+        {
+            std::lock_guard<std::mutex> lk(draft_mu);
+            for (size_t i = 0; i < deps.size(); i++) {
+                sess::J b = *rank_in(draft.desc, deps[i])->get("build");
+                const sess::J *f = rank_in(draft.first, deps[i]);
+                const sess::J *fsr = f->get("build")->get("place")->get("speech_ref");
+                if (fsr && fsr->is(sess::J::ARR) && fsr->a.size() == 2) {
+                    sess::J sr = sess::arr();
+                    sr.a.push_back(now.is(sess::J::NUL) ? fsr->a[0] : sess::real(fsr->a[0].d() * rc));
+                    sr.a.push_back(now.is(sess::J::NUL) ? fsr->a[1] : sess::real(fsr->a[1].d() + re));
+                    b.o["place"].o["speech_ref"] = sr;
+                }
+                bjs[i] = sess::dump(b);
+            }
+            draft.job_rank = rank;
+        }
+        const unsigned hw = std::thread::hardware_concurrency();
+        const size_t nt = std::min<size_t>(deps.size(), hw > 3 ? std::min(4u, hw - 2) : 1u);
+        std::atomic<size_t> next{0}, done{0};
+        std::vector<std::string> errs(nt);
+        std::vector<std::thread> pool;
+        for (size_t t = 0; t < nt; t++)
+            pool.emplace_back([&, t] {
+                Run R;
+                for (size_t i; (i = next.fetch_add(1)) < deps.size();) {
+                    sess::J b2, n2;
+                    if (!voice_one(R, deps[i], bjs[i], nvj, 0.0, 0.0, b2, n2)) {
+                        errs[t] = deps[i] + ": " + R.err;
+                        next = deps.size();         // (the rest left: the job fails)
+                        return;
+                    }
+                    const size_t k = ++done;
+                    std::lock_guard<std::mutex> lk(draft_mu);
+                    draft.job_prog = share + (1.0 - share) * (double)k / (double)deps.size();
+                }
+            });
+        for (auto &th : pool)
+            th.join();
+        for (const auto &e : errs)
+            if (!e.empty())
+                return finish(e);
+        std::lock_guard<std::mutex> lk(draft_mu);
+        draft.job_rank = rank;
+    }
+    {
+        std::lock_guard<std::mutex> lk(draft_mu);
         draft_gains();
         draft.dirty = sess::dump(draft.desc) != draft.saved;
     }
