@@ -1,0 +1,134 @@
+#!/usr/bin/env python3
+"""EAR TAKES OF AUDSLEY'S MAJOR FLUTE'S CUT-UP (Ben 2026-12-05: "Major principal and flute 8
+sound very similar"; "Look into the voicing of the flutes"; "make the ear takes").
+
+His Major Flute 8 is open wood, CC 3.34 x 4.26 in, double mouths from tenor F#; the cut-up he
+leaves to the voicer, and the bake took 1/3 of the mouth's width -- about the principal's height
+on a pipe half the principal's area, so the simulated flute came out BRIGHTER than his principals
+(fluepipe_sim, middle C: flute h2/h3/h4 -3/-10/-15 dB, Major Principal -6/-16/-22). A higher
+cut-up darkens it (0.50: -9/-17/-21).
+
+Takes, one phrase, one division (the First Organ's open chest, 4 in), one common gain:
+
+  a  major principal 8      the library rank (baked), for reference
+  b  major flute 8          the library rank as baked (cut-up 1/3)
+  c  flute, cut-up 1/3      a builder pipe from his flute, voiced by the engine (the builder's
+                            path: c against b shows what that path alone changes)
+  d  flute, cut-up 0.40
+  e  flute, cut-up 0.50
+  f  flute, cut-up 0.60     EXAGGERATED: to hear where the knob leads, not a proposal
+
+    python3 examples/flute_ear_takes.py EXPORT.nvx OUT_DIR
+"""
+import json
+import os
+import shutil
+import sys
+import tempfile
+
+import numpy as np
+
+HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, HERE)
+sys.path.insert(0, os.path.join(HERE, "examples"))
+
+FLUTE = "audsley:AudsleyMajorFluteProperties"
+PRINCIPAL = "audsley:AudsleyOrganProperties"         # (the major principal 8: the organ's own host rank)
+CUTS = ((1 / 3.0, "cut-up 1/3"), (0.40, "cut-up 0.40"), (0.50, "cut-up 0.50"), (0.60, "cut-up 0.60 EXAGGERATED"))
+# A FLUTE's LINE, C3 to A4 (8' written = sounding): quarter 72, the bottom held where the
+# low end shows
+PHRASE = [(48, 1), (52, 1), (55, 1), (60, 1.5), (59, .5), (57, 1), (55, 1), (53, .5), (52, .5), (50, 1),
+          (55, 1), (64, 1.5), (62, .5), (60, 1), (69, 1), (67, 2), (60, 1), (55, 1), (48, 3)]
+BPM = 72.0
+
+
+def build(nvx, d):
+    """the test organ in d (session.json, organs.json, layers.json): its stops' names in take order"""
+    import user_organ_check as U
+    from builder_check import wait_voiced
+    H = U.host(nvx, os.path.join(d, "session.json"))
+    H.render(0.5)
+    H.call({"call": "part_pick", "row": 0, "pick": U.pick_of(H, lambda p: p["program"] == 19 and p["variation"] == 40
+                                                          and not p.get("user"))})
+    H.until(lambda: H.parts()[0].get("program") == 19)
+    H.call({"call": "part_set", "row": 0, "channel": 0})
+    H.render(0.5)
+    ranks = [PRINCIPAL, FLUTE]
+    for cut, tag in CUTS:
+        r = H.call({"call": "pipe_new", "type": "flute", "length": 1.0, "from": FLUTE})
+        pid = r["id"]
+        g = H.call({"call": "layer_get", "id": pid})["layer"]
+        p = dict(g["pipe"])
+        p["cutup"] = cut
+        r = H.call({"call": "pipe_set", "id": pid, "pipe": p})
+        assert not r.get("error"), r
+        H.call({"call": "layer_name", "id": pid, "name": "flute " + tag})
+        r = H.call({"call": "rank_new", "pipe": pid})
+        ranks.append(r["id"])
+        print("  pipe %s: the major flute, cut-up %.3f (was %.3f)" % (pid, cut, g["pipe"]["cutup"]), flush=True)
+    r = H.call({"call": "organ_new", "name": "Flute takes", "row": 0})
+    assert r["draft"].get("on"), r
+    H.call({"call": "organ_division", "add": "audsley:div0"})
+    names = []
+    for rk in ranks:
+        r = H.call({"call": "stop_add", "rank": rk, "division": 0})
+        assert not r.get("error"), r
+        secs, s = wait_voiced(H, 900)
+        if s.get("error"):
+            sys.exit("not voiced: %s" % s["error"])
+        names.append(r["name"])
+        print("  stop %r voiced in %.0f s" % (r["name"], secs), flush=True)
+    H.call({"call": "builder_close"})
+    for _ in range(600):
+        H.render(0.5)
+        if not H.call({"call": "draft"})["draft"].get("busy"):
+            break
+    import ctypes
+    H.d.nv_host_session_save.argtypes = [ctypes.c_void_p]
+    H.d.nv_host_session_save(H.h)               # (the part on the organ: what the renders read)
+    H.d.nv_host_close(H.h)
+    return names
+
+
+def main(argv):
+    import organ_ear_takes as E
+    nvx, out = argv[1], argv[2]
+    os.makedirs(out, exist_ok=True)
+    E.PHRASE, E.BPM = PHRASE, BPM
+    mid = os.path.join(out, "phrase.mid")
+    E.write_mid(mid)
+    d = tempfile.mkdtemp(prefix="flutetakes_")
+    try:
+        names = build(nvx, d)
+        tags = ["a_major_principal_8", "b_major_flute_8_as_baked"] + [
+            "%s_flute_%s" % ("cdef"[i], t.replace("cut-up ", "cutup").replace("/", "-").replace(" ", "_"))
+            for i, (_, t) in enumerate(CUTS)]
+        raw = {}
+        for tag, nm in zip(tags, names):
+            f = os.path.join(out, tag + ".raw.wav")
+            E.render(nvx, d, {nm}, mid, f)
+            raw[tag] = f
+        for f in ("organs.json", "layers.json", "session.json"):
+            shutil.copy(os.path.join(d, f), os.path.join(out, f))      # (the organ the takes played)
+    finally:
+        shutil.rmtree(d, ignore_errors=True)
+    from scipy.io import wavfile
+    data = {}
+    for n, f in raw.items():
+        sr, x = wavfile.read(f)
+        data[n] = x.astype(np.float64) / (32768.0 if x.dtype == np.int16 else 1.0)
+        os.remove(f)
+    g = 10 ** (-1 / 20) / max(np.abs(x).max() for x in data.values())
+    for n, x in data.items():
+        wavfile.write(os.path.join(out, n + ".wav"), sr, (x * g * 32767).clip(-32767, 32767).astype(np.int16))
+        m = x.mean(axis=1) if x.ndim > 1 else x
+        P = np.abs(np.fft.rfft(m * np.hanning(len(m)))) ** 2
+        fr = np.fft.rfftfreq(len(m), 1.0 / sr)
+        hi = 10 * np.log10(P[fr > 1000].sum() / max(P[(fr > 100) & (fr < 1000)].sum(), 1e-30))
+        print("  %-40s %.1f dB rms, above 1 kHz %.1f dB re 100-1000 Hz"
+              % (n, 10 * np.log10(np.mean((x * g) ** 2) + 1e-30), hi))
+    print("common gain %+.1f dB; in %s" % (20 * np.log10(g), out))
+
+
+if __name__ == "__main__":
+    main(sys.argv)
