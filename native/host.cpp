@@ -5401,7 +5401,7 @@ std::vector<panel::PartRow> nv_host::part_rows()
             continue;
         panel::PartRow r;
         r.index = (int)i;
-        const OrganSpec *cog = pa.drums ? nullptr : organ_of(pa.program & 127, pa.var & 4095);
+        const OrganSpec *cog = pa.drums ? nullptr : organ_of(pa.program & 127, pa.var);
         if (!cog || !cog->console || cog->n_kbd < 2)
             cog = nullptr;
         if (cog && pa.joined >= 0 && row_of.count(pa.joined)) {
@@ -5570,7 +5570,7 @@ void nv_host::console_settle()
             PartAt &pa = pats[i];
             if (pa.gone)
                 continue;
-            const OrganSpec *og = pa.drums ? nullptr : organ_of(pa.posted & 127, pa.posted_var & 4095);
+            const OrganSpec *og = pa.drums ? nullptr : organ_of(pa.posted & 127, pa.posted_var);
             if (!og || !og->console || og->n_kbd < 2) {
                 leave(pa);
                 if (pa.kbd_auto) {          // (an owner no more: its keyboards its own again -- one)
@@ -5580,11 +5580,13 @@ void nv_host::console_settle()
                 }
                 continue;
             }
-            groups[std::make_pair(pa.posted & 127, pa.posted_var & 4095)].push_back(i);
+            // (one console a program, variation and USER ORGAN: a user organ never joins its frame's)
+            const int oid = pa.posted_var >> 20 ? nv_voicing_oid((pa.posted_var >> 20) & 2047) : 0;
+            groups[std::make_pair(pa.posted & 127, (pa.posted_var & 4095) | oid << 12)].push_back(i);
         }
         for (auto &g : groups) {
             const std::vector<size_t> &rows = g.second;
-            const int nk = std::min(NV_MAX_KBD, organ_of(g.first.first, g.first.second)->n_kbd);
+            const int nk = std::min(NV_MAX_KBD, organ_of(pats[rows[0]].posted & 127, pats[rows[0]].posted_var)->n_kbd);
             std::set<long long> pids;
             for (size_t r : rows)
                 pids.insert(pats[r].pid);

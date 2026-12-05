@@ -1702,7 +1702,7 @@ int nv_host_keyboards(nv_host *h, int row, int *chs, int cap, int *pedal)
         kb = pa.kbd;
         channel = pa.channel;
     }
-    const OrganSpec *og = h->organ_of(prog & 127, var & 4095);
+    const OrganSpec *og = h->organ_of(prog & 127, var);
     if (!og || !og->console || og->n_kbd < 1)
         return 0;
     if (pedal)

@@ -179,6 +179,27 @@ def main_host(nvx, d):
     print("\n".join(x for x in r.stdout.splitlines() if x.startswith("  ")))
     wrong += r.returncode != 0
 
+    # ITS CONSOLE: a layer of it joins as its Second; a part on the frame (19.40) is a console of its own
+    H.call({"call": "part_layer", "row": 0, "keyboard": 1})
+    H.until(lambda: len(H.parts()) > 1 and H.parts()[1].get("program") == 19)
+    H.render(1.0)
+    p1 = H.parts()[1]
+    want(p1.get("joined") == 0 and p1.get("keyboard") == 1, "a layer of it joins: its Second (%s)"
+         % {k: p1.get(k) for k in ("name", "joined", "keyboard", "channel")})
+    H.draw(1, names, {"my viol 8", "major flute 8", "geigenprincipal 8"})
+    l2 = H.held(p1["channel"])
+    want(l2 > -70, "its Second's stop from channel %d: %.1f dB" % (p1["channel"] + 1, l2))
+    H.call({"call": "part_layer", "row": 0})
+    H.until(lambda: len(H.parts()) > 2)
+    H.render(0.5)
+    H.call({"call": "part_pick", "row": 2, "pick": pick_of(H, lambda p: p["program"] == 19 and p["variation"] == 40
+                                                          and not p.get("user"))})
+    H.until(lambda: H.parts()[2].get("name", "").startswith("Audsley"))
+    H.render(1.0)
+    p2 = H.parts()[2]
+    want(p2.get("joined", -1) < 0 and p2.get("keyboard") == 0, "a part on 19.40 beside it: a console of its own (%s)"
+         % {k: p2.get(k) for k in ("name", "joined", "keyboard")})
+
     # DELETE
     r = H.call({"call": "organ_delete", "id": same_id})
     lst = H.call({"call": "organs"})["organs"]
