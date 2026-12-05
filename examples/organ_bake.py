@@ -214,27 +214,22 @@ def _modes_speech(stop, keys_hz):
 
 
 def sim_level(name, cache):
-    """The simulated pipe's radiated level (dB, the simulator's own units --
-    alike for every stop on the same wind), mean power over LEVEL_KEYS at the
-    rank's own pitch."""
+    """The simulated pipe's radiated level for the balance (dB, the simulator's own units --
+    alike for every stop on the same wind), mean power over LEVEL_KEYS at the rank's own
+    pitch, the voicer's toe open: organ_construct.balance_level (the device's too)."""
     import fluepipe_sim as F
-    import tonelib as T
+    import organ_construct as OC
+    import pipe_layers as PL
+    import reedpipe_sim as R
     stop, rank = CLASSES[name][:2]
+    keep, F.VOICE_ISING = F.VOICE_ISING, False      # (the key as the balance has always made it)
     k = "L|" + _key(F, stop) + rank
+    F.VOICE_ISING = keep
     if k in cache:
         return cache[k]
-    ratio = rank_ratio(rank)
-    fs = [261.63 * ratio * 2 ** ((key - 60) / 12.0) for key in LEVEL_KEYS]
-    if stop.startswith("reed:"):
-        import reedpipe_sim as R
-        pw = [10 ** (R.tuned_tone(stop[5:], f, secs=0.8)[2] / 10.0) for f in fs]
-        cache[k] = float(10 * math.log10(np.mean(pw)))
-        with open(CACHE, "w") as f:
-            json.dump(cache, f)
-        return cache[k]
-    tab = _sweep(F, stop, min(fs) * 0.97, max(fs) * 1.03, min(fs, key=lambda f: abs(math.log(f / 250.0))))
-    pw = [10 ** (F.at(tab, f)[2] / 10.0) for f in fs]
-    cache[k] = float(10 * math.log10(np.mean(pw)))
+    reed = stop.startswith("reed:")
+    lay = PL.split(R.STOPS[stop[5:]] if reed else F.STOPS[stop], "reed" if reed else "flue")
+    cache[k] = OC.balance_level(lay, rank_ratio(rank))
     with open(CACHE, "w") as f:
         json.dump(cache, f)
     return cache[k]

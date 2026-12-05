@@ -14671,7 +14671,7 @@ class AudsleyPiccoloProperties(OrganGedaktProperties):
     speech_cycles = 29.86
     speech_harmonic_exp = 1.114
     attack_time = 0.004
-    initial_gain = 0.0070095225     # (organ_bake: the organ's balance (organ_specs))
+    initial_gain = 0.003153933558     # (organ_bake: the organ's balance (organ_specs))
 
 
 class AudsleyOboeProperties(OrganOboeProperties):

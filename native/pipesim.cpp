@@ -662,9 +662,12 @@ Geo geometry(const NvFlueStop &s, double f0, bool voice_lower, bool toe)
     return Geo{a, B, W, h, p, s, harm};
 }
 
+// (the balance's: the voicer's toe open -- fluepipe_sim.VOICE_ISING False -- on this thread)
+thread_local bool g_toe_open = false;
+
 Geo geometry(const NvFlueStop &s, double f0)
 {
-    return geometry(s, f0, s.voice_lower != 0, true);
+    return geometry(s, f0, s.voice_lower != 0, !g_toe_open);
 }
 
 void sections(const Geo &g, double L, std::vector<Sec> &secs, End &end)
@@ -1789,6 +1792,11 @@ static int pb_level_anchors(const NvBakedStop *b, double *out)
     return (int)a.size();
 }
 
+void nv_pb_table_at(const NvBakedStop *t, double f, double *g)
+{
+    pb_blend(t, f, g);
+}
+
 int nv_pb_level_rank(const NvBakedStop *bare, double ratio, const int *keys, int nkeys, const double *reg_hz,
                      const double *reg_db, int nreg, NvBakedStop *out, double *moved)
 {
@@ -1818,6 +1826,50 @@ int nv_pb_level_rank(const NvBakedStop *bare, double ratio, const int *keys, int
             moved[i] = d;
     }
     return n;
+}
+
+int nv_pb_balance_flue(const NvFluePipe *pipe, const NvRankScale *rank, double pressure, double ratio,
+                       const NvFlueStop *ref, double *db, const volatile int *cancel)
+{
+    NvFlueStop s;
+    nv_ps_compose_flue(pipe, rank, pressure, &s);
+    vd fs;
+    for (int k : {48, 60, 72})
+        fs.push_back(261.63 * ratio * std::pow(2.0, (k - 60) / 12.0));
+    struct Open {
+        Open() { g_toe_open = true; }
+        ~Open() { g_toe_open = false; }
+    } open;
+    // (from where the bake's levels start -- the written C nearest 250 Hz -- the pipe followed
+    //  by continuation, not re-found cold: a harmonic flute's break would lose it)
+    vd cs;
+    for (int k : WRITTEN)
+        if (261.63 * ratio * std::pow(2.0, (k - 60) / 12.0) >= 16.0)
+            cs.push_back(261.63 * ratio * std::pow(2.0, (k - 60) / 12.0));
+    const double start = nearest_250(cs);
+    vd g0;
+    if (s.morph && ref)
+        g0 = flue_morph(s, *ref, start);
+    Table tab = flue_sweep(s, std::min(fs.front(), start) * 0.97, std::max(fs.back(), start) * 1.03, start,
+                           g0.empty() ? nullptr : &g0, cancel);
+    if (tab.empty())
+        return 0;
+    double pw = 0.0;
+    for (double f : fs)
+        pw += std::pow(10.0, at(tab, f).lvl / 10.0);
+    *db = 10.0 * std::log10(pw / fs.size());
+    return 1;
+}
+
+int nv_pb_balance_reed(const NvReedPipe *pipe, const NvRankScale *rank, double pressure, double ratio, double *db)
+{
+    NvReedStop s;
+    nv_ps_compose_reed(pipe, rank, pressure, &s);
+    double pw = 0.0;
+    for (int k : {48, 60, 72})
+        pw += std::pow(10.0, reed_tuned(s, 261.63 * ratio * std::pow(2.0, (k - 60) / 12.0), 0.8).lvl / 10.0);
+    *db = 10.0 * std::log10(pw / 3.0);
+    return 1;
 }
 
 int nv_pb_rank_anchors(const NvRankPlace *pl, double *hz, int max)

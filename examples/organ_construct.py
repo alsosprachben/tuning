@@ -225,6 +225,108 @@ def check_levels():
     return wrong
 
 
+# ---- STEP 2, THE RANK PLAYABLE: its kind's pipe with what the rank brings ----
+KINDS = {      # a rank's kind: the base organ's pipe it is voiced from (GM 19's classes)
+    "principal": "FlueOrganProperties", "flute": "OrganGedaktProperties", "string": "OrganGambaProperties",
+    "trumpet": "OrganTrumpetProperties", "clarion": "OrganClarionProperties",
+    "cromorne": "OrganCromorneProperties", "oboe": "OrganOboeProperties", "basson": "OrganBassonProperties",
+    "vox": "OrganVoxHumanaProperties"}
+# what a baked rank brings to its kind's pipe -- and all it brings (Audsley's 40 classes are
+# GM 19's kinds with exactly these; the device's nv_uorgan_voice_pipe, userorgan_check)
+RANK_FIELDS = ("mode_gains_points", "mode_gains", "mode_gains_low", "wind_pitch_exp", "wind_level_exp",
+               "wind_draw_units", "wind_draw_exp", "speech_cycles", "speech_harmonic_exp", "attack_time",
+               "initial_gain")
+SPEECH_FLOOR_S = 0.004       # a baked pipe's attack: the pallet and the foot's first fill (organ_bake)
+
+
+def rank_class(kind, name, points, gain, speech_cycles, speech_exp, wind_a, wind_b, draw_units, draw_exp):
+    """A baked rank as a playable class: its kind's (KINDS, or a class) with the rank's tables
+    (level_rank's points; the last its mode_gains), gain, speech and wind."""
+    import tonelib as T
+    base = getattr(T, KINDS.get(kind, kind)) if isinstance(kind, str) else kind
+    pts = tuple((float(a), tuple(float(x) for x in g)) for a, g in points)
+    return type(name, (base,), dict(
+        mode_gains_points=pts, mode_gains=pts[-1][1], mode_gains_low=None, wind_pitch_exp=wind_a,
+        wind_level_exp=wind_b, wind_draw_units=draw_units, wind_draw_exp=draw_exp, speech_cycles=speech_cycles,
+        speech_harmonic_exp=speech_exp, attack_time=SPEECH_FLOOR_S, initial_gain=gain))
+
+
+def check_classes():
+    """Every Audsley class is rank_class of its kind with its own fields: the same fields
+    (nothing else of its own), the same voice to the byte (native._class: VoiceInit, VoiceSnap)."""
+    import native as N
+    import organ_specs as OS
+    import tonelib as T
+    bad = 0
+    names = list(OS.ORGANS["audsley"]["classes"])
+    for n in names:
+        A = getattr(T, n)
+        own = {k for k in A.__dict__ if not k.startswith("__")}
+        if n == OS.ORGANS["audsley"]["host"]:
+            own &= set(RANK_FIELDS)             # (the host's organ fields are the organ's, step 4)
+        B = rank_class(A.__mro__[1], n, A.mode_gains_points, A.initial_gain, A.speech_cycles,
+                       A.speech_harmonic_exp, A.wind_pitch_exp, A.wind_level_exp, A.wind_draw_units, A.wind_draw_exp)
+        same = own == set(RANK_FIELDS) and A.attack_time == SPEECH_FLOOR_S and all(
+            getattr(A, f) == getattr(B, f) for f in RANK_FIELDS)
+        a, b = N._class(T.rank_spectrum(A)), N._class(T.rank_spectrum(B))
+        same = same and bytes(a[0]) == bytes(b[0]) and bytes(a[1]) == bytes(b[1])
+        bad += not same
+        if not same:
+            print("  WRONG %s: rank_class differs (fields %s)" % (n, sorted(own ^ set(RANK_FIELDS))))
+    print("  %s rank_class: %d of %d Audsley classes, their kind with a rank's fields, the voice to the byte"
+          % ("ok   " if not bad else "WRONG", len(names) - bad, len(names)))
+    return bad
+
+
+# ---- STEP 2, THE RANK'S BALANCE: its pipe's level against the reference principal's ----
+BALANCE_KEYS = (48, 60, 72)  # where the simulated levels are compared (written: C3 C4 C5)
+
+
+def balance_level(layers, ratio, ref=REF_PIPE):
+    """The rank's simulated radiated level for the balance (organ_bake.sim_level): mean power
+    at BALANCE_KEYS at the rank's pitch, the voicer's toe open (the throttle is each pipe's
+    own voicing, not the stops' balance). A rank's balance is the reference's level plus
+    this, less the reference principal's (organ_bake.balance_target)."""
+    flat = PL.compose(layers)
+    fs = [261.63 * ratio * 2 ** ((k - 60) / 12.0) for k in BALANCE_KEYS]
+    if layers["kind"] == "reed":
+        pw = [10 ** (R.tuned_tone(flat, f, secs=0.8)[2] / 10.0) for f in fs]
+        return float(10 * math.log10(sum(pw) / len(pw)))
+    keep = F.VOICE_ISING
+    F.VOICE_ISING = False
+    try:
+        # (from where the bake's levels start -- the written C nearest 250 Hz -- the pipe followed
+        #  by continuation, not re-found cold: a harmonic flute's break would lose it, as the
+        #  Piccolo's did -- one marginal solve at 523 Hz, 2026-12-04)
+        cs = [f for f in (261.63 * ratio * 2 ** ((k - 60) / 12.0) for k in range(24, 97, 12)) if f >= 16.0]
+        start = min(cs, key=lambda f: abs(math.log(f / 250.0)))
+        g0 = F.morph(flat, start, ref) if flat.get("morph") else None
+        tab = F.sweep(flat, min(min(fs), start) * 0.97, max(max(fs), start) * 1.03, f_start=start, guess0=g0)
+        pw = [10 ** (F.at(tab, f)[2] / 10.0) for f in fs]
+    finally:
+        F.VOICE_ISING = keep
+    return float(10 * math.log10(sum(pw) / len(pw)))
+
+
+def balance_cases(spec_name):
+    """Every class of an organ: its stop (layers), the ratio its balance is read at
+    (organ_bake.rank_ratio) and the level the build used (the bake's cache), or None."""
+    import json
+    os.environ["ORGAN_BUILD"] = spec_name
+    import organ_bake as OB
+    cache = json.load(open(OB.CACHE)) if os.path.exists(OB.CACHE) else {}
+    out = []
+    for n, (stop, rank, _sp, _l) in OB.CLASSES.items():
+        keep, F.VOICE_ISING = F.VOICE_ISING, False      # (as balance_target keys it: the toe open)
+        k = "L|" + OB._key(F, stop) + rank
+        F.VOICE_ISING = keep
+        reed = stop.startswith("reed:")
+        flat = R.STOPS[stop[5:]] if reed else F.STOPS[stop]
+        out.append(dict(name=n, stop=stop, layers=PL.split(flat, "reed" if reed else "flue"),
+                        ratio=OB.rank_ratio(rank), level=cache.get(k)))
+    return out
+
+
 def check_plan():
     """rank_plan's anchors are the bake's own skeleton for every class of Audsley's organ
     (its bare tables), the celeste at its nominal pitch -- save the Pedal's 44-pipe
@@ -266,12 +368,21 @@ def check_plan():
 
 
 def main(argv):
+    if "--balance-cases" in argv:
+        import json
+        print(json.dumps(balance_cases(argv[argv.index("--balance-cases") + 1])))
+        return
     if "--level-cases" in argv:
         import json
         print(json.dumps(level_cases(argv[argv.index("--level-cases") + 1])))
         return
+    if "--check-classes" in argv:
+        os.environ["ORGAN_BUILD"] = "audsley"
+        sys.exit(1 if check_classes() else 0)
     if "--check" in argv:
-        sys.exit(1 if check_plan() + check_levels() else 0)
+        import subprocess
+        cls_bad = subprocess.run([sys.executable, os.path.abspath(__file__), "--check-classes"]).returncode
+        sys.exit(1 if check_plan() + check_levels() + cls_bad else 0)
     lib = PL.library()
     name = argv[1] if len(argv) > 1 else "principal"
     key = int(argv[2]) if len(argv) > 2 else 60

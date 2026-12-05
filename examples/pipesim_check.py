@@ -314,6 +314,36 @@ def construct_level(L):
             spec, len(cases), "" if not bad else " (%d differ, worst %.1e)" % (bad, worst)))
 
 
+def construct_balance(L):
+    """Step 2, the rank's balance: C's level (nv_pb_balance_*) is organ_construct.balance_level's
+    -- the figures Audsley's organ was balanced by (the bake's cache) -- for all 40 classes."""
+    import json
+    import subprocess
+    import time
+    out = subprocess.run([sys.executable, os.path.join(HERE, "organ_construct.py"), "--balance-cases", "audsley"],
+                         capture_output=True, text=True, check=True).stdout
+    cases = json.loads(out[out.index("[{"):])
+    ref = flue_of(__import__("fluepipe_sim").STOPS["principal"])
+    worst, at, t0, bad = 0.0, "", time.time(), 0
+    for c in cases:
+        lay = c["layers"]
+        pipe, rank, pr = layers_of(lay)
+        db = ctypes.c_double()
+        if lay["kind"] == "flue":
+            ok = L.nv_pb_balance_flue(ctypes.byref(pipe), ctypes.byref(rank), pr, c["ratio"], ctypes.byref(ref),
+                                      ctypes.byref(db), None)
+        else:
+            ok = L.nv_pb_balance_reed(ctypes.byref(pipe), ctypes.byref(rank), pr, c["ratio"], ctypes.byref(db))
+        miss = abs(db.value - c["level"]) if ok and c["level"] is not None else 99.0
+        bad += miss > 0.3
+        if miss > worst:
+            worst, at = miss, c["name"]
+        if miss > 0.3:
+            print("    %s: C %.3f dB, the build's %s" % (c["name"], db.value, c["level"]))
+    want(not bad, "the balance level of Audsley's %d classes, C as the build's: worst %.3f dB (%s), %.0f s"
+         % (len(cases), worst, at, time.time() - t0))
+
+
 def load(path):
     L = ctypes.CDLL(path)
     P = ctypes.c_void_p
@@ -338,6 +368,9 @@ def load(path):
                                        P, P, P]
     L.nv_pb_bake_reed_rank.argtypes = [ctypes.POINTER(ReedPipe), ctypes.POINTER(RankScale), D,
                                        ctypes.POINTER(RankPlace), ctypes.POINTER(Baked), P, P, P]
+    L.nv_pb_balance_flue.argtypes = [ctypes.POINTER(FluePipe), ctypes.POINTER(RankScale), D, D,
+                                     ctypes.POINTER(Flue), ctypes.POINTER(D), P]
+    L.nv_pb_balance_reed.argtypes = [ctypes.POINTER(ReedPipe), ctypes.POINTER(RankScale), D, D, ctypes.POINTER(D)]
     L.nv_pb_level_rank.argtypes = [ctypes.POINTER(Baked), D, ctypes.POINTER(ctypes.c_int), ctypes.c_int,
                                    ctypes.POINTER(D), ctypes.POINTER(D), ctypes.c_int, ctypes.POINTER(Baked),
                                    ctypes.POINTER(D)]
@@ -531,6 +564,7 @@ def main(argv):
         construct(L)
         construct_rank(L)
         construct_level(L)
+        construct_balance(L)
     if "--pieces" in argv or not only:
         pieces(L)
     if "--bake" in argv:

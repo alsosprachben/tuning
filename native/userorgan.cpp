@@ -13,6 +13,7 @@
 // a moved rank shares its source's until it is written (NV_OWN).
 #include "nv.h"
 #include "nvown.h"
+#include "pipesim.h"
 
 #include <algorithm>
 #include <cstdio>
@@ -190,6 +191,87 @@ OrganSpec *nv_uorgan_take(const OrganSpec *base, const int *take, int n, const c
     return o;
 }
 
+// ---- A BAKED RANK'S PIPE (organ_construct.rank_class): its kind's pipe -- an open
+// principal's, a stopped flute's, a string's, a reed's: the base organ's, everything a
+// voice is but its tone -- with what the rank brings, and nothing else (Audsley's 40 ranks
+// are GM 19's kinds with exactly these: userorgan_check)
+typedef struct {
+    char name[64];                      // its pipe's class name, its players' seed: a rank's, its
+                                        // class's + "Rank" (tonelib.rank_spectrum); the host's, its own
+    double initial_gain;                // its balance
+    double speech_cycles, speech_exp;   // its speech (the bake's)
+    double attack_s;                    // the pallet's floor (organ_bake.SPEECH_FLOOR_S)
+} NvRankVoice;
+
+// pipe from copied to the end of o's pipes (o's own tables): the new index, -1 when full
+int nv_uorgan_add_pipe(OrganSpec *o, int from)
+{
+    if (!o || from < 0 || from >= o->n_pipe || o->n_pipe >= NV_MAX_PIPE)
+        return -1;
+    const int k = o->n_pipe++;
+    o->pipe[k] = o->pipe[from];         // (sharing from's tables until written: NV_OWN)
+    return k;
+}
+
+static unsigned crc32_of(const char *s)
+{
+    unsigned c = 0xFFFFFFFFu;
+    for (; *s; s++) {
+        c ^= (unsigned char)*s;
+        for (int b = 0; b < 8; b++)
+            c = (c >> 1) ^ (0xEDB88320u & (0u - (c & 1u)));
+    }
+    return ~c;
+}
+
+// o's pipe k voiced as the baked rank: its tables (t's pts: tonelib mode_gains_points, the
+// last its mode_gains, no low register), the table at the prototype's 261.6 Hz (mm_gain),
+// its gain, speech, attack and seed. 0 where it cannot be (k out of range, no tables)
+int nv_uorgan_voice_pipe(OrganSpec *o, int k, const NvBakedStop *t, const NvRankVoice *v)
+{
+    if (!o || !t || !v || k < 0 || k >= o->n_pipe || t->n_pts < 1 || t->n_pts > 8)
+        return 0;
+    OrganPipe &q = o->pipe[k];
+    VoiceSnap &m = q.tmpl;
+    const double g0 = q.init.initial_gain;
+    q.init.initial_gain = v->initial_gain;
+    // (the template's gain: the prototype's, its initial_gain's share -- every note sets its own)
+    m.gain = g0 != 0.0 ? m.gain / g0 * v->initial_gain : 0.0;
+    m.section_salt = (long long)(crc32_of(v->name) & 0xFFFF);
+    double *hz = NV_OWN(m, VoiceSnap, pts_hz);
+    double(*pg)[64] = (double(*)[64])NV_OWN(m, VoiceSnap, pts_g);
+    memset(hz, 0, NV_BYTES_VoiceSnap_pts_hz);
+    memset(pg, 0, NV_BYTES_VoiceSnap_pts_g);
+    m.n_pts = t->n_pts;
+    m.n_ptg = 32;
+    for (int i = 0; i < 8; i++)
+        m.pts_n[i] = i < t->n_pts ? 32 : 0;
+    for (int i = 0; i < t->n_pts; i++) {
+        hz[i] = t->pts_hz[i];
+        for (int h = 0; h < 32; h++)
+            pg[i][h] = t->pts_g[i][h];
+    }
+    double *pipe = NV_OWN(m, VoiceSnap, pipe_g);
+    memset(pipe, 0, NV_BYTES_VoiceSnap_pipe_g);
+    for (int h = 0; h < 32; h++)
+        pipe[h] = t->pts_g[t->n_pts - 1][h];
+    m.n_pipe = 32;
+    m.low_set = 0;
+    m.n_low = 0;
+    double *mm = NV_OWN(m, VoiceSnap, mm_gain);
+    memset(mm, 0, NV_BYTES_VoiceSnap_mm_gain);
+    double g[32];
+    nv_pb_table_at(t, 261.6, g);
+    for (int h = 0; h < 32; h++)
+        mm[h] = g[h];
+    m.n_mm = 32;
+    q.speech_cycles = v->speech_cycles;
+    q.speech_harmonic_exp = v->speech_exp;
+    q.attack_set = 1;
+    q.attack_time = v->attack_s;
+    return 1;
+}
+
 void nv_uorgan_free(OrganSpec *o) { delete o; }
 
 // Two organs the same in value, their tables' bytes included (the identity's check): 1 the
@@ -234,6 +316,52 @@ int rank_named(const OrganSpec *o, const char *name)
         if (!strcmp(o->rank[i].key, name))
             return i;
     return -1;
+}
+
+void want_line(std::string &rep, int &wrong, bool ok, const std::string &what)
+{
+    rep += std::string(ok ? "  ok    " : "  WRONG ") + what + "\n";
+    wrong += !ok;
+}
+
+// the class name a rank of the pairs stands for: given after a '|' in its name ("rank|Class"),
+// else the name itself
+std::string class_name_of(const std::string &s)
+{
+    const size_t b = s.find('|');
+    return b == std::string::npos ? s : s.substr(b + 1);
+}
+
+// pipe ka of a and kb of b the same, every table (its slots in OrganSpec) and byte -- the
+// template's gain aside (each note sets its own): where they differ in at
+bool same_pipe_bytes(const OrganSpec *a, int ka, const OrganSpec *b, int kb, std::string &at)
+{
+    const size_t base_off = offsetof(OrganSpec, pipe), sz = sizeof(OrganPipe);
+    const size_t oa = base_off + (size_t)ka * sz, ob = base_off + (size_t)kb * sz;
+    OrganPipe x = a->pipe[ka], y = b->pipe[kb];
+    for (int i = 0; i < NV_NSLOTS_OrganSpec; i++) {
+        const NvSlot &s = NV_SLOTS_OrganSpec[i];
+        if (s.off < oa || s.off >= oa + sz)
+            continue;
+        const size_t rel = s.off - oa;
+        const void *pa = *(const void *const *)((const char *)a + s.off);
+        const void *pb = *(const void *const *)((const char *)b + ob + rel);
+        if (pa != pb && memcmp(pa, pb, s.bytes) != 0) {
+            at = "a table at pipe offset " + std::to_string(rel) + " (" + std::to_string(s.bytes) + " bytes)";
+            return false;
+        }
+        *(const void **)((char *)&x + rel) = nullptr;
+        *(const void **)((char *)&y + rel) = nullptr;
+    }
+    x.tmpl.gain = y.tmpl.gain = 0.0;
+    const unsigned char *px = (const unsigned char *)&x, *py = (const unsigned char *)&y;
+    for (size_t i = 0; i < sz; i++)
+        if (px[i] != py[i]) {
+            at = "byte " + std::to_string(i) + " of the pipe (template at " + std::to_string(offsetof(OrganPipe, tmpl))
+                 + ", init at " + std::to_string(offsetof(OrganPipe, init)) + ")";
+            return false;
+        }
+    return true;
 }
 
 bool same_pipe(const OrganPipe &a, const OrganPipe &b)
@@ -333,6 +461,79 @@ extern "C" int nv_uorgan_selftest(const char *export_path, char *out, int outlen
         const bool r2 = !nv_uorgan_take(base, far, 1, nullptr, why, sizeof why);
         want(r2, std::string("a rank out of range refused: ") + why);
     }
+    say(out, outlen, rep);
+    return wrong;
+}
+
+// THE CHECK OF A BAKED RANK'S PIPE: each of another organ's ranks (pairs: "its rank=GM 19's
+// rank of its kind;...", Audsley's) rebuilt as its kind's pipe in GM 19 voiced with its own
+// tables, gain and speech (nv_uorgan_voice_pipe) is its own pipe, every table's bytes and
+// every field (the template's gain aside: each note sets it)
+extern "C" int nv_uorgan_voice_selftest(const char *export_path, const char *pairs, char *out, int outlen)
+{
+    std::string rep;
+    int wrong = 0, n = 0;
+    static nvh::Export E;
+    if (!nvh::read_export(export_path, E) || E.prog_organ.size() < 20 || E.prog_organ[19] < 0) {
+        say(out, outlen, "cannot read " + std::string(export_path));
+        return -1;
+    }
+    const OrganSpec *base = &E.organs[(size_t)E.prog_organ[19]];
+    std::vector<std::pair<std::string, std::string>> pr;
+    for (const char *p = pairs; *p;) {
+        const char *e = strchr(p, ';');
+        std::string item(p, e ? (size_t)(e - p) : strlen(p));
+        const size_t eq = item.find('=');
+        if (eq != std::string::npos)
+            pr.emplace_back(item.substr(0, eq), item.substr(eq + 1));
+        if (!e)
+            break;
+        p = e + 1;
+    }
+    const OrganSpec *other = nullptr;
+    for (const OrganSpec &o : E.organs)
+        if (&o != base && !pr.empty() && rank_named(&o, pr[0].first.substr(0, pr[0].first.find('|')).c_str()) >= 0)
+            other = &o;
+    if (!other) {
+        say(out, outlen, "no organ with a rank named " + (pr.empty() ? std::string("?") : pr[0].first));
+        return -1;
+    }
+    char why[256];
+    std::vector<int> all;
+    for (int i = 0; i < base->n_rank; i++)
+        all.push_back(i);
+    for (const auto &[mine, kind] : pr) {
+        const std::string rname = mine.substr(0, mine.find('|'));
+        const int ra = rank_named(other, rname.c_str()), rb = rank_named(base, kind.c_str());
+        if (ra < 0 || rb < 0) {
+            want_line(rep, wrong, false, rname + " or " + kind + " not found");
+            continue;
+        }
+        const int pa = std::max(other->rank[ra].spec, 0), pb = std::max(base->rank[rb].spec, 0);
+        const OrganPipe &src = other->pipe[pa];
+        OrganSpec *o = nv_uorgan_take(base, all.data(), (int)all.size(), nullptr, why, sizeof why);
+        const int k = nv_uorgan_add_pipe(o, pb);
+        NvBakedStop t{};
+        t.n_pts = src.tmpl.n_pts;
+        for (int i = 0; i < t.n_pts; i++) {
+            t.pts_hz[i] = src.tmpl.pts_hz[i];
+            for (int h = 0; h < 32; h++)
+                t.pts_g[i][h] = src.tmpl.pts_g[i][h];
+        }
+        NvRankVoice v{};
+        snprintf(v.name, sizeof v.name, "%s%s", class_name_of(mine).c_str(), pa ? "Rank" : "");
+        v.initial_gain = src.init.initial_gain;
+        v.speech_cycles = src.speech_cycles;
+        v.speech_exp = src.speech_harmonic_exp;
+        v.attack_s = src.attack_time;
+        nv_uorgan_voice_pipe(o, k, &t, &v);
+        std::string at;
+        const bool same = same_pipe_bytes(o, k, other, pa, at);
+        want_line(rep, wrong, same, rname + ": GM 19's " + kind + " pipe voiced as it" + (same ? "" : ", differs at " + at));
+        n++;
+        nv_uorgan_free(o);
+    }
+    rep += std::to_string(n) + " ranks rebuilt\n";
     say(out, outlen, rep);
     return wrong;
 }

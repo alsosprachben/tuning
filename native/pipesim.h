@@ -159,6 +159,16 @@ int nv_pb_bake_reed_rank(const NvReedPipe *pipe, const NvRankScale *rank, double
 int nv_pb_level_rank(const NvBakedStop *bare, double ratio, const int *keys, int nkeys, const double *reg_hz,
                      const double *reg_db, int nreg, NvBakedStop *out, double *moved);
 
+// a baked rank's table at sounding f, its anchors' blended as the engine blends them
+// (organ_construct.blend); g[32]
+void nv_pb_table_at(const NvBakedStop *t, double f, double *g);
+
+// THE RANK'S BALANCE LEVEL (organ_construct.balance_level): its pipe's simulated level, mean
+// power at written C3 C4 C5 at ratio, the voicer's toe open; *db. Returns 1, 0 where silent
+int nv_pb_balance_flue(const NvFluePipe *pipe, const NvRankScale *rank, double pressure, double ratio,
+                       const NvFlueStop *ref, double *db, const volatile int *cancel);
+int nv_pb_balance_reed(const NvReedPipe *pipe, const NvRankScale *rank, double pressure, double ratio, double *db);
+
 #ifdef __cplusplus
 }
 #endif

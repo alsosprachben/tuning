@@ -27,7 +27,34 @@ def main(argv):
     wrong = f(nvx.encode(), buf, len(buf))
     print(buf.value.decode(errors="replace"), end="")
     print("the user's organ: %d wrong" % max(wrong, 0) if wrong >= 0 else "the user's organ: no check run")
-    return 0 if wrong == 0 else 1
+    w2 = voiced(L, nvx)
+    return 0 if wrong == 0 and w2 == 0 else 1
+
+
+def pairs():
+    """Audsley's ranks, each "its rank|its class=GM 19's rank of its kind" (his classes are GM 19's
+    kinds with only a baked rank's fields: organ_construct.RANK_FIELDS)."""
+    sys.path.insert(0, os.path.join(HERE, "examples"))
+    import organ_specs as OS
+    import tonelib as T
+    gm = {getattr(T, c): rank for c, (_s, rank, _sp, _l) in OS.ORGANS["baroque"]["classes"].items()}
+    out = []
+    for c, (_s, rank, _sp, _l) in OS.ORGANS["audsley"]["classes"].items():
+        out.append("%s|%s=%s" % (rank, c, gm[getattr(T, c).__mro__[1]]))
+    return ";".join(out)
+
+
+def voiced(L, nvx):
+    """A BAKED RANK'S PIPE (nv_uorgan_voice_pipe): each of Audsley's ranks rebuilt from GM 19's
+    pipe of its kind and its own tables, gain and speech is his pipe, to the byte."""
+    f = L.nv_uorgan_voice_selftest
+    f.argtypes = [ctypes.c_char_p, ctypes.c_char_p, ctypes.c_char_p, ctypes.c_int]
+    f.restype = ctypes.c_int
+    buf = ctypes.create_string_buffer(65536)
+    wrong = f(nvx.encode(), pairs().encode(), buf, len(buf))
+    print(buf.value.decode(errors="replace"), end="")
+    print("a baked rank's pipe: %d wrong" % max(wrong, 0) if wrong >= 0 else "a baked rank's pipe: no check run")
+    return wrong if wrong >= 0 else 1
 
 
 if __name__ == "__main__":
