@@ -1108,7 +1108,6 @@ bool flue_pipe_of(const sess::J &p, NvFluePipe &o)
     o.sat = num(p.get("sat"), -1.0);
     o.vent = num(p.get("vent"));
     o.morph = num(p.get("morph")) != 0.0;
-    o.lip = num(p.get("lip"));
     return o.mouth > 0 && o.cutup > 0 && o.flue > 0;
 }
 

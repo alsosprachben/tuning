@@ -665,14 +665,6 @@ Geo geometry(const NvFlueStop &s, double f0, bool voice_lower, bool toe)
 // (the balance's: the voicer's toe open -- fluepipe_sim.VOICE_ISING False -- on this thread)
 thread_local bool g_toe_open = false;
 
-// THE UPPER LIP's ROUNDING (fluepipe_sim.split_width): the jet divided over its own spread and
-// the lip's radius together, in quadrature; 0 the sharp lip
-static double split_width(const NvFlueStop &s, const Geo &g, double b)
-{
-    const double r = s.lip * 2 * g.a;
-    return r > 0 ? std::sqrt(b * b + r * r) : b;
-}
-
 Geo geometry(const NvFlueStop &s, double f0)
 {
     return geometry(s, f0, s.voice_lower != 0, !g_toe_open);
@@ -822,7 +814,6 @@ Steady flue_steady(const NvFlueStop &s, double f0, double pressure, const vd *gu
     sections(g, L, secs, end);
     double B = g.B, W = g.W, h = g.h, Sm = B * W;
     double b = 0.4 * h + JET_SPREAD * W, y0 = s.offset * h;
-    const double bs = split_width(s, g, b);
     double uj = std::sqrt(2 * g.p / RHO);
     double dd = 4 / PI_ * std::sqrt(2 * h * W), kdrv = RHO * dd / Sm;
     double kv = 0.5 * RHO / ((ALPHA_VC * Sm) * (ALPHA_VC * Sm));
@@ -850,7 +841,7 @@ Steady flue_steady(const NvFlueStop &s, double f0, double pressure, const vd *gu
         }
         fft.synth(eh.data(), nh, eta.data(), work.data());
         for (int i = 0; i < npts; i++)
-            qin[i] = B * b * uj * (1 + std::tanh((eta[i] - y0) / bs));
+            qin[i] = B * b * uj * (1 + std::tanh((eta[i] - y0) / b));
         fft.synth(v.data(), nh, vt.data(), work.data());
         for (int i = 0; i < npts; i++)
             loss[i] = kv * (vt[i] * Sm) * std::fabs(vt[i] * Sm);
@@ -912,7 +903,6 @@ vd flue_morph(const NvFlueStop &to, const NvFlueStop &from, double f0, int steps
         mid.flue = from.flue + (to.flue - from.flue) * t;
         mid.pressure = from.pressure + (to.pressure - from.pressure) * t;
         mid.offset = from.offset + (to.offset - from.offset) * t;
-        mid.lip = from.lip + (to.lip - from.lip) * t;
         mid.halve = from.halve + (to.halve - from.halve) * t;
         Steady r = flue_steady(mid, f0, 0, x.empty() ? nullptr : &x);
         x = r.x;
@@ -1093,7 +1083,6 @@ void flue_onset(const NvFlueStop &s, double f0, const Steady &st, double secs, v
     sections(g, L, secs_, end);
     double B = g.B, W = g.W, h = g.h, Sm = B * W;
     double b = 0.4 * h + JET_SPREAD * W, y0 = s.offset * h;
-    const double bs = split_width(s, g, b);
     double dd = 4 / PI_ * std::sqrt(2 * h * W), kdrv = RHO * dd / Sm;
     double kv = 0.5 * RHO / ((ALPHA_VC * Sm) * (ALPHA_VC * Sm));
     double w = 2 * PI_ * fr;
@@ -1170,7 +1159,7 @@ void flue_onset(const NvFlueStop &s, double f0, const Steady &st, double secs, v
             }
             fft.synth(eh.data(), nh, xt.data(), work.data());
             for (int j = 0; j < npts; j++)
-                qin[j] = B * b * uj * (1 + std::tanh((xt[j] - y0) / bs));
+                qin[j] = B * b * uj * (1 + std::tanh((xt[j] - y0) / b));
             for (int j = 0; j < npts; j++)
                 q0 += qin[j];
             q0 /= npts;
@@ -1628,7 +1617,6 @@ void nv_ps_compose_flue(const NvFluePipe *p, const NvRankScale *r, double pressu
     o->mouths = p->mouths;
     o->vent = p->vent;
     o->mouths_from = r->mouths_from;
-    o->lip = p->lip;
 }
 
 void nv_ps_compose_reed(const NvReedPipe *p, const NvRankScale *r, double pressure, NvReedStop *o)
