@@ -12,6 +12,10 @@ key by key, re its own where its balance is held, the voicer's regulation over i
 the arithmetic organ_levels runs for GM 19's organ and Audsley's (--check: their
 tables, figure for figure), the device's nv_pb_level_rank (bit for bit).
 
+STEP 3, THE STOPS: describe_stops(organ) / compile_stops(stops) -- each tab a plain
+description (a rank, a mixture with its breaks, a celeste's detune, a borrowed rank's
+pipes, a tremulant, a coupler), each other's inverse for GM 19's organ and Audsley's.
+
 STEP 1, THE PIPE: voice_pipe(layers, f0) -- the one pipe at one key on its chest's wind,
 what a voicer's bench gives: does it speak its note, at what pitch, its harmonics, its
 level, and its dimensions there (the scale carried, the voicer's treble cut-up, the toe).
@@ -327,6 +331,157 @@ def balance_cases(spec_name):
     return out
 
 
+# ---- STEP 3, THE STOPS: the tabs of an organ, each a plain description ----
+# A stop is one tab of the stop word, in the organ's order. Its kind:
+#   "rank"      one rank: its class (the baked rank's; None the host's own), its pitch over
+#               the unison (2 a 4', 0.5 a 16'), a celeste's detune_cents, its gain, its
+#               compass (written keys, or None: every key), its division; and where it
+#               borrows another stop's pipes ("borrow": [that stop, semitones] -- a derived
+#               Grand Octave from the Grand Principal 16's pipes an octave up, or an
+#               Auxiliary Pedal stop on a manual stop's own)
+#   "mixture"   several pitches of one class (a Cornet, a Mixture): "pitches", and its
+#               "breaks" ([[from sounding Hz, pitches], ...]: the compositions by pitch)
+#   "tremulant" its divisions (the first tremulant's tremulant_divisions, the others
+#               tremulant_more's)
+#   "coupler"   a subdivision to a keyboard: from_divisions, to_keyboard, semis
+# describe_stops(host) and compile_stops(stops) are each other's inverse (--check: GM 19's
+# organ and Audsley's, figure for figure).
+STOP_KINDS = ("rank", "mixture", "tremulant", "coupler")
+
+
+def describe_stops(host):
+    """An organ class's tabs as stop descriptions, in its stop word's order."""
+    import tonelib as T
+    mix = dict(getattr(host, "mixture_compositions", None) or {})
+    pipes = dict(getattr(host, "rank_pipes", None) or {})
+    cpl = {c[0]: c for c in (getattr(host, "couplers", None) or ())}
+    more = dict(getattr(host, "tremulant_more", None) or ())
+    divs = dict(getattr(host, "rank_divisions", None) or {})
+    out = []
+    first_trem = True
+    for r in host.stop_ranks:
+        key, ratio, gain, rest = r[0], r[1], r[2], r[3:]
+        spec = rest[0] if rest else None
+        if len(rest) > 1 and rest[1]:
+            raise ValueError("%s: a flue-dynamic rank has no stop description" % key)
+        if len(rest) > 2 and rest[2] is not None:
+            raise ValueError("%s: a rank with its own pipe class has no stop description" % key)
+        d = dict(name=key, gain=gain, division=divs.get(key))
+        if ratio is None:
+            if key in cpl:
+                _n, fr, kb, semis = cpl[key]
+                d.update(kind="coupler", from_divisions=list(fr), to_keyboard=kb, semis=semis)
+            elif key in more:
+                d.update(kind="tremulant", divisions=list(more[key]))
+            elif first_trem:
+                td = getattr(host, "tremulant_divisions", ())
+                d.update(kind="tremulant", divisions=list(td) if td is not None else None)
+                first_trem = False
+            else:
+                raise ValueError("%s: a tab with no rank, neither coupler nor tremulant" % key)
+            out.append(d)
+            continue
+        d["rank"] = spec.__name__ if spec is not None else None
+        comp = rest[3] if len(rest) > 3 else None
+        d["compass"] = list(comp) if comp is not None else None
+        if isinstance(ratio, (list, tuple)):
+            d.update(kind="mixture", pitches=list(ratio))
+            if key in mix:
+                d["breaks"] = [[hz, list(rs)] for hz, rs in mix[key]]
+        else:
+            octs = round(math.log2(ratio)) if ratio >= 1 else -round(-math.log2(ratio))
+            nominal = ratio
+            cents = 1200 * math.log2(ratio)
+            # (a celeste: a few cents off an octave of the unison -- its tuning, its pipes the nominal's)
+            if 0.5 < abs(cents - 1200 * octs) < 30:
+                nominal = 2.0 ** octs
+            d.update(kind="rank", pitch=nominal, detune_cents=1200 * math.log2(ratio / nominal))
+        if key in pipes:
+            d["borrow"] = list(pipes[key])
+        out.append(d)
+    return out
+
+
+def compile_stops(stops):
+    """The organ class's fields for its stops: stop_ranks (the rank tuples, classes resolved
+    in tonelib), rank_divisions, mixture_compositions, rank_pipes, couplers,
+    tremulant_divisions, tremulant_more."""
+    import tonelib as T
+    ranks, divs, mix, pipes, cpl, more = [], {}, {}, {}, [], []
+    trem = None
+    for d in stops:
+        k = d["kind"]
+        if k not in STOP_KINDS:
+            raise ValueError("%s: a stop's kind is one of %s" % (d["name"], STOP_KINDS))
+        if d.get("division") is not None:
+            divs[d["name"]] = d["division"]
+        if k == "coupler":
+            ranks.append((d["name"], None, d.get("gain", 0.0)))
+            cpl.append((d["name"], tuple(d["from_divisions"]), d["to_keyboard"], d["semis"]))
+            continue
+        if k == "tremulant":
+            ranks.append((d["name"], None, d.get("gain", 0.0)))
+            if trem is None:
+                trem = (d["name"], tuple(d["divisions"]) if d["divisions"] is not None else None)
+            else:
+                more.append((d["name"], tuple(d["divisions"])))
+            continue
+        spec = getattr(T, d["rank"]) if d.get("rank") else None
+        if k == "mixture":
+            ratio = list(d["pitches"])
+            if d.get("breaks"):
+                mix[d["name"]] = tuple((hz, tuple(rs)) for hz, rs in d["breaks"])
+        else:
+            ratio = d["pitch"] * 2 ** (d.get("detune_cents", 0.0) / 1200.0) if d.get("detune_cents") else d["pitch"]
+        t = (d["name"], ratio, d["gain"])
+        comp = d.get("compass")
+        if comp is not None:
+            t += (spec, False, None, tuple(comp))
+        elif spec is not None:
+            t += (spec,)
+        ranks.append(t)
+        if d.get("borrow"):
+            pipes[d["name"]] = tuple(d["borrow"])
+    return dict(stop_ranks=ranks, rank_divisions=divs, mixture_compositions=mix, rank_pipes=pipes,
+                couplers=tuple(cpl), tremulant_divisions=trem[1] if trem else None, tremulant_more=tuple(more))
+
+
+def check_stops():
+    """compile_stops(describe_stops(organ)) is the organ's own, for GM 19's and Audsley's."""
+    import json
+    import tonelib as T
+    bad = 0
+    for host in (T.FlueOrganProperties, T.AudsleyOrganProperties):
+        st = describe_stops(host)
+        json.dumps(st)                                  # (a description is plain data: a file's)
+        got = compile_stops(st)
+        want = dict(stop_ranks=list(host.stop_ranks), rank_divisions=dict(host.rank_divisions or {}),
+                    mixture_compositions=dict(host.mixture_compositions or {}),
+                    rank_pipes=dict(getattr(host, "rank_pipes", None) or {}),
+                    couplers=tuple(getattr(host, "couplers", None) or ()),
+                    tremulant_divisions=getattr(host, "tremulant_divisions", None),
+                    tremulant_more=tuple(getattr(host, "tremulant_more", None) or ()))
+        if want["tremulant_divisions"] is not None:
+            want["tremulant_divisions"] = tuple(want["tremulant_divisions"])
+        want["stop_ranks"] = [tuple(r) for r in want["stop_ranks"]]
+        got["stop_ranks"] = [tuple(r) for r in got["stop_ranks"]]
+        diff = [f for f in want if want[f] != got[f]]
+        bad += bool(diff)
+        kinds = {}
+        for d in st:
+            kinds[d["kind"]] = kinds.get(d["kind"], 0) + 1
+        print("  %s stops of %s: %d tabs (%s)%s" % (
+            "ok   " if not diff else "WRONG", host.__name__, len(st),
+            ", ".join("%d %s" % (v, k) for k, v in kinds.items()),
+            ", compiled back figure for figure" if not diff else ": differs in " + ", ".join(diff)))
+        for f in diff:
+            if f == "stop_ranks":
+                for a, b in zip(want[f], got[f]):
+                    if a != b:
+                        print("    %r\n    %r" % (a, b))
+    return bad
+
+
 def check_plan():
     """rank_plan's anchors are the bake's own skeleton for every class of Audsley's organ
     (its bare tables), the celeste at its nominal pitch -- save the Pedal's 44-pipe
@@ -378,7 +533,7 @@ def main(argv):
         return
     if "--check-classes" in argv:
         os.environ["ORGAN_BUILD"] = "audsley"
-        sys.exit(1 if check_classes() else 0)
+        sys.exit(1 if check_classes() + check_stops() else 0)
     if "--check" in argv:
         import subprocess
         cls_bad = subprocess.run([sys.executable, os.path.abspath(__file__), "--check-classes"]).returncode
