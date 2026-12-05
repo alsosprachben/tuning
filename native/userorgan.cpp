@@ -17,6 +17,7 @@
 #include "session.h"
 
 #include <algorithm>
+#include <cmath>
 #include <cstdio>
 #include <cstring>
 #include <set>
@@ -993,4 +994,220 @@ extern "C" int nv_uorgan_voice_selftest(const char *export_path, const char *pai
     rep += std::to_string(n) + " ranks rebuilt\n";
     say(out, outlen, rep);
     return wrong;
+}
+
+// ---- A RANK VOICED AGAIN FROM ITS CONSTRUCTION (the builder card): a description's rank
+// "build" (organ_construct.organ_builds) and its organ's "voicing" -- the pipe composed with
+// its rank's scaling on its chest's wind, baked at its anchors (the two references apart:
+// morph's principal, the "modes" speech's reference), levelled with its regulation at its
+// level keys (a held rank: its bake as it is), and its pipe's simulated balance level ----
+namespace {
+
+sess::J rnum(double v) { return std::isfinite(v) ? sess::real(v) : sess::null(); }
+
+bool flue_pipe_of(const sess::J &p, NvFluePipe &o)
+{
+    o = NvFluePipe{};
+    const sess::J *d = p.get("d");
+    if (!d)
+        return false;
+    o.at_hz = num(p.get("at_hz"), NV_PS_REF_HZ);
+    o.d = d->d();
+    const sess::J *e = p.get("end");
+    const std::string en = e && e->is(sess::J::STR) ? e->s : "open";
+    o.end = en == "stopped" ? NV_PS_STOPPED : en == "chimney" ? NV_PS_CHIMNEY : en == "conical" ? NV_PS_CONICAL : NV_PS_OPEN;
+    if (const sess::J *c = p.get("chimney"); c && c->is(sess::J::ARR) && c->a.size() == 2) {
+        o.chim_l = c->a[0].d();
+        o.chim_r = c->a[1].d();
+    }
+    o.taper = num(p.get("taper"));
+    o.wood = num(p.get("wood")) != 0.0;
+    o.mouth = num(p.get("mouth"));
+    o.mouths = num(p.get("mouths"));
+    o.cutup = num(p.get("cutup"));
+    o.flue = num(p.get("flue"));
+    o.offset = num(p.get("offset"), 0.1);
+    o.sat = num(p.get("sat"), -1.0);
+    o.vent = num(p.get("vent"));
+    o.morph = num(p.get("morph")) != 0.0;
+    return o.mouth > 0 && o.cutup > 0 && o.flue > 0;
+}
+
+bool reed_pipe_of(const sess::J &p, NvReedPipe &o)
+{
+    o = NvReedPipe{};
+    const sess::J *f = p.get("form");
+    o.form = f && f->is(sess::J::STR) && f->s == "cylinder" ? NV_PS_CYLINDER : NV_PS_CONE;
+    o.at_hz = num(p.get("at_hz"), NV_PS_REF_HZ);
+    o.a_top = num(p.get("a_top"));
+    o.a_in = num(p.get("a_in"));
+    o.a_cyl = num(p.get("a_cyl"));
+    o.length = num(p.get("length"));
+    o.tune_to = num(p.get("tune_to"));
+    o.st_hilaire = num(p.get("st_hilaire"));
+    o.tongue_tune = num(p.get("tongue_tune"));
+    o.beat = num(p.get("beat"));
+    o.tongue_scale = num(p.get("tongue_scale"));
+    o.tune_tongue = num(p.get("tune_tongue")) != 0.0;
+    o.untuned = num(p.get("untuned")) != 0.0;
+    return o.length > 0;
+}
+
+void rank_scale_of(const sess::J *r, NvRankScale &o)
+{
+    o = NvRankScale{};
+    o.halve = r ? num(r->get("halve"), 17.0) : 17.0;
+    o.harmonic_from = r ? num(r->get("harmonic_from")) : 0.0;
+    o.mouths_from = r ? num(r->get("mouths_from")) : 0.0;
+    o.voice_lower = r ? num(r->get("voice_lower"), 1.0) != 0.0 : 1;
+}
+
+// layers (pipe_layers: kind, pipe, rank, chest) as a flat flue stop; false where not a flue
+bool flue_stop_of(const sess::J *lay, NvFlueStop &s)
+{
+    NvFluePipe p;
+    NvRankScale r;
+    const sess::J *pp = lay ? lay->get("pipe") : nullptr;
+    if (!pp || !flue_pipe_of(*pp, p))
+        return false;
+    rank_scale_of(lay->get("rank"), r);
+    const sess::J *ch = lay->get("chest");
+    nv_ps_compose_flue(&p, &r, ch ? num(ch->get("pressure")) : num(lay->get("pressure")), &s);
+    return true;
+}
+
+void put_pts(sess::J &o, const char *key, const NvBakedStop &t)
+{
+    sess::J a = sess::arr();
+    for (int i = 0; i < t.n_pts; i++) {
+        sess::J pt = sess::arr(), g = sess::arr();
+        pt.a.push_back(rnum(t.pts_hz[i]));
+        for (int h = 0; h < 32; h++)
+            g.a.push_back(rnum(t.pts_g[i][h]));
+        pt.a.push_back(g);
+        a.a.push_back(pt);
+    }
+    o.o[key] = a;
+}
+
+}  // namespace
+
+// build_json: the rank's build; voicing_json: its organ's voicing. out: JSON -- ok, points (its
+// tables, levelled), bare, speech_cycles, speech_exp, wind_a, wind_b, draw_at_unit, draw_exp,
+// balance_db, seconds -- or {"error"}. Returns 1 voiced, 0 not (out says why). Seconds of work:
+// a worker's, never the audio thread's
+extern "C" int nv_uorgan_rank_voice(const char *build_json, const char *voicing_json, char *out, int outlen,
+                                    void (*progress)(void *, double), void *ctx, const volatile int *cancel)
+{
+    sess::J b, v, o = sess::obj();
+    auto give = [&](int ok) {
+        const std::string s = sess::dump(o);
+        if (out && outlen > 0)
+            snprintf(out, (size_t)outlen, "%s", s.c_str());
+        return out && (int)s.size() < outlen ? ok : 0;
+    };
+    auto fail = [&](const std::string &why) {
+        o.o["error"] = sess::str(why);
+        return give(0);
+    };
+    if (!sess::parse(build_json ? build_json : "", b) || !b.is(sess::J::OBJ))
+        return fail("no build");
+    sess::parse(voicing_json ? voicing_json : "{}", v);
+    const sess::J *kind = b.get("kind"), *pipe = b.get("pipe"), *place = b.get("place");
+    if (!kind || !kind->is(sess::J::STR) || !pipe || !place)
+        return fail("a build needs kind, pipe and place");
+    const bool reed = kind->s == "reed";
+    NvRankScale rank;
+    rank_scale_of(b.get("rank"), rank);
+    const double pressure = num(b.get("pressure"));
+    const double ratio = num(place->get("ratio"), 1.0);
+    const sess::J *sp = place->get("speech");
+    const std::string speech = sp && sp->is(sess::J::STR) ? sp->s : reed ? "reed" : "modes";
+    // its anchors: the description's own (the tables it holds were baked there), else rank_plan's
+    double anc[8];
+    int na = 0;
+    if (const sess::J *an = place->get("anchors"); an && an->is(sess::J::ARR))
+        for (const sess::J &x : an->a)
+            if (na < 8)
+                anc[na++] = x.d();
+    if (!na) {
+        NvRankPlace pl{};
+        pl.ratio = ratio;
+        if (const sess::J *c = place->get("compass"); c && c->is(sess::J::ARR) && c->a.size() == 2) {
+            pl.lo = (int)c->a[0].d();
+            pl.hi = (int)c->a[1].d();
+        }
+        na = nv_pb_rank_anchors(&pl, anc, 8);
+    }
+    if (na < 1)
+        return fail("no anchors (a compass of more than 8 written Cs?)");
+    NvBakedStop bare{};
+    NvFluePipe fp{};
+    NvReedPipe rp{};
+    NvFlueStop mref{}, sref{};
+    const bool have_m = flue_stop_of(v.get("morph_ref"), mref), have_s = flue_stop_of(v.get("speech_ref"), sref);
+    if (reed) {
+        if (!reed_pipe_of(*pipe, rp))
+            return fail("a reed pipe needs its resonator's length");
+        NvReedStop s;
+        nv_ps_compose_reed(&rp, &rank, pressure, &s);
+        nv_ps_bake_reed(&s, ratio, anc, na, &bare, progress, ctx, cancel);
+    } else {
+        if (!flue_pipe_of(*pipe, fp))
+            return fail("a flue pipe needs its diameter, mouth, cut-up and windway");
+        NvFlueStop s;
+        nv_ps_compose_flue(&fp, &rank, pressure, &s);
+        const int spn = speech == "onset" ? 1 : speech == "modes" ? 2 : 0;
+        if (spn == 2 && !have_s)
+            return fail("a \"modes\" speech needs the organ's reference pipe");
+        // (its reference speech: the one its tables were scaled from where the build keeps it, else the organ's)
+        double rc = num(v.get("speech_cycles")), re = num(v.get("speech_exp"));
+        if (const sess::J *sr = place->get("speech_ref"); sr && sr->is(sess::J::ARR) && sr->a.size() == 2) {
+            rc = sr->a[0].d();
+            re = sr->a[1].d();
+        }
+        nv_ps_bake_flue2(&s, ratio, anc, na, spn, have_m ? &mref : nullptr, have_s ? &sref : nullptr, rc, re, &bare,
+                         progress, ctx, cancel);
+    }
+    if (cancel && *cancel)
+        return fail("cancelled");
+    if (!bare.ok || bare.n_pts < 1)
+        return fail("the pipe does not speak");
+    // ITS LEVEL: a held rank's bake as it is, else levelled at its keys with its regulation
+    NvBakedStop lev = bare;
+    if (num(b.get("held")) == 0.0) {
+        std::vector<int> keys;
+        if (const sess::J *k = b.get("level_keys"); k && k->is(sess::J::ARR))
+            for (const sess::J &x : k->a)
+                keys.push_back((int)x.d());
+        if (keys.empty())
+            keys = {48, 60, 72};
+        std::vector<double> rh, rd;
+        if (const sess::J *r = b.get("regulation"); r && r->is(sess::J::ARR))
+            for (const sess::J &x : r->a)
+                if (x.is(sess::J::ARR) && x.a.size() == 2) {
+                    rh.push_back(x.a[0].d());
+                    rd.push_back(x.a[1].d());
+                }
+        if (nv_pb_level_rank(&bare, ratio, keys.data(), (int)keys.size(), rh.empty() ? nullptr : rh.data(),
+                             rd.empty() ? nullptr : rd.data(), (int)rh.size(), &lev, nullptr) < 1)
+            return fail("its tables could not be levelled");
+    }
+    // ITS BALANCE LEVEL (the pipe's simulated level at C3 C4 C5, the toe open)
+    double bdb = 0.0;
+    const int bok = reed ? nv_pb_balance_reed(&rp, &rank, pressure, ratio, &bdb)
+                         : nv_pb_balance_flue(&fp, &rank, pressure, ratio, have_m ? &mref : nullptr, &bdb, cancel);
+    o.o["ok"] = sess::boolean(true);
+    put_pts(o, "points", lev);
+    put_pts(o, "bare", bare);
+    o.o["speech_cycles"] = rnum(bare.cycles);
+    o.o["speech_exp"] = rnum(bare.exp);
+    o.o["wind_a"] = rnum(bare.wind_a);
+    o.o["wind_b"] = rnum(bare.wind_b);
+    o.o["draw_at_unit"] = rnum(bare.draw_at_unit);
+    o.o["draw_exp"] = rnum(bare.draw_exp);
+    if (bok)
+        o.o["balance_db"] = rnum(bdb);
+    o.o["seconds"] = rnum(bare.seconds);
+    return give(1);
 }

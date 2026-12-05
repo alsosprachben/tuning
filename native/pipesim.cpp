@@ -1977,9 +1977,12 @@ void nv_ps_flue_speech(const NvFlueStop *s, double f0, double dt, double *rises,
 }
 
 // organ_bake.simulate (a flue), wind_response and organ_levels.simulate
-int nv_ps_bake_flue(const NvFlueStop *sp, double ratio, const double *anchors, int n_anch, int speech,
-                    const NvFlueStop *ref, double ref_cycles, double ref_exp, NvBakedStop *out,
-                    void (*progress)(void *, double), void *ctx, const volatile int *cancel)
+// (two references: a narrow pipe is reached from mref's solution, a "modes" speech scaled
+//  from sref's -- organ_bake's principal and the organ's reference class: GM 19's the same
+//  stop, Audsley's not)
+static int bake_flue2(const NvFlueStop *sp, double ratio, const double *anchors, int n_anch, int speech,
+                      const NvFlueStop *mref, const NvFlueStop *sref, double ref_cycles, double ref_exp,
+                      NvBakedStop *out, void (*progress)(void *, double), void *ctx, const volatile int *cancel)
 {
     auto t0 = std::chrono::steady_clock::now();
     Progress prog{progress, ctx};
@@ -1996,8 +1999,8 @@ int nv_ps_bake_flue(const NvFlueStop *sp, double ratio, const double *anchors, i
         lo = std::min(lo, f), hi = std::max(hi, f);
     double start = nearest_250(anc);
     vd g0;
-    if (s.morph && ref)
-        g0 = flue_morph(s, *ref, start);
+    if (s.morph && mref)
+        g0 = flue_morph(s, *mref, start);
     prog(0.05);
     Table tab = flue_sweep(s, lo * 0.97, hi * 1.03, start, g0.empty() ? nullptr : &g0, cancel);
     if (tab.empty() || (cancel && *cancel))
@@ -2012,11 +2015,11 @@ int nv_ps_bake_flue(const NvFlueStop *sp, double ratio, const double *anchors, i
             out->pts_g[i][k] = std::round(std::pow(10.0, st.db[k] / 20.0) * 1e5) / 1e5;
     }
     vd cyc, exps;
-    if (speech == 2 && ref) {
+    if (speech == 2 && sref) {
         for (double f0 : keys_hz) {
             if (f0 > top * 1.01)
                 continue;
-            auto mp = mode_times(*ref, f0), mf = mode_times(s, f0);
+            auto mp = mode_times(*sref, f0), mf = mode_times(s, f0);
             if (!mp.count(1) || !mf.count(1))
                 continue;
             cyc.push_back(ref_cycles * mf[1].first / mp[1].first);
@@ -2077,8 +2080,8 @@ int nv_ps_bake_flue(const NvFlueStop *sp, double ratio, const double *anchors, i
     }
     double lstart = nearest_250(fs);
     vd lg0;                 // (a narrow string reached from the principal here too: organ_bake._sweep)
-    if (s.morph && ref)
-        lg0 = flue_morph(s, *ref, lstart);
+    if (s.morph && mref)
+        lg0 = flue_morph(s, *mref, lstart);
     Table lt = flue_sweep(s, fs.front() * 0.97, fs.back() * 1.03, lstart, lg0.empty() ? nullptr : &lg0, cancel);
     if (lt.empty() || (cancel && *cancel))
         return 0;
@@ -2114,6 +2117,20 @@ int nv_ps_bake_flue(const NvFlueStop *sp, double ratio, const double *anchors, i
     out->ok = 1;
     out->seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
     return 1;
+}
+
+int nv_ps_bake_flue(const NvFlueStop *sp, double ratio, const double *anchors, int n_anch, int speech,
+                    const NvFlueStop *ref, double ref_cycles, double ref_exp, NvBakedStop *out,
+                    void (*progress)(void *, double), void *ctx, const volatile int *cancel)
+{
+    return bake_flue2(sp, ratio, anchors, n_anch, speech, ref, ref, ref_cycles, ref_exp, out, progress, ctx, cancel);
+}
+
+int nv_ps_bake_flue2(const NvFlueStop *sp, double ratio, const double *anchors, int n_anch, int speech,
+                     const NvFlueStop *mref, const NvFlueStop *sref, double ref_cycles, double ref_exp,
+                     NvBakedStop *out, void (*progress)(void *, double), void *ctx, const volatile int *cancel)
+{
+    return bake_flue2(sp, ratio, anchors, n_anch, speech, mref, sref, ref_cycles, ref_exp, out, progress, ctx, cancel);
 }
 
 // organ_bake._reed, wind_response and organ_levels.simulate for a reed

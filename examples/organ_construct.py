@@ -501,7 +501,7 @@ def _plain(v):
     return v
 
 
-def describe_organ(host):
+def describe_organ(host, build=True):
     """An organ class as a description: its console (CONSOLE_FIELDS, those it sets itself), its
     host's kind and own rank (the host is a rank too: its stop with no class of its own), each
     rank's kind and fields (RANK_FIELDS), its stops (describe_stops, each with its label, its
@@ -510,7 +510,7 @@ def describe_organ(host):
     kinds = {getattr(T, c): c for c in KINDS.values()}
 
     def kind_of(cls):
-        for b in cls.__mro__[1:]:
+        for b in cls.__mro__[1 if cls not in kinds else 0:]:     # (GM 19's own ranks are the kinds)
             if b in kinds:
                 return kinds[b]
         raise ValueError("%s: no kind among %s" % (cls.__name__, sorted(kinds.values())))
@@ -534,14 +534,105 @@ def describe_organ(host):
             cls = getattr(T, c)
             ranks[c] = dict(kind=kind_of(cls), **fields(cls))
     own = {k for k in vars(host) if not k.startswith("__")}
-    return dict(name=host.__name__, kind=kind_of(host) if host.__name__ not in KINDS.values() else host.__name__,
-                host_rank=fields(host) if own & set(RANK_FIELDS) else None,
+    voicing = None
+    if build and organ_spec_of(host):           # (each rank's construction: what the builder card voices)
+        builds, voicing = organ_builds(organ_spec_of(host))
+        for c, r in ranks.items():
+            if c in builds:
+                r["build"] = builds[c]
+    host_rank = fields(host) if own & set(RANK_FIELDS) else None
+    if host_rank is not None and voicing and host.__name__ in builds:
+        host_rank["build"] = builds[host.__name__]
+    return dict(name=host.__name__, voicing=voicing, kind=kind_of(host) if host.__name__ not in KINDS.values() else host.__name__,
+                host_rank=host_rank,
                 console=dict({f: _plain(vars(host)[f]) for f in CONSOLE_FIELDS if f in own},
                              # (the case's default place, resolved: the device has no class to ask)
                              rank_spatial_default=_plain(getattr(host, "rank_spatial_default", (0.0, 0.0)))),
                 ranks=ranks, stops=stops,
                 crescendo_order=_plain(getattr(host, "crescendo_order", None)) if "crescendo_order" in own else None,
                 stop_rows=_plain(getattr(host, "stop_rows", None)) if "stop_rows" in own else None)
+
+
+# ---- THE CONSTRUCTION IN THE DESCRIPTION (the builder card, Ben 2026-12-04: "are we going to
+# be able to change the voicing properties?"): each rank's pipe, scaling, chest, place,
+# regulation and balance beside its tables, so a device can voice it again ----
+SPEECH_OF = {True: "onset", "modes": "modes", "reed": "reed", False: "none", None: "none"}
+
+
+def organ_builds(spec_name):
+    """{class: build} for every simulated class of an organ (organ_specs), and the organ's
+    voicing (the references a rank is voiced against). A build: kind, pipe, rank, pressure
+    (pipe_layers.split of its stop), place (ratio as the bake read it -- organ_bake.rank_ratio,
+    a compound rank's first sub-rank's --, its compass, speech and the anchors its tables were
+    baked at), regulation ([[rank Hz, dB]], organ_regulate's), level_keys, held (tables by
+    ear: never levelled), balance ("reference", "sim" with the build's simulated level sim_db,
+    or a fixed dB re the reference's)."""
+    import importlib
+    import json
+    import tonelib as T
+    os.environ["ORGAN_BUILD"] = spec_name
+    import organ_bake as OB
+    import organ_levels as OL
+    import organ_specs as OS
+    if OB.SPEC is not OS.ORGANS[spec_name]:
+        OB = importlib.reload(OB)
+        OL = importlib.reload(OL)
+    spec = OS.ORGANS[spec_name]
+    cache = json.load(open(OB.CACHE)) if os.path.exists(OB.CACHE) else {}
+    host = getattr(T, spec["host"])
+    ranks = {r[0]: r for r in host.stop_ranks}
+    reg = OL.regulation()
+    bal = spec.get("balance_db") or {}
+
+    def layers(stop):
+        reed = stop.startswith("reed:")
+        return PL.split(R.STOPS[stop[5:]] if reed else F.STOPS[stop], "reed" if reed else "flue")
+
+    def cached(prefix, stop, tail):
+        keep, F.VOICE_ISING = F.VOICE_ISING, (False if prefix == "L|" else F.VOICE_ISING)
+        k = prefix + OB._key(F, stop) + tail
+        F.VOICE_ISING = keep
+        return cache.get(k)
+    out = {}
+    for n, (stop, rank, sp, _lvl) in spec["classes"].items():
+        lay = layers(stop)
+        r = ranks.get(rank)
+        comp = list(r[6]) if r is not None and len(r) > 6 and r[6] else None
+        b = dict(kind=lay["kind"], pipe=lay["pipe"], rank=lay["rank"], pressure=lay["chest"]["pressure"],
+                 place=dict(ratio=OB.rank_ratio(rank), compass=comp, speech=SPEECH_OF.get(sp, "none"),
+                            # (the bake's anchors: the bare tables' -- levelling grows more)
+                            anchors=[a for a, _ in OL.base_points(n)]),
+                 regulation=reg.get(n), level_keys=list(OL.level_keys(n)), held=n in OL.HELD)
+        if n == spec["reference_class"]:
+            b["balance"] = "reference"
+        elif n in bal:
+            b["balance"] = bal[n]
+        else:
+            b["balance"] = "sim"
+        b["sim_db"] = cached("L|", stop, rank)
+        if sp == "modes":                       # (the reference speech it was scaled from, as the bake's key has it)
+            pre = OB._key(F, stop) + n + "|ref"
+            want_c = getattr(T, n).speech_cycles   # (the one whose speech the organ holds, where the cache has several)
+            ks = [k for k in cache if k.startswith(pre)]
+            k = min(ks, key=lambda k: abs(cache[k].get("cycles", 0.0) - want_c)) if ks else None
+            if k:
+                c, e = k[len(pre):].split("|")[:2]
+                b["place"]["speech_ref"] = [float(c), float(e)]
+        out[n] = b
+    ref = spec["reference_class"]
+    pc = getattr(T, ref)
+    w = cached("W|", spec["classes"][ref][0], spec["classes"][ref][1] + json.dumps(F.PRESSURES))
+    voicing = dict(reference=ref, reference_db=spec["reference_db"],
+                   speech_ref=layers(spec["classes"][ref][0]), speech_cycles=pc.speech_cycles,
+                   speech_exp=pc.speech_harmonic_exp, morph_ref=PL.split(F.STOPS[REF_PIPE], "flue"),
+                   draw_unit=w["draw_at_unit"] if w else None)
+    return out, voicing
+
+
+def organ_spec_of(host):
+    """The organ_specs entry an organ class was built from (its name), or None."""
+    import organ_specs as OS
+    return next((k for k, v in OS.ORGANS.items() if v["host"] == host.__name__), None)
 
 
 def _tup(v):

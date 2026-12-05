@@ -129,6 +129,10 @@ typedef struct {
 int nv_ps_bake_flue(const NvFlueStop *s, double ratio, const double *anchors, int n_anch, int speech,
                     const NvFlueStop *ref, double ref_cycles, double ref_exp, NvBakedStop *out,
                     void (*progress)(void *, double), void *ctx, const volatile int *cancel);
+// ...with the two references apart (morph's, the "modes" speech's)
+int nv_ps_bake_flue2(const NvFlueStop *s, double ratio, const double *anchors, int n_anch, int speech,
+                     const NvFlueStop *mref, const NvFlueStop *sref, double ref_cycles, double ref_exp,
+                     NvBakedStop *out, void (*progress)(void *, double), void *ctx, const volatile int *cancel);
 int nv_ps_bake_reed(const NvReedStop *s, double ratio, const double *anchors, int n_anch, NvBakedStop *out,
                     void (*progress)(void *, double), void *ctx, const volatile int *cancel);
 
