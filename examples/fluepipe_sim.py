@@ -973,6 +973,7 @@ def onset(stop, f0, vel=100, secs=0.6, nh=16, npts=256, seed_rel=1e-3, steady_so
     # kicks the fundamental, hardly the upper modes): the flue pipe's start
     # (Verge et al. 1994). In the harmonics' rotating frame: 2 r1 u e^(-j m w t)
     mean_in = [0.0]
+    dj_lag = [None]
     q0_prev = 0.0
     use_pulse = ONSET_PULSE if pulse is None else pulse
     for i in range(n):
@@ -993,6 +994,16 @@ def onset(stop, f0, vel=100, secs=0.6, nh=16, npts=256, seed_rel=1e-3, steady_so
             rv = np.where(big, lh / np.where(big, Q, 1.0), rv)
         mean_in[0] = 0.0
         dj = drive(Q, t)
+        if JET_MODEL == "carried":
+            # THE JET'S OWN LAG: the drive at the lip is what left the flue a transit ago -- an amplitude cannot
+            # move it faster. (Taken at once, the pipe's instant answer Yrest dj(Q) is a loop without a delay:
+            # past ~4 kHz, where few modes lie under the harmonics, its gain passes 1 and the step blew up.)
+            if dj_lag[0] is None:
+                dj_lag[0] = dj
+            uj_now = math.sqrt(2 * max(g["p"] * (0.5 - 0.5 * math.cos(math.pi * min(t / rise, 1.0))), 1.0) / RHO)
+            tau_j = float(jet_march(m * w, h, uj_now, W)[1][0]) / w
+            dj_lag[0] = dj_lag[0] + (dj - dj_lag[0]) * (1.0 - math.exp(-dt / max(tau_j, dt)))
+            dj = dj_lag[0]
         den = 1.0 + Yrest * rv
         a = arot - r1 * rv / den
         fz = r1 * dj / den
