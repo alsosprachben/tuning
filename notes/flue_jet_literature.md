@@ -39,3 +39,19 @@ Why: the simulator forces W/h ~ 17 everywhere (h 0.023 mm at 8 kHz, Re ~ 50) bec
 - Pykett, Silbermann Principal 8: falls ~6 dB C to c4 (~1.5 dB/octave); Cavaille-Coll Montre nearly flat.
 
 Texts read: Price, Fletcher & Thwaites 1979, Fletcher 1976 (were in the session scratchpad, p/).
+
+## Working findings (2026-12-06)
+- A short windway (an organ's: about its metal's thickness long) gives a TOP-HAT jet, not the recorder's
+  Poiseuille/Bickley one. Rayleigh's slab jet, sinuous, spatial: (Om - K)^2 tanh K + Om^2 = 0, K = k l,
+  Om = w l / V (examples/jet_probe/slab.py). Thin-jet limit K^3 = -Om^2: u = 2 (w l V^2)^(1/3), growth
+  1.73 per radian of phase (exact: 1.5 at Om 0.001, 1.2 at 0.03, 1.0 at 0.1); this is Fletcher 1976's law.
+- The transit's phase over the cut-up is then theta^3 = pi^2 / I^2, I the ISING number: the voicers' rule
+  IS this jet's phase condition. Our fixed cp = 0.4 Uj cannot give it.
+- Thick windways on full chest wind need very high cut-ups at I = 2 (C4: W/h 8 -> W 26 mm). The measured
+  old pipes (Silbermann I ~ 3.0, Fisk ~ 2.6 on chest pressure) are regulated at the TOE: foot pressure
+  below chest pressure. Open-toe neo-Baroque pipes have thin flues (0.27 mm). The toe/flue pressure
+  divider is a missing variable above C4.
+- First probe (probe1.py: slab law in steady(), W from I = 2 at W/h 8): verge form silent everywhere;
+  the displacement ("nolle") form speaks at some keys only, 20-30 dB hotter: gain uncalibrated, and the
+  nonlinear cold start is the wrong tool for mapping. Next: the loop's LINEAR gain against form, sign,
+  W/h and I, to find the speaking region before any nonlinear solve.
