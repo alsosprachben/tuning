@@ -385,6 +385,15 @@ STOPS.update({
 # Piccolo 2 (harmonic from tenor C; its h3 had led, the marginal solve -- now it speaks on its own)
 for _k in ("a_majorflute8", "a_minorflute4", "a_orchflute4", "waldflute", "a_piccolo2"):
     STOPS[_k].update(cutup=0.60, offset=0.10, sat=2.0)
+# THE STOPPED FLUTES WITH THE LIP CENTRED (Ben 2026-12-05, flute_ear_takes --stopped: "They sound good"):
+# Pykett's measured Stopped Diapason (Walker 1858, mid-compass) has its 3rd harmonic about 15 dB under the
+# fundamental, the evens weak; at offset 1.0 ours were 19-27 dB under (the church Gedackt 27, dull) and the
+# Lieblichgedeckt 8's bass 5th harmonic rose to 4 dB under. Centred: the 3rd 14-16 dB under across the compass,
+# that 5th 22. The cut-up and the jet's swing kept (at swing 2 a stopped pipe's 3rd falls, and the
+# Lieblichgedeckt 8's treble went silent). The Bourdons not: theirs already 17-18 dB under, and Audsley's
+# falls silent centred. The Rohrflote is the church's Koppelflote 4 and Nazard
+for _k in ("gedakt", "rohrflute", "a_lgedeckt16", "a_lgedeckt8", "a_lflote4"):
+    STOPS[_k].update(offset=0.10)
 
 
 def geometry(stop, f0, toe=True):
