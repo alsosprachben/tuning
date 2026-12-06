@@ -44,6 +44,33 @@ CYMBALE_BREAKS = {"keys": [13, 18, 25, 30, 37, 42], "semitones_down": [5, 7, 5, 
                             "it in the reprises of seven keys and a fourth in those of five (octaves on the foundation)"}
 
 
+def fourniture_pipes(n=51):
+    """Art. 173: a Fourniture row's pipe (1 = its lowest C's) at each key 1..n -- keys 1-17 its pipes 1-17,
+    "ici le fa 6 précédent reprend" (key 18 its pipe 6) to the next mi 17 (key 29), the fa 6 again, then on."""
+    out, pipe = [], 0
+    for k in range(1, n + 1):
+        pipe = 6 if k in (18, 30) else pipe + 1
+        out.append(pipe)
+    return out
+
+
+def cymbale_pipes(row, n=51):
+    """Art. 175: a Cymbale row's pipe at each key, pipe 1 = the FIRST row's lowest C. Row 1: ut 1 - si 12, then
+    reprises from sol 8 (five keys) and from fa 6 (seven) in turn, the last carried on to the top. Row 2 the
+    fifth over it in the reprises of seven (and the first twelve keys), the fourth in those of five. Rows 3, 4:
+    rows 1, 2 an octave up."""
+    out, pipe, five = [], 0, False
+    starts = {13: (8, True), 18: (6, False), 25: (8, True), 30: (6, False), 37: (8, True), 42: (6, False)}
+    for k in range(1, n + 1):
+        if k in starts:
+            pipe, five = starts[k]
+        else:
+            pipe += 1
+        up = 12 * ((row - 1) // 2) + ((5 if five else 7) if row % 2 == 0 else 0)
+        out.append(pipe + up)
+    return out
+
+
 def spec():
     GO, POS, REC, PED = "Grand-orgue", "Positif", "Récit", "Pédale"
     man = "C1-D5, 51 notes"
@@ -136,6 +163,10 @@ def spec():
             metal="étain (fine tin) for Montre, Prestant, Doublette, Plein-jeu, reeds; étoffe (lead-rich) for bourdon trebles, mutations, Cornets, feet",
             not_found="metal thickness per pipe; toe holes; shallots and tongues; Cromorne and Voix humaine sizes (plates); Plein-jeu row "
                       "pitches (Pl. XVII: row 1 = 4' inferred); this organ's own scales (Lehn's survey, in print only); the church's reverberation"),
+        plein_jeu_pipes=dict(
+            note="each row's pipe number at keys 1-51; a Fourniture row's pipe 1 its own lowest C, a Cymbale row's the first "
+                 "Cymbale row's lowest C (arts 173, 175)",
+            fourniture=fourniture_pipes(), cymbale={str(r): cymbale_pipes(r) for r in (1, 2, 3, 4)}),
         divisions=[
             dict(name="Positif", keyboard=1, compass=man, place="Positif de dos, on the gallery rail"),
             dict(name="Grand-orgue", keyboard=2, compass=man, place="main case, west gallery; chest in two diatonic halves"),
