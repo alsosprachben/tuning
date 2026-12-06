@@ -327,6 +327,43 @@ _INWG = 249.09               # Pa an inch of water
 A_FIRST, A_SECOND, A_THIRD, A_PEDAL = 4.0 * _INWG, 3.0 * _INWG, 4.5 * _INWG, 5.0 * _INWG
 
 
+def bedos_stops(path=None):
+    """THE FRENCH ORGAN'S FLUE STOPS (examples/saint_guilhem_bedos.json, written by saint_guilhem_spec.py from
+    Dom Bédos): each one-rank flue stop of the specification as a construction here -- "sg_<division>_<name>"
+    -- its straight-line scale between his key 1 and key 49 at the organ's pitch, his mouth (a quarter of
+    the round), cut-up and windways, on the organ's one wind. Named where he leaves it to the voicer: the
+    windway's share of the diameter under his ceiling (0.015, as GM 19's), the lip's offset."""
+    import json
+    path = path or os.path.join(os.path.dirname(os.path.abspath(__file__)), "saint_guilhem_bedos.json")
+    d = json.load(open(path))
+    cv = d["conventions"]
+    c1 = 65.406 * cv["pitch_hz"] / 440.0                   # key 1, an 8' C at the organ's pitch
+    p = cv["wind_mm_water"] * 9.80665
+    ww = cv["windway_mm"]
+    out = {}
+    for st in d["stops"]:
+        if st["kind"] != "flue":
+            continue
+        f1 = c1 * 8.0 / st["footage"]
+        steps = [(c1 * 0.5 * 1.3, ww["16ft"] * 1e-3), (c1 * 1.3, ww["8ft"] * 1e-3), (1e9, ww["smaller"] * 1e-3)]
+        form = st["pipe_form"]
+        end = "chimney" if "himney" in form else "stopped" if form.startswith("stopped") else "open"
+        dm = st["diameters_mm"]
+        dm = dm.get("trebles", dm)
+        ks = sorted(int(k) for k in dm)
+        ka, kb = ks[0], max(k for k in ks if k <= 49)
+        s = dict(d_line=((dm[str(ka)] * 1e-3, f1 * 2 ** ((ka - 1) / 12.0)), (dm[str(kb)] * 1e-3, f1 * 2 ** ((kb - 1) / 12.0))),
+                 mouth=0.25, cutup=st["cutup_of_mouth_width"], flue=0.015, windway_max=steps, pressure=p, end=end,
+                 offset=1.0)
+        if end == "chimney":
+            s["chimney"] = (0.4, 0.25)                     # (Bédos: at most half the body's diameter; Audsley's 1/4, 0.4 L)
+        if "wood" in st["material"] and end == "open":
+            s["wood"] = True
+        key = "sg_%s_%s" % (st["division"][:3].lower().replace("é", "e"), "".join(c for c in st["name"].lower() if c.isalnum()))
+        out[key] = s
+    return out
+
+
 def _a_dc(d_in, footage, halve, semis=0.0):
     """d_c (m) from a pipe of d_in inches, the stop's lowest (or `semis` up) at
     `footage` feet."""
@@ -477,11 +514,22 @@ def geometry(stop, f0, toe=True):
     semitones from its C -- and its foot pressure p (the toe's: VOICE_ISING)."""
     s = STOPS[stop] if isinstance(stop, str) else stop
     semis = 12 * math.log2(f0 / 65.406)
-    d = s["d_c"] * 0.5 ** (semis / s["halve"])
+    if "d_line" in s:
+        # a STRAIGHT-LINE scale (Dom Bédos' diapason, art. 266): the diameter linear in the pipe's LENGTH
+        # between two pipes he gives -- (d, Hz) of the larger, (d, Hz) of the smaller; the line carried on past them
+        (da, fa), (db, fb) = s["d_line"]
+        d = db + (da - db) * (1.0 / f0 - 1.0 / fb) / (1.0 / fa - 1.0 / fb)
+        d = max(d, s.get("d_min", 0.6 * db))
+    else:
+        d = s["d_c"] * 0.5 ** (semis / s["halve"])
     a = d / 2
     B = s["mouth"] * math.pi * d
     W = s["cutup"] * B
     h = s["flue"] * d
+    if "windway_max" in s:
+        # the pipe maker's windway (Bédos art. 939: one ligne at 16', 3/4 at 8', half a ligne for smaller
+        # pipes, "narrowed in the voicing"): the widest the voicer starts from, (longest pipe's Hz, m) rows
+        h = min(h, next((hm for fm, hm in s["windway_max"] if f0 <= fm), s["windway_max"][-1][1]))
     if JET_MODEL == "carried":
         # the voicer's pipe: its windway never thinner than he can cut it, its cut-up the stop's share of
         # the mouth at every key, its toe closed where it would overblow
