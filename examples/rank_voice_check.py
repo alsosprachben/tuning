@@ -48,9 +48,9 @@ def db(x):
 
 # (ranks whose held tables are not their bake's, and why: the check says so, not WRONG)
 KNOWN = {"AudsleyFlautoDamoreProperties": "below tenor F# its tables are a copy of its F#'s (the simulator found "
-                                          "no fundamental at C2/C3): voiced again, the bake's own",
-         "AudsleyPiccoloProperties": "its lowest pipe (261.6 Hz) is a marginal solve, h2 over h1: the sweep's path "
-                                     "decides it (the 2026-12-04 Piccolo fix)"}
+                                          "no fundamental at C2/C3): voiced again, the bake's own"}
+# (the Piccolo was here until 2026-12-05 -- its lowest pipe a marginal solve; voiced as the
+#  literature's flute, the lip centred, it speaks on its own and reproduces to 0.00)
 
 
 def main(argv):

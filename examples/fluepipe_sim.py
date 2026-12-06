@@ -373,7 +373,10 @@ STOPS.update({
 # ETA_SAT's 3, as approved). At 1/3, offset 1.0, swing 3 these came out BRIGHTER than his
 # principals (middle C h2/h3/h4 -3/-10/-15 dB); now -32/-21/-47 (Claribel, Hohlflote measured:
 # h3 25-30 dB down). Audsley leaves these to the voicer: named, by ear.
-for _k in ("a_majorflute8", "a_minorflute4", "a_orchflute4"):
+# ...and the other open flutes, the same takes (Ben 2026-12-05, flute_ear_takes --flute: "Sounds
+# good"): the church's Waldflote 2 (its octave had led, the fundamental nearly gone) and Audsley's
+# Piccolo 2 (harmonic from tenor C; its h3 had led, the marginal solve -- now it speaks on its own)
+for _k in ("a_majorflute8", "a_minorflute4", "a_orchflute4", "waldflute", "a_piccolo2"):
     STOPS[_k].update(cutup=0.60, offset=0.10, sat=2.0)
 
 

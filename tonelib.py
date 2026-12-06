@@ -11702,7 +11702,7 @@ class OrganGedaktProperties(StoppedPipeProperties):
     wind_draw_exp = -1.5000
     max_harmonic = 32
     # LEVEL: where the console has it, set by ear (organ_bake re-holds it)
-    initial_gain = 0.07244243569     # (organ_bake: the organ's balance (organ_specs))
+    initial_gain = 0.07246053623     # (organ_bake: the organ's balance (organ_specs))
     # ITS SPEECH, SIMULATED (examples/organ_bake.py: the principal's scaled by
     # its modes' time constants (fluepipe_sim.mode_times), 17/18/20/22/24/26 cycles): periods of
     # its own pitch, how far its upper harmonics lead (rise ~ m^-exp), the
@@ -11837,7 +11837,7 @@ class OrganCromorneProperties(ReedOrganProperties):
     wind_draw_exp = -1.9917
     max_harmonic = 32
     # LEVEL: where the console has it, set by ear (organ_bake re-holds it)
-    initial_gain = 0.07108198848     # (organ_bake: the organ's balance (organ_specs))
+    initial_gain = 0.07108218034     # (organ_bake: the organ's balance (organ_specs))
     # ITS SPEECH, SIMULATED (examples/organ_bake.py: the tongue's attack in
     # reedpipe_sim, 12/4/6/11/23 cycles): periods of
     # its own pitch, how far its upper harmonics lead (rise ~ m^-exp), the
@@ -12212,7 +12212,7 @@ class OrganKoppelfluteProperties(OrganGedaktProperties):
     bore_corner_hz = 0.0
     # LEVEL BY THE PHYSICS: the simulated pipe's radiated level against the
     # simulated principal 8's on the same wind (organ_bake.sim_level)
-    initial_gain = 0.01860737801     # (organ_bake: the organ's balance (organ_specs))
+    initial_gain = 0.01860817432     # (organ_bake: the organ's balance (organ_specs))
     # ITS SPEECH, SIMULATED (examples/organ_bake.py: the principal's scaled by
     # its modes' time constants (fluepipe_sim.mode_times), 16/18/20/22/23/26 cycles): periods of
     # its own pitch, how far its upper harmonics lead (rise ~ m^-exp), the
@@ -12232,59 +12232,57 @@ class OrganWaldfluteProperties(OrganGedaktProperties):
     # the pipe's radiated power key by key, re its own where its balance was set): each
     # anchor's table at its level there, the tone the table it had
     mode_gains_points = (
-        (130.815, (0.836094, 0.586211, 0.302833, 0.172411, 0.096385, 0.0569882, 0.035442, 0.021588,
-                  0.0117388, 0.0055935, 0.0025584, 0.0014882, 0.0012207, 0.000903, 0.00051, 0.0002425,
-                  0.0001003, 0.0001421, 0.0001003, 9.2e-05, 0.0001338, 0.0001923, 0.0001589, 0.0001171,
-                  4.18e-05, 4.18e-05, 9.2e-05, 0.0001087, 8.36e-05, 5.02e-05, 1.67e-05, 1.67e-05)),
-        (207.6, (0.845648, 0.581256, 0.290463, 0.1614, 0.0878628, 0.0501047, 0.0313228, 0.0185197,
-                  0.0100209, 0.0048963, 0.0022325, 0.0013108, 0.0011332, 0.0008626, 0.0004989, 0.0002875,
-                  0.000186, 0.0002114, 0.0001268, 6.77e-05, 0.0001268, 0.0002283, 0.0001776, 0.0001438,
-                  5.92e-05, 3.38e-05, 7.61e-05, 0.0001015, 7.61e-05, 4.23e-05, 1.69e-05, 2.54e-05)),
-        (329.6, (0.732626, 0.495673, 0.238118, 0.12766, 0.0674528, 0.0370049, 0.0227407, 0.0134657,
-                  0.0075607, 0.0039195, 0.0017949, 0.0010843, 0.0009597, 0.0007253, 0.0004029, 0.0002491,
-                  0.0002637, 0.0002564, 0.0001612, 6.59e-05, 8.06e-05, 0.0001612, 0.0001392, 0.0001026,
-                  3.66e-05, 4.4e-05, 7.33e-05, 0.0001099, 8.06e-05, 4.4e-05, 0, 2.93e-05)),
-        (523.3, (0.698168, 0.470349, 0.213863, 0.106841, 0.0548551, 0.0295465, 0.0184875, 0.0119526,
-                  0.0074564, 0.004182, 0.0019828, 0.0012776, 0.0010961, 0.0008099, 0.0004398, 0.0001745,
-                  0.0002304, 0.0002025, 0.0001466, 6.98e-05, 9.08e-05, 0.0001396, 0.0001466, 9.77e-05,
-                  2.79e-05, 3.49e-05, 7.68e-05, 9.08e-05, 7.68e-05, 4.19e-05, 7e-06, 2.79e-05)),
-        (932.3, (0.692431, 0.479994, 0.188826, 0.0772061, 0.043637, 0.0266378, 0.018758, 0.0141741,
-                  0.0098671, 0.0059965, 0.0033237, 0.0020704, 0.0014264, 0.0009833, 0.0006163, 0.0002839,
-                  0.00018, 0.0001108, 8.31e-05, 6.92e-05, 0.0001177, 0.0001385, 0.0001177, 7.62e-05,
-                  2.77e-05, 4.85e-05, 8.31e-05, 9.69e-05, 6.92e-05, 3.46e-05, 6.9e-06, 3.46e-05)),
-        (2093.0, (1.69336, 1.06919, 0.184018, 0.0870727, 0.102618, 0.0472109, 0.0299217, 0.0354929,
-                  0.0173739, 0.0069428, 0.0043519, 0.0032682, 0.0014055, 0.0009991, 0.0009822, 0.0005249,
-                  0.0005249, 0.0002371, 0.0001355, 8.47e-05, 0.0001016, 0.0002201, 0.0001016, 8.47e-05,
-                  1.69e-05, 6.77e-05, 8.47e-05, 6.77e-05, 5.08e-05, 3.39e-05, 3.39e-05, 1.69e-05)),
-        (4186.0, (1.52408, 0.33039, 0.0249644, 0.0616185, 0.0361816, 0.0080319, 0.0068888, 0.0026976,
-                  0.0013259, 0.0009144, 0.0001067, 7.62e-05, 0.0002439, 6.1e-05, 0.0001067, 9.14e-05,
-                  9.14e-05, 3.05e-05, 4.57e-05, 3.05e-05, 6.1e-05, 6.1e-05, 3.05e-05, 1.52e-05, 1.52e-05,
-                  3.05e-05, 3.05e-05, 1.52e-05, 1.52e-05, 1.52e-05, 1.52e-05, 3.05e-05)),
-        (8372.16, (0.958884, 0.102342, 0.017701, 0.0392759, 0.0050821, 0.0045068, 0.0023972, 0.0001822,
-                  0.0005178, 2.88e-05, 0.0001438, 6.71e-05, 4.79e-05, 1.92e-05, 3.84e-05, 1.92e-05,
-                  2.88e-05, 9.6e-06, 9.6e-06, 9.6e-06, 1.92e-05, 9.6e-06, 9.6e-06, 9.6e-06, 9.6e-06,
-                  9.6e-06, 9.6e-06, 0, 0, 0, 0, 0)),
+        (130.815, (1.04264, 0.02763, 0.0939629, 0.0062246, 0.0166823, 0.000782, 0.0026275, 0.0001564,
+                  0.0004588, 2.09e-05, 0.0003336, 2.09e-05, 0.0001251, 2.09e-05, 8.34e-05, 1.04e-05,
+                  0.0001251, 1.04e-05, 4.17e-05, 2.09e-05, 7.3e-05, 1.04e-05, 4.17e-05, 2.09e-05,
+                  3.13e-05, 0, 5.21e-05, 1.04e-05, 1.04e-05, 1.04e-05, 3.13e-05, 0)),
+        (207.6, (0.901519, 0.0232141, 0.0779904, 0.0046879, 0.0128016, 0.0005499, 0.0018932, 0.0001082,
+                  0.0003426, 1.8e-05, 0.0002614, 1.8e-05, 0.0001352, 1.8e-05, 7.21e-05, 9e-06, 0.0001623,
+                  9e-06, 2.7e-05, 1.8e-05, 9.02e-05, 9e-06, 3.61e-05, 1.8e-05, 2.7e-05, 0, 4.51e-05,
+                  9e-06, 9e-06, 9e-06, 2.7e-05, 0)),
+        (329.6, (0.717269, 0.0178959, 0.0589021, 0.0031416, 0.0084423, 0.0003371, 0.0011476, 6.46e-05,
+                  0.0002295, 2.15e-05, 0.0002008, 1.43e-05, 0.0001291, 2.15e-05, 7.17e-05, 7.2e-06,
+                  0.0001435, 1.43e-05, 2.15e-05, 7.2e-06, 6.46e-05, 7.2e-06, 2.87e-05, 7.2e-06, 2.15e-05,
+                  0, 4.3e-05, 7.2e-06, 7.2e-06, 7.2e-06, 2.87e-05, 0)),
+        (523.3, (0.592242, 0.014279, 0.0455553, 0.0021498, 0.0053539, 0.0002132, 0.0007225, 4.15e-05,
+                  0.0001718, 1.78e-05, 0.0001895, 1.18e-05, 0.0001244, 2.37e-05, 7.11e-05, 5.9e-06,
+                  9.48e-05, 5.9e-06, 1.78e-05, 5.9e-06, 4.74e-05, 0, 2.37e-05, 1.18e-05, 1.78e-05, 0,
+                  3.55e-05, 5.9e-06, 5.9e-06, 5.9e-06, 1.78e-05, 0)),
+        (932.3, (0.46953, 0.0107522, 0.032205, 0.0013335, 0.0028125, 0.0001315, 0.0005071, 3.29e-05,
+                  0.0001268, 1.41e-05, 0.0001972, 9.4e-06, 9.39e-05, 9.4e-06, 4.7e-05, 4.7e-06, 7.51e-05,
+                  4.7e-06, 1.41e-05, 4.7e-06, 4.23e-05, 4.7e-06, 1.88e-05, 4.7e-06, 1.41e-05, 0,
+                  2.82e-05, 0, 4.7e-06, 4.7e-06, 1.41e-05, 0)),
+        (2093.0, (1.08278, 0.0214824, 0.0555683, 0.0025229, 0.0056413, 0.0004331, 0.0018516, 0.0001191,
+                  0.0002274, 1.08e-05, 0.000314, 1.08e-05, 0.0001732, 1.08e-05, 9.75e-05, 0, 0.0001516,
+                  1.08e-05, 3.25e-05, 1.08e-05, 7.58e-05, 0, 4.33e-05, 1.08e-05, 2.17e-05, 0, 5.41e-05,
+                  0, 1.08e-05, 0, 3.25e-05, 0)),
+        (4186.0, (0.679894, 0.0086754, 0.0266042, 0.0018289, 0.0052556, 0.0004759, 0.0010674, 5.44e-05,
+                  7.48e-05, 6.8e-06, 0.0001564, 0, 8.16e-05, 0, 4.08e-05, 0, 6.8e-05, 0, 1.36e-05, 0,
+                  2.72e-05, 0, 2.04e-05, 0, 6.8e-06, 0, 2.04e-05, 0, 6.8e-06, 0, 6.8e-06, 0)),
+        (8372.16, (0.761835, 0.0050053, 0.0307781, 0.0026131, 0.0061556, 0.0003809, 0.0011351, 7.62e-05,
+                  6.09e-05, 1.52e-05, 8.38e-05, 0, 4.57e-05, 0, 1.52e-05, 0, 3.05e-05, 0, 7.6e-06, 0,
+                  1.52e-05, 0, 7.6e-06, 0, 7.6e-06, 0, 7.6e-06, 0, 0, 0, 7.6e-06, 0)),
     )
     mode_gains = mode_gains_points[-1][1]      # (series_volume's switch; the treble's)
     mode_gains_low = None
     # ITS WIND, SIMULATED (examples/organ_bake.py --wind: the pipe at 0.75-1.25 x
     # its voiced pressure): pitch ~ p^a, level ~ p^b about the voiced point, and
     # its draw (the windway's flow) in units of the principal 8's middle C, ~ (f/261.6)^e
-    wind_pitch_exp = 0.01856
-    wind_level_exp = 0.4974
-    wind_draw_units = 0.651626
+    wind_pitch_exp = 0.02550
+    wind_level_exp = 0.6612
+    wind_draw_units = 0.58231
     wind_draw_exp = -1.6667
     max_harmonic = 32
     bore_corner_hz = 0.0
     # LEVEL BY THE PHYSICS: the simulated pipe's radiated level against the
     # simulated principal 8's on the same wind (organ_bake.sim_level)
-    initial_gain = 0.02868079394     # (organ_bake: the organ's balance (organ_specs))
+    initial_gain = 0.04878149052     # (organ_bake: the organ's balance (organ_specs))
     # ITS SPEECH, SIMULATED (examples/organ_bake.py: the principal's scaled by
-    # its modes' time constants (fluepipe_sim.mode_times), 15/16/17/18/18 cycles): periods of
+    # its modes' time constants (fluepipe_sim.mode_times), 15/16/17/17/17 cycles): periods of
     # its own pitch, how far its upper harmonics lead (rise ~ m^-exp), the
     # pallet's floor
-    speech_cycles = 17.08
-    speech_harmonic_exp = 1.180
+    speech_cycles = 16.78
+    speech_harmonic_exp = 1.184
     attack_time = 0.004
     rank_speech = True
 
@@ -12345,7 +12343,7 @@ class OrganNazardProperties(OrganGedaktProperties):
     bore_corner_hz = 0.0
     # LEVEL BY THE PHYSICS: the simulated pipe's radiated level against the
     # simulated principal 8's on the same wind (organ_bake.sim_level)
-    initial_gain = 0.03073917422     # (organ_bake: the organ's balance (organ_specs))
+    initial_gain = 0.03073956987     # (organ_bake: the organ's balance (organ_specs))
     # ITS SPEECH, SIMULATED (examples/organ_bake.py: the principal's scaled by
     # its modes' time constants (fluepipe_sim.mode_times), 17/19/21/23/25/28 cycles): periods of
     # its own pitch, how far its upper harmonics lead (rise ~ m^-exp), the
@@ -12411,7 +12409,7 @@ class OrganTierceProperties(OrganGedaktProperties):
     bore_corner_hz = 0.0
     # LEVEL BY THE PHYSICS: the simulated pipe's radiated level against the
     # simulated principal 8's on the same wind (organ_bake.sim_level)
-    initial_gain = 0.03809746112     # (organ_bake: the organ's balance (organ_specs))
+    initial_gain = 0.03809751546     # (organ_bake: the organ's balance (organ_specs))
     # ITS SPEECH, SIMULATED (examples/organ_bake.py: the principal's scaled by
     # its modes' time constants (fluepipe_sim.mode_times), 20/22/24/25/27 cycles): periods of
     # its own pitch, how far its upper harmonics lead (rise ~ m^-exp), the
@@ -14624,51 +14622,51 @@ class AudsleyPiccoloProperties(OrganGedaktProperties):
     # the pipe's radiated power key by key, re its own where its balance was set): each
     # anchor's table at its level there, the tone the table it had
     mode_gains_points = (
-        (130.815, (0.538416, 1.13565, 0.938809, 0.494309, 0.220939, 0.0890325, 0.0508803, 0.0859474,
-                  0.143009, 0.131912, 0.0817585, 0.0767512, 0.0654983, 0.052011, 0.0326926, 0.0443332,
-                  0.0203306, 0.0096592, 0.0119259, 0.0145588, 0.0158402, 0.0195607, 0.0307328, 0.0685781,
-                  0.0315458, 0.0164755, 0.0094438, 0.0063641, 0.0077263, 0.0193614, 0.0573736, 0.0437032)),
-        (261.63, (0.665685, 1.4041, 1.16072, 0.611152, 0.273164, 0.110078, 0.0629073, 0.106263, 0.176813,
-                  0.163093, 0.101084, 0.0948935, 0.0809806, 0.0643052, 0.0404204, 0.0548125, 0.0251363,
-                  0.0119424, 0.0147449, 0.0180001, 0.0195845, 0.0241844, 0.0379973, 0.0847883, 0.0390025,
-                  0.02037, 0.0116761, 0.0078684, 0.0095526, 0.023938, 0.0709354, 0.0540337)),
-        (523.26, (1.42333, 1.4125, 0.869443, 0.535913, 0.365996, 0.22799, 0.133309, 0.083877, 0.0572607,
-                  0.0404654, 0.0286517, 0.0198555, 0.0132797, 0.0083834, 0.004939, 0.0031456, 0.0023343,
-                  0.0020211, 0.0016653, 0.0011244, 0.0005836, 0.000185, 0.0003274, 0.0004128, 0.0004412,
-                  0.0003416, 0.0002135, 7.12e-05, 0.0001139, 0.0001993, 0.0002135, 0.0003416)),
-        (1046.52, (1.44865, 1.56726, 0.977098, 0.478778, 0.274461, 0.177879, 0.119586, 0.0874838,
-                  0.0706795, 0.0590903, 0.0478343, 0.0372013, 0.0276836, 0.019325, 0.0126032, 0.0078372,
-                  0.0051862, 0.003781, 0.0029263, 0.0022454, 0.001579, 0.0009996, 0.0005505, 0.0003042,
-                  0.0002028, 0.0001594, 0.0001159, 0.0001159, 0.0001738, 0.0002463, 0.0002463, 0.0003187)),
-        (2093.04, (2.00924, 2.7846, 0.989066, 0.216495, 0.217279, 0.240907, 0.154872, 0.0653604,
-                  0.0859953, 0.092686, 0.0535863, 0.0237492, 0.0191681, 0.0173799, 0.0125979, 0.0070323,
-                  0.0051035, 0.0039984, 0.0026723, 0.001527, 0.0012457, 0.001085, 0.000864, 0.0007434,
-                  0.0004822, 0.0003617, 0.0001607, 8.04e-05, 8.04e-05, 0.0001005, 8.04e-05, 0.0001406)),
-        (4186.08, (1.44363, 1.06059, 0.0961744, 0.0653385, 0.0778836, 0.0385159, 0.0127617, 0.0167461,
-                  0.0093836, 0.0021799, 0.0021943, 0.0018478, 0.0003753, 0.0001011, 8.66e-05, 7.22e-05,
-                  0.0001299, 4.33e-05, 4.33e-05, 4.33e-05, 2.89e-05, 8.66e-05, 2.89e-05, 4.33e-05, 0,
-                  2.89e-05, 1.44e-05, 1.44e-05, 2.89e-05, 1.44e-05, 2.89e-05, 0)),
-        (8372.16, (0.793692, 0.123618, 0.0128499, 0.0313588, 0.009056, 0.0028573, 0.0012699, 0.0003968,
-                  0.000127, 9.52e-05, 8.73e-05, 7.9e-06, 3.17e-05, 0, 3.97e-05, 7.9e-06, 1.59e-05,
-                  7.9e-06, 7.9e-06, 0, 7.9e-06, 0, 7.9e-06, 0, 7.9e-06, 0, 0, 0, 7.9e-06, 0, 0, 0)),
+        (130.815, (2.92118, 0.0855031, 0.191776, 0.0154239, 0.0949677, 0.0038852, 0.0051121, 0.0004966,
+                  0.0048492, 0.0002629, 0.0006427, 8.76e-05, 0.0007011, 5.84e-05, 0.0003505, 5.84e-05,
+                  0.0002045, 2.92e-05, 0.0002629, 2.92e-05, 8.76e-05, 2.92e-05, 0.0002629, 2.92e-05,
+                  5.84e-05, 2.92e-05, 0.0002337, 2.92e-05, 2.92e-05, 2.92e-05, 0.0001753, 2.92e-05)),
+        (261.63, (2.66636, 0.0756979, 0.167901, 0.0124252, 0.0636993, 0.002693, 0.0023997, 0.0002666,
+                  0.0030396, 0.00016, 0.0006133, 8e-05, 0.0005066, 5.33e-05, 0.0004266, 5.33e-05,
+                  0.0002133, 2.67e-05, 0.0003733, 5.33e-05, 0.0001067, 2.67e-05, 0.00032, 2.67e-05,
+                  5.33e-05, 2.67e-05, 0.0002133, 2.67e-05, 2.67e-05, 2.67e-05, 0.0001333, 2.67e-05)),
+        (523.26, (1.63759, 0.0481779, 0.126618, 0.0085318, 0.0215671, 0.0012609, 0.000655, 9.83e-05,
+                  0.0010972, 6.55e-05, 0.0003766, 4.91e-05, 0.0002293, 1.64e-05, 0.000262, 3.28e-05,
+                  9.83e-05, 1.64e-05, 0.0001965, 1.64e-05, 4.91e-05, 1.64e-05, 0.0001474, 1.64e-05,
+                  1.64e-05, 1.64e-05, 0.0001146, 1.64e-05, 1.64e-05, 1.64e-05, 8.19e-05, 0)),
+        (1046.52, (2.48906, 0.070739, 0.175902, 0.0105038, 0.0194146, 0.001145, 0.0011201, 7.47e-05,
+                  0.0010205, 4.98e-05, 0.0007218, 7.47e-05, 0.0003734, 2.49e-05, 0.0003982, 4.98e-05,
+                  0.0001742, 2.49e-05, 0.0002489, 2.49e-05, 4.98e-05, 2.49e-05, 0.0002489, 2.49e-05,
+                  2.49e-05, 2.49e-05, 0.0001991, 0, 2.49e-05, 2.49e-05, 9.96e-05, 0)),
+        (2093.04, (1.61644, 0.0433691, 0.0982634, 0.0053827, 0.00944, 0.0006951, 0.0011962, 9.7e-05,
+                  0.0006627, 1.62e-05, 0.0004849, 3.23e-05, 0.000194, 0, 0.0002263, 1.62e-05, 8.08e-05,
+                  0, 0.0001616, 1.62e-05, 3.23e-05, 0, 0.0001293, 0, 1.62e-05, 0, 9.7e-05, 0, 1.62e-05,
+                  0, 4.85e-05, 0)),
+        (4186.08, (1.41638, 0.0307071, 0.0616974, 0.0042633, 0.0100138, 0.0009065, 0.0013597, 0.0001841,
+                  0.0004957, 1.42e-05, 0.0003116, 1.42e-05, 0.0001275, 0, 0.0001558, 0, 4.25e-05, 0,
+                  9.91e-05, 0, 1.42e-05, 0, 7.08e-05, 0, 1.42e-05, 0, 4.25e-05, 0, 1.42e-05, 0, 1.42e-05,
+                  0)),
+        (8372.16, (0.765533, 0.0077625, 0.0262884, 0.0021894, 0.0076017, 0.0004593, 0.0005053, 8.42e-05,
+                  0.0002067, 7.7e-06, 9.19e-05, 0, 3.06e-05, 0, 4.59e-05, 0, 1.53e-05, 0, 2.3e-05, 0,
+                  7.7e-06, 0, 1.53e-05, 0, 7.7e-06, 0, 7.7e-06, 0, 0, 0, 7.7e-06, 0)),
     )
     mode_gains = mode_gains_points[-1][1]
     mode_gains_low = None
     # ITS WIND, SIMULATED (examples/organ_bake.py --wind: the pipe at 0.75-1.25 x
     # its voiced pressure): pitch ~ p^a, level ~ p^b about the voiced point, and
     # its draw (the windway's flow) in units of the principal 8's middle C, ~ (f/261.6)^e
-    wind_pitch_exp = 0.01011
-    wind_level_exp = 0.5559
+    wind_pitch_exp = 0.01181
+    wind_level_exp = 0.5050
     wind_draw_units = 0.477843
     wind_draw_exp = -1.7059
     # ITS SPEECH, SIMULATED (examples/organ_bake.py: the principal's scaled by
-    # its modes' time constants (fluepipe_sim.mode_times), 20/26/30/34/37 cycles): periods of
+    # its modes' time constants (fluepipe_sim.mode_times), 18/24/27/30/32 cycles): periods of
     # its own pitch, how far its upper harmonics lead (rise ~ m^-exp), the
     # pallet's floor
-    speech_cycles = 29.86
-    speech_harmonic_exp = 1.114
+    speech_cycles = 26.78
+    speech_harmonic_exp = -0.011
     attack_time = 0.004
-    initial_gain = 0.003153933558     # (organ_bake: the organ's balance (organ_specs))
+    initial_gain = 0.006849159435     # (organ_bake: the organ's balance (organ_specs))
 
 
 class AudsleyOboeProperties(OrganOboeProperties):
