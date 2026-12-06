@@ -158,6 +158,38 @@ JET_SIGN = 1.0
 
 
 _MARCH = {}
+_CUTCAP = {}
+CUT_PHASE_MAX = 3.0           # (the principal's own where its toe holds it, C2: 2.95)
+
+
+def _cut_phase(h, p, W, f0):
+    """the fundamental's wave's phase at the lip (rad after the flue), the pipe at rest: the sheet broken
+    only of itself"""
+    import jetwave as JW
+    u3 = float("%.3g" % math.sqrt(2 * p / RHO))
+    xb = JW.natural_break(h, u3, W) if JET_BREAKS else None
+    return float(JW.march(np.array([2 * math.pi * f0]), h, u3, W, xb=xb)[1][0])
+
+
+def _cut_cap(h, p, W, f0):
+    """the highest cut-up, at most W, whose jet brings the wave to the lip within CUT_PHASE_MAX (bisection)"""
+    key = (h, p, W, f0, CUT_PHASE_MAX, JET_BREAKS)
+    r = _CUTCAP.get(key)
+    if r is None:
+        if len(_CUTCAP) > 4000:
+            _CUTCAP.clear()
+        r = W
+        if _cut_phase(h, p, W, f0) > CUT_PHASE_MAX:
+            lo, hi = 0.05 * W, W
+            for _ in range(40):
+                mid = 0.5 * (lo + hi)
+                if _cut_phase(h, p, mid, f0) > CUT_PHASE_MAX:
+                    hi = mid
+                else:
+                    lo = mid
+            r = lo
+        _CUTCAP[key] = r
+    return r
 
 
 def jet_march(mw, h, uj, W, xb=None):
@@ -567,6 +599,14 @@ def geometry(stop, f0, toe=True):
         # the mouth at every key, its toe closed where it would overblow
         h = max(h, s.get("windway_min", WINDWAY_MIN_M))
         p = s["pressure"]
+        # ...its mouth no higher than the full wind's jet can cross in time: where the wave would reach the
+        # lip more than CUT_PHASE_MAX rad after the flue the pipe speaks late -- flat of its own resonance,
+        # weak, then not at all (Audsley's Bourdon, cut 0.7: 40-70 cents flat from C3 up and lost to the
+        # solver, 2026-12-06) -- and the voicer has cut it lower, as he does every treble. Where he has, the
+        # toe is left open: he lowered the mouth to take the wind
+        wcap = _cut_cap(h, p, W, f0)
+        if wcap < W:
+            W, toe = wcap, False
         if toe:
             i0 = math.sqrt(2 * p * h / (RHO * W ** 3)) / f0
             it = s.get("ising", VOICE_ISING_MAX)

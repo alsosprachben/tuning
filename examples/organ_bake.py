@@ -92,7 +92,7 @@ def _key(F, stop, before_rev=False):
             import jetwave as JW
             consts = consts + (F.JET_MODEL, F.JET_WAVE_SAT, F.JET_FLOW_G, F.JET_WAVE_G, F.LIP_IN_JET, F.WINDWAY_MIN_M,
                                F.VOICE_ISING_MAX, JW.NU, JW.WINDWAY_LEN,
-                               JW.SHEAR_K, JW.TURB_RE, JW.TURB_SPREAD, F.JET_BREAKS, JW.BREAK_AT, JW.TRANS_N, F.LIP_SHARE, F.WAVE_CEILING)
+                               JW.SHEAR_K, JW.TURB_RE, JW.TURB_SPREAD, F.JET_BREAKS, JW.BREAK_AT, JW.TRANS_N, F.LIP_SHARE, F.WAVE_CEILING, F.CUT_PHASE_MAX)
     if s.get("harmonic_from"):              # (a harmonic pipe's vent: only its keys carry it)
         consts = consts + (F.VENT_AT, F.VENT_DIAMETER, F.VENT_WALL_M)
     return json.dumps([stop, sorted(s.items()), consts])
@@ -139,7 +139,10 @@ def simulate(name, cache):
         return out
     for f0 in [f for f in keys_hz if f <= top * 1.01]:
         st = F.at(tab, f0)
-        tt, env, fr = F.onset(stop, f0, steady_sol=st, secs=max(0.5, 60.0 / f0))
+        # (the carried jet's top pipes speak: half a second of an 8 kHz pipe is 4000 periods, a quarter of an
+        #  hour of steps -- the wind's rise and 250 periods there)
+        secs = max(0.5, 60.0 / f0) if F.JET_MODEL != "carried" else min(max(0.5, 60.0 / f0), 0.08 + 250.0 / f0)
+        tt, env, fr = F.onset(stop, f0, steady_sol=st, secs=secs)
         sf = F.speech_fit(tt, env, fr, nfit=3)
         if sf["wobble"] > SETTLED_WOBBLE:
             print("    %s %.1f Hz: not settled (its fundamental wobbles %.0f %%): left out" % (name, f0, 100 * sf["wobble"]),
