@@ -163,3 +163,23 @@ Ours on the spread jet, each wave held by itself and the longer ones (WAVE_CEILI
 periods at C2 / C3 / C4 / C7, the ground tone climbing about 2.4 dB a period at C2 -- inside the measured range.
 The fault left: at C2 the TWELFTH leads the start (peaking 3 dB over its steady level, periods 8-24), where
 measured open pipes lead on the octave.
+
+## Nicking, as the sheet turbulent from the flue (tried 2026-12-06, not yet in the model)
+
+A nicked languid breaks the sheet into streaks at the flue: in the model, the sheet's own break-up brought to the
+flue (natural_break x 0). The principal, against the sheet breaking of itself (x 1):
+- C2: harmonics 5-16 down 2-7 dB (h7 -28 -> -34, h14 -44 -> -51); the start 33 -> 44 periods.
+- C4: the same, 2-7 dB (h7 -35 -> -39, h14 -48 -> -55); the start 26 -> 31 periods.
+- C6: the other way, harmonics 6-16 UP 3-8 dB; the start 23.5 -> 25 periods.
+- Level, octave and twelfth unchanged everywhere.
+The bass and middle agree with the literature (nicking costs 2-8 dB above the fundamental, the speech slower and
+cleaner); the treble's sign does not -- to look at before it becomes a stop's variable ("nicking", 0-1, the share
+of the natural distance taken away).
+
+## The foot's pressure overshoot (tried 2026-12-06, not in the model)
+
+The wind arriving at twice its steady pressure and settling in 0.1 s (Fletcher 1976 measured several times the
+steady pressure after an abrupt pallet): C2 starts on its OCTAVE (h2 leads the ground tone by 20-30 dB over
+periods 8-12, the twelfth held back) instead of the twelfth, 38 periods to 90 % against 33. x1.5: the octave
+and twelfth together. The renderer's speech is a smooth ramp a harmonic (the upper ones sooner, m^-exp): a
+burst above the steady level cannot be played yet -- for the native port's start shapes.
