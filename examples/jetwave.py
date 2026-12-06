@@ -25,7 +25,7 @@ SHEAR_K = 7.0                   # d(delta^2)/dx = SHEAR_K nu / V (an erf layer 2
 TURB_RE = (1500.0, 4000.0)      # the jet's Reynolds number V h / nu where it begins / is fully turbulent
 TRANS_N = 6.0                   # the sheet turbulent where its most amplified wave has grown e^this (natural_break)
 BREAK_AT = 1.0                  # the wave's height over the shear thickness where the sheet rolls up
-TURB_SPREAD = 0.05              # a turbulent jet's shear thickness per metre travelled (Fletcher's ~5 degrees)
+TURB_SPREAD = 0.15              # a turbulent jet's shear thickness per metre travelled (Fletcher's ~5 degrees)
 
 _T = None
 
@@ -117,20 +117,38 @@ def state(x, h, V0, nu=NU, xb=None):
     return V, l, d, l * f0 * (V0 / V) ** 2, r
 
 
+_GROW = {}
+
+
+def _growth(w1, h, V0, W, n, nu):
+    """the fundamental's growth exponent and the shear thickness along the unbroken sheet, remembered"""
+    key = (round(float(w1), 6), h, V0, W, n, nu)
+    r = _GROW.get(key)
+    if r is None:
+        if len(_GROW) > 4000:
+            _GROW.clear()
+        gro, gs, ds = 0.0, [], []
+        for i in range(n):
+            V, l, d, lJ, rr = state((i + 0.5) * W / n, h, V0, nu)
+            Kr, Ki = K_of(rr, np.atleast_1d(w1 * lJ / V))
+            gro += float(Ki[0]) / lJ * W / n
+            gs.append(gro)
+            ds.append(d)
+        r = _GROW[key] = (gs, ds)
+    return r
+
+
 def breakdown(w1, h, V0, W, xi, gain=1.0, n=24, nu=NU):
     """WHERE THE SHEET BREAKS UP (2026-12-06, Ben: the new jets "much brighter ... too much"): the distance
     from the flue at which the fundamental's wave, started from the mouth's acoustic displacement xi and
     grown as on the unbroken sheet, stands BREAK_AT shear thicknesses high -- there it rolls up, and from
     there the jet spreads as a turbulent one. W where it never does (a pipe beginning to speak: its sheet
     whole, thin, the wave's growth all there). Continuous in xi"""
-    gro = 0.0
+    gs, ds = _growth(w1, h, V0, W, n, nu)
     x0, a0 = 0.0, 0.0
     for i in range(n):
         x = (i + 0.5) * W / n
-        V, l, d, lJ, r = state(x, h, V0, nu)
-        Kr, Ki = K_of(r, np.atleast_1d(w1 * lJ / V))
-        gro += float(Ki[0]) / lJ * W / n
-        a = gain * xi * (math.cosh(min(gro, 30.0)) - 1.0) / (BREAK_AT * d)
+        a = gain * xi * (math.cosh(min(gs[i], 30.0)) - 1.0) / (BREAK_AT * ds[i])
         if a >= 1.0:
             return x0 + (x - x0) * (1.0 - a0) / (a - a0)
         x0, a0 = x, a

@@ -140,16 +140,16 @@ def jet_law(w, h, uj, W, disp=None):
 # (Pykett's Silbermann slope) and its 8.4 kHz pipe stands 6 dB under C4 (verge: 25 dB under, its windway
 # 0.023 mm, Re 58). "verge" stays the organ as built until every flue rank is voiced again
 JET_MODEL = os.environ.get("FLUE_JET", "verge")     # (FLUE_JET=carried: a trial bake's)
-JET_WAVE_SAT = 3.0
+JET_WAVE_SAT = 1.0            # (3.0 the thin sheet's; with the sheet breaking up, its width)
 JET_FLOW_G = 1.5              # the jet's flow at the lip over the marched profile's own (named: 1.5 speaks C4 in ~30 cycles;
                               # 1.0 in 45-90, the trebles not from cold; 2.5 pushes the twelfth over the octave)
-LIP_IN_JET = 0.75             # where the voicer leaves the lip in the sheet, over the stop's offset: at the sheet's edge (1.0)
+LIP_IN_JET = 0.9              # where the voicer leaves the lip in the sheet, over the stop's offset: at the sheet's edge (1.0)
                               # the tone is a principal's but it is "tardif" (Bedos: the sheet not touching the lip), 80-110
                               # cycles and no start above C7; at 0.5 it is quick and the twelfth leads. 2026-12-06 scans
 JET_WAVE_G = 1.0              # the wave's start over the acoustic displacement (its receptivity: the one fitted number)
 WINDWAY_MIN_M = 0.00025
 VOICE_ISING_MAX = 1.6         # (at 2.4 the bass started on its octave from cold -- "trop de vent"; clean from 1.8 down)
-JET_BREAKS = os.environ.get("JET_BREAKS", "0") == "1"      # (a trial's: the sheet breaking up where its wave rolls it)
+JET_BREAKS = os.environ.get("JET_BREAKS", "1") == "1"      # (a trial's: the sheet breaking up where its wave rolls it)
 JET_BLEND = 0.0
 JET_G = 1.0
 JET_SIGN = 1.0
@@ -248,6 +248,7 @@ START_SWINGS = (0.3, 0.03, 0.1, 1.0)
 # cold start's swings, the near-silent test
 SOLVER_REV = 2
 SPEAKS_REL = 1e-3
+ONSET_PULSE_FLOW = "in"         # the arrival pulse's flow: "in" the jet's share into the pipe; "jet" (a trial's) the flue's whole
 ONSET_PULSE = True             # the onset driven by the jet's arrival (onset())
 ONSET_LOSS = "exact"            # the onset's vortex loss: "exact" (the steady solver's) or "df" (onset())
 ONSET_STEPS_PER_PERIOD = 1000  # the onset's step: at most this share of the note's period -- coarser, its speech
@@ -976,14 +977,17 @@ def onset(stop, f0, vel=100, secs=0.6, nh=16, npts=256, seed_rel=1e-3, steady_so
         if p <= 1.0:
             return np.zeros(nh, complex)
         uj = math.sqrt(2 * p / RHO)
-        xb = xb_now[0] = jet_break(Q[0] / Sm, w, h, uj, W)
+        xb = jet_break(Q[0] / Sm, w, h, uj, W)
+        if xb is not None:                  # (to W / 256: the march is remembered by it, a step's cost)
+            xb = round(xb / W * 256.0) / 256.0 * W
+        xb_now[0] = xb
         eh = jet_eta(Q / Sm, m, w, h, uj, W, xb)
         sat = 0 if JET_MODEL == "carried" else g["s"].get("sat", ETA_SAT)
         if sat:
             a1 = 2 * math.sqrt(float(np.sum(np.abs(eh) ** 2))) + 1e-30
             eh = eh * (sat * b * math.tanh(a1 / (sat * b)) / a1)
         qin = lip_flow(synth(eh), y0, B, b, uj, h, W, xb)
-        mean_in[0] = float(np.mean(qin))
+        mean_in[0] = float(np.mean(qin)) if ONSET_PULSE_FLOW == "in" else B * h * uj
         return 1j * m * w * kdrv * harm(qin)
 
     Z = Q.copy()            # the resonant parts (the seed in them)
