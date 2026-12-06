@@ -760,6 +760,13 @@ double tuned_length(const Geo &g, double f0)
     for (int it = 0; it < 6; it++) {
         vd f = linspace(0.7 * f0, 1.3 * f0, 3000);
         auto md = modes(f, loop_admittance(g, L, f), 1);
+        if (md.empty()) {
+            // (a small treble pipe's first mode can sit below the window: its end corrections grow
+            //  against its length, every 2' rank's under 0.7 f0 above 4.7 kHz -- look below it once;
+            //  fluepipe_sim.tuned_length)
+            f = linspace(0.4 * f0, 0.7 * f0, 3000);
+            md = modes(f, loop_admittance(g, L, f), 1);
+        }
         if (md.empty() && g.s.end == NV_PS_CHIMNEY) {
             // (a half-covered pipe's first mode can start beyond the window: the Flauto d'Amore's
             //  pierced stopper puts it at 1.32 f0 on the stopped length below tenor F#, where the

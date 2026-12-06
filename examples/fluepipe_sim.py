@@ -504,6 +504,14 @@ def tuned_length(g, f0):
     for _ in range(6):
         f = np.linspace(0.7 * f0, 1.3 * f0, 3000)
         md = PI.modes(f, loop_admittance(g, L, f)[0], nmax=1)
+        if not md:
+            # (a small treble pipe's first mode can sit below the window: its end corrections -- the
+            #  mouth's and the open end's -- grow against its length, the Super-Octave's at 0.71 f0 on
+            #  the half wavelength by 4.4 kHz and under 0.7 above 4.7 kHz, where the search gave up and
+            #  left the pipe a third too long to speak: every 2' rank's sweep ended there, its top
+            #  pipes the 4.7 kHz pipe's table -- look below it once)
+            f = np.linspace(0.4 * f0, 0.7 * f0, 3000)
+            md = PI.modes(f, loop_admittance(g, L, f)[0], nmax=1)
         if not md and g["end"] == "chimney":
             # (a half-covered pipe's first mode can start beyond the window: the Flauto d'Amore's
             #  pierced stopper puts it at 1.32 f0 on the stopped length below tenor F#, where the
