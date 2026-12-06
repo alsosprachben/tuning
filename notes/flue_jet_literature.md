@@ -183,3 +183,38 @@ steady pressure after an abrupt pallet): C2 starts on its OCTAVE (h2 leads the g
 periods 8-12, the twelfth held back) instead of the twelfth, 38 periods to 90 % against 33. x1.5: the octave
 and twelfth together. The renderer's speech is a smooth ramp a harmonic (the upper ones sooner, m^-exp): a
 burst above the steady level cannot be played yet -- for the native port's start shapes.
+
+## Flutes, stopped pipes and strings: measured spectra against the carried jet (2026-12-06)
+
+Measured (dB re the fundamental; most read off figures, +-1.5 to 3 dB; microphone positions differ):
+- STOPPED: 3rd harmonic typically -13 to -22 (Pykett's Stopped Diapason F#4 -17, Tibia Clausa -22, his blown
+  test pipe -13; Fletcher/Blackham/Christensen's Gedeckt 49 Hz about -19, "almost pure tones" from 392 Hz up);
+  -6 near the lip of a hard-blown wooden Bourdon (Odya 2017). 5th usually about -35 (-17 the Bourdon). Even
+  harmonics -34 to -51.
+- OPEN FLUTES (Claribel, Hohl Flute, Harmonic Flute; Fletcher & Douglas' flute-scale pipe, lip centred): 2nd
+  and 3rd both -23 to -31, either the stronger; 4th -37 to -46. Fletcher & Douglas: 1 mm of lip offset moves the
+  2nd by 20-25 dB (to -13/-17), the 3rd by under 8.
+- STRINGS: the fundamental is not the peak. Viol d'Orchestre F#4: +1 +2 +5 -7 -6 -9 -12 -8 -13 -15 -21, 30
+  harmonics within 60 dB; FBC's Gamba 98 Hz: -1 +5 +5 +7 -1 -13 -18 -13 -9 -20 -23.
+- PRINCIPALS: 2nd -3 to -14, 3rd -11 to -19, 4th -18 to -25.
+- Loudness: flute and diapason fundamentals within +-5-8 dB; a flute rank 0-10 dB under a principal; a
+  string's strongest partial 5-20 dB under the diapason's.
+- Fletcher & Douglas' source: jet swing a / width b "near 2"; harmonic n of the source as (a/b)^n while small;
+  at a/b = 2, lip centred, the source's 3rd about -15 dB. Efficiency "of order 1 %" (Fletcher 1976).
+
+The carried jet at middle C: Major Flute's 3rd -9, Lieblichgedeckt's -2 (5th -8), Major Principal's -11. So
+the principal is at the bright edge, the centred-lip pipes 12-18 dB too strong in the 3rd. Taken apart
+(scratch decomp.py: flow -> drive -> pipe -> radiation), the flute at 262 Hz:
+  the jet's flow into the pipe, 3rd re 1st   -16 dB   (Fletcher & Douglas' -15: the switching agrees)
+  x harmonic number (the jet-drive's d/dt)    +9.5
+  the pipe's admittance at 3 f re f           -13     (mode 3 is 10 cents from 3 f, Q 34)
+  x harmonic number (radiation)               +9.5    -> -9 radiated
+The stopped pipe adds another 4-10 dB: its fundamental's drive is mostly cancelled by its own vortex loss
+(-3 dB re the drive), the 3rd's is not. NOT the cause: the 3rd's own wave on the jet (the jet moved by the
+fundamental alone gives the same ladder); the wind (x0.25: the same ladder -- the mouth rule follows it);
+the windway (x0.5: 2 dB). Efficiency (radiated / jet power): principal 5-6 %, flute 1-2.6 %, gedeckt 0.5-2.5 %.
+OPEN: what a real flute has that takes 15 dB off its 3rd -- a smaller swing against the jet's width (a/b
+near 1: -9 dB at the source), a pipe less in tune with its harmonics, or a loss the model lacks.
+
+Strings: a harmonic bridge's pipe given a string's wind (bridge, BRIDGE_ISING 4): Concert Violin C4
+0 +1 -8 -3 -1 -7 -9 -8 -12 -16 -16 -19 -- the Viol d'Orchestre's shape.
