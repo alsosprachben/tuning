@@ -13301,11 +13301,11 @@ class AudsleyGrandViolProperties(OrganGambaProperties):
     wind_draw_units = 0.418471
     wind_draw_exp = -1.4118
     # ITS SPEECH, SIMULATED (examples/organ_bake.py: the principal's scaled by
-    # its modes' time constants (fluepipe_sim.mode_times), 17/18/20/21/23/24 cycles): periods of
+    # its modes' time constants (fluepipe_sim.mode_times), 16/17/18/19/21/22 cycles): periods of
     # its own pitch, how far its upper harmonics lead (rise ~ m^-exp), the
     # pallet's floor
-    speech_cycles = 20.45
-    speech_harmonic_exp = 1.207
+    speech_cycles = 18.79
+    speech_harmonic_exp = -0.013
     attack_time = 0.004
     initial_gain = 0.01873777396     # (organ_bake: the organ's balance (organ_specs))
 
@@ -14177,11 +14177,11 @@ class AudsleyDulcianaProperties(OrganGambaProperties):
     wind_draw_units = 0.235988
     wind_draw_exp = -1.3333
     # ITS SPEECH, SIMULATED (examples/organ_bake.py: the principal's scaled by
-    # its modes' time constants (fluepipe_sim.mode_times), 16/18/20/22/24/25 cycles): periods of
+    # its modes' time constants (fluepipe_sim.mode_times), 15/17/18/20/22/23 cycles): periods of
     # its own pitch, how far its upper harmonics lead (rise ~ m^-exp), the
     # pallet's floor
-    speech_cycles = 21.07
-    speech_harmonic_exp = 1.147
+    speech_cycles = 19.35
+    speech_harmonic_exp = -0.012
     attack_time = 0.004
     initial_gain = 0.008460243497     # (organ_bake: the organ's balance (organ_specs))
 
@@ -14237,11 +14237,11 @@ class AudsleyViolaDaGambaProperties(OrganGambaProperties):
     wind_draw_units = 0.235988
     wind_draw_exp = -1.3333
     # ITS SPEECH, SIMULATED (examples/organ_bake.py: the principal's scaled by
-    # its modes' time constants (fluepipe_sim.mode_times), 16/18/20/22/24/26 cycles): periods of
+    # its modes' time constants (fluepipe_sim.mode_times), 15/17/19/20/22/24 cycles): periods of
     # its own pitch, how far its upper harmonics lead (rise ~ m^-exp), the
     # pallet's floor
-    speech_cycles = 21.24
-    speech_harmonic_exp = 1.139
+    speech_cycles = 19.52
+    speech_harmonic_exp = -0.012
     attack_time = 0.004
     initial_gain = 0.008316296181     # (organ_bake: the organ's balance (organ_specs))
 
@@ -14297,11 +14297,11 @@ class AudsleyViolaDamoreProperties(OrganGambaProperties):
     wind_draw_units = 0.235872
     wind_draw_exp = -1.3355
     # ITS SPEECH, SIMULATED (examples/organ_bake.py: the principal's scaled by
-    # its modes' time constants (fluepipe_sim.mode_times), 14/16/18/21/25/28 cycles): periods of
+    # its modes' time constants (fluepipe_sim.mode_times), 12/14/17/19/23/26 cycles): periods of
     # its own pitch, how far its upper harmonics lead (rise ~ m^-exp), the
     # pallet's floor
-    speech_cycles = 19.70
-    speech_harmonic_exp = 0.916
+    speech_cycles = 18.09
+    speech_harmonic_exp = -0.010
     attack_time = 0.004
     initial_gain = 0.005775265622     # (organ_bake: the organ's balance (organ_specs))
 
@@ -14474,11 +14474,11 @@ class AudsleyDolceProperties(OrganGambaProperties):
     wind_draw_units = 0.197296
     wind_draw_exp = -1.3333
     # ITS SPEECH, SIMULATED (examples/organ_bake.py: the principal's scaled by
-    # its modes' time constants (fluepipe_sim.mode_times), 16/18/20/22/25/26 cycles): periods of
+    # its modes' time constants (fluepipe_sim.mode_times), 14/16/18/21/23/24 cycles): periods of
     # its own pitch, how far its upper harmonics lead (rise ~ m^-exp), the
     # pallet's floor
-    speech_cycles = 21.18
-    speech_harmonic_exp = 1.108
+    speech_cycles = 19.46
+    speech_harmonic_exp = -0.012
     attack_time = 0.004
     initial_gain = 0.005058417567     # (organ_bake: the organ's balance (organ_specs))
 
@@ -14825,11 +14825,11 @@ class AudsleyVioloncelloProperties(OrganGambaProperties):
     wind_draw_units = 0.162322
     wind_draw_exp = -1.3333
     # ITS SPEECH, SIMULATED (examples/organ_bake.py: the principal's scaled by
-    # its modes' time constants (fluepipe_sim.mode_times), 13/15/18/21/25/29 cycles): periods of
+    # its modes' time constants (fluepipe_sim.mode_times), 12/14/17/19/23/26 cycles): periods of
     # its own pitch, how far its upper harmonics lead (rise ~ m^-exp), the
     # pallet's floor
-    speech_cycles = 19.62
-    speech_harmonic_exp = 0.908
+    speech_cycles = 18.02
+    speech_harmonic_exp = -0.009
     attack_time = 0.004
     initial_gain = 0.003413018746     # (organ_bake: the organ's balance (organ_specs))
 
@@ -14885,11 +14885,11 @@ class AudsleyConcertViolinProperties(OrganGambaProperties):
     wind_draw_units = 0.140327
     wind_draw_exp = -1.0909
     # ITS SPEECH, SIMULATED (examples/organ_bake.py: the principal's scaled by
-    # its modes' time constants (fluepipe_sim.mode_times), 11/14/18/22/25/28 cycles): periods of
+    # its modes' time constants (fluepipe_sim.mode_times), 10/13/16/20/23/26 cycles): periods of
     # its own pitch, how far its upper harmonics lead (rise ~ m^-exp), the
     # pallet's floor
-    speech_cycles = 19.81
-    speech_harmonic_exp = 0.921
+    speech_cycles = 18.20
+    speech_harmonic_exp = -0.010
     attack_time = 0.004
     initial_gain = 0.002893895584     # (organ_bake: the organ's balance (organ_specs))
 
@@ -15301,11 +15301,11 @@ class AudsleyBourdonProperties(OrganGedaktProperties):
     wind_draw_units = 0.738815
     wind_draw_exp = -1.5354
     # ITS SPEECH, SIMULATED (examples/organ_bake.py: the principal's scaled by
-    # its modes' time constants (fluepipe_sim.mode_times), 12/12/13/14/14/15 cycles): periods of
+    # its modes' time constants (fluepipe_sim.mode_times), 11/11/12/13/13/14 cycles): periods of
     # its own pitch, how far its upper harmonics lead (rise ~ m^-exp), the
     # pallet's floor
-    speech_cycles = 13.40
-    speech_harmonic_exp = 1.219
+    speech_cycles = 12.31
+    speech_harmonic_exp = -0.013
     attack_time = 0.004
     initial_gain = 0.1726265643     # (organ_bake: the organ's balance (organ_specs))
 
