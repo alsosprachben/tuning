@@ -27,15 +27,18 @@ def geo(s, f0, toe=True):
     st = F.STOPS[s] if isinstance(s, str) else s
     g = G0(dict(st, voice_lower=False), f0, False)
     p = st["pressure"]; V = math.sqrt(2 * p / F.RHO); W, h = g["W"], g["h"]
+    if os.environ.get("CUT"):
+        W = float(os.environ["CUT"]) * g["B"]
+    h = max(h, float(os.environ.get("HMIN", "0")) * 1e-3)
     I = V * math.sqrt(h) / (f0 * W ** 1.5)
-    if I < I_t:
+    if I < I_t and not os.environ.get("KEEPCUT"):
         W = (V * math.sqrt(h) / (f0 * I_t)) ** (2 / 3.0)
-    elif toe:
+    elif toe and I > I_t:
         p = p * (I_t / I) ** 2
     return dict(g, W=W, h=h, p=p, s=dict(g["s"], sat=0))
 F.geometry = geo
 print("carried + grown, Ising %g, wave ceiling %g b, %s" % (I_t, SATB, stop))
-for f0 in keys:
+for f0 in (() if os.environ.get("LADDER") else keys):
     g = geo(stop, f0); V = math.sqrt(2 * g["p"] / F.RHO)
     gro, ph, st = JW.march(2 * math.pi * f0, g["h"], V, g["W"])
     try:
@@ -67,4 +70,25 @@ def ladder(stop, f0, nhs=(1, 2, 3, 4, 6, 8, 12, 16, 24, 32)):
 
 if os.environ.get("LADDER"):
     for f0 in keys:
-        print("  ladder %g Hz" % f0); ladder(stop, f0)
+        g = geo(stop, f0); V = math.sqrt(2 * g["p"] / F.RHO)
+        gro, ph, st = JW.march(2 * math.pi * f0, g["h"], V, g["W"])
+        print("  %5.0f Hz W %6.2f h %.3f mm W/h %4.1f W/B %.2f p %4.0f Pa I %.2f Re %5.0f transit %.1f rad e^%.1f" % (f0, 1e3 * g["W"], 1e3 * g["h"], g["W"] / g["h"], g["W"] / g["B"], g["p"], V * math.sqrt(g["h"]) / (f0 * g["W"] ** 1.5), V * g["h"] / 1.5e-5, ph[0], gro[0]))
+        try:
+            ladder(stop, f0, nhs=(1, 3, 8, 32))
+        except Exception as e:
+            print("     err", str(e)[:80])
+
+if os.environ.get("ONSET"):
+    for f0 in keys:
+        r = ladder(stop, f0, nhs=(1, 3, 8, 16))
+        tt, out, fr = F.onset(stop, f0, nh=16, steady_sol=r, secs=float(os.environ.get("SECS", "0.4")))
+        nk = out.shape[1]
+        mm = np.arange(1, nk + 1)
+        secs_, end_ = F._sections(r[3]["g"], r[3]["L"])
+        er = F.end_ratio(secs_, end_, mm * fr)
+        ss = np.abs(1j * mm * 2 * math.pi * fr * r[3]["Q"][:nk]) * np.sqrt(1 + np.abs(er) ** 2)
+        fin = out[-1]
+        t90 = [tt[np.argmax(out[:, k] > 0.9 * out[-1, k])] * fr for k in range(3)]
+        print("  onset %g Hz: final/steady h1..h4 %s ; cycles to 90%% of final h1..h3 %s ; peak/final h1..h4 %s" % (
+            f0, " ".join("%.2f" % (fin[k] / (ss[k] + 1e-30)) for k in range(4)),
+            " ".join("%.0f" % x for x in t90), " ".join("%.2f" % (out[:, k].max() / (fin[k] + 1e-30)) for k in range(4))), flush=True)

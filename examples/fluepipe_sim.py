@@ -126,15 +126,56 @@ def jet_law(w, h, uj, W, disp=None):
 # +8..16 dB) at a like level with no gain fitted -- but it is the UNSTABLE branch: the onset started on
 # it dies to silence at every key, and from cold nothing speaks; JET_G 2, 4, 8 alike (the jet's
 # saturation sets its swing). Not a re-bake: a deeper jet model's question. Off; verge as built
-JET_MODEL = "verge"
+# "carried" (2026-12-06, Ben: "We need to add the proper physics. That is always the problem"): the jet as
+# examples/jetwave.py marches it from the flue -- a short windway's flat jet, its shear layers thickened by
+# viscosity, its wave growing and travelling as Rayleigh's equation gives for the profile it has at each
+# point -- CARRIED across the mouth by the mouth's own air (its deflection at the lip the acoustic
+# displacement now less that when it left: kinematics, no gain to fit) with its instability's WAVE grown on
+# top, the wave alone saturating (JET_WAVE_SAT shear thicknesses at the lip). With it the windway is the
+# voicer's (the stop's flue x D, at least WINDWAY_MIN_M: old flues "often as wide as the lip metal
+# thickness, particularly from 1' pitch upward", Fisk 1975), the cut-up the stop's own share of the mouth's
+# width at EVERY key (Bedos: a fifth of it open, a quarter stopped, a sixth wide scales), and the toe closed
+# wherever the pipe would overblow (Ising > the stop's "ising", VOICE_ISING_MAX; Bedos: "on bouche un peu
+# le pied"). Probed (jet_probe/, notes/flue_jet_literature.md): the principal falls 1.5 dB an octave C2-C7
+# (Pykett's Silbermann slope) and its 8.4 kHz pipe stands 6 dB under C4 (verge: 25 dB under, its windway
+# 0.023 mm, Re 58). "verge" stays the organ as built until every flue rank is voiced again
+JET_MODEL = os.environ.get("FLUE_JET", "verge")     # (FLUE_JET=carried: a trial bake's)
+JET_WAVE_SAT = 3.0
+WINDWAY_MIN_M = 0.00025
+VOICE_ISING_MAX = 2.4
 JET_BLEND = 0.0
 JET_G = 1.0
 JET_SIGN = 1.0
 
 
+_MARCH = {}
+
+
+def jet_march(mw, h, uj, W):
+    """jetwave.march's (growth, phase, shear thickness at the lip), remembered: the onset asks it every step,
+    the wind the same once the foot has filled (uj to 3 figures while it fills)"""
+    import jetwave as JW
+    key = (len(mw), round(float(mw[0]), 6), h, float("%.3g" % uj), W)
+    r = _MARCH.get(key)
+    if r is None:
+        if len(_MARCH) > 4000:
+            _MARCH.clear()
+        gro, ph, st = JW.march(mw, h, key[3], W)
+        r = _MARCH[key] = (gro, ph, st[2])
+    return r
+
+
 def jet_eta(vh, m, w, h, uj, W):
     """The jet's deflection at the lip, harmonic by harmonic, from the flue's acoustic
     velocity's harmonics vh (m = 1..)."""
+    if JET_MODEL == "carried":
+        gro, ph, dlip = jet_march(m * w, h, uj, W)
+        xi = vh / (1j * m * w)                  # the mouth's acoustic displacement
+        e = np.exp(-1j * ph)
+        wave = xi * (np.cosh(np.minimum(gro, 30.0)) - 1.0) * e
+        a = 2 * math.sqrt(float(np.sum(np.abs(wave) ** 2))) + 1e-30
+        c = JET_WAVE_SAT * dlip
+        return xi * (1.0 - e) - wave * (c * math.tanh(a / c) / a)
     if JET_MODEL == "blend":                # (a continuation's: JET_BLEND of the way from verge to nolle)
         a = JET_BLEND
         g0, t0 = jet_law(m * w, h, uj, W, disp=False)
@@ -411,6 +452,20 @@ def geometry(stop, f0, toe=True):
     B = s["mouth"] * math.pi * d
     W = s["cutup"] * B
     h = s["flue"] * d
+    if JET_MODEL == "carried":
+        # the voicer's pipe: its windway never thinner than he can cut it, its cut-up the stop's share of
+        # the mouth at every key, its toe closed where it would overblow
+        h = max(h, s.get("windway_min", WINDWAY_MIN_M))
+        p = s["pressure"]
+        if toe:
+            i0 = math.sqrt(2 * p * h / (RHO * W ** 3)) / f0
+            it = s.get("ising", VOICE_ISING_MAX)
+            if i0 > it:
+                p = p * (it / i0) ** 2
+        if f0 >= s.get("mouths_from", 0.0):
+            B = B * s.get("mouths", 1)
+        harm = bool(s.get("harmonic_from", 0.0)) and f0 >= s["harmonic_from"] and s["end"] == "open"
+        return dict(a=a, B=B, W=W, h=h, p=p, end=s["end"], s=s, harm=harm)
     # THE VOICER'S CUT-UP: the scale halves slower than the wavelength, so a
     # fixed ratio leaves the treble jet too slow for its period and the pipe
     # overblows; voicers cut the treble lower, keeping the jet's transit at
@@ -606,7 +661,7 @@ def simulate(stop, f0, secs=1.5, vel=100, pressure=None, seed=1, out_sr=48000):
             else:
                 vd = 0.0
             eta = h / u * jgain * vd
-            sat = g["s"].get("sat", ETA_SAT)
+            sat = 0 if JET_MODEL == "carried" else g["s"].get("sat", ETA_SAT)
             if sat:
                 eta = sat * b * math.tanh(eta / (sat * b))
             qin = B * b * u * (1 + math.tanh((eta - y0) / b)) * (1 + turb[i])
@@ -647,6 +702,22 @@ def steady(stop, f0, pressure=None, nh=32, npts=512, gain=None, guess=None):
     harmonics by FFT. Returns (played Hz, radiated dB re h1 per harmonic,
     level dB, the solution)."""
     from scipy.optimize import least_squares
+    if JET_MODEL == "carried" and guess is None and gain is None and nh > 1:
+        # found on its fundamental alone, then the harmonics let in a few at a time, each solve started from
+        # the last (from cold with every harmonic the balance wanders to the octave's regime)
+        r = None
+        for n in [k for k in (1, 3, 8, 16) if k < nh] + [nh]:
+            if r is None:
+                r = steady(stop, f0, pressure, n, npts)
+            else:
+                x = r[3]["sol"].x
+                n0 = (len(x) + 1) // 2
+                gs = np.zeros(2 * n)
+                gs[:n0] = x[:n0]
+                gs[n:n + n0 - 1] = x[n0:2 * n0 - 1]
+                gs[-1] = x[-1]
+                r = steady(stop, f0, pressure, n, npts, guess=gs)
+        return r
     g = geometry(stop, f0)
     if pressure is not None:
         g["p"] = float(pressure)
@@ -690,7 +761,7 @@ def steady(stop, f0, pressure=None, nh=32, npts=512, gain=None, guess=None):
         w = 2 * math.pi * fr
         v = Q / Sm
         eh = jg * v * np.exp(-1j * m * w * tau) if gain is not None else jet_eta(v, m, w, h, uj, W)
-        sat = g["s"].get("sat", ETA_SAT)
+        sat = 0 if JET_MODEL == "carried" else g["s"].get("sat", ETA_SAT)
         if sat:
             # the jet's AMPLITUDE saturates (it rolls up), its waveform kept:
             # its whole swing (every harmonic's, as an rms) at most ~ETA_SAT x b,
@@ -809,7 +880,7 @@ def onset(stop, f0, vel=100, secs=0.6, nh=16, npts=256, seed_rel=1e-3, steady_so
             return np.zeros(nh, complex)
         uj = math.sqrt(2 * p / RHO)
         eh = jet_eta(Q / Sm, m, w, h, uj, W)
-        sat = g["s"].get("sat", ETA_SAT)
+        sat = 0 if JET_MODEL == "carried" else g["s"].get("sat", ETA_SAT)
         if sat:
             a1 = 2 * math.sqrt(float(np.sum(np.abs(eh) ** 2))) + 1e-30
             eh = eh * (sat * b * math.tanh(a1 / (sat * b)) / a1)
@@ -963,7 +1034,7 @@ def sounding(r):
     under it), as every table was baked and heard."""
     g = r[3]["g"]
     q1 = abs(r[3]["Q"][0])
-    return q1 > 1e-9 and q1 > SPEAKS_REL * 0.3 * math.sqrt(2 * g["p"] / RHO) * g["B"] * g["W"]
+    return (q1 > 1e-9 or JET_MODEL == "carried") and q1 > SPEAKS_REL * 0.3 * math.sqrt(2 * g["p"] / RHO) * g["B"] * g["W"]
 
 
 def at(table, f0):
