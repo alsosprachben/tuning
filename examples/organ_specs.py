@@ -108,6 +108,9 @@ ORGANS = {
         # THE VOICING SCHOOL (organ_regulate): the reference loudness, phons an
         # octave up the compass, how far a voicer can move a pipe
         ref_spl=72.0, treble_ascendancy_db=0.0, reg_max_db=12.0,
+        # (above reg_top_hz, sounding, a voicer lifts the smallest pipes up to reg_max_top_db: Ben
+        #  2026-12-06, the 2' ranks' tops simulated and 4-7 dB under the rank at +12, "Go with 2")
+        reg_max_top_db=24.0, reg_top_hz=4700.0,
         # THE BALANCE (organ_bake --balance, the build's last step; 2026-12-03, from the organ Ben
         # approved): the principal 8's level where its balance is held (its render alone, dB, over
         # organ_levels.level_keys), and every other rank's re it there -- the Vox Humana's 20 dB
@@ -149,6 +152,9 @@ ORGANS = {
         # (his voicing school: the English and American practice he writes for -- the
         #  regulation as GM 19's, until Ben's ear says otherwise)
         ref_spl=72.0, treble_ascendancy_db=0.0, reg_max_db=12.0,
+        # (above reg_top_hz, sounding, a voicer lifts the smallest pipes up to reg_max_top_db: Ben
+        #  2026-12-06, the 2' ranks' tops simulated and 4-7 dB under the rank at +12, "Go with 2")
+        reg_max_top_db=24.0, reg_top_hz=4700.0,
         reference_db=-34.641,       # (the Major Principal where GM 19's principal 8 stands)
         balance_db={
         # the reed model radiates the Vox Humana's short capped tube ~20 dB too loud (GM 19's

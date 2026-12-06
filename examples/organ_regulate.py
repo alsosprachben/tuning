@@ -41,9 +41,19 @@ MANUAL_KEYS = tuple(range(36, 97, 4))  # written C2..C7
 PEDAL_KEYS = tuple(range(24, 61, 3))   # written C1..C4
 TREBLE_ASCENDANCY_DB = OB.SPEC["treble_ascendancy_db"]   # phons an octave up the compass (0: even)
 # WHAT A VOICER CAN DO: a pipe's windway and toe move it this far from as
-# built, no further (named, for the ear) -- the 16 Hz pipes of a 16' and the
-# 4-8 kHz top of a 2' stay as soft to the ear as they physically are
+# built, no further (named, for the ear) -- the 16 Hz pipes of a 16' stay as
+# soft to the ear as they physically are
 REG_MAX_DB = OB.SPEC["reg_max_db"]
+# ...save THE SMALLEST PIPES: above REG_TOP_HZ (sounding) up to REG_MAX_TOP_DB (Ben 2026-12-06: with the 2'
+# ranks' tops simulated -- they had been the 4.7 kHz pipe's copy -- they stood 4-7 dB under the rank at
+# +12; lifted to its level, as a voicer would)
+REG_MAX_TOP_DB = OB.SPEC.get("reg_max_top_db", REG_MAX_DB)
+REG_TOP_HZ = OB.SPEC.get("reg_top_hz", float("inf"))
+
+
+def reg_cap(hz):
+    """how far a voicer can move the pipe at hz (dB, either way)"""
+    return REG_MAX_TOP_DB if hz >= REG_TOP_HZ else REG_MAX_DB
 
 # ISO 226:2003, Table 1
 _F = (20, 25, 31.5, 40, 50, 63, 80, 100, 125, 160, 200, 250, 315, 400, 500, 630, 800, 1000, 1250, 1600,
@@ -128,7 +138,7 @@ def fit_anchors(anc, hz, want):
     """The regulation at the anchors (dB) whose curve -- linear in dB along log
     frequency between them, held past the ends, as the tables blend -- comes
     nearest want at hz (least squares, a little ridge where no key binds an
-    anchor), each within REG_MAX_DB."""
+    anchor), each within its reg_cap."""
     anc = sorted(anc)
     W = np.zeros((len(hz), len(anc)))
     for i, f in enumerate(hz):
@@ -155,7 +165,7 @@ def fit_anchors(anc, hz, want):
     inside = {a: x for a, x in cur.items() if lo <= a <= hi} or cur
     edge = lambda f: OL._interp_db(inside, min(max(f, lo), hi))
     r = [cur[a] if lo <= a <= hi else edge(a) for a in anc]
-    return [[round(a, 3), round(float(max(-REG_MAX_DB, min(REG_MAX_DB, x))), 3)] for a, x in zip(anc, r)]
+    return [[round(a, 3), round(float(max(-reg_cap(a), min(reg_cap(a), x))), 3)] for a, x in zip(anc, r)]
 
 
 def keys_of(name):
@@ -200,7 +210,7 @@ def main(argv):
                 dph = 10.0 * math.log2(want / s)
                 c0 = OL._interp_db(cur, hz) if cur else 0.0
                 hz_k.append(hz)
-                want_k.append(max(-REG_MAX_DB, min(REG_MAX_DB, c0 + dph)))
+                want_k.append(max(-reg_cap(hz), min(reg_cap(hz), c0 + dph)))
             reg[n] = fit_anchors(OL.anchor_pitches(n), hz_k, want_k)
             with open(REG, "w") as fh:
                 json.dump(reg, fh, indent=1)
