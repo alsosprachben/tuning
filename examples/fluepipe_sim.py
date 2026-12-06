@@ -154,6 +154,10 @@ def jet_eta(vh, m, w, h, uj, W):
 # branch from 0.3 (and 0.1, 1.0) at A3, its 25th harmonic 115 dB over the fundamental: a whistle in the
 # builder; from 0.03 it speaks (the fundamental's flow 0.13 of the first swing, as on 4 1/2 in)
 START_SWINGS = (0.3, 0.03, 0.1, 1.0)
+# THE SOLVER's REVISION: what the bake's cache (organ_bake._key) cannot see in a stop or the constants --
+# 2 (2026-12-05): tuned_length's search below its window (small treble pipes) and above it (chimneys), the
+# cold start's swings, the near-silent test
+SOLVER_REV = 2
 SPEAKS_REL = 1e-3
 ONSET_PULSE = True             # the onset driven by the jet's arrival (onset())
 ONSET_LOSS = "exact"            # the onset's vortex loss: "exact" (the steady solver's) or "df" (onset())
