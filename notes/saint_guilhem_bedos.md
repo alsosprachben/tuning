@@ -38,7 +38,9 @@ NOT FOUND (Part 2 ch.8, plates): mouth width (Hamel 1849: 1/4 circumference, sec
 ## Reeds (arts 267-286)
 Resonator length C1: Bombarde 4983.0, Trompette 2384.3 (C13 1202.9, C25 584.8, C37 292.1, C49 126.9), Clairon 1202.9 (= Trompette from C13,
 breaks back at note 30). Trompette top diameter C1: wide 155.6, medium 128.6, narrow 112.8.
-Cromorne cylindrical, 4' body for 8' tone, four widths (12/12/12/15 notes); Voix humaine cylinder + cone: numbers on Plates XXIX, XX only.
+Cromorne cylindrical, 4' body for 8' tone, four widths (12/12/12/15 notes): MEASURED off Plate XXIX 2026-12-06 (saint_guilhem_spec.cromorne_pipes;
+cylinder C1 1439, C13 681, C25 323, C37 141, C49 51 mm; diameters 2nd taille 45/40/35/30, 3rd 37/34/30/26 mm; scale +-1.5 %).
+Voix humaine cylinder + cone: numbers on Plate XX only (not in the first plates volume's reed plate).
 NOT FOUND: shallots, tongues (Part 2, art. 967 on).
 
 ## Plein-jeu and Cornet rules (arts 173-180)
