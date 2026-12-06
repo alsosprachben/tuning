@@ -138,3 +138,28 @@ square wave (C2: h7-h16 at -13..-22 dB, the twelfth over the octave). Published 
   compass, 4-6 at 1-1.5 kHz. No measured diapason has its odd harmonics over its even ones.
 - Nicking (Otcenasek 2015): 2-8 dB off everything above the fundamental (typically 4-5), level and pitch
   unchanged; Pykett: 5-6 nicks/cm Open Diapason, turbulent soon after the flue, slower cleaner speech.
+
+## How long a flue pipe takes to speak (searched 2026-12-06)
+
+Measured, mostly through secondary quotation (Nolle & Boner 1941 and Keeler 1972 are paywalled):
+- A constant number of periods per stop family, so milliseconds go as 1/f (Nolle & Boner, 28 pipes; Fletcher
+  1977 as theory: a pipe "can be made to speak more slowly than this rule suggests but not more quickly").
+- Keeler 1972 (about 200 pipes): flue pipes "typically 20 to 40" periods (quoted by Fletcher 1976/1977);
+  diapasons about 50, flutes 25-30, strings over 40 (quoted by Castellengo 1999). The two quotations disagree.
+- Laboratory pipes are quicker: Nolle & Finch 1992, 198-256 Hz, about 10 periods; Castellengo 1999, a 500 Hz
+  principal on a small chest, 20 periods (40 ms), mouth tones alive for 20-40 ms of it.
+- Rucz (thesis, fig. 2.5a, read by eye): a narrow 169.5 Hz open pipe, fundamental within 3 dB at about 35
+  periods, all partials settled by 50; the fundamental climbs about 3 dB a period; the OCTAVE leads by
+  10-15 dB over periods 12-30.
+- Open pipes start on the octave (Rucz, Fletcher's model, Nolle & Finch's "next-mode burst", Pykett). No
+  measured open principal starting on the twelfth was found (Verge's small pipe, slow valve, started on its
+  third mode). Pykett's 16 ft Violone: third harmonic peaks at 0.4 s, fundamental full at about 1 s (45 periods).
+- The foot's pressure rise is the main control: precursor and next-mode burst strongest where the rise takes
+  1-10 periods (Nolle & Finch). Pallet travel 20-40 ms (Woolley 2006), so the top octaves are wind-limited.
+- Bass flues "may be objectionably slow", with no voicing cure (Fletcher 1977).
+- Q by Fletcher 1977 eq. 9, a principal 15 cm at C2 halving on the 16th: 69 / 46 / 29 / 18 at C2 / C4 / C6 / C8.
+
+Ours on the spread jet, each wave held by itself and the longer ones (WAVE_CEILING "longer"): 33 / 32 / 26 / 36
+periods at C2 / C3 / C4 / C7, the ground tone climbing about 2.4 dB a period at C2 -- inside the measured range.
+The fault left: at C2 the TWELFTH leads the start (peaking 3 dB over its steady level, periods 8-24), where
+measured open pipes lead on the octave.

@@ -146,6 +146,8 @@ JET_FLOW_G = 1.5              # the jet's flow at the lip over the marched profi
 LIP_IN_JET = 0.9              # where the voicer leaves the lip in the sheet, over the stop's offset: at the sheet's edge (1.0)
                               # the tone is a principal's but it is "tardif" (Bedos: the sheet not touching the lip), 80-110
                               # cycles and no start above C7; at 0.5 it is quick and the twelfth leads. 2026-12-06 scans
+LIP_SHARE = 0.8
+WAVE_CEILING = os.environ.get("WAVE_CEILING", "longer")     # the wave's ceiling "shared" by every harmonic, or each held by the "longer" ones
 JET_WAVE_G = 1.0              # the wave's start over the acoustic displacement (its receptivity: the one fitted number)
 WINDWAY_MIN_M = 0.00025
 VOICE_ISING_MAX = 1.6         # (at 2.4 the bass started on its octave from cold -- "trop de vent"; clean from 1.8 down)
@@ -205,7 +207,11 @@ def lip_flow(eta, y0, B, b, uj, h, W, xb=None):
         st = JW.state(W, h, float("%.3g" % uj), xb=xb)
     V, l, d = st[0], st[1], st[2]
     t = math.tanh(l / d)
-    x = eta - LIP_IN_JET * y0 * (l + d) / b
+    # (the lip at the same point of the sheet's profile on every pipe: the stop's offset a share of the jet's
+    #  half-width, 0.8 = h / b at a mouth 17 windways high -- where y0 (l + d) / b, as it was to 2026-12-06, put
+    #  it. Where the windway is at its floor the mouth is only ~6 high and that put the lip outside the sheet:
+    #  the Super-Octave's top octave silent, its loop gain 0.6)
+    x = eta - LIP_IN_JET * LIP_SHARE * (y0 / h) * (l + d)
 
     def lc(a):
         a = np.abs(a)
@@ -221,8 +227,15 @@ def jet_eta(vh, m, w, h, uj, W, xb=None):
         xi = vh / (1j * m * w)                  # the mouth's acoustic displacement
         e = np.exp(-1j * ph)
         wave = JET_WAVE_G * xi * (np.cosh(np.minimum(gro, 30.0)) - 1.0) * e
-        a = 2 * math.sqrt(float(np.sum(np.abs(wave) ** 2))) + 1e-30
         c = JET_WAVE_SAT * dlip
+        if WAVE_CEILING == "longer":
+            # (each wave held by itself and the LONGER ones, which carry its sheet bodily; a shorter wave rolls
+            #  up into the jet's own turbulence -- the spread counts it -- and cannot hold a longer one back.
+            #  Shared by all, a starting C2's upper harmonics -- 50 mm of wave by the sum, the sheet 3 mm --
+            #  held the ground tone's wave to 6 % of itself: its start 1 dB a cycle, 2026-12-06)
+            a = 2 * np.sqrt(np.cumsum(np.abs(wave) ** 2)) + 1e-30
+            return xi * (1.0 - e) - wave * (c * np.tanh(a / c) / a)
+        a = 2 * math.sqrt(float(np.sum(np.abs(wave) ** 2))) + 1e-30
         return xi * (1.0 - e) - wave * (c * math.tanh(a / c) / a)
     if JET_MODEL == "blend":                # (a continuation's: JET_BLEND of the way from verge to nolle)
         a = JET_BLEND
