@@ -55,3 +55,13 @@ Texts read: Price, Fletcher & Thwaites 1979, Fletcher 1976 (were in the session 
   the displacement ("nolle") form speaks at some keys only, 20-30 dB hotter: gain uncalibrated, and the
   nonlinear cold start is the wrong tool for mapping. Next: the loop's LINEAR gain against form, sign,
   W/h and I, to find the speaking region before any nonlinear solve.
+- THE LINEAR MAP (examples/jet_probe/linmap.py, principal, 870 Pa, slab law, gain 1 uncalibrated): the
+  DISPLACEMENT forms (the acoustic displacement v / i w carried and grown: "disp-", "nolle+", Fletcher
+  1976's "fletcher-") start the pipe ON its mode where the transit is ~pi (half a jet wavelength), Ising
+  ~1.05: C4 with a 2 mm windway at W/h 17 (gain 49, +1 c); 8372 Hz with a 0.1 mm windway at W/h 12 (gain 13,
+  -4 c), with 0.3 mm at W/h 4-6 (gain 2-6, +-55 c). At Ising ~2 (transit ~2 rad) they speak 50-100 c sharp
+  of the passive mode at a gain 3-4 times lower. The velocity form ("verge") with the slab law never
+  passes gain 1.5. With a fitted gain ~0.15 (Price 0.145, Fletcher's alpha 0.2 against 3.15) the speaking
+  region is Ising ~1-1.75. So: displacement receptivity + the top-hat law speaks with real windways from
+  C4 to the top of a 2'. The 2026-12-03 failure of this form was with the Bickley table and cut-ups tuned
+  for the velocity form's phase (a quarter period away).
