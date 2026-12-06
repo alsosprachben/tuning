@@ -160,6 +160,7 @@ JET_SIGN = 1.0
 _MARCH = {}
 _CUTCAP = {}
 BRIDGE_ISING = 4.0            # (the level's plateau: -8 dB at C2 from 3.5 to 8; past 4 the pipe goes sharp, 27-85 cents)
+FLUTE_PHASE = float(os.environ.get("FLUTE_PHASE", "0") or 0) or None    # (a trial's: every stop marked flute)
 CUT_PHASE_MAX = 3.0           # (the principal's own where its toe holds it, C2: 2.95)
 
 
@@ -172,19 +173,39 @@ def _cut_phase(h, p, W, f0):
     return float(JW.march(np.array([2 * math.pi * f0]), h, u3, W, xb=xb)[1][0])
 
 
-def _cut_cap(h, p, W, f0):
-    """the highest cut-up, at most W, whose jet brings the wave to the lip within CUT_PHASE_MAX (bisection)"""
-    key = (h, p, W, f0, CUT_PHASE_MAX, JET_BREAKS)
+def _late_wind(h, p, W, f0, late):
+    """the foot's pressure, at most p, at which the wave reaches the lip `late` rad after the flue (bisection)"""
+    key = ("wind", h, p, W, f0, late, JET_BREAKS)
+    r = _CUTCAP.get(key)
+    if r is None:
+        r = p
+        if _cut_phase(h, p, W, f0) < late:
+            lo, hi = 0.02 * p, p
+            for _ in range(40):
+                mid = 0.5 * (lo + hi)
+                if _cut_phase(h, mid, W, f0) < late:
+                    hi = mid
+                else:
+                    lo = mid
+            r = hi
+        _CUTCAP[key] = r
+    return r
+
+
+def _cut_cap(h, p, W, f0, cap=None):
+    """the highest cut-up, at most W, whose jet brings the wave to the lip within cap (CUT_PHASE_MAX; bisection)"""
+    cap = cap or CUT_PHASE_MAX
+    key = (h, p, W, f0, cap, JET_BREAKS)
     r = _CUTCAP.get(key)
     if r is None:
         if len(_CUTCAP) > 4000:
             _CUTCAP.clear()
         r = W
-        if _cut_phase(h, p, W, f0) > CUT_PHASE_MAX:
+        if _cut_phase(h, p, W, f0) > cap:
             lo, hi = 0.05 * W, W
             for _ in range(40):
                 mid = 0.5 * (lo + hi)
-                if _cut_phase(h, p, mid, f0) > CUT_PHASE_MAX:
+                if _cut_phase(h, p, mid, f0) > cap:
                     hi = mid
                 else:
                     lo = mid
@@ -571,6 +592,14 @@ for _k in ("a_majorflute8", "a_minorflute4", "a_orchflute4", "waldflute", "a_pic
 # falls silent centred. The Rohrflote is the church's Koppelflote 4 and Nazard
 for _k in ("gedakt", "rohrflute", "a_lgedeckt16", "a_lgedeckt8", "a_lflote4"):
     STOPS[_k].update(offset=0.10)
+# THE FLUTES' AND STOPPED PIPES' LATE JET (2026-12-06, the carried jet's only; see geometry): how late each
+# family's wave reaches its lip, rad -- a voicer's choice per stop. Open wood flutes 4.2, the Lieblich stopped ranks 4.3, the Bourdons
+# and harmonic flutes 4.0 (the chimney flutes on time: later they are all but sines, 30 dB under). (Later still -- 4.5 / 4.6 -- the 3rd reaches the measured -18 / -14 dB but
+# the ranks fall 13-20 dB under the principal and 100-200 cents flat of their own resonance in the treble)
+for _k, _v in dict(gedakt=4.3, bourdon16=4.0, subbass16=4.0, waldflute=4.2, a_majorflute8=4.2,
+                   a_minorflute4=4.2, a_lgedeckt16=4.3, a_lgedeckt8=4.3, a_lflote4=4.3,
+                   a_orchflute4=4.0, a_piccolo2=4.0, a_bourdon16=4.0).items():
+    STOPS[_k]["jet_phase"] = _v
 
 
 def geometry(stop, f0, toe=True):
@@ -605,9 +634,19 @@ def geometry(stop, f0, toe=True):
         # weak, then not at all (Audsley's Bourdon, cut 0.7: 40-70 cents flat from C3 up and lost to the
         # solver, 2026-12-06) -- and the voicer has cut it lower, as he does every treble. Where he has, the
         # toe is left open: he lowered the mouth to take the wind
-        wcap = _cut_cap(h, p, W, f0)
+        late = s.get("jet_phase")
+        if late is None and s.get("flute"):
+            late = FLUTE_PHASE
+        wcap = _cut_cap(h, p, W, f0, late or CUT_PHASE_MAX)
         if wcap < W:
             W, toe = wcap, False
+        elif late and toe:
+            # A FLUTE's VOICING (2026-12-06): its jet arrives LATE -- the toe closed until the wave reaches
+            # the lip `late` rad after the flue (a principal's comes at ~3, on time: the mouth rule alone
+            # voiced every pipe as one, the stopped pipes' twelfth at -2 dB for a measured -13 to -22, the
+            # open flutes' -9 for -24 to -31). Late, the jet switches no more gently but drives the ground
+            # tone less hard: a Lieblichgedeckt at 4.2 rad -8 / -24 dB (3rd / 5th), 5 dB softer; at 4.6 -14 / -34
+            p, toe = _late_wind(h, p, W, f0, late), False
         if toe:
             i0 = math.sqrt(2 * p * h / (RHO * W ** 3)) / f0
             # (a harmonic bridge holds the pipe on its ground tone: the voicer gives it the wind a string's
@@ -680,8 +719,28 @@ def loop_admittance(g, L, f):
     w = 2 * math.pi * f
     Sm = g["B"] * g["W"]
     am = math.sqrt(Sm / math.pi)
-    Zm = PI.radiation(w, am) + 1j * w * RHO * LIP_THICK_M / Sm
+    Zm = PI.radiation(w, am) + 1j * w * RHO * LIP_THICK_M / Sm + 1j * w * mouth_mass(g)
     return 1.0 / (PI.input_impedance(f, secs, end) + Zm), secs, end
+
+
+MOUTH_CORRECTION = os.environ.get("MOUTH_CORRECTION", "if")     # "if" Ingerslev & Frobenius' (the carried jet's); "piston" as it was
+
+
+def mouth_mass(g):
+    """THE MOUTH'S WHOLE AIR MASS (2026-12-06), the inertance its piston's radiation leaves out: the flow
+    converging from the bore to a mouth smaller than it. Ingerslev & Frobenius: a mouth of area Am on a pipe
+    of radius a lengthens it 2.3 a^2 / sqrt(Am) -- twice the piston's. A LUMPED mass, so the upper modes lie
+    sharp of the harmonics (atan(k l) / k shortens with k): Fletcher's measured pipe (1976, Table I: 40 x 40
+    x 460 mm, mouth 40 x 10) 321.5, 655.7, 991.5 Hz, Q 50 -- this gives 322.8, 654.2, 997.4, Q 50; the piston
+    alone 340, 684, 1033 (its mode 3 22 cents sharp for the measured 48). The flutes' and stopped pipes'
+    twelfth, 12-18 dB over any measured one, stood on harmonics that were too well in tune. The carried
+    jet's only (verge's organs as they were)"""
+    if JET_MODEL != "carried" or MOUTH_CORRECTION != "if":
+        return 0.0
+    a, Sm = g["a"], g["B"] * g["W"]
+    Sp = math.pi * a * a
+    d_now = (0.6133 * math.sqrt(Sm / math.pi) + LIP_THICK_M) * Sp / Sm      # (the piston's low-frequency mass -- unflanged, PI.radiation's -- as pipe length)
+    return RHO * max(2.3 * a * a / math.sqrt(Sm) - d_now, 0.0) / Sp
 
 
 def end_ratio(secs, end, f):
@@ -865,6 +924,16 @@ def steady(stop, f0, pressure=None, nh=32, npts=512, gain=None, guess=None):
         for it in np.linspace(VOICE_ISING_MAX, BRIDGE_ISING, 7):
             r = steady(dict(s_, ising=float(it)), f0, pressure, nh, npts, guess=None if r is None else r[3]["sol"].x)
         return r
+    late_ = s_.get("jet_phase") or (FLUTE_PHASE if s_.get("flute") else None)
+    if JET_MODEL == "carried" and guess is None and gain is None and late_ and late_ > CUT_PHASE_MAX and not s_.get("_stepping"):
+        # a late-voiced pipe, cold: found on time, then its jet made later a step at a time (CONTINUATION
+        # IN THE VOICING, as a bridged pipe's in the wind)
+        r = None
+        for ph in np.linspace(CUT_PHASE_MAX, late_, max(2, int(math.ceil((late_ - CUT_PHASE_MAX) / 0.2)) + 1)):
+            r = steady(dict(s_, jet_phase=float(ph), _stepping=True), f0, pressure, nh, npts,
+                       guess=None if r is None else r[3]["sol"].x)
+        r[3]["g"]["s"] = s_
+        return r
     if JET_MODEL == "carried" and guess is None and gain is None and nh > 1:
         # found on its fundamental alone, then the harmonics let in a few at a time, each solve started from
         # the last (from cold with every harmonic the balance wanders to the octave's regime)
@@ -904,7 +973,7 @@ def steady(stop, f0, pressure=None, nh=32, npts=512, gain=None, guess=None):
 
     def Yof(fr):
         w = 2 * math.pi * fr
-        Zm = PI.radiation(w, am) + 1j * w * RHO * LIP_THICK_M / Sm
+        Zm = PI.radiation(w, am) + 1j * w * (RHO * LIP_THICK_M / Sm + mouth_mass(g))
         return 1.0 / (PI.input_impedance(fr, secs, end) + Zm)
 
     def unpack(x):
@@ -995,7 +1064,7 @@ def onset(stop, f0, vel=100, secs=0.6, nh=16, npts=256, seed_rel=1e-3, steady_so
     w = 2 * math.pi * fr
     am = math.sqrt(Sm / math.pi)
     fm = m * fr
-    Zm = PI.radiation(2 * math.pi * fm, am) + 1j * 2 * math.pi * fm * RHO * LIP_THICK_M / Sm
+    Zm = PI.radiation(2 * math.pi * fm, am) + 1j * 2 * math.pi * fm * (RHO * LIP_THICK_M / Sm + mouth_mass(g))
     Y = 1.0 / (PI.input_impedance(fm, secs_, end) + Zm)
     # EACH HARMONIC CARRIES ITS NEAREST MODE as a complex pole s1 (residue r1)
     # in a frame rotating at m w -- the mode's detuning from the harmonic kept
