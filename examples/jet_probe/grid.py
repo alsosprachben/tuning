@@ -10,7 +10,7 @@ if os.path.exists(out):
     done = {json.dumps(json.loads(l)["set"], sort_keys=True) for l in open(out) if l.strip()}
 BASE = dict(F.STOPS["principal"])
 KEYS = (65.41, 130.81, 261.63, 523.25, 1046.5, 2093.0, 4186.0, 8372.0)
-for fg, off, cut, ts, isg in itertools.product((1.0, 1.5, 2.0, 2.5, 3.0), (0.1, 0.5, 1.0), (0.25, 0.32), (0.0, 0.05), (2.4, 1.8)):
+for fg, off, cut, ts, isg in itertools.product((1.0, 1.5, 2.0, 2.5), (0.1, 0.5, 1.0), (0.25, 0.32), (0.05, 0.0), (2.4,)):
     st = dict(JET_FLOW_G=fg, offset=off, cutup=cut, TURB_SPREAD=ts, ising=isg)
     if json.dumps(st, sort_keys=True) in done:
         continue
@@ -27,8 +27,8 @@ for fg, off, cut, ts, isg in itertools.product((1.0, 1.5, 2.0, 2.5, 3.0), (0.1, 
                 V = math.sqrt(2 * g["p"] / F.RHO)
                 row.update(db=round(float(r[2]), 2), cents=round(1200 * math.log2(r[0] / f0), 1), p=round(g["p"], 1),
                            v_uj=round(abs(r[3]["Q"][0]) / (g["B"] * g["W"]) / V, 4), ladder=[round(float(x), 1) for x in r[1][1:8]])
-                if f0 < 1100:
-                    tt, o, fr = F.onset("principal", f0, nh=16, steady_sol=r, secs=max(0.2, 120 / f0))
+                if abs(f0 - 261.63) < 1:
+                    tt, o, fr = F.onset("principal", f0, nh=16, steady_sol=r, secs=70 / f0)
                     er = F.end_ratio(*F._sections(g, r[3]["L"]), np.array([fr]))[0]
                     ss = abs(2 * math.pi * fr * r[3]["Q"][0]) * math.sqrt(1 + abs(er) ** 2)
                     fin = float(o[-1, 0])
