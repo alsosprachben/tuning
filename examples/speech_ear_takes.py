@@ -95,12 +95,23 @@ def main(argv):
     raw = {}
     try:
         names = build(nvx, d, classes)
+        if not os.path.exists(os.path.join(d, "layers.json")):      # (library ranks only: no layers of the player's)
+            json.dump({"divisions": {}, "pipes": {}, "ranks": {}}, open(os.path.join(d, "layers.json"), "w"))
         for f in ("organs.json", "layers.json", "session.json"):
             shutil.copy(os.path.join(d, f), d2)
+        # (an organ of the player's is compiled from its layout each time it loads -- its saved "desc" only for
+        #  an older build -- each rank from the layout's "voiced" (as voiced in this organ, on its chest) where it
+        #  is there, else the library's: B's speech written into "voiced", a rank voiced on its own wind (not
+        #  there) given its compiled self with it -- the same tables either way, as organlib.compile takes them)
         org = json.load(open(os.path.join(d2, "organs.json")))
-        ranks = org["organs"][0]["desc"]["ranks"]
+        o = org["organs"][0]
+        ranks, vo = o["desc"]["ranks"], o["layout"].setdefault("voiced", {})
         for c in classes:
-            old = (ranks[c]["speech_cycles"], ranks[c]["speech_harmonic_exp"])
+            rid = "audsley:" + c
+            if rid not in vo:
+                vo[rid] = json.loads(json.dumps(ranks[c]))
+            old = (vo[rid]["speech_cycles"], vo[rid]["speech_harmonic_exp"])
+            vo[rid]["speech_cycles"], vo[rid]["speech_harmonic_exp"] = new[c]
             ranks[c]["speech_cycles"], ranks[c]["speech_harmonic_exp"] = new[c]
             print("  %-40s speech %.2f cycles, exp %.3f -> %.2f, %.3f" % ((c,) + tuple(old) + new[c]))
         json.dump(org, open(os.path.join(d2, "organs.json"), "w"))
