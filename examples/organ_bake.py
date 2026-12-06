@@ -90,7 +90,8 @@ def _key(F, stop, before_rev=False):
         consts = consts + (getattr(F, "SOLVER_REV", None),)
         if F.JET_MODEL != "verge":          # (the carried jet: its own constants -- verge's keys as they were)
             import jetwave as JW
-            consts = consts + (F.JET_MODEL, F.JET_WAVE_SAT, F.WINDWAY_MIN_M, F.VOICE_ISING_MAX, JW.NU, JW.WINDWAY_LEN,
+            consts = consts + (F.JET_MODEL, F.JET_WAVE_SAT, F.JET_FLOW_G, F.JET_WAVE_G, F.LIP_IN_JET, F.WINDWAY_MIN_M,
+                               F.VOICE_ISING_MAX, JW.NU, JW.WINDWAY_LEN,
                                JW.SHEAR_K, JW.TURB_RE, JW.TURB_SPREAD)
     if s.get("harmonic_from"):              # (a harmonic pipe's vent: only its keys carry it)
         consts = consts + (F.VENT_AT, F.VENT_DIAMETER, F.VENT_WALL_M)

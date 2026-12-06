@@ -141,10 +141,14 @@ def jet_law(w, h, uj, W, disp=None):
 # 0.023 mm, Re 58). "verge" stays the organ as built until every flue rank is voiced again
 JET_MODEL = os.environ.get("FLUE_JET", "verge")     # (FLUE_JET=carried: a trial bake's)
 JET_WAVE_SAT = 3.0
-JET_FLOW_G = 1.0              # the jet's flow at the lip over the windway's own (entrainment: named)
+JET_FLOW_G = 1.5              # the jet's flow at the lip over the marched profile's own (named: 1.5 speaks C4 in ~30 cycles;
+                              # 1.0 in 45-90, the trebles not from cold; 2.5 pushes the twelfth over the octave)
+LIP_IN_JET = 0.75             # where the voicer leaves the lip in the sheet, over the stop's offset: at the sheet's edge (1.0)
+                              # the tone is a principal's but it is "tardif" (Bedos: the sheet not touching the lip), 80-110
+                              # cycles and no start above C7; at 0.5 it is quick and the twelfth leads. 2026-12-06 scans
 JET_WAVE_G = 1.0              # the wave's start over the acoustic displacement (its receptivity: the one fitted number)
 WINDWAY_MIN_M = 0.00025
-VOICE_ISING_MAX = 2.4
+VOICE_ISING_MAX = 1.6         # (at 2.4 the bass started on its octave from cold -- "trop de vent"; clean from 1.8 down)
 JET_BLEND = 0.0
 JET_G = 1.0
 JET_SIGN = 1.0
@@ -187,7 +191,7 @@ def lip_flow(eta, y0, B, b, uj, h, W):
         st = _LIP[key] = JW.state(W, h, key[1])
     V, l, d = st[0], st[1], st[2]
     t = math.tanh(l / d)
-    x = eta - y0 * (l + d) / b
+    x = eta - LIP_IN_JET * y0 * (l + d) / b
 
     def lc(a):
         a = np.abs(a)
