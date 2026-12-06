@@ -62,3 +62,26 @@ Tierce en taille: GO two 8's; Positif 8, Prestant, Nasard, Doublette, Tierce, La
 Basse de trompette: GO Prestant, Trompette, Clairon; Positif 8, Doublette, Larigot. Récits: Cornet alone; Cromorne + Prestant; over two 8's.
 Voix humaine: Bourdon, Flûte/Prestant, Voix humaine, tremblant doux (its only proper use); F1-G4. Duo, Trio: see the article.
 Imitations: flageolet = Quarte + Doublette; musette = Cromorne alone over drones; petits oiseaux = the Nasards.
+
+## The temperament, from his text (2026-12-06; Ben: A=415, "Make his temperament")
+Roret 1903 reprint of Part 2 ch.10 ("copie conforme"): eight fifths alike (C-G, D-A, A-E, E-B, F#-C#, C#-G#, Eb-Bb, F-C), three "un peu
+plus affaiblies" (G-D, B-F#, Bb-F), the wolf G#-Eb; seven thirds "parfaitement justes" (C-E, G-B, D-F#, A-C#, E-G#, Eb-G, F-A), Bb-D "un
+peu faible, mais encore harmonieuse". He tunes eleven fifths and proves by the thirds. With d the weak fifths' extra narrowing (cents),
+the pure thirds fix everything: normal fifth 696.578 + d/4, and from C:
+  C 0 | C# 76.049 - d/4 | D 193.157 - d/2 | Eb 310.265 + d/4 | E 386.314 | F 503.422 - d/4 | F# 579.471 - d/2 | G 696.578 + d/4 |
+  G# 772.627 | A 889.735 - d/4 | Bb 1006.843 + d/2 | B 1082.892 + d/4
+d is the one free number. Scala's bedos.scl (after Tessmer) has d = 4.30 (fifths -1/5 and -2/5 comma). His beat counts on the Prestant
+from middle C at A=415 (C-G "quatre ou cinq" a second, G-D "cinq ou six"): -1/5 comma gives C-G 3.7 and G-D (d''-g'') 8.3, outside both;
+d = 1-2 gives 4.4-4.5 and 5.6-6.5: "tant soit peu". TAKEN: d = 2 cents, a named variable.
+  d = 2: 0, 75.55, 192.16, 310.76, 386.31, 502.92, 578.47, 697.08, 772.63, 889.24, 1007.84, 1083.39
+
+## Where the text and plates are (copied to ~/Documents/refs/bedos, untrusted downloads)
+- The 1766 original, all four parts, text with a noisy OCR layer: commons/...1766.djvu (730 pages; text/bedos_text.txt its text layer,
+  "=== djvu page N ==="). Printed -> djvu: Part 1 +10, Parts 2-3 +12, Part 4 +45. Bellows 285-317; casting 324-337; Montre pipes 338-361;
+  flue pipes 362-370 (mouth widths 365-367 printed); reeds (art. 967 on) 371-390; winding 391-436; voicing and partition 437-461;
+  anémomètre 44, 286, 393, 397; plate list 720-724.
+- 26 photographed plates (Commons): XII tools, LII / LXIII bellows, LXIV-LXVI casting, LXVII pipe bodies and mouths, LXX reed resonators
+  and shallots, others cases and mechanisms. NOT the diapason plates.
+- Hamel 1849 (Roret): text vol. 3 and a poor atlas scan.
+- STILL WANTED: the diapason and reed-scale plates. IMSLP Special:ImagefromIndex/405354 (Tome 1 figures, 19.7 MB), 405355 (Tome 2),
+  405357, 405359; Gallica bpt6k1067218c / bpt6k1067216j / bpt6k10732882: a browser's job.
