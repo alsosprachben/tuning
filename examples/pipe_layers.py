@@ -34,7 +34,7 @@ REF_HZ = 65.406              # the simulators' C: d_c, a_*_c are the pipe's ther
 # each flat field's layer (and its name there); a field not listed is refused
 FLUE = {
     "pipe": ("end", "chimney", "taper", "wood", "mouth", "mouths", "cutup", "flue", "offset", "sat", "vent",
-             "morph"),
+             "morph", "bridge"),
     "rank": ("halve", "harmonic_from", "mouths_from", "voice_lower"),
     "chest": ("pressure",),
 }

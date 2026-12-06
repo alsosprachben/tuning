@@ -93,6 +93,8 @@ def _key(F, stop, before_rev=False):
             consts = consts + (F.JET_MODEL, F.JET_WAVE_SAT, F.JET_FLOW_G, F.JET_WAVE_G, F.LIP_IN_JET, F.WINDWAY_MIN_M,
                                F.VOICE_ISING_MAX, JW.NU, JW.WINDWAY_LEN,
                                JW.SHEAR_K, JW.TURB_RE, JW.TURB_SPREAD, F.JET_BREAKS, JW.BREAK_AT, JW.TRANS_N, F.LIP_SHARE, F.WAVE_CEILING, F.CUT_PHASE_MAX)
+    if s.get("bridge") and F.JET_MODEL != "verge":      # (a bridged pipe's wind: only its keys carry it)
+        consts = consts + (F.BRIDGE_ISING,)
     if s.get("harmonic_from"):              # (a harmonic pipe's vent: only its keys carry it)
         consts = consts + (F.VENT_AT, F.VENT_DIAMETER, F.VENT_WALL_M)
     return json.dumps([stop, sorted(s.items()), consts])

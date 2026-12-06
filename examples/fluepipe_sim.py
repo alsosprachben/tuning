@@ -159,6 +159,7 @@ JET_SIGN = 1.0
 
 _MARCH = {}
 _CUTCAP = {}
+BRIDGE_ISING = 4.0            # (the level's plateau: -8 dB at C2 from 3.5 to 8; past 4 the pipe goes sharp, 27-85 cents)
 CUT_PHASE_MAX = 3.0           # (the principal's own where its toe holds it, C2: 2.95)
 
 
@@ -365,7 +366,7 @@ STOPS = {
     # "curbs [the pipe] back to the ground tone" from the octave a narrow scale
     # speaks: the fundamental's regime, which the harmonic balance solves
     "gamba": dict(d_c=0.0892, halve=18, mouth=0.25, cutup=0.25, flue=0.015, pressure=870.0, end="open",
-                  offset=1.0, morph=True),         # (reached from the principal: morph())
+                  offset=1.0, morph=True, bridge=True),         # (reached from the principal: morph())
     # Tierce: open metal at a flute's (the Rohrflöte's) wider scale, cut-up 1/3
     "tierce": dict(d_c=0.0676 * 2 ** (12 / 16.0), halve=16, mouth=0.25, cutup=0.33, flue=0.015,
                    pressure=870.0, end="open", offset=1.0),
@@ -472,7 +473,7 @@ STOPS.update({
     # Major Principal 8: CC 6.16 in, 2/7, 1/4 D (the organ's reference stop)
     "a_mprincipal8": _a_flue(_a_dc(6.16, 8, 17), 17, 2 / 7, _a_cut(2 / 7, 0.25), A_FIRST),
     # Grand Viol 8: CC 4.26 in, mouths 1/4, harmonic-bridges (reached from the principal: morph)
-    "a_grandviol8": _a_flue(_a_dc(4.26, 8, 17), 17, 0.25, 0.25, A_FIRST, morph=True),
+    "a_grandviol8": _a_flue(_a_dc(4.26, 8, 17), 17, 0.25, 0.25, A_FIRST, morph=True, bridge=True),
     # Major Octave 4: CC 3.48 in, 2/7, 1/4 D
     "a_moctave4": _a_flue(_a_dc(3.48, 4, 17), 17, 2 / 7, _a_cut(2 / 7, 0.25), A_FIRST),
     # FIRST ORGAN, SECOND SUBDIVISION (swell-box 1; 4 in). Major Flute 8, open wood: CC
@@ -506,7 +507,7 @@ STOPS.update({
     # width (h2-h4 -2/-7/-11 dB at C4; at the string's 0.25 it IS the Gamba, +2/0/-3)
     "a_dulciana8": _a_flue(_a_dc(3.51, 8, 18), 18, 2 / 9, 0.35, A_SECOND, morph=True),
     # Viola da Gamba 8, tin: the same scale and mouths, with harmonic-bridges
-    "a_gamba8": _a_flue(_a_dc(3.51, 8, 18), 18, 2 / 9, 0.25, A_SECOND, morph=True),
+    "a_gamba8": _a_flue(_a_dc(3.51, 8, 18), 18, 2 / 9, 0.25, A_SECOND, morph=True, bridge=True),
     # Viola d'Amore 8: conical, "diameters at top one-half of those at the mouth" (tuned
     # a few beats sharp: its rank's ratio)
     "a_vdamore8": _a_flue(_a_dc(3.51, 8, 18), 18, 2 / 9, 0.25, A_SECOND, "conical", taper=0.5, morph=True),
@@ -527,18 +528,18 @@ STOPS.update({
     # in, 1:2.66, mouths 1/4
     "a_mprincipal8b": _a_flue(_a_dc(5.24, 8, 17), 17, 0.25, 0.32, A_THIRD),
     # Violoncello 8, tin: CC 2.48 in, 1:2.519, harmonic-bridges (mouths the voicer's: 1/4)
-    "a_cello8": _a_flue(_a_dc(2.48, 8, 18), 18, 0.25, 0.25, A_THIRD, morph=True),
+    "a_cello8": _a_flue(_a_dc(2.48, 8, 18), 18, 0.25, 0.25, A_THIRD, morph=True, bridge=True),
     # Concert Violin 8, tin: CC 2.05 in, 1:2.13 (halving on the 23rd), harmonic-bridges
-    "a_violin8": _a_flue(_a_dc(2.05, 8, 22), 22, 0.25, 0.25, A_THIRD, morph=True),
+    "a_violin8": _a_flue(_a_dc(2.05, 8, 22), 22, 0.25, 0.25, A_THIRD, morph=True, bridge=True),
     # PEDAL (5 in). Double Principal 32, open wood: CCC 11.40 x 14.52 in, 1:2.66,
     # harmonic-bridges ("a leaning toward a string quality ... promptness of speech")
     "a_dprincipal32": _a_flue(_AW["dprincipal32"][0], 17, _AW["dprincipal32"][1], 0.3, A_PEDAL, wood=True,
-                              morph=True),
+                              morph=True, bridge=True),
     # Grand Principal 16, open wood: CCC 10.08 x 12.84 in, 44 pipes (its 8' derived)
     "a_gprincipal16": _a_flue(_AW["gprincipal16"][0], 17, _AW["gprincipal16"][1], 1 / 3, A_PEDAL, wood=True),
     # Contra-Basso 16, open wood: CCC 5.70 x 7.26 in, harmonic-bridges, 44 pipes
     "a_contrabasso16": _a_flue(_AW["contrabasso16"][0], 17, _AW["contrabasso16"][1], 0.3, A_PEDAL, wood=True,
-                               morph=True),
+                               morph=True, bridge=True),
     # Dulciana 16, zinc: CCC 6.26 in, 1:2.519, mouths 2/9, 44 pipes
     "a_dulciana16": _a_flue(_a_dc(6.26, 16, 18), 18, 2 / 9, 0.35, A_PEDAL, morph=True),
     # Bourdon 16, stopped wood: CCC 7.26 x 9.25 in, 1:2.66
@@ -609,7 +610,10 @@ def geometry(stop, f0, toe=True):
             W, toe = wcap, False
         if toe:
             i0 = math.sqrt(2 * p * h / (RHO * W ** 3)) / f0
-            it = s.get("ising", VOICE_ISING_MAX)
+            # (a harmonic bridge holds the pipe on its ground tone: the voicer gives it the wind a string's
+            #  tone wants, BRIDGE_ISING -- at a principal's 1.6 the toe left Audsley's Concert Violin 9 Pa of
+            #  1120 at C2, the rank 16 dB down and no string, 2026-12-06)
+            it = s.get("ising", BRIDGE_ISING if s.get("bridge") else VOICE_ISING_MAX)
             if i0 > it:
                 p = p * (it / i0) ** 2
         if f0 >= s.get("mouths_from", 0.0):
@@ -852,6 +856,15 @@ def steady(stop, f0, pressure=None, nh=32, npts=512, gain=None, guess=None):
     harmonics by FFT. Returns (played Hz, radiated dB re h1 per harmonic,
     level dB, the solution)."""
     from scipy.optimize import least_squares
+    s_ = STOPS[stop] if isinstance(stop, str) else stop
+    if JET_MODEL == "carried" and guess is None and gain is None and s_.get("bridge") and "ising" not in s_:
+        # a bridged pipe, cold: found on a principal's wind, then the toe opened to its own a step at a time
+        # (CONTINUATION IN THE WIND: from cold at BRIDGE_ISING the balance finds no ground tone -- the
+        # bridge's work, which the continuation stands for)
+        r = None
+        for it in np.linspace(VOICE_ISING_MAX, BRIDGE_ISING, 7):
+            r = steady(dict(s_, ising=float(it)), f0, pressure, nh, npts, guess=None if r is None else r[3]["sol"].x)
+        return r
     if JET_MODEL == "carried" and guess is None and gain is None and nh > 1:
         # found on its fundamental alone, then the harmonics let in a few at a time, each solve started from
         # the last (from cold with every harmonic the balance wanders to the octave's regime)
