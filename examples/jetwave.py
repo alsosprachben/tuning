@@ -23,6 +23,7 @@ NU = 1.5e-5                     # air's kinematic viscosity, m^2/s
 WINDWAY_LEN = 3.0               # the windway's length over its height (an organ's: languid edge to lower lip)
 SHEAR_K = 7.0                   # d(delta^2)/dx = SHEAR_K nu / V (an erf layer 2 pi; Bickley's far field 8)
 TURB_RE = (1500.0, 4000.0)      # the jet's Reynolds number V h / nu where it begins / is fully turbulent
+TRANS_N = 6.0                   # the sheet turbulent where its most amplified wave has grown e^this (natural_break)
 BREAK_AT = 1.0                  # the wave's height over the shear thickness where the sheet rolls up
 TURB_SPREAD = 0.05              # a turbulent jet's shear thickness per metre travelled (Fletcher's ~5 degrees)
 
@@ -134,6 +135,36 @@ def breakdown(w1, h, V0, W, xi, gain=1.0, n=24, nu=NU):
             return x0 + (x - x0) * (1.0 - a0) / (a - a0)
         x0, a0 = x, a
     return W
+
+
+_NAT = {}
+
+
+def natural_break(h, V0, W, n=24, nu=NU):
+    """WHERE THE SHEET BREAKS UP OF ITSELF: a thin sheet amplifies its short waves enormously (C4's, whole
+    to the lip, its 16th harmonic e^15) -- it does not arrive whole. Transition as in a boundary layer's
+    e^N rule: where the most amplified wave of any frequency has grown e^TRANS_N from the flue. W where none
+    does (a slow thick jet: viscosity has smeared its edges first)"""
+    key = (h, V0, W, TRANS_N, n)
+    if key in _NAT:
+        return _NAT[key]
+    w = 2 * math.pi * np.geomspace(0.25 * V0 / W, 4.0 * V0 / h, 48)
+    gro = np.zeros(len(w))
+    x0, a0, out = 0.0, 0.0, W
+    for i in range(n):
+        x = (i + 0.5) * W / n
+        V, l, d, lJ, r = state(x, h, V0, nu)
+        Kr, Ki = K_of(r, w * lJ / V)
+        gro += Ki / lJ * W / n
+        a = float(gro.max()) / TRANS_N
+        if a >= 1.0:
+            out = x0 + (x - x0) * (1.0 - a0) / (a - a0)
+            break
+        x0, a0 = x, a
+    if len(_NAT) > 4000:
+        _NAT.clear()
+    _NAT[key] = out
+    return out
 
 
 def march(w, h, V0, W, n=24, nu=NU, xb=None):
