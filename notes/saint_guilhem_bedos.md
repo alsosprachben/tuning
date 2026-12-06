@@ -85,3 +85,16 @@ d = 1-2 gives 4.4-4.5 and 5.6-6.5: "tant soit peu". TAKEN: d = 2 cents, a named 
 - Hamel 1849 (Roret): text vol. 3 and a poor atlas scan.
 - STILL WANTED: the diapason and reed-scale plates. IMSLP Special:ImagefromIndex/405354 (Tome 1 figures, 19.7 MB), 405355 (Tome 2),
   405357, 405359; Gallica bpt6k1067218c / bpt6k1067216j / bpt6k10732882: a browser's job.
+
+## Read from his own text (the 1766 djvu's text layer, ~/Documents/refs/bedos/text/bedos_text.txt), 2026-12-06
+- MOUTH (djvu 358; 354): its width "le quart de la largeur du Tuyau" (a quarter of the plate's width = of the circumference); its
+  height a fifth of that width for the natural scale ("taille médiocre"), LOWER for a wide scale ("d'autant plus basse que l'on
+  s'écarte davantage"), a little higher for a narrow one: "la hauteur de la bouche ... est plutôt relative à la hauteur du Tuyau".
+- WINDWAY ("lumière", art. 939, djvu 357): a 16' pipe one ligne (2.26 mm), an 8' three quarters of a ligne (1.69 mm), smaller pipes
+  half a ligne (1.13 mm); made a little wide, narrowed in the voicing. (Our principal's 0.015 D gives 2.35 mm at 8' C.)
+- LANGUID (djvu 355): its thickness about a third of the mouth's height; its bevel about 60 degrees, a small square left at the edge.
+- WIND (art. 1018, djvu 397; art. 759): wedge bellows of 6 pieds ordinarily five folds; "80 livres ou environ" on bellows of 8 pieds,
+  70 on 6 pieds (6 x 3 pieds = 1.9 m^2), less where the tables are heavy; set by the anémomètre to match an organ "que l'on saura
+  aller bien" -- no pressure in numbers. A hinged table with 34 kg at its end and ~35 kg of board: ~55 mm of water; the school's
+  organs measured today 70-90 mm. TAKEN: 70 mm, named. Too little wind: "l'Orgue sera plus lent à parler", the reeds poor.
+- TONGUES (art. 1003 on, djvu 387-389): "il n'est pas possible d'en déterminer l'épaisseur" -- by feel, by their hardening. Named values.
