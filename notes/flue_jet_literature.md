@@ -65,3 +65,33 @@ Texts read: Price, Fletcher & Thwaites 1979, Fletcher 1976 (were in the session 
   region is Ising ~1-1.75. So: displacement receptivity + the top-hat law speaks with real windways from
   C4 to the top of a 2'. The 2026-12-03 failure of this form was with the Bickley table and cut-ups tuned
   for the velocity form's phase (a quarter period away).
+- THE CARRIED + GROWN JET (examples/jetwave.py, jet_probe/probe4.py; 2026-12-06): the jet's deflection at the lip
+  = the mouth's acoustic displacement now less that when the jet left (xi (1 - e^(-i phase)): kinematics, no gain
+  to fit) + its instability's wave (xi (cosh(growth) - 1) e^(-i phase), saturating at ~3 shear thicknesses),
+  growth and phase marched from the flue through the profile's Rayleigh table. Found on its fundamental by
+  letting the harmonics in a few at a time (cold harmonic balance wanders to the octave's regime).
+  Principal, cut-up 1/4 of the mouth's width at every key, toe closed where Ising > 2.4, 870 Pa chest:
+    C2 17.8  C3 16.6  C4 15.3  C5 13.7  C6 12.1  C7 10.1 dB : 1.5 dB an octave, Pykett's Silbermann slope.
+    C8 6.5, C9 2.2 with the windway 0.015 D (0.125, 0.076 mm; Re 316, 194);
+    C7 11.4, C8 11.1, C9 9.5 with the windway at least 0.25 mm (about the metal's thickness: Fisk) -- the top
+    pipe 6 dB under C4 where the old model had it 25 dB under. Ising there comes out 2.1-2.3 by itself.
+  Tone: h2 -2..-5 dB, h3 -11..-18, h4 -4..-13: bright; to voice (the wave's ceiling, the lip's flow split).
+
+## State, 2026-12-06 night: FLUE_JET=carried in fluepipe_sim (verge untouched, the organ as built)
+Built: jetwave.py (Rayleigh table over profiles, viscous march, turbulence spread named), jet_eta "carried"
+(kinematic carry + saturating wave), lip_flow with the marched profile (the windway's own flow x JET_FLOW_G),
+geometry's voicer (windway floor WINDWAY_MIN_M, cut-up the stop's share at every key, toe at VOICE_ISING_MAX),
+steady()'s harmonic ladder, the bake's cache key. Scans: jet_probe/speech_scan.py.
+Holds: every key C2-C9 has a fundamental tone with real windways; level slope ~1.5-1.8 dB an octave with no
+gain fitted; the top pipe within ~7 dB of C4; v/Uj 0.06-0.11; onset settles ON the steady tone where it starts.
+OPEN (calibration, not yet a voiced organ):
+- the loop is near threshold with the windway's own flow (JET_FLOW_G 1): speech 50-90 cycles at C4 (as built
+  15), trebles and C2 do not always start from cold. JET_FLOW_G 2.5: C4 28 cycles, but 4-6 makes the bass too
+  bright (h3, h4 over h1) and the treble too loud (v/Uj 0.5): one uniform drive gain is not the answer.
+- the wave's gain (JET_WAVE_G) hardly moves the speech: the wave saturates within the first e-folds, the rest
+  of the build is on the kinematic term's gain.
+- the tone is even-heavy (h2 0..-6, h3 -9..-20): the lip's offset wants re-voicing for a flat jet.
+- onset()'s explicit stepping blows up above ~4 kHz with the stronger drive (dt).
+- the played pitch is +10..+30 cents over the passive mode (physical: the tuner's length should take it).
+NEXT: a scored grid (level slope, v/Uj, Pykett's principal ladder, speech 15-30 cycles, cold start at every
+key) over JET_FLOW_G, the offset, the cut-up share, TURB_*; then the native port; then every flue rank.

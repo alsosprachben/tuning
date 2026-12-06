@@ -141,6 +141,8 @@ def jet_law(w, h, uj, W, disp=None):
 # 0.023 mm, Re 58). "verge" stays the organ as built until every flue rank is voiced again
 JET_MODEL = os.environ.get("FLUE_JET", "verge")     # (FLUE_JET=carried: a trial bake's)
 JET_WAVE_SAT = 3.0
+JET_FLOW_G = 1.0              # the jet's flow at the lip over the windway's own (entrainment: named)
+JET_WAVE_G = 1.0              # the wave's start over the acoustic displacement (its receptivity: the one fitted number)
 WINDWAY_MIN_M = 0.00025
 VOICE_ISING_MAX = 2.4
 JET_BLEND = 0.0
@@ -165,6 +167,34 @@ def jet_march(mw, h, uj, W):
     return r
 
 
+_LIP = {}
+
+
+def lip_flow(eta, y0, B, b, uj, h, W):
+    """The jet's flow into the pipe, its centre deflected eta, the lip's edge y0 from its rest (carried: the
+    stop's offset kept as the same share of the jet's half-width at the lip, l + d for verge's b). verge: Bickley's profile of
+    half-width b, B b Uj (1 + tanh(x / b)). carried: the profile the march leaves at the lip (jetwave.state:
+    a core of half-width l between shear layers d, centre speed V) -- its flow the windway's own, a flat
+    jet switching more squarely than a spread one"""
+    if JET_MODEL != "carried":
+        return B * b * uj * (1 + np.tanh((eta - y0) / b))
+    key = (h, float("%.3g" % uj), W)
+    st = _LIP.get(key)
+    if st is None:
+        import jetwave as JW
+        if len(_LIP) > 4000:
+            _LIP.clear()
+        st = _LIP[key] = JW.state(W, h, key[1])
+    V, l, d = st[0], st[1], st[2]
+    t = math.tanh(l / d)
+    x = eta - y0 * (l + d) / b
+
+    def lc(a):
+        a = np.abs(a)
+        return a + np.log1p(np.exp(-2 * a))
+    return JET_FLOW_G * B * V * (d / (2 * t) * (lc((x + l) / d) - lc((x - l) / d)) + l / t)
+
+
 def jet_eta(vh, m, w, h, uj, W):
     """The jet's deflection at the lip, harmonic by harmonic, from the flue's acoustic
     velocity's harmonics vh (m = 1..)."""
@@ -172,7 +202,7 @@ def jet_eta(vh, m, w, h, uj, W):
         gro, ph, dlip = jet_march(m * w, h, uj, W)
         xi = vh / (1j * m * w)                  # the mouth's acoustic displacement
         e = np.exp(-1j * ph)
-        wave = xi * (np.cosh(np.minimum(gro, 30.0)) - 1.0) * e
+        wave = JET_WAVE_G * xi * (np.cosh(np.minimum(gro, 30.0)) - 1.0) * e
         a = 2 * math.sqrt(float(np.sum(np.abs(wave) ** 2))) + 1e-30
         c = JET_WAVE_SAT * dlip
         return xi * (1.0 - e) - wave * (c * math.tanh(a / c) / a)
@@ -769,7 +799,7 @@ def steady(stop, f0, pressure=None, nh=32, npts=512, gain=None, guess=None):
             a1 = 2 * math.sqrt(float(np.sum(np.abs(eh) ** 2))) + 1e-30
             eh = eh * (sat * b * math.tanh(a1 / (sat * b)) / a1)
         eta = synth(eh)
-        qin = B * b * uj * (1 + np.tanh((eta - y0) / b))
+        qin = lip_flow(eta, y0, B, b, uj, h, W)
         vt = synth(v)
         dp = 1j * m * w * kdrv * harm(qin) - harm(kv * (vt * Sm) * np.abs(vt * Sm))
         r = Q - Yof(m * fr) * dp
@@ -884,7 +914,7 @@ def onset(stop, f0, vel=100, secs=0.6, nh=16, npts=256, seed_rel=1e-3, steady_so
         if sat:
             a1 = 2 * math.sqrt(float(np.sum(np.abs(eh) ** 2))) + 1e-30
             eh = eh * (sat * b * math.tanh(a1 / (sat * b)) / a1)
-        qin = B * b * uj * (1 + np.tanh((synth(eh) - y0) / b))
+        qin = lip_flow(synth(eh), y0, B, b, uj, h, W)
         mean_in[0] = float(np.mean(qin))
         return 1j * m * w * kdrv * harm(qin)
 
