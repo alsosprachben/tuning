@@ -95,3 +95,24 @@ OPEN (calibration, not yet a voiced organ):
 - the played pitch is +10..+30 cents over the passive mode (physical: the tuner's length should take it).
 NEXT: a scored grid (level slope, v/Uj, Pykett's principal ladder, speech 15-30 cycles, cold start at every
 key) over JET_FLOW_G, the offset, the cut-up share, TURB_*; then the native port; then every flue rank.
+
+## 2026-12-06, the scans and the calibration taken (examples/jet_probe: grid, grid_read, onset_scan)
+- GRID (48 settings, the principal C2-C9; ~/Documents/refs/jet_grid_principal.jsonl): every key has a steady tone at every
+  setting but the lip at the sheet's edge on the windway's own flow. Level slope -0.3 to -1.3 dB/octave at cut-up 0.25, -0.8 to
+  -1.7 at 0.32 (Pykett's Silbermann: about -1.5). Turbulent spread only moves the bass (+2 dB at C2).
+- OVERBLOWING FROM COLD: with the toe at Ising 2.4 the bass (and C4 at stronger flow) starts on its OCTAVE and stays there
+  (h2, h4, h6 only) though a ground-tone solution exists. Bédos: "il peut octavier ... le tuyau a trop de vent". Toe closed to
+  Ising 1.8 or less: every key takes its ground tone. Taken 1.6.
+- THE LIP IN THE SHEET: at the sheet's edge (offset 1.0 of l + d) the tone is a principal's (h2 -4, h3 -10 at C4) but the
+  small-signal gain is low: 80-110 cycles, nothing from cold above C7 -- "tardif: la lame de vent ne touche pas assez la lèvre".
+  At 0.5 it speaks in 25 cycles and the twelfth leads the octave. Taken 0.75 (LIP_IN_JET).
+- WINDWAY (C3-C5, lip 0.85): 0.010 D 9.9 dB, 0.015 D 12.5, 0.022 D 15.6 -- "trop fine: sec et maigre ... foible de son", wider
+  fuller. CUT-UP 0.20 / 0.32 / 0.40: 10.5 / 15.8 / 20.5 dB at C3, the upper harmonics falling as it rises.
+- THE WAVE'S GAIN (0 to 2) and its ceiling (1 to 6 shear thicknesses) barely move the steady tone: the carried term is the tone.
+- FLOW 1.5 (JET_FLOW_G, named): C4 in ~33 cycles; 1.0 in 45-90 and the trebles subcritical; 2.5 pushes h3 over h2 everywhere.
+- THE ONSET above 4 kHz blew up: the pipe's instant answer to the drive was a loop without a delay. The drive now lags by the
+  jet's transit (carried only). C9 starts in ~40 ms (the foot's fill 12 ms + the pallet).
+- RESULT at flow 1.5, lip 0.75, Ising 1.6, his cut-up 0.32: C2 18.4 dB, C4 13.6, C6 11.5, C7 12.5, C8 13.8, C9 14.1; speech
+  63 / 33 / 28 / 44 / 63 cycles; every start on the ground tone. (verge: the top pipe 25 dB under C4.)
+- STILL OPEN: h3 near h2 in the bass (-5.7 / -5.2 at C2); the pipe's length tuned to the sounding pitch (+10 to +30 cents);
+  the lip's thickness from the wall; nicking as early turbulence; the native port (pipesim.cpp); the stopped pipes' cut-ups.

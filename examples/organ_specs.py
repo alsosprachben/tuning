@@ -154,7 +154,7 @@ ORGANS = {
         ref_spl=72.0, treble_ascendancy_db=0.0, reg_max_db=12.0,
         # (above reg_top_hz, sounding, a voicer lifts the smallest pipes up to reg_max_top_db: Ben
         #  2026-12-06, the 2' ranks' tops simulated and 4-7 dB under the rank at +12, "Go with 2")
-        reg_max_top_db=24.0, reg_top_hz=4700.0,
+        reg_max_top_db=12.0, reg_top_hz=4700.0,      # (TRIAL, jet-trial: the stand-in lift off)
         reference_db=-34.641,       # (the Major Principal where GM 19's principal 8 stands)
         balance_db={
         # the reed model radiates the Vox Humana's short capped tube ~20 dB too loud (GM 19's

@@ -13188,7 +13188,7 @@ class AudsleyDoublePrincipalProperties(FlueOrganProperties):
     speech_cycles = 17.37
     speech_harmonic_exp = 0.655
     attack_time = 0.004
-    initial_gain = 0.02489046675     # (organ_bake: the organ's balance (organ_specs))
+    initial_gain = 0.02281858206     # (organ_bake: the organ's balance (organ_specs))
 
 
 class AudsleyGrandPrincipalProperties(FlueOrganProperties):
@@ -13248,7 +13248,7 @@ class AudsleyGrandPrincipalProperties(FlueOrganProperties):
     speech_cycles = 16.49
     speech_harmonic_exp = 1.415
     attack_time = 0.004
-    initial_gain = 0.07884586622     # (organ_bake: the organ's balance (organ_specs))
+    initial_gain = 0.08361628722     # (organ_bake: the organ's balance (organ_specs))
 
 
 class AudsleyGrandViolProperties(OrganGambaProperties):
@@ -13308,7 +13308,7 @@ class AudsleyGrandViolProperties(OrganGambaProperties):
     speech_cycles = 18.79
     speech_harmonic_exp = -0.013
     attack_time = 0.004
-    initial_gain = 0.01873777396     # (organ_bake: the organ's balance (organ_specs))
+    initial_gain = 0.01312526573     # (organ_bake: the organ's balance (organ_specs))
 
 
 class AudsleyMajorOctaveProperties(FlueOrganProperties):
@@ -13368,7 +13368,7 @@ class AudsleyMajorOctaveProperties(FlueOrganProperties):
     speech_cycles = 11.51
     speech_harmonic_exp = 1.626
     attack_time = 0.004
-    initial_gain = 0.03936056873     # (organ_bake: the organ's balance (organ_specs))
+    initial_gain = 0.05039492596     # (organ_bake: the organ's balance (organ_specs))
 
 
 class AudsleyMajorFluteProperties(OrganGedaktProperties):
@@ -13427,7 +13427,7 @@ class AudsleyMajorFluteProperties(OrganGedaktProperties):
     speech_cycles = 13.92
     speech_harmonic_exp = -0.011
     attack_time = 0.004
-    initial_gain = 0.01522354345     # (organ_bake: the organ's balance (organ_specs))
+    initial_gain = 0.01966713874     # (organ_bake: the organ's balance (organ_specs))
 
 
 class AudsleyMinorFluteProperties(OrganGedaktProperties):
@@ -13486,7 +13486,7 @@ class AudsleyMinorFluteProperties(OrganGedaktProperties):
     speech_cycles = 14.99
     speech_harmonic_exp = -0.012
     attack_time = 0.004
-    initial_gain = 0.03657668066     # (organ_bake: the organ's balance (organ_specs))
+    initial_gain = 0.06450014763     # (organ_bake: the organ's balance (organ_specs))
 
 
 class AudsleyOctaveQuintProperties(FlueOrganProperties):
@@ -13546,7 +13546,7 @@ class AudsleyOctaveQuintProperties(FlueOrganProperties):
     speech_cycles = 15.80
     speech_harmonic_exp = 0.509
     attack_time = 0.004
-    initial_gain = 0.03496080568     # (organ_bake: the organ's balance (organ_specs))
+    initial_gain = 0.0570871598     # (organ_bake: the organ's balance (organ_specs))
 
 
 class AudsleySuperOctaveProperties(FlueOrganProperties):
@@ -13557,52 +13557,52 @@ class AudsleySuperOctaveProperties(FlueOrganProperties):
     # the pipe's radiated power key by key, re its own where its balance was set): each
     # anchor's table at its level there, the tone the table it had
     mode_gains_points = (
-        (130.815, (0.909007, 0.573038, 0.279792, 0.149386, 0.0797017, 0.0482046, 0.0334424, 0.018471,
-                  0.0090628, 0.0040542, 0.0020271, 0.0014453, 0.0011817, 0.000809, 0.0003727, 0.0002273,
-                  0.0001364, 0.0001454, 0.0001, 0.0001818, 0.0001909, 0.0002182, 0.0001273, 3.64e-05,
-                  6.36e-05, 0.0001182, 0.0001091, 8.18e-05, 3.64e-05, 3.64e-05, 6.36e-05, 8.18e-05)),
-        (261.63, (1.04954, 0.641016, 0.293598, 0.149916, 0.0759445, 0.0434404, 0.0282221, 0.0158795,
-                  0.0081339, 0.0038728, 0.0017632, 0.0013644, 0.0012489, 0.0008501, 0.0004303, 0.0004828,
-                  0.0004198, 0.0002939, 6.3e-05, 0.0001784, 0.0002204, 0.0002519, 0.0001469, 6.3e-05,
-                  8.4e-05, 0.0001784, 0.0001364, 9.45e-05, 2.1e-05, 6.3e-05, 0.000105, 0.0001889)),
-        (523.26, (0.914282, 0.558955, 0.228223, 0.101458, 0.0507335, 0.0298056, 0.0205531, 0.0138239,
-                  0.008448, 0.0044708, 0.0019748, 0.0016823, 0.0014903, 0.0008777, 0.0003749, 0.0001829,
-                  0.0002834, 0.0001829, 0.0001189, 0.0001463, 0.0002743, 0.0002103, 0.0001463, 4.57e-05,
-                  8.23e-05, 0.0001189, 0.0001371, 8.23e-05, 1.83e-05, 4.57e-05, 9.14e-05, 0.0001189)),
-        (1046.52, (1.26562, 0.798429, 0.21718, 0.07819, 0.0683182, 0.0433095, 0.0308938, 0.0258693,
-                  0.0169467, 0.008062, 0.0039108, 0.0021389, 0.0016327, 0.0012909, 0.0007214, 0.0005316,
-                  0.0002531, 0.0001645, 0.0001139, 0.0002025, 0.0002784, 0.0002152, 0.0001392, 3.8e-05,
-                  0.0001139, 0.0001139, 0.0001519, 7.59e-05, 2.53e-05, 5.06e-05, 0.0001139, 0.0001139)),
-        (2093.04, (2.44916, 0.923038, 0.0983091, 0.124711, 0.109722, 0.018932, 0.0279449, 0.0180503,
-                  0.0032574, 0.0048003, 0.0036248, 0.0015185, 0.0006368, 4.9e-05, 0.0001469, 0.0004653,
-                  0.0001469, 0.0001714, 7.35e-05, 0.0002204, 0.0002204, 0.0001225, 4.9e-05, 4.9e-05,
-                  9.8e-05, 4.9e-05, 7.35e-05, 2.45e-05, 4.9e-05, 2.45e-05, 0.0001225, 4.9e-05)),
-        (4186.08, (1.51145, 0.209351, 0.0313323, 0.0702824, 0.0151901, 0.0081165, 0.0046553, 0.0006802,
-                  0.001058, 7.56e-05, 0.0002418, 0.000136, 0.0001058, 1.51e-05, 0.0001511, 1.51e-05,
-                  7.56e-05, 3.02e-05, 4.53e-05, 4.53e-05, 7.56e-05, 3.02e-05, 1.51e-05, 1.51e-05,
-                  3.02e-05, 1.51e-05, 1.51e-05, 1.51e-05, 1.51e-05, 1.51e-05, 3.02e-05, 1.51e-05)),
-        (8372.16, (2.8319, 0.283417, 0.0919518, 0.0844756, 0.0048426, 0.0174728, 0.0041629, 0.0018407,
-                  0.0010195, 0.0005097, 0.0002832, 0.0001133, 2.83e-05, 2.83e-05, 5.66e-05, 5.66e-05,
-                  2.83e-05, 2.83e-05, 0, 2.83e-05, 2.83e-05, 2.83e-05, 0, 0, 0, 2.83e-05, 0, 0, 0, 0, 0,
-                  0)),
+        (130.815, (1.05193, 0.50865, 0.751582, 0.657519, 0.247224, 0.521883, 0.050461, 0.320975, 0.151741,
+                  0.154244, 0.165216, 0.0568462, 0.143746, 0.0558259, 0.111147, 0.0862687, 0.0810511,
+                  0.0999543, 0.0667238, 0.101543, 0.0650828, 0.0972298, 0.0698375, 0.0829551, 0.0775061,
+                  0.0581927, 0.0757915, 0.0391949, 0.0597601, 0.038206, 0.0378484, 0.0392685)),
+        (261.63, (1.24611, 0.451317, 0.772839, 0.478034, 0.281559, 0.316288, 0.0761998, 0.152213,
+                  0.0261933, 0.0752901, 0.0289223, 0.0475766, 0.0256699, 0.0138692, 0.0141558, 0.0121745,
+                  0.0147914, 0.0303055, 0.0304799, 0.133347, 0.0545922, 0.158842, 0.127689, 0.145446,
+                  0.183116, 0.105097, 0.22369, 0.0257696, 0.231278, 0.0759381, 0.172213, 0.123116)),
+        (523.26, (1.21765, 0.432387, 0.654231, 0.42619, 0.220516, 0.309429, 0.0520424, 0.257545,
+                  0.0818504, 0.223707, 0.168584, 0.164188, 0.215013, 0.110745, 0.191488, 0.103038,
+                  0.127512, 0.0983739, 0.0831533, 0.0867941, 0.0673482, 0.0739601, 0.0659845, 0.06333,
+                  0.0641458, 0.0552083, 0.0545873, 0.0472814, 0.0407426, 0.0369557, 0.028213, 0.0245356)),
+        (1046.52, (1.95779, 0.622341, 0.818472, 0.479638, 0.277379, 0.413328, 0.118701, 0.472081,
+                  0.116253, 0.491228, 0.300129, 0.371235, 0.365049, 0.231704, 0.323563, 0.197521,
+                  0.222483, 0.168193, 0.108109, 0.0939737, 0.045127, 0.0690903, 0.0688358, 0.0970866,
+                  0.11132, 0.105074, 0.122694, 0.100199, 0.0968908, 0.083989, 0.0603585, 0.0543677)),
+        (2093.04, (4.28758, 1.47334, 1.11657, 1.06594, 0.356984, 1.33279, 0.569819, 1.29253, 1.03481,
+                  0.840451, 1.03858, 0.836507, 1.01611, 0.940395, 0.938037, 0.867935, 0.891131, 0.791401,
+                  0.86369, 0.748869, 0.763232, 0.697075, 0.647039, 0.643909, 0.575779, 0.575779,
+                  0.516996, 0.487798, 0.451782, 0.412079, 0.389098, 0.352396)),
+        (4186.08, (5.71194, 1.57056, 0.727416, 1.23561, 0.632598, 0.5564, 1.25651, 0.932361, 0.910027,
+                  1.39908, 0.659615, 0.734613, 0.502251, 0.225565, 0.0587188, 0.386984, 0.295879,
+                  0.309644, 0.299592, 0.171073, 0.111897, 0.0488942, 0.134516, 0.0629456, 0.136801,
+                  0.0888779, 0.07317, 0.0435821, 0.0165075, 0.032501, 0.0260465, 0.0462667)),
+        (8372.16, (5.75478, 2.27366, 0.568342, 1.75532, 1.56099, 0.277668, 0.928419, 0.490768, 0.289696,
+                  0.382578, 0.0410316, 0.227084, 0.0709565, 0.127066, 0.0962775, 0.0441967, 0.0819481,
+                  0.0178398, 0.0454052, 0.0269324, 0.0170342, 0.022904, 0.0047189, 0.0142143, 0.0065029,
+                  0.0062152, 0.0061001, 0.0018415, 0.0041434, 0.0014962, 0.0021293, 0.0016113)),
     )
     mode_gains = mode_gains_points[-1][1]
     mode_gains_low = None
     # ITS WIND, SIMULATED (examples/organ_bake.py --wind: the pipe at 0.75-1.25 x
     # its voiced pressure): pitch ~ p^a, level ~ p^b about the voiced point, and
     # its draw (the windway's flow) in units of the principal 8's middle C, ~ (f/261.6)^e
-    wind_pitch_exp = 0.02298
-    wind_level_exp = 0.4649
-    wind_draw_units = 0.760568
-    wind_draw_exp = -1.6000
+    wind_pitch_exp = 0.01608
+    wind_level_exp = 0.1587
+    wind_draw_units = 0.48029
+    wind_draw_exp = -0.7540
     # ITS SPEECH, SIMULATED (examples/organ_bake.py: fluepipe_sim.onset over
-    # the compass, 49/16/9/3/0/124 cycles): periods of
+    # the compass, 30/22/16/8/-0/3 cycles): periods of
     # its own pitch, how far its upper harmonics lead (rise ~ m^-exp), the
     # pallet's floor
-    speech_cycles = 12.56
-    speech_harmonic_exp = 1.022
+    speech_cycles = 12.05
+    speech_harmonic_exp = -0.037
     attack_time = 0.004
-    initial_gain = 0.01471101049     # (organ_bake: the organ's balance (organ_specs))
+    initial_gain = 0.02012205702     # (organ_bake: the organ's balance (organ_specs))
 
 
 class AudsleyGrandCornetProperties(FlueOrganProperties):
@@ -13662,7 +13662,7 @@ class AudsleyGrandCornetProperties(FlueOrganProperties):
     speech_cycles = 18.30
     speech_harmonic_exp = 1.301
     attack_time = 0.004
-    initial_gain = 0.01168646976     # (organ_bake: the organ's balance (organ_specs))
+    initial_gain = 0.01448828647     # (organ_bake: the organ's balance (organ_specs))
 
 
 class AudsleyDoubleTrumpetProperties(OrganTrumpetProperties):
@@ -13721,7 +13721,7 @@ class AudsleyDoubleTrumpetProperties(OrganTrumpetProperties):
     speech_cycles = 4.27
     speech_harmonic_exp = -0.929
     attack_time = 0.004
-    initial_gain = 0.02132669605     # (organ_bake: the organ's balance (organ_specs))
+    initial_gain = 0.02535019764     # (organ_bake: the organ's balance (organ_specs))
 
 
 class AudsleyTrumpetProperties(OrganTrumpetProperties):
@@ -13778,7 +13778,7 @@ class AudsleyTrumpetProperties(OrganTrumpetProperties):
     speech_cycles = 5.67
     speech_harmonic_exp = -0.759
     attack_time = 0.004
-    initial_gain = 0.02692564574     # (organ_bake: the organ's balance (organ_specs))
+    initial_gain = 0.03200581294     # (organ_bake: the organ's balance (organ_specs))
 
 
 class AudsleyClarionProperties(OrganClarionProperties):
@@ -13833,7 +13833,7 @@ class AudsleyClarionProperties(OrganClarionProperties):
     speech_cycles = 3.77
     speech_harmonic_exp = -0.727
     attack_time = 0.004
-    initial_gain = 0.01028793401     # (organ_bake: the organ's balance (organ_specs))
+    initial_gain = 0.01222903282     # (organ_bake: the organ's balance (organ_specs))
 
 
 class AudsleyLieblichgedeckt16Properties(OrganGedaktProperties):
@@ -13888,7 +13888,7 @@ class AudsleyLieblichgedeckt16Properties(OrganGedaktProperties):
     speech_cycles = 11.14
     speech_harmonic_exp = -0.009
     attack_time = 0.004
-    initial_gain = 0.002986151337     # (organ_bake: the organ's balance (organ_specs))
+    initial_gain = 0.004456892763     # (organ_bake: the organ's balance (organ_specs))
 
 
 class AudsleyGeigenprincipalProperties(FlueOrganProperties):
@@ -13948,7 +13948,7 @@ class AudsleyGeigenprincipalProperties(FlueOrganProperties):
     speech_cycles = 23.12
     speech_harmonic_exp = 0.391
     attack_time = 0.004
-    initial_gain = 0.01930827733     # (organ_bake: the organ's balance (organ_specs))
+    initial_gain = 0.01915299607     # (organ_bake: the organ's balance (organ_specs))
 
 
 class AudsleyLieblichgedeckt8Properties(OrganGedaktProperties):
@@ -14005,7 +14005,7 @@ class AudsleyLieblichgedeckt8Properties(OrganGedaktProperties):
     speech_cycles = 14.06
     speech_harmonic_exp = -0.009
     attack_time = 0.004
-    initial_gain = 0.007368213099     # (organ_bake: the organ's balance (organ_specs))
+    initial_gain = 0.01195579673     # (organ_bake: the organ's balance (organ_specs))
 
 
 class AudsleyLieblichfloteProperties(OrganGedaktProperties):
@@ -14065,7 +14065,7 @@ class AudsleyLieblichfloteProperties(OrganGedaktProperties):
     speech_cycles = 21.74
     speech_harmonic_exp = -0.011
     attack_time = 0.004
-    initial_gain = 0.007164296462     # (organ_bake: the organ's balance (organ_specs))
+    initial_gain = 0.01384852411     # (organ_bake: the organ's balance (organ_specs))
 
 
 class AudsleyDolceCornetProperties(OrganGambaProperties):
@@ -14125,7 +14125,7 @@ class AudsleyDolceCornetProperties(OrganGambaProperties):
     speech_cycles = 21.80
     speech_harmonic_exp = -0.012
     attack_time = 0.004
-    initial_gain = 0.006211054974     # (organ_bake: the organ's balance (organ_specs))
+    initial_gain = 0.01037400564     # (organ_bake: the organ's balance (organ_specs))
 
 
 class AudsleyDulcianaProperties(OrganGambaProperties):
@@ -14185,7 +14185,7 @@ class AudsleyDulcianaProperties(OrganGambaProperties):
     speech_cycles = 19.35
     speech_harmonic_exp = -0.012
     attack_time = 0.004
-    initial_gain = 0.008460243497     # (organ_bake: the organ's balance (organ_specs))
+    initial_gain = 0.007901107139     # (organ_bake: the organ's balance (organ_specs))
 
 
 class AudsleyViolaDaGambaProperties(OrganGambaProperties):
@@ -14245,7 +14245,7 @@ class AudsleyViolaDaGambaProperties(OrganGambaProperties):
     speech_cycles = 19.52
     speech_harmonic_exp = -0.012
     attack_time = 0.004
-    initial_gain = 0.008316296181     # (organ_bake: the organ's balance (organ_specs))
+    initial_gain = 0.004726995975     # (organ_bake: the organ's balance (organ_specs))
 
 
 class AudsleyViolaDamoreProperties(OrganGambaProperties):
@@ -14305,7 +14305,7 @@ class AudsleyViolaDamoreProperties(OrganGambaProperties):
     speech_cycles = 18.09
     speech_harmonic_exp = -0.010
     attack_time = 0.004
-    initial_gain = 0.005775265622     # (organ_bake: the organ's balance (organ_specs))
+    initial_gain = 0.003385426129     # (organ_bake: the organ's balance (organ_specs))
 
 
 class AudsleyClarinetProperties(OrganCromorneProperties):
@@ -14362,7 +14362,7 @@ class AudsleyClarinetProperties(OrganCromorneProperties):
     speech_cycles = 8.88
     speech_harmonic_exp = -0.150
     attack_time = 0.004
-    initial_gain = 0.004602088174     # (organ_bake: the organ's balance (organ_specs))
+    initial_gain = 0.005470398274     # (organ_bake: the organ's balance (organ_specs))
 
 
 class AudsleyVoxHumanaProperties(OrganVoxHumanaProperties):
@@ -14482,7 +14482,7 @@ class AudsleyDolceProperties(OrganGambaProperties):
     speech_cycles = 19.46
     speech_harmonic_exp = -0.012
     attack_time = 0.004
-    initial_gain = 0.005058417567     # (organ_bake: the organ's balance (organ_specs))
+    initial_gain = 0.001558977953     # (organ_bake: the organ's balance (organ_specs))
 
 
 class AudsleyFlautoDamoreProperties(OrganGedaktProperties):
@@ -14542,7 +14542,7 @@ class AudsleyFlautoDamoreProperties(OrganGedaktProperties):
     speech_cycles = 10.40
     speech_harmonic_exp = -0.007
     attack_time = 0.004
-    initial_gain = 0.002331509732     # (organ_bake: the organ's balance (organ_specs))
+    initial_gain = 0.001595619616     # (organ_bake: the organ's balance (organ_specs))
 
 
 class AudsleyOrchestralFluteProperties(OrganGedaktProperties):
@@ -14601,7 +14601,7 @@ class AudsleyOrchestralFluteProperties(OrganGedaktProperties):
     speech_cycles = 18.93
     speech_harmonic_exp = -0.011
     attack_time = 0.004
-    initial_gain = 0.0354288613     # (organ_bake: the organ's balance (organ_specs))
+    initial_gain = 0.06169060269     # (organ_bake: the organ's balance (organ_specs))
 
 
 class AudsleyPiccoloProperties(OrganGedaktProperties):
@@ -14656,7 +14656,7 @@ class AudsleyPiccoloProperties(OrganGedaktProperties):
     speech_cycles = 28.27
     speech_harmonic_exp = -0.011
     attack_time = 0.004
-    initial_gain = 0.005649349203     # (organ_bake: the organ's balance (organ_specs))
+    initial_gain = 0.01374081138     # (organ_bake: the organ's balance (organ_specs))
 
 
 class AudsleyOboeProperties(OrganOboeProperties):
@@ -14713,7 +14713,7 @@ class AudsleyOboeProperties(OrganOboeProperties):
     speech_cycles = 2.00
     speech_harmonic_exp = -0.540
     attack_time = 0.004
-    initial_gain = 0.01080015353     # (organ_bake: the organ's balance (organ_specs))
+    initial_gain = 0.01283789861     # (organ_bake: the organ's balance (organ_specs))
 
 
 class AudsleyMinorPrincipalProperties(FlueOrganProperties):
@@ -14773,7 +14773,7 @@ class AudsleyMinorPrincipalProperties(FlueOrganProperties):
     speech_cycles = 15.40
     speech_harmonic_exp = 0.898
     attack_time = 0.004
-    initial_gain = 0.0330211554     # (organ_bake: the organ's balance (organ_specs))
+    initial_gain = 0.02956448498     # (organ_bake: the organ's balance (organ_specs))
 
 
 class AudsleyVioloncelloProperties(OrganGambaProperties):
@@ -14833,7 +14833,7 @@ class AudsleyVioloncelloProperties(OrganGambaProperties):
     speech_cycles = 18.02
     speech_harmonic_exp = -0.009
     attack_time = 0.004
-    initial_gain = 0.003413018746     # (organ_bake: the organ's balance (organ_specs))
+    initial_gain = 0.001083081245     # (organ_bake: the organ's balance (organ_specs))
 
 
 class AudsleyConcertViolinProperties(OrganGambaProperties):
@@ -14893,7 +14893,7 @@ class AudsleyConcertViolinProperties(OrganGambaProperties):
     speech_cycles = 18.20
     speech_harmonic_exp = -0.010
     attack_time = 0.004
-    initial_gain = 0.002893895584     # (organ_bake: the organ's balance (organ_specs))
+    initial_gain = 0.0009297270342     # (organ_bake: the organ's balance (organ_specs))
 
 
 class AudsleyCornoDiBassettoProperties(OrganCromorneProperties):
@@ -14950,7 +14950,7 @@ class AudsleyCornoDiBassettoProperties(OrganCromorneProperties):
     speech_cycles = 8.18
     speech_harmonic_exp = -0.460
     attack_time = 0.004
-    initial_gain = 0.01375155323     # (organ_bake: the organ's balance (organ_specs))
+    initial_gain = 0.01634616042     # (organ_bake: the organ's balance (organ_specs))
 
 
 class AudsleyContrafagottoProperties(OrganBassonProperties):
@@ -15009,7 +15009,7 @@ class AudsleyContrafagottoProperties(OrganBassonProperties):
     speech_cycles = 2.24
     speech_harmonic_exp = -0.850
     attack_time = 0.004
-    initial_gain = 0.01583800072     # (organ_bake: the organ's balance (organ_specs))
+    initial_gain = 0.01882627343     # (organ_bake: the organ's balance (organ_specs))
 
 
 class AudsleyDoublePrincipal32Properties(FlueOrganProperties):
@@ -15069,7 +15069,7 @@ class AudsleyDoublePrincipal32Properties(FlueOrganProperties):
     speech_cycles = 12.90
     speech_harmonic_exp = 1.188
     attack_time = 0.004
-    initial_gain = 0.1321139224     # (organ_bake: the organ's balance (organ_specs))
+    initial_gain = 0.08501401561     # (organ_bake: the organ's balance (organ_specs))
 
 
 class AudsleyGrandPrincipal16Properties(FlueOrganProperties):
@@ -15129,7 +15129,7 @@ class AudsleyGrandPrincipal16Properties(FlueOrganProperties):
     speech_cycles = 9.35
     speech_harmonic_exp = -0.014
     attack_time = 0.004
-    initial_gain = 0.2577602878     # (organ_bake: the organ's balance (organ_specs))
+    initial_gain = 0.3285851289     # (organ_bake: the organ's balance (organ_specs))
 
 
 class AudsleyContraBassoProperties(OrganGambaProperties):
@@ -15189,7 +15189,7 @@ class AudsleyContraBassoProperties(OrganGambaProperties):
     speech_cycles = 12.99
     speech_harmonic_exp = -0.011
     attack_time = 0.004
-    initial_gain = 0.05821374602     # (organ_bake: the organ's balance (organ_specs))
+    initial_gain = 0.03405938855     # (organ_bake: the organ's balance (organ_specs))
 
 
 class AudsleyDulciana16Properties(OrganGambaProperties):
@@ -15249,7 +15249,7 @@ class AudsleyDulciana16Properties(OrganGambaProperties):
     speech_cycles = 17.56
     speech_harmonic_exp = -0.012
     attack_time = 0.004
-    initial_gain = 0.04514810401     # (organ_bake: the organ's balance (organ_specs))
+    initial_gain = 0.02914384675     # (organ_bake: the organ's balance (organ_specs))
 
 
 class AudsleyBourdonProperties(OrganGedaktProperties):
@@ -15309,7 +15309,7 @@ class AudsleyBourdonProperties(OrganGedaktProperties):
     speech_cycles = 12.31
     speech_harmonic_exp = -0.013
     attack_time = 0.004
-    initial_gain = 0.1726265643     # (organ_bake: the organ's balance (organ_specs))
+    initial_gain = 0.2992993555     # (organ_bake: the organ's balance (organ_specs))
 
 
 class AudsleyCompensatingMixtureProperties(FlueOrganProperties):
@@ -15369,7 +15369,7 @@ class AudsleyCompensatingMixtureProperties(FlueOrganProperties):
     speech_cycles = 15.10
     speech_harmonic_exp = 1.344
     attack_time = 0.004
-    initial_gain = 0.06652033872     # (organ_bake: the organ's balance (organ_specs))
+    initial_gain = 0.07596102709     # (organ_bake: the organ's balance (organ_specs))
 
 
 class AudsleyTromboneProperties(OrganTrumpetProperties):
@@ -15429,7 +15429,7 @@ class AudsleyTromboneProperties(OrganTrumpetProperties):
     speech_cycles = 5.79
     speech_harmonic_exp = -0.849
     attack_time = 0.004
-    initial_gain = 0.0598100942     # (organ_bake: the organ's balance (organ_specs))
+    initial_gain = 0.07109490766     # (organ_bake: the organ's balance (organ_specs))
 
 def _KEY_HZ(key):
     """A key's frequency (8' pitch) a quarter-tone under it: a composition's break,
@@ -15447,56 +15447,56 @@ class AudsleyOrganProperties(FlueOrganProperties):
     # the pipe's radiated power key by key, re its own where its balance was set): each
     # anchor's table at its level there, the tone the table it had
     mode_gains_points = (
-        (32.70375, (3.2911, 1.6751, 0.59536, 0.324437, 0.225309, 0.119335, 0.0616423, 0.0278427, 0.0113543,
-                  0.0067138, 0.0050683, 0.0031265, 0.0009873, 0.0002962, 0.0004278, 0.000724, 0.0006253,
-                  0.000757, 0.0003949, 0.0001646, 0.000362, 0.0005266, 0.0003949, 0.0001316, 0.0001316,
-                  0.0001975, 0.0002633, 9.87e-05, 9.87e-05, 9.87e-05, 0.0001646, 9.87e-05)),
-        (65.41, (2.96815, 1.51073, 0.536939, 0.292601, 0.2032, 0.107625, 0.0555935, 0.0251106,
-                  0.0102401, 0.006055, 0.004571, 0.0028197, 0.0008904, 0.0002671, 0.0003859, 0.000653,
-                  0.0005639, 0.0006827, 0.0003562, 0.0001484, 0.0003265, 0.0004749, 0.0003562, 0.0001187,
-                  0.0001187, 0.0001781, 0.0002375, 8.9e-05, 8.9e-05, 8.9e-05, 0.0001484, 8.9e-05)),
-        (130.81, (1.44086, 0.713227, 0.239371, 0.128784, 0.0814808, 0.0429521, 0.0219299, 0.0099852,
-                  0.00402, 0.0024783, 0.002046, 0.0013832, 0.0004467, 0.0003026, 0.0001441, 0.0002882,
-                  0.0003026, 0.0004755, 0.0002449, 8.65e-05, 0.0001009, 0.0002305, 0.0001441, 7.2e-05,
-                  7.2e-05, 0.0001153, 0.0001009, 4.32e-05, 4.32e-05, 5.76e-05, 0.0001009, 5.76e-05)),
-        (185.0, (1.21231, 0.59202, 0.192068, 0.102922, 0.0623999, 0.0329092, 0.017105, 0.00808,
-                  0.0032902, 0.0020852, 0.0017693, 0.0011759, 0.0003878, 0.0003239, 0.0001627, 0.00021,
-                  0.0002291, 0.000375, 0.0001936, 8.4e-05, 9.62e-05, 0.0002169, 0.0001271, 6.06e-05,
-                  5.42e-05, 0.0001236, 9.07e-05, 4.7e-05, 2.97e-05, 5.42e-05, 7.17e-05, 4.85e-05)),
-        (261.63, (0.982698, 0.473434, 0.148476, 0.0792447, 0.0460394, 0.0242923, 0.0128537, 0.0062991,
-                  0.0025943, 0.0016902, 0.001474, 0.000963, 0.0003243, 0.0003341, 0.0001769, 0.0001474,
-                  0.0001671, 0.000285, 0.0001474, 7.86e-05, 8.84e-05, 0.0001965, 0.0001081, 4.91e-05,
-                  3.93e-05, 0.0001278, 7.86e-05, 4.91e-05, 1.97e-05, 4.91e-05, 4.91e-05, 3.93e-05)),
-        (523.26, (0.862502, 0.406074, 0.112246, 0.0581843, 0.0320161, 0.0183282, 0.0112815, 0.0061669,
-                  0.0025616, 0.0017768, 0.0015008, 0.0008366, 0.0002329, 0.0001811, 0.0001898, 0.0001294,
-                  0.0001639, 0.0001898, 0.0001294, 5.18e-05, 8.63e-05, 0.0001553, 0.0001035, 4.31e-05,
-                  4.31e-05, 0.0001121, 7.76e-05, 4.31e-05, 1.73e-05, 6.9e-05, 6.04e-05, 4.31e-05)),
-        (1046.52, (1.18833, 0.537017, 0.113521, 0.0643598, 0.0423876, 0.0271176, 0.0192747, 0.0113248,
-                  0.005193, 0.0032798, 0.0021509, 0.0011289, 0.0006536, 0.0001782, 0.0001664, 0.0001188,
-                  0.0002971, 0.0002258, 0.0001782, 2.38e-05, 0.0001307, 0.0001426, 0.0001307, 3.56e-05,
-                  5.94e-05, 8.32e-05, 9.51e-05, 3.56e-05, 3.56e-05, 4.75e-05, 7.13e-05, 3.56e-05)),
-        (2093.04, (0.9647, 0.346298, 0.0416268, 0.0520166, 0.037141, 0.0182618, 0.0172392, 0.0080745,
-                  0.0030388, 0.0018522, 0.0012638, 0.0008393, 0.0004824, 0.0001833, 3.86e-05, 0.0001254,
-                  0.0001061, 0.0001736, 6.75e-05, 3.86e-05, 3.86e-05, 0.0001158, 4.82e-05, 1.93e-05,
-                  2.89e-05, 7.72e-05, 3.86e-05, 1.93e-05, 1.93e-05, 4.82e-05, 3.86e-05, 1.93e-05)),
+        (32.70375, (1.83193, 1.23977, 0.945146, 1.38605, 0.221407, 0.79927, 0.539906, 0.272792, 0.454977,
+                  0.190594, 0.249014, 0.218109, 0.128711, 0.171633, 0.119643, 0.117775, 0.120742,
+                  0.094216, 0.10475, 0.0923108, 0.0860639, 0.0871081, 0.0758051, 0.0752372, 0.0692468,
+                  0.0630366, 0.0602154, 0.053364, 0.0493887, 0.0444792, 0.0393864, 0.0356676)),
+        (65.41, (1.50864, 0.784116, 0.73578, 0.838413, 0.0331449, 0.127707, 0.104624, 0.076639,
+                  0.0758092, 0.0311987, 0.168636, 0.0563779, 0.164879, 0.12926, 0.0317418, 0.293265,
+                  0.0536624, 0.0653996, 0.286944, 0.349929, 0.502257, 0.0708458, 0.468343, 0.253754,
+                  0.29936, 0.356914, 0.0620957, 0.340304, 0.135008, 0.212402, 0.246995, 0.0586409)),
+        (130.81, (1.32731, 0.485157, 0.715153, 0.442352, 0.180673, 0.0819877, 0.0183699, 0.1146,
+                  0.0173744, 0.0388503, 0.015795, 0.0099548, 0.0191265, 0.0028935, 0.0168435, 0.0044067,
+                  0.0209449, 0.0075126, 0.0339658, 0.0934557, 0.12693, 0.349772, 0.14088, 0.372243,
+                  0.266457, 0.262674, 0.33995, 0.103835, 0.302945, 0.0459646, 0.211241, 0.0869519)),
+        (185.0, (1.64366, 0.550708, 0.839137, 0.488775, 0.215648, 0.160733, 0.0326595, 0.126874,
+                  0.0147601, 0.0230277, 0.0042078, 0.0037475, 0.0068047, 0.0019231, 0.0065911, 0.0006739,
+                  0.0060651, 0.0021532, 0.0094017, 0.0161407, 0.0859798, 0.103419, 0.0690665, 0.124113,
+                  0.0901711, 0.13072, 0.150395, 0.087607, 0.186341, 0.0295365, 0.155408, 0.0353222)),
+        (261.63, (2.25809, 0.745803, 1.02127, 0.585591, 0.215535, 0.234458, 0.0368295, 0.134786,
+                  0.0082195, 0.0136615, 0.0015355, 0.0018291, 0.0036355, 0.0010387, 0.0033646, 0.0001355,
+                  0.0006774, 0.0006774, 0.0031613, 0.0032065, 0.0053743, 0.0110872, 0.0010613, 0.0013549,
+                  0.0038839, 0.0077678, 0.0133227, 0.0083549, 0.0205938, 0.0007452, 0.0189454, 0.0052839)),
+        (523.26, (1.26468, 0.453731, 0.582564, 0.419432, 0.167318, 0.304283, 0.0273804, 0.254985,
+                  0.128606, 0.194711, 0.215047, 0.105196, 0.224203, 0.0972162, 0.156454, 0.124116,
+                  0.0889199, 0.119677, 0.0717076, 0.100302, 0.0849235, 0.0785116, 0.0962804, 0.0673065,
+                  0.0945983, 0.0725802, 0.0794095, 0.0797762, 0.0612866, 0.0738828, 0.0517509, 0.0551023)),
+        (1046.52, (1.97769, 0.639842, 0.763329, 0.490863, 0.243038, 0.416818, 0.0822917, 0.462502,
+                  0.152875, 0.457637, 0.339767, 0.334526, 0.383059, 0.243434, 0.320801, 0.240705,
+                  0.215707, 0.194011, 0.121312, 0.0901827, 0.0529625, 0.037853, 0.056463, 0.0710782,
+                  0.104659, 0.0957597, 0.115853, 0.107606, 0.0966497, 0.0941183, 0.0736492, 0.0640771)),
+        (2093.04, (3.17575, 1.26011, 0.807277, 0.870824, 0.153929, 0.909504, 0.586753, 0.761228, 0.954505,
+                  0.549183, 0.80842, 0.656047, 0.695713, 0.758307, 0.66856, 0.711242, 0.628037, 0.637342,
+                  0.590341, 0.589229, 0.569572, 0.518982, 0.526254, 0.452799, 0.459595, 0.417644,
+                  0.394619, 0.38144, 0.337614, 0.326912, 0.289692, 0.27267)),
     )
     mode_gains = mode_gains_points[-1][1]
     mode_gains_low = None
     # ITS WIND, SIMULATED (examples/organ_bake.py --wind: the pipe at 0.75-1.25 x
     # its voiced pressure): pitch ~ p^a, level ~ p^b about the voiced point, and
     # its draw (the windway's flow) in units of the principal 8's middle C, ~ (f/261.6)^e
-    wind_pitch_exp = 0.01410
-    wind_level_exp = 0.4946
+    wind_pitch_exp = 0.01484
+    wind_level_exp = 0.1899
     wind_draw_units = 1
-    wind_draw_exp = -1.4118
+    wind_draw_exp = -1.1176
     # ITS SPEECH, SIMULATED (examples/organ_bake.py: fluepipe_sim.onset over
-    # the compass, 21/17/10/4 cycles): periods of
+    # the compass, 27/25/16/12 cycles): periods of
     # its own pitch, how far its upper harmonics lead (rise ~ m^-exp), the
     # pallet's floor
-    speech_cycles = 13.90
-    speech_harmonic_exp = -0.014
+    speech_cycles = 20.45
+    speech_harmonic_exp = -0.077
     attack_time = 0.004
-    initial_gain = 0.04018808839     # (organ_bake: the organ's balance (organ_specs))
+    initial_gain = 0.02858844478     # (organ_bake: the organ's balance (organ_specs))
     # THE STOPS IN AUDSLEY'S ORDER (Nos. 1-46; a stop word of nine CCs: 102-109,
     # 111 -- 110 is the console's KEYBOARD controller), each Tremolant after the
     # subdivision he lists it in, then his twelve couplers
