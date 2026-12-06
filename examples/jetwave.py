@@ -23,6 +23,7 @@ NU = 1.5e-5                     # air's kinematic viscosity, m^2/s
 WINDWAY_LEN = 3.0               # the windway's length over its height (an organ's: languid edge to lower lip)
 SHEAR_K = 7.0                   # d(delta^2)/dx = SHEAR_K nu / V (an erf layer 2 pi; Bickley's far field 8)
 TURB_RE = (1500.0, 4000.0)      # the jet's Reynolds number V h / nu where it begins / is fully turbulent
+BREAK_AT = 1.0                  # the wave's height over the shear thickness where the sheet rolls up
 TURB_SPREAD = 0.05              # a turbulent jet's shear thickness per metre travelled (Fletcher's ~5 degrees)
 
 _T = None
@@ -96,13 +97,17 @@ _FR = np.geomspace(0.02, 50, 80)
 _FV = np.array([_F(r) for r in _FR])
 
 
-def state(x, h, V0, nu=NU):
-    """the jet x metres from the flue: (centre velocity, l, delta, lJ, r)"""
+def state(x, h, V0, nu=NU, xb=None):
+    """the jet x metres from the flue: (centre velocity, l, delta, lJ, r). xb: where the sheet has broken
+    up (breakdown's), spreading as a turbulent jet from there"""
     l = 0.5 * h
     re = V0 * h / nu
     turb = min(max((re - TURB_RE[0]) / (TURB_RE[1] - TURB_RE[0]), 0.0), 1.0)
     d0 = 1.5 * math.sqrt(nu * WINDWAY_LEN * h / V0)
-    d = math.sqrt(d0 * d0 + SHEAR_K * nu * x / V0) + turb * TURB_SPREAD * x
+    xt = turb * x
+    if xb is not None:
+        xt = max(xt, x - xb)
+    d = math.sqrt(d0 * d0 + SHEAR_K * nu * x / V0) + TURB_SPREAD * xt
     r0, r = d0 / l, d / l
     f0, f = float(np.interp(r0, _FR, _FV)), float(np.interp(r, _FR, _FV))
     # the momentum flux 2 lJ V^2 kept: the core's speed holds while there is a core (the jet narrowing a
@@ -111,7 +116,27 @@ def state(x, h, V0, nu=NU):
     return V, l, d, l * f0 * (V0 / V) ** 2, r
 
 
-def march(w, h, V0, W, n=24, nu=NU):
+def breakdown(w1, h, V0, W, xi, gain=1.0, n=24, nu=NU):
+    """WHERE THE SHEET BREAKS UP (2026-12-06, Ben: the new jets "much brighter ... too much"): the distance
+    from the flue at which the fundamental's wave, started from the mouth's acoustic displacement xi and
+    grown as on the unbroken sheet, stands BREAK_AT shear thicknesses high -- there it rolls up, and from
+    there the jet spreads as a turbulent one. W where it never does (a pipe beginning to speak: its sheet
+    whole, thin, the wave's growth all there). Continuous in xi"""
+    gro = 0.0
+    x0, a0 = 0.0, 0.0
+    for i in range(n):
+        x = (i + 0.5) * W / n
+        V, l, d, lJ, r = state(x, h, V0, nu)
+        Kr, Ki = K_of(r, np.atleast_1d(w1 * lJ / V))
+        gro += float(Ki[0]) / lJ * W / n
+        a = gain * xi * (math.cosh(min(gro, 30.0)) - 1.0) / (BREAK_AT * d)
+        if a >= 1.0:
+            return x0 + (x - x0) * (1.0 - a0) / (a - a0)
+        x0, a0 = x, a
+    return W
+
+
+def march(w, h, V0, W, n=24, nu=NU, xb=None):
     """the wave's growth exponent and phase (rad) from the flue to the lip at each angular frequency w, and
     the jet's state at the lip"""
     w = np.atleast_1d(np.asarray(w, float))
@@ -119,11 +144,11 @@ def march(w, h, V0, W, n=24, nu=NU):
     gro = np.zeros(len(w))
     ph = np.zeros(len(w))
     for x in xs:
-        V, l, d, lJ, r = state(x, h, V0, nu)
+        V, l, d, lJ, r = state(x, h, V0, nu, xb)
         Kr, Ki = K_of(r, w * lJ / V)
         gro += Ki / lJ * W / n
         ph += Kr / lJ * W / n
-    return gro, ph, state(W, h, V0, nu)
+    return gro, ph, state(W, h, V0, nu, xb)
 
 
 if __name__ == "__main__":

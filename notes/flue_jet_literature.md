@@ -116,3 +116,25 @@ key) over JET_FLOW_G, the offset, the cut-up share, TURB_*; then the native port
   63 / 33 / 28 / 44 / 63 cycles; every start on the ground tone. (verge: the top pipe 25 dB under C4.)
 - STILL OPEN: h3 near h2 in the bass (-5.7 / -5.2 at C2); the pipe's length tuned to the sounding pitch (+10 to +30 cents);
   the lip's thickness from the wall; nicking as early turbulence; the native port (pipesim.cpp); the stopped pipes' cut-ups.
+## The sheet's width at the lip (2026-12-06, after Ben: the new jets "much brighter ... too much")
+The trial's carried jet stayed a thin whole sheet to the lip: its swing ~10 shear thicknesses, the flow a
+square wave (C2: h7-h16 at -13..-22 dB, the twelfth over the octave). Published numbers (search of
+2026-12-06; FIG = read off a figure, +-2 dB):
+- Fletcher & Douglas 1980 (JASA 68, 767): flow = V0 b (1 + tanh((y0 + a sin wt) / b)); the swing "generally
+  comparable with the jet width", fits a/b near 2; the 2nd harmonic is the lip's offset (25 dB of control
+  in under 1 mm), odd harmonics maximal at y0 = 0. Lip thickness / bevel: no measured difference.
+- Thwaites & Fletcher 1980 (Acustica 45, 175), 1983 (JASA 74, 400): organ-flue replicas fully turbulent
+  from "a little below 400 Pa" (Re ~850-1700 on the slit); centre speed C (x - 3h)^-1/2 beyond 3 slit
+  widths, half-width linear in x, profile sech^2; wave speed 0.5 of the local centre speed; admittance
+  independent of the tip's swing below ~0.7 jet widths, then "complete switching".
+- Plane turbulent jets (Bradbury 1965; Gutmark & Wygnanski 1976; recalled, not read): half-velocity
+  half-width 0.10-0.11 x, so the sech^2 scale 0.11-0.125 x: ~12 % of the cut-up at the lip.
+- Fabre et al. 2012 (Annu. Rev. Fluid Mech. 44): recorders W/h ~4, laminar; organ pipes W/h >> 4 "often
+  turbulent".
+- Measured diapasons: Otcenasek et al. 2015 (Vienna Talk; Principal 8 B3, anechoic) re h1 (FIG): -5 -19 -23
+  -31 -37 -37 -36 -44 -43 -45 -48, ~18 dB per octave of harmonic number. Fletcher, Blackham & Christensen
+  1963 (JASA 35, 314; in a hall, FIG): 98 Hz 0 -1 -7 -5 -12 -14 then -34..-46; 392 Hz 0 -4 -14 -18 -37 -31
+  -37 -38; 1568 Hz 0 -18 -33 -42. Pykett: upper slope -17 (bass) to -24 dB/oct, 11-16 harmonics mid
+  compass, 4-6 at 1-1.5 kHz. No measured diapason has its odd harmonics over its even ones.
+- Nicking (Otcenasek 2015): 2-8 dB off everything above the fundamental (typically 4-5), level and pitch
+  unchanged; Pykett: 5-6 nicks/cm Open Diapason, turbulent soon after the flue, slower cleaner speech.

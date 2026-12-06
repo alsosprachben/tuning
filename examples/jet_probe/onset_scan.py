@@ -11,7 +11,7 @@ for a in sys.argv[2:]:
     elif a.startswith("stop."):
         k, v = a[5:].split("="); F.STOPS[stop] = dict(F.STOPS[stop], **{k: float(v)})
     else:
-        k, v = a.split("="); setattr(JW if hasattr(JW, k) else F, k, float(v))
+        k, v = a.split("="); setattr(JW if hasattr(JW, k) else F, k, tuple(float(x) for x in v.split(",")) if "," in v else float(v))
 for f0 in keys:
     try:
         r = F.steady(stop, f0, nh=16); g = r[3]["g"]

@@ -149,6 +149,7 @@ LIP_IN_JET = 0.75             # where the voicer leaves the lip in the sheet, ov
 JET_WAVE_G = 1.0              # the wave's start over the acoustic displacement (its receptivity: the one fitted number)
 WINDWAY_MIN_M = 0.00025
 VOICE_ISING_MAX = 1.6         # (at 2.4 the bass started on its octave from cold -- "trop de vent"; clean from 1.8 down)
+JET_BREAKS = os.environ.get("JET_BREAKS", "0") == "1"      # (a trial's: the sheet breaking up where its wave rolls it)
 JET_BLEND = 0.0
 JET_G = 1.0
 JET_SIGN = 1.0
@@ -157,24 +158,33 @@ JET_SIGN = 1.0
 _MARCH = {}
 
 
-def jet_march(mw, h, uj, W):
+def jet_march(mw, h, uj, W, xb=None):
     """jetwave.march's (growth, phase, shear thickness at the lip), remembered: the onset asks it every step,
     the wind the same once the foot has filled (uj to 3 figures while it fills)"""
     import jetwave as JW
-    key = (len(mw), round(float(mw[0]), 6), h, float("%.3g" % uj), W)
+    key = (len(mw), round(float(mw[0]), 6), h, float("%.3g" % uj), W, xb)
     r = _MARCH.get(key)
     if r is None:
         if len(_MARCH) > 4000:
             _MARCH.clear()
-        gro, ph, st = JW.march(mw, h, key[3], W)
+        gro, ph, st = JW.march(mw, h, key[3], W, xb=xb)
         r = _MARCH[key] = (gro, ph, st[2])
     return r
+
+
+def jet_break(v1, w, h, uj, W):
+    """where the sheet breaks up (jetwave.breakdown), the mouth's acoustic velocity's fundamental v1: None
+    where JET_BREAKS is off (the sheet whole to the lip whatever its swing, as the 2026-12-06 trial's)"""
+    if JET_MODEL != "carried" or not JET_BREAKS:
+        return None
+    import jetwave as JW
+    return JW.breakdown(w, h, float("%.3g" % uj), W, abs(v1) / w, JET_WAVE_G)
 
 
 _LIP = {}
 
 
-def lip_flow(eta, y0, B, b, uj, h, W):
+def lip_flow(eta, y0, B, b, uj, h, W, xb=None):
     """The jet's flow into the pipe, its centre deflected eta, the lip's edge y0 from its rest (carried: the
     stop's offset kept as the same share of the jet's half-width at the lip, l + d for verge's b). verge: Bickley's profile of
     half-width b, B b Uj (1 + tanh(x / b)). carried: the profile the march leaves at the lip (jetwave.state:
@@ -182,13 +192,16 @@ def lip_flow(eta, y0, B, b, uj, h, W):
     jet switching more squarely than a spread one"""
     if JET_MODEL != "carried":
         return B * b * uj * (1 + np.tanh((eta - y0) / b))
-    key = (h, float("%.3g" % uj), W)
-    st = _LIP.get(key)
-    if st is None:
-        import jetwave as JW
-        if len(_LIP) > 4000:
-            _LIP.clear()
-        st = _LIP[key] = JW.state(W, h, key[1])
+    import jetwave as JW
+    if xb is None:
+        key = (h, float("%.3g" % uj), W)
+        st = _LIP.get(key)
+        if st is None:
+            if len(_LIP) > 4000:
+                _LIP.clear()
+            st = _LIP[key] = JW.state(W, h, key[1])
+    else:
+        st = JW.state(W, h, float("%.3g" % uj), xb=xb)
     V, l, d = st[0], st[1], st[2]
     t = math.tanh(l / d)
     x = eta - LIP_IN_JET * y0 * (l + d) / b
@@ -199,11 +212,11 @@ def lip_flow(eta, y0, B, b, uj, h, W):
     return JET_FLOW_G * B * V * (d / (2 * t) * (lc((x + l) / d) - lc((x - l) / d)) + l / t)
 
 
-def jet_eta(vh, m, w, h, uj, W):
+def jet_eta(vh, m, w, h, uj, W, xb=None):
     """The jet's deflection at the lip, harmonic by harmonic, from the flue's acoustic
     velocity's harmonics vh (m = 1..)."""
     if JET_MODEL == "carried":
-        gro, ph, dlip = jet_march(m * w, h, uj, W)
+        gro, ph, dlip = jet_march(m * w, h, uj, W, xb)
         xi = vh / (1j * m * w)                  # the mouth's acoustic displacement
         e = np.exp(-1j * ph)
         wave = JET_WAVE_G * xi * (np.cosh(np.minimum(gro, 30.0)) - 1.0) * e
@@ -842,7 +855,8 @@ def steady(stop, f0, pressure=None, nh=32, npts=512, gain=None, guess=None):
         Q, fr = unpack(x)
         w = 2 * math.pi * fr
         v = Q / Sm
-        eh = jg * v * np.exp(-1j * m * w * tau) if gain is not None else jet_eta(v, m, w, h, uj, W)
+        xb = jet_break(v[0], w, h, uj, W)
+        eh = jg * v * np.exp(-1j * m * w * tau) if gain is not None else jet_eta(v, m, w, h, uj, W, xb)
         sat = 0 if JET_MODEL == "carried" else g["s"].get("sat", ETA_SAT)
         if sat:
             # the jet's AMPLITUDE saturates (it rolls up), its waveform kept:
@@ -851,7 +865,7 @@ def steady(stop, f0, pressure=None, nh=32, npts=512, gain=None, guess=None):
             a1 = 2 * math.sqrt(float(np.sum(np.abs(eh) ** 2))) + 1e-30
             eh = eh * (sat * b * math.tanh(a1 / (sat * b)) / a1)
         eta = synth(eh)
-        qin = lip_flow(eta, y0, B, b, uj, h, W)
+        qin = lip_flow(eta, y0, B, b, uj, h, W, xb)
         vt = synth(v)
         dp = 1j * m * w * kdrv * harm(qin) - harm(kv * (vt * Sm) * np.abs(vt * Sm))
         r = Q - Yof(m * fr) * dp
@@ -961,12 +975,13 @@ def onset(stop, f0, vel=100, secs=0.6, nh=16, npts=256, seed_rel=1e-3, steady_so
         if p <= 1.0:
             return np.zeros(nh, complex)
         uj = math.sqrt(2 * p / RHO)
-        eh = jet_eta(Q / Sm, m, w, h, uj, W)
+        xb = xb_now[0] = jet_break(Q[0] / Sm, w, h, uj, W)
+        eh = jet_eta(Q / Sm, m, w, h, uj, W, xb)
         sat = 0 if JET_MODEL == "carried" else g["s"].get("sat", ETA_SAT)
         if sat:
             a1 = 2 * math.sqrt(float(np.sum(np.abs(eh) ** 2))) + 1e-30
             eh = eh * (sat * b * math.tanh(a1 / (sat * b)) / a1)
-        qin = lip_flow(synth(eh), y0, B, b, uj, h, W)
+        qin = lip_flow(synth(eh), y0, B, b, uj, h, W, xb)
         mean_in[0] = float(np.mean(qin))
         return 1j * m * w * kdrv * harm(qin)
 
@@ -977,6 +992,7 @@ def onset(stop, f0, vel=100, secs=0.6, nh=16, npts=256, seed_rel=1e-3, steady_so
     # kicks the fundamental, hardly the upper modes): the flue pipe's start
     # (Verge et al. 1994). In the harmonics' rotating frame: 2 r1 u e^(-j m w t)
     mean_in = [0.0]
+    xb_now = [None]
     dj_lag = [None]
     q0_prev = 0.0
     use_pulse = ONSET_PULSE if pulse is None else pulse
@@ -1005,7 +1021,7 @@ def onset(stop, f0, vel=100, secs=0.6, nh=16, npts=256, seed_rel=1e-3, steady_so
             if dj_lag[0] is None:
                 dj_lag[0] = dj
             uj_now = math.sqrt(2 * max(g["p"] * (0.5 - 0.5 * math.cos(math.pi * min(t / rise, 1.0))), 1.0) / RHO)
-            tau_j = float(jet_march(m * w, h, uj_now, W)[1][0]) / w
+            tau_j = float(jet_march(m * w, h, uj_now, W, xb_now[0])[1][0]) / w
             dj_lag[0] = dj_lag[0] + (dj - dj_lag[0]) * (1.0 - math.exp(-dt / max(tau_j, dt)))
             dj = dj_lag[0]
         den = 1.0 + Yrest * rv
