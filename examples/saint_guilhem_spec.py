@@ -1,0 +1,179 @@
+#!/usr/bin/env python3
+"""THE FRENCH ORGAN'S SPECIFICATION (Ben 2026-12-05/06: the third built-in, the French school): J.-P.
+Cavaillé's organ at Saint-Guilhem-le-Désert (1782-89; its Positif, Sals 1984) as a DOM BEDOS organ -- its
+stop list and compasses from the published accounts, every pipe from L'art du facteur d'orgues (1766-78),
+as Audsley's organ was written from Audsley (examples/audsley_hoboken.json). Never the commercial sample
+set of this organ. Writes examples/saint_guilhem_bedos.json: what the construction (tonelib classes,
+fluepipe_sim / reedpipe_sim stops, organ_specs) is then built from. Sources and what is NOT in them:
+notes/saint_guilhem_bedos.md.
+
+    python3 examples/saint_guilhem_spec.py [OUT.json]
+"""
+import json
+import os
+import sys
+
+HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+LIGNE = 2.2558      # mm (pied du roi 324.84, pouce 27.07)
+
+
+def scale(d_lo, d_hi, lo=1, hi=49, keys=(1, 13, 25, 37, 49, 51)):
+    """Bédos' diapason (art. 266): a straight line on the plate -- the diameter linear in the speaking
+    LENGTH between the two keys he gives (key 1 the lowest C; lengths halving each octave). mm at keys."""
+    L = lambda k: 2.0 ** (-(k - 1) / 12.0)
+    return {str(k): round(d_hi + (d_lo - d_hi) * (L(k) - L(hi)) / (L(lo) - L(hi)), 2) for k in keys}
+
+
+def flue(name, division, footage, d, form="open cylindrical", metal="étain", cut=1 / 5.0, compass=None, **kw):
+    s = dict(name=name, division=division, kind="flue", footage=footage, ranks=1, pipe_form=form, material=metal,
+             diameters_mm=d, mouth_width="1/4 of the circumference (djvu 358)",
+             cutup_of_mouth_width=round(cut, 4), source="Bédos art. 266 (scale); arts 936-939, 953 (mouth, windway)")
+    if compass:
+        s["compass"] = compass
+    s.update(kw)
+    return s
+
+
+# the Plein-jeu's rows (arts 173-177): row 1 taken as 4' (his third Fourniture row "begins at 2'"; the
+# Tableau, Pl. XVII, not read), each a fifth or an octave over the last
+ROWS = {1: "4", 2: "2 2/3", 3: "2", 4: "1 1/3", 5: "1", 6: "2/3", 7: "1/2", 8: "1/3", 9: "1/4"}
+FOURNITURE_BREAKS = {"keys": [18, 30], "each": "an octave down (the pipe of 12 keys below)",
+                     "source": "art. 173: every row runs keys 1-17, the fa 6 taken again at key 18 and at key 30"}
+CYMBALE_BREAKS = {"keys": [13, 18, 25, 30, 37, 42], "semitones_down": [5, 7, 5, 7, 5, 7],
+                  "source": "art. 175: seven reprises, of five keys and of seven; odd rows as row 1, even rows a fifth over "
+                            "it in the reprises of seven keys and a fourth in those of five (octaves on the foundation)"}
+
+
+def spec():
+    GO, POS, REC, PED = "Grand-orgue", "Positif", "Récit", "Pédale"
+    man = "C1-D5, 51 notes"
+    stops = [
+        # ---- Grand-orgue (Cavaillé)
+        flue("Montre 8", GO, 8, scale(155.7, 21.4), note="in the façade to G2 (Lehn)"),
+        flue("Bourdon 8", GO, 8, dict(bass_wood=scale(124.1, 72.2, 1, 13, (1, 13)), trebles=scale(84.6, 22.0, 13, 49, (13, 25, 37, 49, 51))),
+             form="stopped: 13 wooden basses, chimneys from D2 (Lehn); chimney at most half the body's diameter (Bédos ch. 4)",
+             metal="oak basses; étoffe trebles", cut=1 / 4.0),
+        flue("Flûte 8", GO, 8, scale(155.7, 21.4), form="open; its first octave at 4' (17 basses in the façade, Lehn)",
+             metal="étoffe", flag="Bédos gives no separate 8' Flûte scale in art. 266: the 8' open's taken; a second 8' open is Cavaillé's own (from Gellone on)"),
+        flue("Prestant 4", GO, 4, scale(94.7, 11.3)),
+        flue("Nazard 2 2/3", GO, 2.6667, scale(85.7, 13.0), form="open (Bédos also tabulates one 'à fuseau')", metal="étoffe", cut=1 / 6.0, scale_name="wide"),
+        flue("Doublette 2", GO, 2, scale(57.6, 8.5)),
+        flue("Quarte 2", GO, 2, scale(72.2, 13.5), metal="étoffe", cut=1 / 6.0, scale_name="wide"),
+        flue("Tierce 1 3/5", GO, 1.6, scale(59.2, 10.1), metal="étoffe", cut=1 / 6.0, scale_name="wide"),
+        dict(name="Fourniture III", division=GO, kind="mixture", ranks=3, rows=[5, 6, 7], pitches_at_C1=[ROWS[r] for r in (5, 6, 7)],
+             breaks=FOURNITURE_BREAKS, diameters_mm=dict(C1_of_4ft=79.7, C13=45.9, C61=6.8), material="étain",
+             source="arts 173-174 ('small organs': rows 5, 6, 7); scale art. 266 (two straight segments)",
+             flag="the organ's own composition is unpublished: Bédos' rule for its rank count"),
+        dict(name="Cymbale IV", division=GO, kind="mixture", ranks=4, rows=[6, 7, 8, 9], pitches_at_C1=[ROWS[r] for r in (6, 7, 8, 9)],
+             breaks=CYMBALE_BREAKS, material="étain", source="arts 175-177; the Plein-jeu's scale",
+             flag="his 8' organ takes the last three rows; four here: the last four. Unpublished for this organ"),
+        dict(name="Grand Cornet V", division=GO, kind="cornet", ranks=5, compass="C3 (middle C) to D5, 27 notes; mounted",
+             ranks_of=["Bourdon 8 (chimneyed)", "Prestant 4", "Nazard 2 2/3", "Quarte 2", "Tierce 1 3/5"],
+             diameters_mm_low_high={"Bourdon": [46.8, 21.4], "Prestant": [39.5, 18.0], "Nazard": [33.8, 17.4], "Quarte": [28.8, 14.7], "Tierce": [24.2, 11.8]},
+             scale_span="its two octaves, keys 1-25 of the Cornet", material="étoffe", cutup_of_mouth_width=round(1 / 6.0, 4),
+             source="art. 266 (Grand Cornet); arts 179-180"),
+        dict(name="Trompette 8", division=GO, kind="reed", footage=8, resonator="conical, full length",
+             resonator_length_mm={"1": 2384.3, "13": 1202.9, "25": 584.8, "37": 292.1, "49": 126.9},
+             top_diameter_mm_C1={"wide": 155.6, "medium": 128.6, "narrow": 112.8}, scale_taken="medium", material="étain",
+             source="arts 267-286", flag="shallots, tongues: by feel in Bédos (arts 1003 on); the organ's are original (Lehn), unmeasured in print"),
+        dict(name="Cromorne 8", division=GO, kind="reed", footage=8, resonator="cylindrical, half length (a 4' body for 8' tone), four widths (12/12/12/15 notes)",
+             source="art. 280 on; Pl. XXIX", flag="its diameters are on Plate XXIX only: not read"),
+        dict(name="Voix humaine 8", division=GO, kind="reed", footage=8, resonator="short cylinder and cone, half-capped (Lehn)",
+             source="Pl. XX", flag="dimensions on Plate XX only: not read"),
+        dict(name="Clairon 4", division=GO, kind="reed", footage=4, resonator="the Trompette's pipes from its key 13; breaks back an octave at F4 (Lehn; Bédos: at note 30)",
+             resonator_length_mm={"1": 1202.9}, source="art. 267"),
+        # ---- Positif de dos (Sals 1984, in Cavaillé's empty case)
+        flue("Bourdon 8", POS, 8, dict(bass_wood=scale(124.1, 72.2, 1, 13, (1, 13)), trebles=scale(73.3, 19.7, 13, 49, (13, 25, 37, 49, 51))),
+             form="stopped; chimneyed trebles", metal="oak basses; étoffe trebles", cut=1 / 4.0, scale_name="narrow (the Positif's)"),
+        flue("Prestant 4", POS, 4, scale(94.7, 11.3), flag="Bédos: the Positif's scales a little under the Grand-orgue's; no separate numbers in art. 266"),
+        flue("Nazard 2 2/3", POS, 2.6667, scale(71.6, 11.8), metal="étoffe", cut=1 / 6.0, scale_name="narrow"),
+        flue("Doublette 2", POS, 2, scale(57.6, 8.5)),
+        flue("Tierce 1 3/5", POS, 1.6, scale(54.1, 8.5), metal="étoffe", cut=1 / 6.0, scale_name="narrow"),
+        flue("Larigot 1 1/3", POS, 1.3333, scale(47.4, 9.6), metal="étoffe", cut=1 / 6.0),
+        dict(name="Plein-jeu IV", division=POS, kind="mixture", ranks=4, rows={"fourniture": [6, 7], "cymbale": [8, 9]},
+             pitches_at_C1=[ROWS[r] for r in (6, 7, 8, 9)], breaks={"fourniture": FOURNITURE_BREAKS, "cymbale": CYMBALE_BREAKS},
+             material="étain", source="arts 174, 177 (a Positif without an 8' open: the last rows)",
+             flag="unpublished; its ceiling was lowered in 2000. Two Fourniture rows + two Cymbale rows taken"),
+        dict(name="Trompette 8", division=POS, kind="reed", footage=8, resonator="conical", scale_taken="narrow",
+             resonator_length_mm={"1": 2384.3, "13": 1202.9, "25": 584.8, "37": 292.1, "49": 126.9}, source="arts 267-286"),
+        dict(name="Cromorne 8", division=POS, kind="reed", footage=8, resonator="cylindrical, half length; 'anches au 2/3' (Lehn)", source="Pl. XXIX"),
+        # ---- Récit, Pédale
+        dict(name="Cornet V", division=REC, kind="cornet", ranks=5, compass="G2-D5, 32 notes",
+             ranks_of=["Bourdon 8 (chimneyed)", "Prestant 4", "Nazard 2 2/3", "Quarte 2", "Tierce 1 3/5"],
+             diameters_mm_low_high={"Bourdon": [68.2, 20.9], "Prestant": [58.6, 16.9], "Nazard": [48.5, 15.8], "Quarte": [42.9, 13.5], "Tierce": [37.2, 11.3]},
+             scale_span="Bédos' Cornet de Récit, F1-C32 of its keyboard", material="étoffe", cutup_of_mouth_width=round(1 / 6.0, 4), source="art. 266"),
+        flue("Flûte 8", PED, 8, {"1": 169.2, "30": 50.8}, form="open, square wood (its side)", metal="wood", cut=1 / 6.0,
+             compass="C1-F2, 18 notes", flag="Muñoz: the pedal Flûte 'mutilated' in 1866"),
+        dict(name="Trompette 8", division=PED, kind="reed", footage=8, resonator="conical", scale_taken="wide", compass="C1-F2, 18 notes; the C#1 key sounds G0 (ravalement)",
+             resonator_length_mm={"1": 2384.3, "13": 1202.9}, source="arts 267-286"),
+    ]
+    return dict(
+        source=dict(
+            organ="J.-P. Cavaillé (with J. Laffon), 1782-89, Abbaye de Gellone, Saint-Guilhem-le-Désert; Positif A. Sals 1984; "
+                  "restored Puget 1866, Sals 1968/1984/2000, Formentelli 2011-18",
+            stoplist="F. Muñoz (titulaire), fredericmunoz.org; fr.wikipedia 'Orgue de l'abbaye de Gellone' (M. Lehn's survey); "
+                     "inventaire-des-orgues.fr; Palissy PM34001375",
+            construction="Dom Bédos de Celles, L'art du facteur d'orgues, 1766-78: the hydraule.org transcription (arts 1-286) and "
+                         "the 1766 scan's text layer (~/Documents/refs/bedos)",
+            never="the commercial sample set of this organ, or anything derived from it",
+            notes="notes/saint_guilhem_bedos.md"),
+        conventions=dict(
+            units="mm (his pieds, pouces and lignes at 324.84 / 27.07 / 2.2558 mm)",
+            keys="key 1 = C1, the lowest manual key (8' C); key 49 four octaves up; manuals to D5 (key 51)",
+            pitch_hz=415, pitch_note="Ben 2026-12-06: 415, as it plays now (Muñoz: built at 392, raised in 1866; others: 415 original)",
+            tuner="bedos", tuner_note="his ancienne partition from his own text (tunelib.BedosTuner); the organ's is 'mésotonique d'après "
+                                      "Dom Bedos' (1984), softened on D#/G# in 2000, unpublished in numbers",
+            wind_mm_water=70, wind_note="named: Bédos gives weights (70 livres on bellows of 6 pieds), not a pressure -- about 55 mm with "
+                                        "the board's own weight; the school's organs stand at 70-90 today. One wind for the whole organ",
+            bellows="three wedge bellows of four folds, in the tower (the organ's); Bédos: five folds for 6 pieds",
+            windway_mm={"16ft": round(LIGNE, 2), "8ft": round(0.75 * LIGNE, 2), "smaller": round(0.5 * LIGNE, 2),
+                        "source": "art. 939: made a little wide, narrowed in the voicing"},
+            mouth="width a quarter of the circumference; height a fifth of the width (natural scale), lower for wide scales (a sixth), "
+                  "a quarter for stopped pipes (arts 936, 953)",
+            languid="about a third of the mouth's height thick, bevelled at about 60 degrees (art. 937)",
+            nicking="none in Bédos' voicing chapter; ~90% of Isnard's pipes un-nicked (McNeil)",
+            regulation="at the toe: a flue pipe that overblows has its foot closed a little (ch. 10); reeds by the tongue and the length",
+            metal="étain (fine tin) for Montre, Prestant, Doublette, Plein-jeu, reeds; étoffe (lead-rich) for bourdon trebles, mutations, Cornets, feet",
+            not_found="metal thickness per pipe; toe holes; shallots and tongues; Cromorne and Voix humaine sizes (plates); Plein-jeu row "
+                      "pitches (Pl. XVII: row 1 = 4' inferred); this organ's own scales (Lehn's survey, in print only); the church's reverberation"),
+        divisions=[
+            dict(name="Positif", keyboard=1, compass=man, place="Positif de dos, on the gallery rail"),
+            dict(name="Grand-orgue", keyboard=2, compass=man, place="main case, west gallery; chest in two diatonic halves"),
+            dict(name="Récit", keyboard=3, compass="G2-D5, 32 notes"),
+            dict(name="Pédale", keyboard="pedal", compass="C1-F2, 18 notes, à la française")],
+        stops=stops,
+        accessories=dict(
+            couplers=["Positif to Grand-orgue (à tiroir: the keyboard shoved)", "Récit to Grand-orgue"],
+            no_pedal_coupler=True,
+            tremblants=dict(doux="in the wind trunk (dans le vent): gentle; Bédos: only with the Voix humaine",
+                            fort="venting to the air (à vent perdu): strong; Bédos discourages it in the Grand jeu"),
+            rossignol="added 2021: not built"),
+        registration=dict(
+            source="Bédos Part 3 ch. 4 (art. 1292, pp. 523-534)",
+            plein_jeu="Montre, Bourdons, Prestants, Doublettes, Fournitures, Cymbales on Grand-orgue and Positif, coupled; pedal Trompette (never with the Flûte)",
+            grand_jeu="GO Grand Cornet, Prestant, Trompette, Clairon; Positif Prestant, Trompette, Cromorne; coupled; no tremblant fort",
+            grand_jeu_de_tierce="GO Montre, Bourdon, Flûte, Prestant, Nazard, Quarte, Tierce (no Doublette)",
+            jeu_de_tierce_du_positif="Bourdon, Prestant, Nazard, Doublette, Tierce (Larigot for a Tierce en taille)",
+            fond_d_orgue="Montre, Bourdons, Flûte, Prestants, coupled; never the tremblant doux",
+            fugue_grave="Prestants, Trompettes, Clairon, Cromorne, coupled; no Cornet",
+            tierce_en_taille="GO Bourdon + Flûte accompany; Positif Bourdon, Prestant, Nazard, Doublette, Tierce, Larigot; pedal Flûte",
+            cromorne_en_taille="the same accompaniment; Positif Cromorne + Prestant",
+            basse_de_trompette="GO Prestant, Trompette, Clairon; Positif Bourdon, Doublette, Larigot",
+            recits="Cornet de Récit alone; Cromorne + Prestant; each over two 8's",
+            voix_humaine="GO Bourdon, Flûte (or Prestant), Voix humaine, tremblant doux; F1-G4",
+            duo="treble the Positif's jeu de tierce, bass the grand jeu de tierce; or Cornet de Récit over Positif Prestant + Cromorne",
+            trio="Cornet de Récit / Positif Cromorne + Prestant / pedal Flûte",
+            imitations="flageolet: Quarte + Doublette; musette: Cromorne alone over drones; petits oiseaux: the Nazards"))
+
+
+if __name__ == "__main__":
+    out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, "examples", "saint_guilhem_bedos.json")
+    d = spec()
+    with open(out, "w") as fh:
+        json.dump(d, fh, indent=1, ensure_ascii=False)
+        fh.write("\n")
+    n = {}
+    for s in d["stops"]:
+        n[s["division"]] = n.get(s["division"], 0) + 1
+    print("%d stops (%s) -> %s" % (len(d["stops"]), ", ".join("%s %d" % kv for kv in n.items()), out))
+    print("flagged: " + "; ".join(s["name"] + " (" + s["division"] + ")" for s in d["stops"] if s.get("flag")))
