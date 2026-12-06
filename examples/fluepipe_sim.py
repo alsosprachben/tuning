@@ -495,10 +495,11 @@ def tuned_length(g, f0):
     for _ in range(6):
         f = np.linspace(0.7 * f0, 1.3 * f0, 3000)
         md = PI.modes(f, loop_admittance(g, L, f)[0], nmax=1)
-        if not md:
+        if not md and g["end"] == "chimney":
             # (a half-covered pipe's first mode can start beyond the window: the Flauto d'Amore's
             #  pierced stopper puts it at 1.32 f0 on the stopped length below tenor F#, where the
-            #  search gave up and left the pipe tuned that much sharp -- look above it once)
+            #  search gave up and left the pipe tuned that much sharp -- look above it once; a
+            #  chimney's only: an open treble pipe the window misses has its mode nowhere above)
             f = np.linspace(1.3 * f0, 2.0 * f0, 3000)
             md = PI.modes(f, loop_admittance(g, L, f)[0], nmax=1)
         if not md:
@@ -936,9 +937,12 @@ def sounding(r):
     fall to): its fundamental's flow well above zero -- SPEAKS_REL of the cold
     start's swing (a speaking pipe's is ~0.1 of it; the near-silent branch, its
     fundamental 1e-5 of that and a high harmonic 100 dB over it, was taken as
-    sounding while the bar was 1e-9 m^3/s absolute)."""
+    sounding while the bar was only 1e-9 m^3/s absolute). The absolute bar is
+    kept: it ends the 2' ranks' sweeps at 4.7 kHz (their top pipes' flows are
+    under it), as every table was baked and heard."""
     g = r[3]["g"]
-    return abs(r[3]["Q"][0]) > SPEAKS_REL * 0.3 * math.sqrt(2 * g["p"] / RHO) * g["B"] * g["W"]
+    q1 = abs(r[3]["Q"][0])
+    return q1 > 1e-9 and q1 > SPEAKS_REL * 0.3 * math.sqrt(2 * g["p"] / RHO) * g["B"] * g["W"]
 
 
 def at(table, f0):

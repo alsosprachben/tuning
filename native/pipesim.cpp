@@ -760,7 +760,7 @@ double tuned_length(const Geo &g, double f0)
     for (int it = 0; it < 6; it++) {
         vd f = linspace(0.7 * f0, 1.3 * f0, 3000);
         auto md = modes(f, loop_admittance(g, L, f), 1);
-        if (md.empty()) {
+        if (md.empty() && g.s.end == NV_PS_CHIMNEY) {
             // (a half-covered pipe's first mode can start beyond the window: the Flauto d'Amore's
             //  pierced stopper puts it at 1.32 f0 on the stopped length below tenor F#, where the
             //  search gave up and left the pipe tuned that much sharp -- look above it once;
@@ -814,7 +814,8 @@ struct Steady {
     // (fluepipe_sim.sounding: the fundamental's flow over SPEAKS_REL of the cold start's swing)
     bool sounding() const
     {
-        return !Q.empty() && std::abs(Q[0]) > SPEAKS_REL * 0.3 * std::sqrt(2 * g.p / RHO) * g.B * g.W;
+        return !Q.empty() && std::abs(Q[0]) > 1e-9 &&
+               std::abs(Q[0]) > SPEAKS_REL * 0.3 * std::sqrt(2 * g.p / RHO) * g.B * g.W;
     }
 };
 
