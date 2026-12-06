@@ -21,8 +21,9 @@ Takes, one phrase, one division (the First Organ's open chest, 4 in), one common
   --centred: the literature's flute (CENTRED): cut-up 0.50, then the lip centred at cut-up 0.60, its
   jet's swing 3 (as every stop), 2 (Fletcher's fit), 1.5, and 1 EXAGGERATED
 
-  --flute=ORGAN:CLASS [--length=L]: another open flute (e.g. church:OrganWaldfluteProperties
-  --length=4: the pitch re 8', as pipe_new), as now and at take e's voicing (TAKE_E), builder pipes on the same chest
+  --flute=ORGAN:CLASS [--length=L]: another open flute (e.g. church:OrganWaldfluteProperties --length=4: the
+  pitch re 8', as pipe_new), as now and at take e's voicing (TAKE_E), builder pipes on the same chest;
+  --stopped with it: a stopped flute, as now and with its lip centred (STOPPED)
 
     python3 examples/flute_ear_takes.py EXPORT.nvx OUT_DIR [--centred | --flute=...]
 """
@@ -57,6 +58,12 @@ CENTRED = (({"cutup": 0.50}, "cut-up 0.50"),
 # e's voicing, each a builder pipe from it on the same chest -- only the voicing differs
 TAKE_E = {"cutup": 0.60, "offset": 0.10, "sat": 2.0}
 OTHER = (({}, "as now"), (TAKE_E, "take e voicing"))
+# --flute=... --stopped (Ben 2026-12-05 "Go ahead" with the stopped flutes): a STOPPED flute as it is and with its
+# lip centred -- Pykett's measured Stopped Diapason (Walker 1858, mid-compass) has the 3rd harmonic about 15 dB under
+# the fundamental; ours at offset 1.0 are 19-27 dB under (the church Gedackt 27), and the centred lip brings each to
+# 14-16 across the compass (the Lieblichgedeckt 8's bass 5th harmonic, 4 dB under, to 22). The swing stays 3 here: at
+# 2 a stopped pipe's 3rd falls, and the Lieblichgedeckt 8's treble went silent
+STOPPED = (({}, "as now"), ({"offset": 0.10}, "lip centred"))
 # A FLUTE's LINE, C3 to A4 (8' written = sounding): quarter 72, the bottom held where the
 # low end shows
 PHRASE = [(48, 1), (52, 1), (55, 1), (60, 1.5), (59, .5), (57, 1), (55, 1), (53, .5), (52, .5), (50, 1),
@@ -121,7 +128,7 @@ def main(argv):
         CUTS = CENTRED
     fl = next((a.split("=", 1)[1] for a in argv if a.startswith("--flute=")), None)
     if fl:
-        FLUTE, CUTS = fl, OTHER
+        FLUTE, CUTS = fl, (STOPPED if "--stopped" in argv else OTHER)
         LENGTH = float(next((a.split("=", 1)[1] for a in argv if a.startswith("--length=")), "1.0"))
     os.makedirs(out, exist_ok=True)
     E.PHRASE, E.BPM = PHRASE, BPM
@@ -132,7 +139,7 @@ def main(argv):
         names = build(nvx, d)
         short = FLUTE.split(":")[-1].replace("Properties", "").replace("Audsley", "").replace("Organ", "").lower()
         tags = ["a_major_principal_8", "b_%s_library_rank" % short] + [
-            "%s_%s_%s" % ("cdefgh"[i], "flute" if CUTS is not OTHER else short, t.replace("cut-up ", "cutup").replace("/", "-").replace(" ", "_"))
+            "%s_%s_%s" % ("cdefgh"[i], "flute" if CUTS not in (OTHER, STOPPED) else short, t.replace("cut-up ", "cutup").replace("/", "-").replace(" ", "_"))
             for i, (_, t) in enumerate(CUTS)]
         raw = {}
         for tag, nm in zip(tags, names):

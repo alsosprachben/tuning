@@ -148,6 +148,13 @@ def jet_eta(vh, m, w, h, uj, W):
     return h / uj * gm * vh * np.exp(-1j * m * w * taum)
 
 
+# THE COLD START (steady() with no guess): the flow's swing it starts from, x Uj x the mouth's area -- 0.3
+# first (every stop's until 2026-12-05), then the others in turn wherever the solve ends near-silent (its
+# fundamental under SPEAKS_REL of the first swing). Audsley's Flauto d'Amore on 4 in of wind fell to that
+# branch from 0.3 (and 0.1, 1.0) at A3, its 25th harmonic 115 dB over the fundamental: a whistle in the
+# builder; from 0.03 it speaks (the fundamental's flow 0.13 of the first swing, as on 4 1/2 in)
+START_SWINGS = (0.3, 0.03, 0.1, 1.0)
+SPEAKS_REL = 1e-3
 ONSET_PULSE = True             # the onset driven by the jet's arrival (onset())
 ONSET_LOSS = "exact"            # the onset's vortex loss: "exact" (the steady solver's) or "df" (onset())
 ONSET_STEPS_PER_PERIOD = 1000  # the onset's step: at most this share of the note's period -- coarser, its speech
@@ -489,6 +496,12 @@ def tuned_length(g, f0):
         f = np.linspace(0.7 * f0, 1.3 * f0, 3000)
         md = PI.modes(f, loop_admittance(g, L, f)[0], nmax=1)
         if not md:
+            # (a half-covered pipe's first mode can start beyond the window: the Flauto d'Amore's
+            #  pierced stopper puts it at 1.32 f0 on the stopped length below tenor F#, where the
+            #  search gave up and left the pipe tuned that much sharp -- look above it once)
+            f = np.linspace(1.3 * f0, 2.0 * f0, 3000)
+            md = PI.modes(f, loop_admittance(g, L, f)[0], nmax=1)
+        if not md:
             break
         L *= md[0][0] / f0
     return L
@@ -671,12 +684,15 @@ def steady(stop, f0, pressure=None, nh=32, npts=512, gain=None, guess=None):
         return np.concatenate([r.real, r.imag]) / sc
 
     if guess is None:
-        x0 = np.zeros(2 * nh)
-        x0[0] = 0.3 * uj * Sm          # a flow swing of ~0.3 Uj through the mouth
-        x0[-1] = f0
+        for sw in START_SWINGS:
+            x0 = np.zeros(2 * nh)
+            x0[0] = sw * uj * Sm       # a flow swing of ~0.3 Uj through the mouth (then START_SWINGS' others)
+            x0[-1] = f0
+            sol = least_squares(resid, x0, method="lm", xtol=1e-12, ftol=1e-12, max_nfev=4000)
+            if abs(sol.x[0]) > SPEAKS_REL * 0.3 * uj * Sm:
+                break
     else:
-        x0 = guess
-    sol = least_squares(resid, x0, method="lm", xtol=1e-12, ftol=1e-12, max_nfev=4000)
+        sol = least_squares(resid, guess, method="lm", xtol=1e-12, ftol=1e-12, max_nfev=4000)
     Q, fr = unpack(sol.x)
     w = 2 * math.pi * fr
     er = end_ratio(secs, end, m * fr)
@@ -917,8 +933,12 @@ def sweep(stop, f_lo, f_hi, f_start=233.1, step=2 ** (1 / 12.0), guess0=None, **
 
 def sounding(r):
     """A steady solution that oscillates (not the silent one the solver can
-    fall to): its fundamental's flow well above zero."""
-    return abs(r[3]["Q"][0]) > 1e-9
+    fall to): its fundamental's flow well above zero -- SPEAKS_REL of the cold
+    start's swing (a speaking pipe's is ~0.1 of it; the near-silent branch, its
+    fundamental 1e-5 of that and a high harmonic 100 dB over it, was taken as
+    sounding while the bar was 1e-9 m^3/s absolute)."""
+    g = r[3]["g"]
+    return abs(r[3]["Q"][0]) > SPEAKS_REL * 0.3 * math.sqrt(2 * g["p"] / RHO) * g["B"] * g["W"]
 
 
 def at(table, f0):

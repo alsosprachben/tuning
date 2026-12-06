@@ -760,6 +760,14 @@ double tuned_length(const Geo &g, double f0)
     for (int it = 0; it < 6; it++) {
         vd f = linspace(0.7 * f0, 1.3 * f0, 3000);
         auto md = modes(f, loop_admittance(g, L, f), 1);
+        if (md.empty()) {
+            // (a half-covered pipe's first mode can start beyond the window: the Flauto d'Amore's
+            //  pierced stopper puts it at 1.32 f0 on the stopped length below tenor F#, where the
+            //  search gave up and left the pipe tuned that much sharp -- look above it once;
+            //  fluepipe_sim.tuned_length)
+            f = linspace(1.3 * f0, 2.0 * f0, 3000);
+            md = modes(f, loop_admittance(g, L, f), 1);
+        }
         if (md.empty())
             break;
         L *= md[0].f / f0;
@@ -794,12 +802,20 @@ std::vector<PMode> pipe_modes(const Geo &g, double f0, double &L)
 
 const int NH = 32;
 
+// fluepipe_sim's cold start: START_SWINGS, SPEAKS_REL
+const double START_SWINGS[] = {0.3, 0.03, 0.1, 1.0};
+const double SPEAKS_REL = 1e-3;
+
 struct Steady {
     double fr = 0, lvl = -300, cost = 1e300, L = 0;
     vd db, x;           // dB re h1 (NH), the solution (2 NH)
     vc Q;               // the mouth flow's harmonics
     Geo g;
-    bool sounding() const { return !Q.empty() && std::abs(Q[0]) > 1e-9; }
+    // (fluepipe_sim.sounding: the fundamental's flow over SPEAKS_REL of the cold start's swing)
+    bool sounding() const
+    {
+        return !Q.empty() && std::abs(Q[0]) > SPEAKS_REL * 0.3 * std::sqrt(2 * g.p / RHO) * g.B * g.W;
+    }
 };
 
 // steady(): the steady tone by harmonic balance
@@ -857,13 +873,21 @@ Steady flue_steady(const NvFlueStop &s, double f0, double pressure, const vd *gu
         }
     };
     vd x(2 * nh, 0.0);
-    if (guess && (int)guess->size() == 2 * nh)
+    LmOut lo;
+    if (guess && (int)guess->size() == 2 * nh) {
         x = *guess;
-    else {
-        x[0] = 0.3 * uj * Sm;
-        x[2 * nh - 1] = f0;
+        lo = lm(resid, x, 2 * nh, 4000, 1e-12, 1e-12);
+    } else {
+        // (fluepipe_sim.START_SWINGS: 0.3 Uj x the mouth's area, the others where it ends near-silent)
+        for (double sw : START_SWINGS) {
+            std::fill(x.begin(), x.end(), 0.0);
+            x[0] = sw * uj * Sm;
+            x[2 * nh - 1] = f0;
+            lo = lm(resid, x, 2 * nh, 4000, 1e-12, 1e-12);
+            if (std::fabs(x[0]) > SPEAKS_REL * 0.3 * uj * Sm)
+                break;
+        }
     }
-    LmOut lo = lm(resid, x, 2 * nh, 4000, 1e-12, 1e-12);
     Steady st;
     st.cost = lo.cost;
     st.x = x;
