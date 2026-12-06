@@ -611,9 +611,11 @@ def organ_builds(spec_name):
             b["balance"] = "sim"
         b["sim_db"] = cached("L|", stop, rank)
         if sp == "modes":                       # (the reference speech it was scaled from, as the bake's key has it)
-            pre = OB._key(F, stop) + n + "|ref"
             want_c = getattr(T, n).speech_cycles   # (the one whose speech the organ holds, where the cache has several)
-            ks = [k for k in cache if k.startswith(pre)]
+            for pre in (OB._key(F, stop) + n + "|ref", OB._key(F, stop, before_rev=True) + n + "|ref"):
+                ks = [k for k in cache if k.startswith(pre)]   # (a rank not baked since the solver's revision: its old key)
+                if ks:
+                    break
             k = min(ks, key=lambda k: abs(cache[k].get("cycles", 0.0) - want_c)) if ks else None
             if k:
                 c, e = k[len(pre):].split("|")[:2]

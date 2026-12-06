@@ -47,8 +47,9 @@ def db(x):
 
 
 # (ranks whose held tables are not their bake's, and why: the check says so, not WRONG)
-KNOWN = {"AudsleyFlautoDamoreProperties": "below tenor F# its tables are a copy of its F#'s (the simulator found "
-                                          "no fundamental at C2/C3): voiced again, the bake's own"}
+KNOWN = {}
+# (the Flauto d'Amore was here until 2026-12-05 -- below tenor F# its tables a copy of its F#'s, the length
+#  search missing its pierced stopper's first mode; found since, its whole compass baked and reproduced)
 # (the Piccolo was here until 2026-12-05 -- its lowest pipe a marginal solve; voiced as the
 #  literature's flute, the lip centred, it speaks on its own and reproduces to 0.00)
 
@@ -87,10 +88,14 @@ def main(argv):
                 miss.append("tables %.2f of tolerance" % worst)
             if len(out["points"]) != len(r["mode_gains_points"]):
                 miss.append("%d anchors vs %d" % (len(out["points"]), len(r["mode_gains_points"])))
-            for k, want_k, tol in (("speech_cycles", "speech_cycles", 0.05), ("speech_exp", "speech_harmonic_exp", 0.05)):
-                a, w = out.get(k), r.get(want_k)
-                if w and a is not None and abs(a / w - 1) > tol:
-                    miss.append("%s %.3f vs %.3f" % (k, a, w))
+            # (the cycles to 5 %, the exponent to 0.05 absolute -- pipesim_check's: relative, an exponent near
+            #  zero, -0.007 stored to 3 places, missed by its rounding alone)
+            a, w = out.get("speech_cycles"), r.get("speech_cycles")
+            if w and a is not None and abs(a / w - 1) > 0.05:
+                miss.append("speech_cycles %.3f vs %.3f" % (a, w))
+            a, w = out.get("speech_exp"), r.get("speech_harmonic_exp")
+            if w is not None and a is not None and abs(a - w) > 0.05:
+                miss.append("speech_exp %.3f vs %.3f" % (a, w))
             for k, want_k, tol in (("wind_a", "wind_pitch_exp", 0.01), ("wind_b", "wind_level_exp", 0.1)):
                 a, w = out.get(k), r.get(want_k)
                 if w is not None and a is not None and abs(a - w) > tol:

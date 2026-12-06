@@ -73,7 +73,10 @@ def _sweep(F, stop, lo, hi, start):
 # (fluepipe_sim.mode_times: linear acoustics, from the flute's own geometry)
 
 
-def _key(F, stop):
+def _key(F, stop, before_rev=False):
+    """the cache's key for a stop: its construction and the simulator's constants (before_rev: as the keys
+    were before the solver's revision joined them -- the entries baked then, which organ_construct still
+    reads a rank's speech reference from)"""
     if stop.startswith("reed:"):
         import reedpipe_sim as R
         consts = (R.ALPHA, R.TONGUE_L_CC, R.TONGUE_HALVE, R.WIDTH_RATIO, R.TONGUE_TUNE, R.Q_TONGUE, R.BEAT,
@@ -82,7 +85,9 @@ def _key(F, stop):
     s = F.STOPS[stop]
     consts = (F.JET_CP, F.JET_MU, F.JET_SPREAD, F.JET_EXP_MAX, F.ETA_SAT, F.ALPHA_VC, F.FOOT_RISE_S,
               F.PALLET_GENTLE_S, F.PALLET_SHARP_S, F.LIP_THICK_M, F.VOICE_REF_HZ, F.MIN_Q,
-              getattr(F, "JET_PHASE_MAX", None), getattr(F, "VOICE_ISING", None), getattr(F, "SOLVER_REV", None))
+              getattr(F, "JET_PHASE_MAX", None), getattr(F, "VOICE_ISING", None))
+    if not before_rev:
+        consts = consts + (getattr(F, "SOLVER_REV", None),)
     if s.get("harmonic_from"):              # (a harmonic pipe's vent: only its keys carry it)
         consts = consts + (F.VENT_AT, F.VENT_DIAMETER, F.VENT_WALL_M)
     return json.dumps([stop, sorted(s.items()), consts])
