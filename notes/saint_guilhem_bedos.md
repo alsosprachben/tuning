@@ -98,3 +98,16 @@ d = 1-2 gives 4.4-4.5 and 5.6-6.5: "tant soit peu". TAKEN: d = 2 cents, a named 
   aller bien" -- no pressure in numbers. A hinged table with 34 kg at its end and ~35 kg of board: ~55 mm of water; the school's
   organs measured today 70-90 mm. TAKEN: 70 mm, named. Too little wind: "l'Orgue sera plus lent à parler", the reeds poor.
 - TONGUES (art. 1003 on, djvu 387-389): "il n'est pas possible d'en déterminer l'épaisseur" -- by feel, by their hardening. Named values.
+
+## His voicing rules (Part 2 ch. 10, printed pp. 425-428, djvu 437-440): what a pipe does, and why -- a test for the jet model
+- The wind sheet is aimed by the languid (lowered: inward; raised: outward) and met by the upper lip (pushed in or drawn out).
+- SLOW to speak ("tardif"): the sheet does not touch the upper lip enough (the lip too far IN), or the windway too fine.
+- OCTAVES: the languid too low (the sheet inward), the upper lip too low (cut-up) or too far OUT, or too much wind.
+- WINDWAY: too narrow, "sec et maigre", no harmony, weak -- but it speaks more cleanly; a little wider, "plus moelleuse";
+  too wide, it blows ("souffle"), does not speak clean. "Un juste milieu."
+- Not enough sound without octaving, the lip rightly placed: not cut up enough. Cut up too far: "il crie, il est sec", no edge
+  ("tranchant") -- found by blowing gently: it gives another sound and pitch than on full wind. Cut-up finished only at pitch.
+- "Pioller" (chirp at the start): too much wind, cut up too far, or not enough. Weak: too little wind, windway too fine.
+- Stopped pipes: the same, above all chirping and speaking the fifth ("quinter", "nasarder"): too much wind or not cut up enough.
+- Reeds: the tongue too open, slow; too closed, too prompt, never enough sound.
+A flue model that is right moves the same way for each of these (lip offset, windway, cut-up, wind): examples/jet_probe.
