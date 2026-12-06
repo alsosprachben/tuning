@@ -96,6 +96,44 @@ def cromorne_pipes(taille=2):
                  diameter_mm=round(w[min(k // 12, 3)] * PLATE29_MM_PER_PX / math.pi, 1)) for k in range(51)]
 
 
+# PLATE LXXI, MEASURED (2026-12-06; the BnF scan, IMSLP 405357, its page 20): the shallots ("Anches") by number at
+# natural size (fig. 1) and the gauge of how far each stands out of its block ("saillie", figs 2-7: about the
+# tongue's free length). The page's scale is NOT calibrated against a named size: 0.134 mm a pixel from the page's
+# height taken equal to Plate XXIX's fold-out (437 mm), +-4 %. The shallots are drawn cut off at the foot: their
+# widths only. Their depth inside "tant soit peu plus" than their width inside (art. 989).
+PLATE71_MM_PER_PX = 0.134
+SHALLOT_OUTER_WIDTH_PX = {21: 38.5, 20: 43.0, 19: 46.0, 18: 50.5, 17: 54.5, 16: 59.0, 15: 60.5, 14: 69.0, 13: 74.0, 12: 81.0,
+                          11: 91.0, 10: 97.5, 9: 107.0, 8: 114.0, 7: 125.0}
+# the gauges, pixels from o, at the five C's (keys 1, 13, 25, 37, 49); art. 997: the F's midway, the rest by eye
+SAILLIE_PX = {"trompette": [640.0, 413.0, 274.3, 180.0, 115.0],        # fig. 5 "Trompette ordinaire & Clairon ... un gros Cromorne"
+              "cromorne": [557.0, 389.5, 262.5, 184.0, 123.0],         # fig. 6 "Cromorne ordinaire ... la Musette"
+              "voix_humaine": [496.0, 351.0, 248.0, 171.0, 127.0]}     # fig. 7 ("langueyée plus foible que tous les autres")
+# art. 990's tables: (shallot number, how many keys) from key 1 up
+SHALLOT_NUMBERS = {
+    "trompette": [(10, 3), (11, 3), (12, 4), (13, 5), (14, 5), (15, 5), (16, 5), (17, 5), (18, 5), (19, 5), (20, 6)],   # "Trompette ordinaire & grand Cromorne"
+    "grosse_trompette": [(9, 3), (10, 3), (11, 4), (12, 4), (13, 5), (14, 5), (15, 5), (16, 5), (17, 5), (18, 4), (19, 4), (20, 4)],
+    "cromorne": [(11, 4), (12, 5), (13, 6), (14, 6), (15, 5), (16, 5), (17, 5), (18, 5), (19, 5), (20, 5)],            # "Cromorne ordinaire, & Musette"
+    "voix_humaine": [(12, 4), (13, 4), (14, 5), (15, 6), (16, 6), (17, 6), (18, 6), (19, 7), (20, 7)],
+    "clairon": [(12, 4), (13, 4), (14, 4), (15, 5), (16, 5), (17, 5), (18, 5), (19, 4), (20, 4), (21, 4), (19, 3), (20, 4)],
+    "pedale_trompette": [(6, 2), (7, 2), (8, 4), (9, 4), (10, 5), (11, 5), (12, 5), (13, 5), (14, 4)]}                  # from the F of its ravalement
+
+
+def reed_parts(kind, n=51):
+    """Each key's shallot (its number, its outer width mm) and the reed's saillie (mm; log-interpolated between
+    the C's the gauge marks, the top D carried on at the last octave's slope); None where the plate has none."""
+    nums = [no for no, cnt in SHALLOT_NUMBERS[kind] for _ in range(cnt)][:n]
+    g = SAILLIE_PX.get(kind if kind in SAILLIE_PX else "trompette" if "trompette" in kind else None)
+    out = []
+    for k in range(len(nums)):
+        s = None
+        if g:
+            i = min(k // 12, 3)
+            s = round(g[i] * (g[i + 1] / g[i]) ** ((k - 12 * i) / 12.0) * PLATE71_MM_PER_PX, 1)
+        w = SHALLOT_OUTER_WIDTH_PX.get(nums[k])
+        out.append(dict(key=k + 1, shallot=nums[k], shallot_width_mm=round(w * PLATE71_MM_PER_PX, 1) if w else None, saillie_mm=s))
+    return out
+
+
 def spec():
     GO, POS, REC, PED = "Grand-orgue", "Positif", "Récit", "Pédale"
     man = "C1-D5, 51 notes"
@@ -127,15 +165,18 @@ def spec():
         dict(name="Trompette 8", division=GO, kind="reed", footage=8, resonator="conical, full length",
              resonator_length_mm={"1": 2384.3, "13": 1202.9, "25": 584.8, "37": 292.1, "49": 126.9},
              top_diameter_mm_C1={"wide": 155.6, "medium": 128.6, "narrow": 112.8}, scale_taken="medium", material="étain",
-             source="arts 267-286", flag="shallots, tongues: by feel in Bédos (arts 1003 on); the organ's are original (Lehn), unmeasured in print"),
+             reeds=reed_parts("trompette"), source="arts 267-286; arts 990-997 and Pl. LXXI measured (scale +-4 %)",
+             flag="tongue thickness by feel in Bédos (arts 1003 on); the organ's reeds are original (Lehn), unmeasured in print"),
         dict(name="Cromorne 8", division=GO, kind="reed", footage=8, resonator="cylindrical, half length (a 4' body for 8' tone), four widths (12/12/12/15 notes)",
              pipes=cromorne_pipes(2), scale_taken="2nd taille (Bédos' own preference, art. 282)",
+             reeds=reed_parts("cromorne"),
              source="art. 280 on; Pl. XXIX measured (scale +-1.5 %)",
              flag="the cone's height and small end (fig. 169) not yet measured; which taille Cavaillé took is not published"),
         dict(name="Voix humaine 8", division=GO, kind="reed", footage=8, resonator="short cylinder and cone, half-capped (Lehn)",
-             source="Pl. XX", flag="dimensions on Plate XX only: not read"),
+             reeds=reed_parts("voix_humaine"), source="Pl. XX; arts 990, 996 and Pl. LXXI measured",
+             flag="its body's dimensions on Plate XX only: not read"),
         dict(name="Clairon 4", division=GO, kind="reed", footage=4, resonator="the Trompette's pipes from its key 13; breaks back an octave at F4 (Lehn; Bédos: at note 30)",
-             resonator_length_mm={"1": 1202.9}, source="art. 267"),
+             resonator_length_mm={"1": 1202.9}, reeds=reed_parts("clairon"), source="art. 267; arts 990-995 and Pl. LXXI measured"),
         # ---- Positif de dos (Sals 1984, in Cavaillé's empty case)
         flue("Bourdon 8", POS, 8, dict(bass_wood=scale(124.1, 72.2, 1, 13, (1, 13)), trebles=scale(73.3, 19.7, 13, 49, (13, 25, 37, 49, 51))),
              form="stopped; chimneyed trebles", metal="oak basses; étoffe trebles", cut=1 / 4.0, scale_name="narrow (the Positif's)"),
@@ -150,7 +191,7 @@ def spec():
              flag="unpublished; its ceiling was lowered in 2000. Two Fourniture rows + two Cymbale rows taken"),
         dict(name="Trompette 8", division=POS, kind="reed", footage=8, resonator="conical", scale_taken="narrow",
              resonator_length_mm={"1": 2384.3, "13": 1202.9, "25": 584.8, "37": 292.1, "49": 126.9}, source="arts 267-286"),
-        dict(name="Cromorne 8", division=POS, kind="reed", footage=8, resonator="cylindrical, half length; 'anches au 2/3' (Lehn)", pipes=cromorne_pipes(3),
+        dict(name="Cromorne 8", division=POS, kind="reed", footage=8, resonator="cylindrical, half length; 'anches au 2/3' (Lehn)", pipes=cromorne_pipes(3), reeds=reed_parts("cromorne"),
              scale_taken="3rd taille (the Positif's a size under the Grand-orgue's, as his flues)", source="Pl. XXIX measured (scale +-1.5 %)"),
         # ---- Récit, Pédale
         dict(name="Cornet V", division=REC, kind="cornet", ranks=5, compass="G2-D5, 32 notes",
@@ -189,7 +230,7 @@ def spec():
             nicking="none in Bédos' voicing chapter; ~90% of Isnard's pipes un-nicked (McNeil)",
             regulation="at the toe: a flue pipe that overblows has its foot closed a little (ch. 10); reeds by the tongue and the length",
             metal="étain (fine tin) for Montre, Prestant, Doublette, Plein-jeu, reeds; étoffe (lead-rich) for bourdon trebles, mutations, Cornets, feet",
-            not_found="metal thickness per pipe; toe holes; shallots and tongues; Voix humaine sizes (Pl. XX); Plein-jeu row "
+            not_found="metal thickness per pipe; toe holes; tongue thickness and curve (by feel), shallot depth and length; Voix humaine body (Pl. XX); Plein-jeu row "
                       "pitches (Pl. XVII: row 1 = 4' inferred); this organ's own scales (Lehn's survey, in print only); the church's reverberation"),
         plein_jeu_pipes=dict(
             note="each row's pipe number at keys 1-51; a Fourniture row's pipe 1 its own lowest C, a Cymbale row's the first "

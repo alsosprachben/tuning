@@ -113,3 +113,13 @@ d = 1-2 gives 4.4-4.5 and 5.6-6.5: "tant soit peu". TAKEN: d = 2 cents, a named 
 - Stopped pipes: the same, above all chirping and speaking the fifth ("quinter", "nasarder"): too much wind or not cut up enough.
 - Reeds: the tongue too open, slow; too closed, too prompt, never enough sound.
 A flue model that is right moves the same way for each of these (lip offset, windway, cut-up, wind): examples/jet_probe.
+
+## Reeds from the plates (2026-12-06; IMSLP 405354 / 405357, BnF scans, in ~/Documents/refs/bedos/imslp/)
+- art. 990's tables read from the page scans (405355 pp. 228-229): which numbered shallot each key takes, per stop
+  (saint_guilhem_spec.SHALLOT_NUMBERS).
+- Pl. LXXI measured: shallot outer widths by number (no. 10, the Trompette's lowest C: 13.1 mm; no. 20: 5.8 mm) and the
+  "saillie" gauges at each C -- Trompette 85.8 / 55.3 / 36.8 / 24.1 / 15.4 mm, Cromorne 74.6 / 52.2 / 35.2 / 24.7 / 16.5,
+  Voix humaine 66.5 / 47.0 / 33.2 / 22.9 / 17.0. Scale from the page height only (+-4 %). The shallots are drawn cut off
+  at the foot: no lengths. Fig. 4 (the weakest voicing, "fine & gracieuse") and figs 2-3 (pedals) not taken.
+- Still by feel in his text: tongue thickness and curve. Voix humaine body: Pl. XX, not yet read. Pl. LXXVI: Hautbois
+  (not in this organ) with shallots and tuning wires drawn large. Wedge bellows: 405357 pp. 10-13.
