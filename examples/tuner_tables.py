@@ -42,7 +42,7 @@ HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, HERE)
 
 TWELVE = ("stretch", "even", "gm2", "linear", "linear5", "pyth", "just", "meantone", "well", "werckmeister",
-          "sankey", "linearwell", "bechstein")
+          "sankey", "linearwell", "bechstein", "bedos")
 GENERATORS = (("HybridNotes", ()), ("HybridMeanNotes", ()), ("StretchedHelmholtzNotes", ()), ("SpiralNotes", ()),
               ("SemiNotes", ()), ("PATHNotes", (True, True)))
 

@@ -415,6 +415,7 @@ static const char *TUNERS[][2] = {
     {"werckmeister", "Werckmeister III, from Sankey's published cents, A=415"},
     {"sankey", "Sankey's consonance-found Scarlatti tuning, A=415"},
     {"meantone", "quarter-comma, A=415"},
+    {"bedos", "Dom Bedos' meantone (1770): seven pure thirds, A=415"},
     {"just", "pure ratios from the tonic"},
     {"pyth", "pure fifths"},
     {"well", "a circulating well temperament"},

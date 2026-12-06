@@ -31,6 +31,7 @@ tuner_registry = {
     "linear5": Linear5Tuner,
     "pyth": PythTuner,
     "just": JustTuner,
+    "bedos": BedosTuner,         # Dom Bedos' ancienne partition: meantone, three fifths a little weaker, A=415
     "meantone": MeantoneTuner,   # quarter-comma: pure 3rds, every 5th tempered, wolf G#-Eb
     "well": WellTuner,
     # Historical tables carried as published cents rather than derived, so a

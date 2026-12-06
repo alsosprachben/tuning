@@ -316,7 +316,7 @@ def gm_label_short(p, width, v=0):
 # four entries short of the registry -- hybrid440 (the files' default) among
 # them -- so it is now the registry, in the order the picker wants.
 TUNERS = ["hybrid440", "hybrid", "hybridharm", "hybridharm440", "hybridmean", "hybridmeanpiano", "stretchedhelmholtz", "pleyel", "gm2", "even",
-          "stretch", "werckmeister", "sankey", "meantone", "just", "pyth",
+          "stretch", "werckmeister", "sankey", "meantone", "bedos", "just", "pyth",
           "well", "linear", "linear5", "linearwell", "bechstein", "spiral",
           "semi", "dynamic", "path",
           # INDIAN INTONATION (ragas.py), Sa on C#: a part's own tuner, so the
@@ -341,6 +341,7 @@ TUNER_NOTE = {
     "even":       "equal temperament, A=440",
     "stretch":    "pure fifths, the comma taken into stretched octaves, A=415",
     "meantone":   "quarter-comma, A=415",
+    "bedos":      "Dom Bedos' meantone (1770): seven pure thirds, A=415",
     "just":       "pure ratios from the tonic",
     "pyth":       "pure fifths",
     "well":       "a circulating well temperament",

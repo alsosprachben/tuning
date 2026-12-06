@@ -217,6 +217,7 @@ TUNERS = {
     "werckmeister": ("Werckmeister III", "a baroque well temperament, A=415"),
     "sankey": ("Sankey", "a Scarlatti tuning found by consonance, A=415"),
     "meantone": ("Meantone", "quarter-comma meantone, A=415"),
+    "bedos": ("Dom Bédos", "his meantone (1770): seven pure thirds, three fifths a little weaker; A=415"),
     "just": ("Just", "pure ratios from the tonic"),
     "pyth": ("Pythagorean", "pure fifths"),
     "well": ("Well", "a circulating well temperament"),

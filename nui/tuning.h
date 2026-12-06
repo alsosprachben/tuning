@@ -773,7 +773,7 @@ inline void draw_tuning(App &a)
     // (the Clavitone tunings are its variants, on their own tiles below: their old names kept off the list)
     static const std::vector<std::pair<const char *, std::vector<std::string>>> GROUPS = {
         {N_("Equal"), {"gm2", "even"}},
-        {N_("Historical temperaments"), {"werckmeister", "sankey", "meantone", "stretch"}},
+        {N_("Historical temperaments"), {"werckmeister", "sankey", "meantone", "bedos", "stretch"}},
         {N_("Period pianos"), {"pleyel"}}};
     static const std::vector<std::string> CLAVITONE_OLD = {"hybrid", "hybrid440", "hybridharm", "hybridharm440", "hybridmean",
                                                             "hybridmeanpiano", "stretchedhelmholtz"};

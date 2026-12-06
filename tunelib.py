@@ -248,6 +248,32 @@ class MeantoneTuner(TwelveTuner):
     del _pc, _n, _r
 
 
+class BedosTuner(TwelveTuner):
+    """DOM BEDOS' "ANCIENNE PARTITION" (L'art du facteur d'orgues, Part 2 ch. 10, 1770; Ben 2026-12-06, for the
+    French organ: "Make his temperament"). Meantone as he tuned it: eleven fifths laid from C and proved by
+    the thirds -- seven "parfaitement justes" (C-E, G-B, D-F#, A-C#, E-G#, Eb-G, F-A) -- with three fifths
+    "un peu plus affaiblies" than the other eight (G-D, B-F#, Bb-F), so Bb-D is "un peu faible, mais encore
+    harmonieuse", and the wolf on G#-Eb. The pure thirds fix everything but how much weaker the three are
+    (WEAK cents): the normal fifth is 5^(1/4) widened by WEAK / 4. His beat counts on the Prestant from
+    middle C (C-G "quatre ou cinq" a second, G-D "cinq ou six") hold at WEAK 1-2 -- "tant soit peu" -- and
+    not at the 4.3 of the Scala archive's reading (fifths -1/5 and -2/5 comma): 2 is taken
+    (notes/saint_guilhem_bedos.md). Pure octaves; A = 415, the organ's pitch at Saint-Guilhem."""
+    A = 415
+    WEAK = 2.0
+    intervals = {}
+    _n = 1200.0 * math.log2(5.0 ** 0.25) + WEAK / 4.0
+    _c = 0.0
+    intervals[0] = 1.0
+    for _a, _b in ((0, 7), (7, 2), (2, 9), (9, 4), (4, 11), (11, 6), (6, 1), (1, 8)):      # up from C
+        _c += _n - (WEAK if (_a, _b) in ((7, 2), (11, 6)) else 0.0)
+        intervals[_b] = 2.0 ** ((_c % 1200.0) / 1200.0)
+    _c = 0.0
+    for _a, _b in ((0, 5), (5, 10), (10, 3)):                                              # down from C
+        _c -= _n - (WEAK if (_a, _b) == (5, 10) else 0.0)
+        intervals[_b] = 2.0 ** ((_c % 1200.0) / 1200.0)
+    del _n, _c, _a, _b
+
+
 class EvenTuner(TwelveTuner):
     # A440, BECAUSE EQUAL TEMPERAMENT IS THE MODERN ONE. This sat at 415 with
     # the baroque tuners, which made it the equal-tempered control for
