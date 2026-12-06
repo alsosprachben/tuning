@@ -178,7 +178,8 @@ def jet_break(v1, w, h, uj, W):
     if JET_MODEL != "carried" or not JET_BREAKS:
         return None
     import jetwave as JW
-    return JW.breakdown(w, h, float("%.3g" % uj), W, abs(v1) / w, JET_WAVE_G)
+    u3 = float("%.3g" % uj)
+    return min(JW.breakdown(w, h, u3, W, abs(v1) / w, JET_WAVE_G), JW.natural_break(h, u3, W))
 
 
 _LIP = {}
