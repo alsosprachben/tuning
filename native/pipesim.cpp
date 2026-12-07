@@ -2249,9 +2249,23 @@ static double ps_carry(double at_hz, double halve)
 
 void nv_ps_compose_flue(const NvFluePipe *p, const NvRankScale *r, double pressure, NvFlueStop *o)
 {
-    const double k = p->d > 0 ? ps_carry(p->at_hz, r->halve) : 1.0;     // (no diameter: a straight-line scale's, nothing to carry)
+    // (a straight-line scale: the pipe's diameter against the line's at its pitch scales the line --
+    //  pipe_layers.compose; a pipe with none leaves the line as it is)
+    const bool line = r->n_line >= 2;
+    double lk = 1.0;
+    if (line && p->d > 0) {
+        int i = r->n_line - 2;
+        for (int j = 0; j + 1 < r->n_line; j++)
+            if (p->at_hz <= r->line_hz[j + 1]) {
+                i = j;
+                break;
+            }
+        const double da = r->line_d[i], fa = r->line_hz[i], db = r->line_d[i + 1], fb = r->line_hz[i + 1];
+        lk = p->d / (db + (da - db) * (1.0 / p->at_hz - 1.0 / fb) / (1.0 / fa - 1.0 / fb));
+    }
+    const double k = !line && p->d > 0 ? ps_carry(p->at_hz, r->halve) : 1.0;
     *o = NvFlueStop{};
-    o->d_c = k != 1.0 ? p->d * k : p->d;
+    o->d_c = line ? 0.0 : k != 1.0 ? p->d * k : p->d;
     o->halve = r->halve;
     o->mouth = p->mouth;
     o->cutup = p->cutup;
@@ -2282,11 +2296,11 @@ void nv_ps_compose_flue(const NvFluePipe *p, const NvRankScale *r, double pressu
     o->ears = p->ears;
     o->beard = p->beard;
     o->chimney_from = r->chimney_from;
-    o->d_min = r->d_min;
+    o->d_min = lk != 1.0 ? r->d_min * lk : r->d_min;
     o->n_line = r->n_line;
     o->n_ww = r->n_ww;
     for (int i = 0; i < 4; i++)
-        o->line_d[i] = r->line_d[i], o->line_hz[i] = r->line_hz[i];
+        o->line_d[i] = lk != 1.0 ? r->line_d[i] * lk : r->line_d[i], o->line_hz[i] = r->line_hz[i];
     for (int i = 0; i < 3; i++)
         o->ww_hz[i] = r->ww_hz[i], o->ww_m[i] = r->ww_m[i];
 }

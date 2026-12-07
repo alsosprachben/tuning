@@ -73,6 +73,14 @@ def _carry(at_hz, halve):
     return 1.0 / 0.5 ** (semis / halve)
 
 
+def line_d(pts, f0):
+    """A straight-line scale's diameter at f0 (fluepipe_sim.geometry's law: linear in the pipe's length between
+    the pipes given, the line carried on past them; no floor)."""
+    i = next((j for j in range(len(pts) - 1) if f0 <= pts[j + 1][1]), len(pts) - 2)
+    (da, fa), (db, fb) = pts[i], pts[i + 1]
+    return db + (da - db) * (1.0 / f0 - 1.0 / fb) / (1.0 / fa - 1.0 / fb)
+
+
 def split(flat, kind):
     """The layers of a flat stop: {"kind", "pipe", "rank", "chest"}."""
     lay, dims = _schema(kind)
@@ -85,6 +93,11 @@ def split(flat, kind):
             out[where[k]][k] = v
         else:
             raise KeyError("%s stop field %r has no layer (pipe_layers.%s)" % (kind, k, kind.upper()))
+    if kind == "flue" and "d_line" in flat and "d" not in out["pipe"]:
+        # A STRAIGHT-LINE SCALE's PIPE HAS ITS DIAMETER TOO (Ben 2026-12-07: "Why doesn't a french pipe have a
+        # diameter?"): the line's at the pipe's pitch. The rank's line is then the SHAPE of the scale; a pipe
+        # made wider or narrower carries the whole line with it (compose)
+        out["pipe"]["d"] = line_d(flat["d_line"], REF_HZ)
     return out
 
 
@@ -96,6 +109,13 @@ def compose(layers):
     pipe = dict(layers.get("pipe", {}))
     at_hz = pipe.pop("at_hz", REF_HZ)
     rank = layers.get("rank", {})
+    line = rank.get("d_line") if kind == "flue" else None
+    lk = 1.0
+    if line:
+        # (a straight-line scale: the pipe's diameter against the line's at its pitch scales the line -- exactly
+        #  1 for the pipe as it was split; a pipe with none, a description from before, leaves the line as it is)
+        d = pipe.pop("d", None)
+        lk = d / line_d(line, at_hz) if d else 1.0
     k = _carry(at_hz, rank["halve"]) if any(n in pipe for n in dims.values()) else 1.0
     back = {v: f for f, v in dims.items()}
     for L in ("pipe", "rank", "chest"):
@@ -105,6 +125,10 @@ def compose(layers):
                 flat[back[f]] = v * k if k != 1.0 else v
             elif L == "rank" and f in RANK_PLACE:
                 continue                        # (the organ's, organ_construct.rank_plan's)
+            elif L == "rank" and lk != 1.0 and f == "d_line":
+                flat[f] = tuple((dd * lk, hz) for dd, hz in v)
+            elif L == "rank" and lk != 1.0 and f == "d_min":
+                flat[f] = v * lk
             elif f in lay[L]:
                 flat[f] = v
             else:

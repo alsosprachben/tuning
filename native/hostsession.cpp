@@ -3997,6 +3997,38 @@ bool nv_host::draft_install(std::string &err)
             }
         }
     }
+    // (...and a row picked to the draft at its last install whose pick has not come in yet -- two changes with no
+    //  block between them: the part's row still shows what it played before, and that pick, when it runs, finds
+    //  its organ gone. Picked again to this one; its drawn stops as that install kept them)
+    std::vector<size_t> pending;
+    {
+        std::lock_guard<std::mutex> lk(draft_mu);
+        for (auto &kv : draft.sent)
+            if (std::find(rows.begin(), rows.end(), kv.first) == rows.end())
+                pending.push_back(kv.first);
+    }
+    // (a pick sent: counted until it has run -- the posts run in order)
+    auto send = [&](size_t r) {
+        {
+            std::lock_guard<std::mutex> lk(draft_mu);
+            draft.sent[r]++;
+        }
+        pick_row(r, UORG_PICK + (int)idx);
+        post([this, r](long long) {
+            std::lock_guard<std::mutex> lk(draft_mu);
+            auto it = draft.sent.find(r);
+            if (it != draft.sent.end() && --it->second <= 0)
+                draft.sent.erase(it);
+        });
+    };
+    for (size_t r : pending) {
+        {
+            std::lock_guard<std::mutex> lk(keep_mu);
+            if (r < pats.size() && pats[r].keep_oid)
+                pats[r].keep_oid = new_oid;
+        }
+        send(r);
+    }
     for (size_t ri = 0; ri < rows.size(); ri++) {
         const size_t r = rows[ri];
         const std::vector<std::string> &names = mine[row_oid[ri]];
@@ -4016,7 +4048,7 @@ bool nv_host::draft_install(std::string &err)
             pats[r].keep_drawn = keep;
             pats[r].keep_oid = keep.empty() ? 0 : new_oid;
         }
-        pick_row(r, UORG_PICK + (int)idx);
+        send(r);
     }
     // (an organ of the player's sounding for the first time: on the row it was made on)
     int first_row = -1;
@@ -4026,7 +4058,7 @@ bool nv_host::draft_install(std::string &err)
             first_row = draft.row;
     }
     if (first_row >= 0)
-        pick_row((size_t)first_row, UORG_PICK + (int)idx);
+        send((size_t)first_row);
     return true;
 }
 

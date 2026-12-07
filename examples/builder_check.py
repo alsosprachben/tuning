@@ -234,7 +234,7 @@ def main_host(nvx, d):
          % (org[0].get("bank") if org else "-", low3, lv3, lv2))
 
     # ROOM: 40 built-in stops on Audsley's seven divisions
-    H.call({"call": "organ_new", "name": "Big", "row": 1})
+    H.call({"call": "organ_new", "name": "Big", "row": 0})
     for i in range(7):
         H.call({"call": "organ_division", "add": "audsley:div%d" % i})
     ad = desc["audsley"]
@@ -248,10 +248,16 @@ def main_host(nvx, d):
         placed += not r.get("error")
         if r.get("error"):
             errs.add(r["error"])
-    H.render(2.0)
+    # (added with no block between them: each pick to the organ as it then was finds it gone -- the last install
+    #  picks the row again, draft_install's "sent"; a 40-stop organ's voice takes its time to come in)
+    t_in = 0.0
+    while t_in < 90 and not H.call({"call": "draft"})["draft"].get("playing"):
+        H.render(1.0)
+        t_in += 1.0
     s = H.call({"call": "draft"})["draft"]
-    want(placed == 40 and len([x for x in s["stops"] if x.get("rank")]) == 40 and not s.get("busy") and s.get("room", 0) > 0,
-         "an organ of Audsley's 7 divisions, 40 built-in stops on their own chests: %d placed, %s voicing, room %s %s"
+    want(placed == 40 and len([x for x in s["stops"] if x.get("rank")]) == 40 and s.get("playing") and not s.get("busy") and s.get("room", 0) > 0,
+         "an organ of Audsley's 7 divisions, 40 built-in stops on their own chests, added with no block between them: "
+         "%d placed, the part on it, %s voicing, room %s %s"
          % (placed, "still" if s.get("busy") else "nothing", s.get("room"), sorted(errs)))
 
     # THE FRENCH ORGAN's: its Grand-Orgue brings both tremblants, each its own kind; the Grand Cornet its Bourdon
@@ -285,6 +291,34 @@ def main_host(nvx, d):
          "the French Grand-Orgue in an organ of mine: tremulants %s; the Grand Cornet (%s) brings %s, the draft lists %d stops with its tremulants; "
          "c'' sounds from %.1f Hz (the 8': %.1f); the part's own temperament %s"
          % (trem, cn, brought, len(s["stops"]), low, c2, nat))
+
+    # A FRENCH PIPE HAS ITS DIAMETER (Ben: "Why doesn't a french pipe have a diameter?"): the Prestant's, on its
+    # rank's straight line; a new pipe from it a fifth wider, its rank placed: voiced with the new jet, sounding,
+    # its tone moved
+    L = H.call({"call": "layers"})["layers"]
+    fp = next(x for x in L["pipes"] if x["id"] == "french:SaintGuilhemPrestantProperties")
+    d0 = H.call({"call": "layer_get", "id": fp["id"]})["layer"]["pipe"].get("d")
+    r = H.call({"call": "pipe_new", "type": fp["type"], "length": 2.0, "from": fp["id"]})
+    pid2 = r.get("id")
+    rid2 = H.call({"call": "rank_new", "pipe": pid2}).get("id")
+    r = H.call({"call": "stop_add", "rank": rid2, "division": 0})
+    nm2 = r.get("name")
+    secs_a, sa = wait_voiced(H)
+    H.call({"call": "stop_solo", "row": 0, "stop": nm2})
+    lv_a, low_a, cen_a = held(H)
+    g = H.call({"call": "layer_get", "id": pid2})["layer"]
+    p = dict(g["pipe"])
+    p["d"] = p["d"] * 1.5
+    r2 = H.call({"call": "pipe_set", "id": pid2, "pipe": p})
+    secs_b, sb = wait_voiced(H)
+    H.call({"call": "stop_solo", "row": 0, "stop": nm2})
+    lv_b, low_b, cen_b = held(H)
+    want(bool(d0) and d0 > 0.05 and not r.get("error") and not sa.get("error") and not sb.get("error") and lv_a > -60 and lv_b > -60
+         and abs(low_a / 523.25 - 1) < 0.03 and abs(cen_b - cen_a) > 15,
+         "the French Prestant's pipe: %.1f mm at the reference C; a new pipe from it (%s), its rank placed: voiced in %.1f s, "
+         "c' sounds %.1f Hz, %.1f dB, centre %.0f Hz; half as wide again: voiced in %.1f s, %.1f dB, centre %.0f Hz (%s)"
+         % ((d0 or 0) * 1e3, pid2, secs_a, low_a, lv_a, cen_a, secs_b, lv_b, cen_b,
+            r.get("error") or sa.get("error") or r2.get("error") or sb.get("error") or "ok"))
 
     # OLD: an organs.json from before the layers
     H.d.nv_host_close(H.h)

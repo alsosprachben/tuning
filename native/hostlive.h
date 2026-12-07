@@ -2405,6 +2405,7 @@ struct nv_host {
         double ref_shift = 0.0;             // (the reference rank's balance level moved, dB)
         std::set<std::string> fresh;        // (ranks placed since the organ opened, their first their template's: voiced once by the physics)
         int uidx = -1;                      // (its hidden organ in uorgs)
+        std::map<size_t, int> sent;         // (rows picked to it whose pick has not run yet: draft_install)
         bool dirty = false;
         // the job
         bool busy = false;
@@ -2426,6 +2427,7 @@ struct nv_host {
             on = layered = busy = dirty = false;
             id.clear(), name.clear(), saved.clear(), job_rank.clear(), job_err.clear();
             fp = 19, fv = 40, uidx = -1, row = slot = -1;
+            sent.clear();
             desc = first = pool = layout = sess::J();
             base.clear(), delta.clear(), undo.clear(), queue.clear();
             ref_shift = job_prog = job_s = 0.0;
