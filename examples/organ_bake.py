@@ -96,7 +96,7 @@ def _key(F, stop, before_rev=False):
     if s.get("nicks") and F.JET_MODEL != "verge":       # (a nicked pipe's wind: only its keys carry it)
         consts = consts + (F.NICKED_ISING,)
     if s.get("bridge") and F.JET_MODEL != "verge":      # (a bridged pipe's wind: only its keys carry it)
-        consts = consts + (F.BRIDGE_ISING, F.BRIDGE_ROLL, F.BRIDGE_SMOOTH_ISING)
+        consts = consts + (F.BRIDGE_ISING, F.BRIDGE_ROLL, F.BRIDGE_SLOW)
     if s.get("end") == "conical" and F.JET_MODEL != "verge":      # (a tapered pipe's wind: only its keys carry it)
         consts = consts + (F.TAPER_ISING,)
     if s.get("harmonic_from"):              # (a harmonic pipe's vent: only its keys carry it)

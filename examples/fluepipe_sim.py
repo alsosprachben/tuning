@@ -171,21 +171,30 @@ def ising_limit(s):
     n = float(s.get("nicks", 0.0))
     it = VOICE_ISING_MAX + (NICKED_ISING - VOICE_ISING_MAX) * n
     if s.get("bridge"):
-        # (THE BRIDGE'S OWN ACTION ON THE JET IS NOT MODELLED -- Audsley's voicers make the pipe speak its octave
-        #  and curb it back with the bridge; its air mass alone (ears_mass) does not do that here, nor the jet's
-        #  aim: the wind is held where the pipe keeps its ground tone unaided)
-        it = max(it, BRIDGE_ISING if n > 0 else BRIDGE_SMOOTH_ISING)
+        it = max(it, BRIDGE_ISING)
     elif s.get("end") == "conical":
         it = max(it, TAPER_ISING)
     return it
+
+
+def _slow():
+    import jetwave as JW
+    return JW.SLOW[0]
+
+
+def bridge_slow(s):
+    """the wave's lateness behind a pipe's harmonic bridge (the stop's "bridge": True for BRIDGE_SLOW, or its own
+    factor -- the voicer's placing of it)"""
+    b = s.get("bridge")
+    return 1.0 if not b else (BRIDGE_SLOW if b is True else float(b))
 
 
 def _nicks():
     import jetwave as JW
     return JW.NICKS[0]
 _CUTCAP = {}
-BRIDGE_ISING = float(os.environ.get("BRIDGE_ISING", "3.0"))   # a bridged pipe's wind, nicked (4.0 to 2026-12-06: nicked, that pipe takes its octave from cold)
-BRIDGE_SMOOTH_ISING = 2.4     # ...un-nicked (the wooden bridged ranks): at 3.0 some keys take the octave from cold
+BRIDGE_SLOW = float(os.environ.get("BRIDGE_SLOW", "2.0"))     # the wave behind a harmonic bridge: as late again (jetwave.SLOW)
+BRIDGE_ISING = float(os.environ.get("BRIDGE_ISING", "5.0"))   # a bridged pipe's wind: its jet late, it holds its ground tone on far more than a bare pipe's
 TAPER_ISING = 2.0            # (the level's plateau: -8 dB at C2 from 3.5 to 8; past 4 the pipe goes sharp, 27-85 cents)
 FLUTE_PHASE = float(os.environ.get("FLUTE_PHASE", "0") or 0) or None    # (a trial's: every stop marked flute)
 CUT_PHASE_MAX = 3.0           # (the principal's own where its toe holds it, C2: 2.95)
@@ -202,7 +211,7 @@ def _cut_phase(h, p, W, f0):
 
 def _late_wind(h, p, W, f0, late):
     """the foot's pressure, at most p, at which the wave reaches the lip `late` rad after the flue (bisection)"""
-    key = ("wind", h, p, W, f0, late, JET_BREAKS, _nicks())
+    key = ("wind", h, p, W, f0, late, JET_BREAKS, _nicks(), _slow())
     r = _CUTCAP.get(key)
     if r is None:
         r = p
@@ -222,7 +231,7 @@ def _late_wind(h, p, W, f0, late):
 def _cut_cap(h, p, W, f0, cap=None):
     """the highest cut-up, at most W, whose jet brings the wave to the lip within cap (CUT_PHASE_MAX; bisection)"""
     cap = cap or CUT_PHASE_MAX
-    key = (h, p, W, f0, cap, JET_BREAKS, _nicks())
+    key = (h, p, W, f0, cap, JET_BREAKS, _nicks(), _slow())
     r = _CUTCAP.get(key)
     if r is None:
         if len(_CUTCAP) > 4000:
@@ -245,7 +254,7 @@ def jet_march(mw, h, uj, W, xb=None):
     """jetwave.march's (growth, phase, shear thickness at the lip), remembered: the onset asks it every step,
     the wind the same once the foot has filled (uj to 3 figures while it fills)"""
     import jetwave as JW
-    key = (len(mw), round(float(mw[0]), 6), h, float("%.3g" % uj), W, xb, JW.NICKS[0])
+    key = (len(mw), round(float(mw[0]), 6), h, float("%.3g" % uj), W, xb, JW.NICKS[0], JW.SLOW[0])
     r = _MARCH.get(key)
     if r is None:
         if len(_MARCH) > 4000:
@@ -687,6 +696,7 @@ def geometry(stop, f0, toe=True):
     if JET_MODEL == "carried":
         import jetwave as JW
         JW.NICKS[0] = float(s.get("nicks", 0.0))        # (the pipe being solved: its jet's state is jetwave's)
+        JW.SLOW[0] = bridge_slow(s)
     semis = 12 * math.log2(f0 / 65.406)
     if "d_line" in s:
         # a STRAIGHT-LINE scale (Dom Bédos' diapason, art. 266): the diameter linear in the pipe's LENGTH

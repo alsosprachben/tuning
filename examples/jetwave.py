@@ -31,6 +31,17 @@ WAVE_SLOW = float(os.environ.get("JET_WAVE_SLOW", "1.0"))
 # spread 0.25: the ground tone from cold at 150, 265 and 290 Pa in 0.2 s (measured 0.17 s at 265), the octave
 # rising beside it; smooth, or nicked at spread 0.15: the octave from 180 Pa.
 NICKS = [0.0]
+# THE HARMONIC BRIDGE (2026-12-07): the pipe being solved's wave SLOW[0] times later at the lip. A cross-section
+# flow simulation of a string pipe's mouth (~/Documents/refs/pipe_parts/lbm/mouth_lbm.py: lattice Boltzmann, the
+# pipe's sound imposed through the mouth, the pressure the jet builds inside read against it; mouth 8.7 mm,
+# windway 0.65 mm, 20 m/s) gave the jet's part of that pressure, as (in phase with the flow, with its rate),
+# Pa per m/s -- bare: ground tone (-0.7, -5.0), octave (-10.8, -11.1); a 6 mm roller before the lower lip:
+# (-3.3, +0.3) and (+13.7, +3.9). The same size, turned ~80 degrees at the ground tone and ~155 at the octave:
+# a delay of about 1.1 ms more at both, as long again as the jet's own crossing. So the bare pipe feeds its
+# octave and the bridged one its ground tone -- Audsley's voicers: "a string-toned pipe is first made too quick
+# of speech, and then curbed back to the ground tone ... by placing the harmonic-bridge in correct position".
+# Two-dimensional, one roller, one position: the factor is the voicer's (he moves the bridge)
+SLOW = [1.0]
 NU = 1.5e-5                     # air's kinematic viscosity, m^2/s
 WINDWAY_LEN = 3.0               # the windway's length over its height (an organ's: languid edge to lower lip)
 SHEAR_K = 7.0                   # d(delta^2)/dx = SHEAR_K nu / V (an erf layer 2 pi; Bickley's far field 8)
@@ -210,7 +221,7 @@ def march(w, h, V0, W, n=24, nu=NU, xb=None):
         Kr, Ki = K_of(r, w * lJ / V)
         gro += Ki / lJ * W / n
         ph += Kr / lJ * W / n
-    return gro, ph * WAVE_SLOW, state(W, h, V0, nu, xb)
+    return gro, ph * WAVE_SLOW * SLOW[0], state(W, h, V0, nu, xb)
 
 
 if __name__ == "__main__":

@@ -276,3 +276,37 @@ Parts pass, state at the end of 2026-12-06:
   alone (jet_probe/slot_trial.py) it moves the Concert Violin's first three harmonics by under 1 dB: its effect is
   in the upper resonances and in its own radiation, which the level and the rendered spectrum (mouth + open end)
   do not yet count. To add: the slot as a third source.
+
+## The harmonic bridge, found by simulation (2026-12-07)
+
+Ben: "could we possibly run a full fluid dynamic simulation?" No measurement of a bridge's action on the jet was
+found (three searches). jet_probe/mouth_lbm.py: the MOUTH in cross-section (lattice Boltzmann D2Q9, TRT with a
+Smagorinsky closure, OpenCL on the laptop's graphics chip, ~250 Mcell/s, 50 um cells, about 5 min a case): the
+foot a chamber under the languid, the windway through the languid's thickness, the upper lip bevelled outside, open
+air around; the pipe's sound imposed as a flow through the mouth from a port that also draws off the steady flow
+(the pipe is open at its far end); read: the pressure inside against the imposed flow -- its part in phase with
+the flow (negative: the jet feeds the sound), its part with the flow's rate (air mass). Sakamoto's mouth (8.7 mm,
+windway 0.65 mm), 20 m/s, mouth flow 2 m/s, 16 periods; jet off for the passive part.
+
+| | jet off | ground tone 196 Hz | octave 392 Hz |
+|---|---|---|---|
+| bare | +2.8, +19.8 | +2.1, +14.8 | -8.0, +28.5 |
+| 6 mm roller, 2 mm before the lower lip, its axis 1 mm above the flue | +4.1, +22.1 | +0.8, +22.3 | +17.8, +48.0 |
+
+(Pa per m/s: in phase with the flow, with its rate.) The jet's own part (on minus off, the rate's doubled at the
+octave): bare (-0.7, -5.0) and (-10.8, -11.1); roller (-3.3, +0.3) and (+13.7, +3.9). The size the same, the
+phase turned ~80 deg at the ground tone and ~155 at the octave: ONE DELAY, about 1.1 ms more -- as long again as
+the jet's crossing. The bare pipe feeds its octave, the bridged one its ground tone (a first, weaker-driven set
+of runs, 0.5 m/s and a faulty steady-flow control, showed the same signs). The roller's air mass: +1.5 mm of
+mouth length (2D).
+
+In the model: jetwave.SLOW, the stop's "bridge" (BRIDGE_SLOW 2.0). THE TEST it was not fitted to: Audsley's
+Concert Violin, which without it takes its octave from cold at wind 4.0 (end/steady 0.04), holds its ground tone
+from cold at 4.0 with the wave 1.5x late, and at 5.0 and 6.0 with it 2x late, C1 to C7, in 30-48 cycles (52-90 on
+the stand-in's wind 3.0), its third harmonic 3-4 dB under the ground tone (10 before): prompter, more overtones,
+locked -- the three things his voicers say the bridge does. The un-nicked wooden Contra-Basso the same.
+This is also yesterday's finding put right: the wave slowed 1.5x made Sakamoto's string pipe start on its ground
+tone and broke Fletcher's bare laboratory pipe -- the slow wave is the BRIDGED (and eared) pipe's, not every pipe's.
+Cautions: two-dimensional (the literature: 2D jets come out too wide); one roller, one place; the jet flaps of
+itself (an edge tone), the reading an average over it. Open: the roller's place and size as the voicer's variable
+(runs), the ears (three-dimensional), a check of the bare jet against Ausserlechner et al. 2009.
