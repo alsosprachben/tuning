@@ -218,3 +218,39 @@ near 1: -9 dB at the source), a pipe less in tune with its harmonics, or a loss 
 
 Strings: a harmonic bridge's pipe given a string's wind (bridge, BRIDGE_ISING 4): Concert Violin C4
 0 +1 -8 -3 -1 -7 -9 -8 -12 -16 -16 -19 -- the Viol d'Orchestre's shape.
+
+## The parts of a flue pipe: what the model has, what the builders say (2026-12-06)
+
+Ben: "Why aren't we adding all of the features that these pipes have?" Until today a part went in only when a
+mismatch forced it, tuned on the pipe that showed it; a missing part hid in a wrong constant (the wave slowed 1.5x
+stood in for nicking). This is the list to work from. Sources read in full for it (reports kept in
+~/Documents/refs/pipe_parts/): Audsley, The Art of Organ-Building vol. II (AOB2), The Organ of the Twentieth
+Century (OTC, which holds the Hoboken specification), Organ-Stops (OS); Dom Bédos 1766 (B) and Hamel 1849 (H).
+Measured pipes: Fletcher 1976 (smooth lab pipe, jet_probe/fletcher1976.py), Sakamoto, Yoshikawa & Angster 2005
+(a voiced string pipe, ears on and off, jet_probe/sakamoto2005*.py; the PDF in ~/Documents/refs/ears_paper/).
+
+| part | in the model | what the builders give | test |
+|---|---|---|---|
+| body: length, scale, taper, stopper, chimney | yes | scales printed (Audsley), d_line (Bédos) | Fletcher's and Sakamoto's lengths and modes |
+| mouth width, cut-up | yes | per stop: AOB2 40414 (1/4, 2/9, 1/5 of the circumference), strings' cut-up 1/4-1/3 (40401), Lieblichgedeckt 1/5 and about 1/2 arched (27247); Bédos 1/5 open, 1/4 stopped, 1/6 wide scales (B 32740) | Bédos: "trop égueulé: il crie, il est sec"; blown gently it gives another pitch |
+| the mouth's air mass | yes (Ingerslev & Frobenius) | -- | both pipes' modes: within 20 c as built |
+| windway | yes | Bédos 1, 3/4, 1/2 ligne (B 32130); "trop fine: sec et maigre", too wide "il soufflera"; toe area about the windway's (B 19488) | level against windway (grid 2026-12-06) |
+| wind, toe | one number (Ising limit) | the toe meters the wind (B 2379); Hoboken 4, 3, 4 1/2 and 5 in (OTC 36683; the Pedal was 4 1/2 in the model) | "octavier ... trop de vent" |
+| NICKING | stop "nicks" since 2026-12-06 (jet turbulent from the flue) | Audsley: universal on metal, strings closest and finest, stopped flutes bold; counts (Diapason CC ~11 to the inch, c1 ~19; AOB2 40312); bridged WOOD strings none (40582); Robertson never nicks wood but flat blocks. Bédos: none. Hamel: "ils ont plus de moelleux ... un peu sombres", need more wind (H 26521) | Sakamoto's start (nicked: ground tone at 265 Pa; smooth: the octave) |
+| UPPER LIP: thickness, sharp or round | NO: 0.5 mm on every pipe, only as a mass | wood Lieblichgedeckt 1/4-1/2 in, Bourdon 1/4-1 in, "the thicker producing a rounder tone" (AOB2 22152, 22268); strings filed sharp (23025, 23323); Diapasons thick and rounded, never leathered (OS 8200); Bédos wood 1/2 to 1 ligne at the edge (B 29299), "il est nécessaire que les deux lèvres soient fortes" | the flutes' and stopped ranks' twelfth (measured -13 to -31 dB; the model -8 to -14) |
+| UPPER LIP: in or out | one offset per stop | Bédos: too far in "tardif", too far out "octavie", "tremble" (B 39706, 39758) | his fault table |
+| LANGUID: height, bevel (the sheet's aim) | NO | edge in line with the lower lip (AOB2 40209); too low: octave; wind thrown too far out: slow, lower it (40435, 40441); 45 deg, thickness 1/4 of the cut-up (25594). Bédos: 60 deg, 1/3 of the cut-up; "en le baissant on dirige le vent en-dedans" (B 39698); open pipes aimed a little less outward than stopped (B 29519; Hamel says the opposite, H 15992) | the fault table |
+| EARS | NO | "to confine and steady the wind stream, preventing it from spreading laterally" (AOB2 21527); strings "in every case" (40353); Dulciana slight; French Montres rarely (OTC 30301). Bédos: always on stopped and chimney pipes, to tune and "parler plus nettement"; not on good open pipes (B 33000) | Sakamoto: ears 11 c flat, boxed 29 c; attack 0.145 -> 0.104 -> 0.072 s and more repeatable |
+| BEARD, HARMONIC BRIDGE, FREIN | a wind limit and no roll (assumptions) | "first made too quick of speech, and then curbed back to the ground tone ... by placing the harmonic-bridge"; "must speak its octave promptly and firmly" before it is fitted (AOB2 40368, 40384); position everything, no rule (28093); diameters 0.25 in at tenor C to 0.06 at c4 (Zartflöte, 27607); the ears that carry it matter (28135) | a bridged string: the octave without it, the ground tone with |
+| TUNING SLOT, slide, tongue | NO | strings slotted: from one diameter below the top, as wide as the mouth is high, no longer than the diameter (AOB2 40403); "horny" under 3/5 of the diameter wide (28004); Concert Violin "to be slotted"; Diapasons never. Bédos: the Montre's true length is to its slot | the upper modes of a slotted pipe |
+| cap, stopper, chimney | yes | chimney 1/6-1/3 of the diameter, 1/4-1/2 of the length (AOB2 26927); Bédos: Cornet's 1/4 and 1/2 (B 4284) | -- |
+| FOOT: volume, fill | one fill time | feet 7-9 in (AOB2 25453, B 32622) | Sakamoto fig. 6: 125 Pa in 10 ms, 265 Pa by 0.15 s |
+| wall: thickness, metal | wood or metal | Robertson's thicknesses (AOB2 26155); too thin "trembles", "varie" | -- |
+
+Order of work: the upper lip's thickness; nicking per rank; the ears' mass; the strings' slot; the languid as the
+sheet's aim (with the lip's in-and-out: Bédos' fault table as its test); the bridge as what brings an overblowing
+string back to its ground tone; the foot's fill from its volume.
+
+Findings of the day behind this (each in its commit): the mouth's whole air mass; the jet rolled up by its swing
+(JET_ROLL, on Fletcher's pipe); a single microphone's harmonic levels are a loose target (mouth and open end 0.8 m
+apart: the octave reads -6 to -37 dB by position, sakamoto2005_mic.py) -- fit starts, pitch and resonances first.
