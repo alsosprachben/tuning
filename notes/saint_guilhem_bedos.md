@@ -123,3 +123,24 @@ A flue model that is right moves the same way for each of these (lip offset, win
   at the foot: no lengths. Fig. 4 (the weakest voicing, "fine & gracieuse") and figs 2-3 (pedals) not taken.
 - Still by feel in his text: tongue thickness and curve. Voix humaine body: Pl. XX, not yet read. Pl. LXXVI: Hautbois
   (not in this organ) with shallots and tuning wires drawn large. Wedge bellows: 405357 pp. 10-13.
+
+## Build state, 2026-12-07
+
+Built through all seven steps (commit 8f724d7, branch jet-trial2): GM 19 bank 41,
+`ORGANS["saintguilhem"]`, description in ui/organs/saintguilhem.json. Tour:
+examples/saint_guilhem_tour.py, rendered with `nave bedos~415 0.5`.
+
+Named choices, each open to Ben's ear:
+- wind limit of the pipes (Ising number) 2.4 open, 2.0 stopped: at the smooth-pipe
+  1.6 Bédos' low cut-ups gave principals ~13 dB under the church organ's, dull, and
+  not starting from cold; from-cold scan of the Montre clean at 2.0-2.8, octaves at 3.2.
+- pedal built to 30 notes (the organ has 18); no C#1 ravalement.
+- tremblant fort not built (the engine's tremulants share one depth).
+- cornets one construction; the 8' row sounds as an open pipe, not a chimneyed bourdon.
+- mixture breaks are keyed by Hz at 415: at 440 they fall one key early.
+- Cromorne's top octave does not speak in the model; it takes the highest speaking pipe's tone.
+
+First tour's levels against the Montre (same phrase per stop, with the room): Quarte 2
++12.7 dB, Grand Cornet +11.7, pedal Flûte +14.3, Positif Bourdon -7.2, Voix humaine -13.3
+(set by balance_db). The Quarte against the Doublette (+9.7) and the two Bourdons against
+each other (4.9) are not yet explained.
