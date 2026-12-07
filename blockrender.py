@@ -3521,9 +3521,9 @@ def _prep_chest_wind(Grows, ch_progs, grow_of, nblk, notes, rankev_of, ccs=None,
             # (the first chest keeps the channel's seed; the Tremulant only on its divisions)
             _wd = _WND.Wind(pc, BLK / SR, seed=ch + 7919 * _d, scale=_wsc, wander_scale=(1.0 if _wsc else 0.0))
             _tw = _trem if T.division_tremulant(pc, _d) else np.zeros(nblk)
-            _on = [_tm for _tm, _dv in _tml if _d in _dv or _ndiv == 1]
-            if _on:                             # (a chest shaken while any of its tremulants is drawn)
-                _tw = np.maximum.reduce([_tw] + _on)
+            _on = [_tm * (_k + 2.0) for _k, (_tm, _dv) in enumerate(_tml) if _d in _dv or _ndiv == 1]
+            if _on:                             # (a chest shaken while any of its tremulants is drawn:
+                _tw = np.maximum.reduce([_tw] + _on)    #  WHICH, the row's value -- wind.Wind's own numbers each)
             _ps.append(_wd.blocks(_dem[_d, :nblk], _tw))
         _WROWS[ch] = {}
         for r in _ranks:

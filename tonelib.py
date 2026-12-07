@@ -17291,7 +17291,7 @@ class SaintGuilhemOrganProperties(FlueOrganProperties):
     attack_time = 0.004
     initial_gain = 0.06357679148     # (organ_bake: the organ's balance (organ_specs))
     # THE STOPS: the Grand-orgue's fifteen, the Positif's nine, the Récit's Cornet, the
-    # Pédale's two, the tremblant doux, the two couplers (a stop word of five CCs)
+    # Pédale's two, the tremblant doux, the two couplers, the tremblant fort (a stop word of five CCs)
     stop_word_ccs = (102, 103, 104, 105, 106)
     default_stops = 1 << 0          # (the Montre 8)
     divisions = ("Grand-orgue", "Positif", "Récit", "Pédale")
@@ -17310,11 +17310,30 @@ class SaintGuilhemOrganProperties(FlueOrganProperties):
     swell_box_of = None
     swell_box_ccs = ()
     swellbox_more = ()
-    # THE TREMBLANT DOUX (in the wind trunk, "dans le vent": the whole organ's wind).
-    # The tremblant fort (à vent perdu) is NOT built: the engine's tremulants share one
-    # depth, and a second tab that did the same would be a false one
+    # THE TWO TREMBLANTS (Dom Bédos, arts 397-404), each its own machine (wind.Wind):
+    # the DOUX "une Soupape garnie d'un poids attaché au bout d'un ressort, renfermée dans le
+    # grand Porte-vent", which "nage, pour ainsi dire, sur son cours" -- a flap floating on
+    # the wind, nothing spilled, its shake deeper the more wind is drawn; the FORT, "que
+    # quelques-uns appellent le Tremblant à vent perdu, parce qu'il se perd un peu de vent
+    # lorsqu'il joue", a valve on the trunk that beats open and spills ("L'effet du Tremblant
+    # fort est de fouetter ou agiter le vent"). He gives no rates or depths ("Plus ce ressort
+    # est gros ou court, plus son mouvement est accéléré"): NAMED VALUES, for the ear -- the
+    # doux about 5 a second, 4-6% of the pressure peak to peak on a stop or three; the fort
+    # about 7 a second and 35% (the church organ's valve is 23%). Both drawn, the fort rules.
     tremulant_divisions = (0, 1, 2, 3)
-    tremulant_more = ()
+    tremulant_kind = "flap"
+    tremulant_flap_hz = 3.0          # (the weight on its spring; the wind speeds it to ~5 a second)
+    tremulant_flap_zeta = 0.2
+    tremulant_flap_gain = 4.0        # (the flap's opening per fall of pressure past its weight's)
+    tremulant_flap_q0 = 0.04         # (the fall of pressure its weight holds: the doux's cost in wind)
+    tremulant_flap_g = 150.0         # (what it passes full open)
+    tremulant_flap_per_unit = 0.05   # (a pipe's draw, wind.py's unit)
+    tremulant_flap_leak = 0.3        # (the chest's own leaks: what it floats on with one pipe speaking)
+    tremulant_more = (("tremulant fort", (0, 1, 2, 3)),)
+    tremulant_params = {"tremulant fort": dict(tremulant_kind="valve", tremulant_valve_hz=2.0, tremulant_valve_zeta=0.3,
+                                               tremulant_valve_gain=20.0, tremulant_valve_q0=0.25,
+                                               tremulant_refill_s=0.06, tremulant_vent=40.0,
+                                               tremulant_valve_ramp_s=0.6)}
     # ITS OWN TEMPERAMENT: Dom Bédos' ancienne partition (tunelib.BedosTuner), at the
     # rig's pitch (the organ's own is A = 415: render it with the tuner bedos)
     natural_tuner = "bedos"
@@ -17349,7 +17368,7 @@ class SaintGuilhemOrganProperties(FlueOrganProperties):
                    "positif nazard 2-2/3": "nazard 2-2/3", "positif doublette 2": "doublette 2",
                    "positif tierce 1-3/5": "tierce 1-3/5", "positif trompette 8": "trompette 8",
                    "positif cromorne 8": "cromorne 8", "recit cornet V": "cornet V", "pedale flute 8": "flûte 8",
-                   "pedale trompette 8": "trompette 8", "tremulant": "tremblant doux",
+                   "pedale trompette 8": "trompette 8", "tremulant": "tremblant doux", "tremulant fort": "tremblant fort",
                    "positif to grand-orgue": "positif / grand-orgue", "recit to grand-orgue": "récit / grand-orgue"}
     # THE CASE (organ_case_gain, organ_case_q) a division each: the main case on the west
     # gallery, the Positif de dos on the rail, the Récit's short chest high in the main
@@ -17368,7 +17387,7 @@ class SaintGuilhemOrganProperties(FlueOrganProperties):
          "fourniture III", "cymbale IV", "grand cornet V", "trompette 8", "cromorne 8", "voix humaine 8", "clairon 4"],
         ["positif bourdon 8", "positif prestant 4", "positif nazard 2-2/3", "positif doublette 2", "positif tierce 1-3/5",
          "larigot 1-1/3", "plein-jeu IV", "positif trompette 8", "positif cromorne 8"],
-        ["recit cornet V", "|", "pedale flute 8", "pedale trompette 8", "|", "tremulant", "|",
+        ["recit cornet V", "|", "pedale flute 8", "pedale trompette 8", "|", "tremulant", "tremulant fort", "|",
          "positif to grand-orgue", "recit to grand-orgue"],
     ]
 
@@ -17404,6 +17423,7 @@ SaintGuilhemOrganProperties.stop_ranks = [
     ("tremulant", None, 0.0),
     ("positif to grand-orgue", None, 0.0),
     ("recit to grand-orgue", None, 0.0),
+    ("tremulant fort", None, 0.0),
 ]
 SaintGuilhemOrganProperties.rank_divisions = {'montre 8': 0, 'bourdon 8': 0, 'flute 8': 0, 'prestant 4': 0, 'nazard 2-2/3': 0, 'doublette 2': 0, 'quarte 2': 0, 'tierce 1-3/5': 0, 'fourniture III': 0, 'cymbale IV': 0, 'grand cornet V': 0, 'trompette 8': 0, 'cromorne 8': 0, 'voix humaine 8': 0, 'clairon 4': 0, 'positif bourdon 8': 1, 'positif prestant 4': 1, 'positif nazard 2-2/3': 1, 'positif doublette 2': 1, 'positif tierce 1-3/5': 1, 'larigot 1-1/3': 1, 'plein-jeu IV': 1, 'positif trompette 8': 1, 'positif cromorne 8': 1, 'recit cornet V': 2, 'pedale flute 8': 3, 'pedale trompette 8': 3}
 _sg_spread = {0: (-1.5, 1.5), 1: (-0.7, 0.7), 2: (-0.4, 0.4), 3: (-2.4, 2.4)}

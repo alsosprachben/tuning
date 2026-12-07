@@ -13175,7 +13175,7 @@ class Live:
             trem = 1.0 if "tremulant" in part.drawn else 0.0
             pc = part.patch.wind_pc
             # (MORE TREMULANTS, tonelib.tremulant_more: each its stop, its divisions -- native's trem_more)
-            _tm = [(_dv, 1.0 if _n in part.drawn else 0.0) for _n, _dv in getattr(pc, "tremulant_more", ())]
+            _tm = [(_dv, _k + 2.0 if _n in part.drawn else 0.0) for _k, (_n, _dv) in enumerate(getattr(pc, "tremulant_more", ()))]
 
             def _tw(_d):
                 t0 = trem if (_nd == 1 or T.division_tremulant(pc, _d)) else 0.0

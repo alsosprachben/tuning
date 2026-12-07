@@ -125,6 +125,42 @@ class Wind:
         self.v_q0 = float(getattr(props, 'tremulant_valve_q0', 0.10))
         self.v_tau = float(getattr(props, 'tremulant_refill_s', 0.06))
         self.v_vent = float(getattr(props, 'tremulant_vent', 20.0))
+        # EACH TREMULANT ITS OWN (tonelib: tremulant_params, by the stop's name): the trem
+        # row names which is drawn -- 1 the Tremulant, k + 2 tremulant_more's k-th -- and a
+        # further one with no numbers of its own is the first's. Two kinds:
+        #   valve  the beating valve above, which SPILLS wind: Dom Bédos' Tremblant fort
+        #          ("à vent perdu, parce qu'il se perd un peu de vent lorsqu'il joue")
+        #   flap   his Tremblant doux (art. 397): a weighted, sprung flap hung across the
+        #          trunk, which the wind pushes ajar and which "nage, pour ainsi dire, sur
+        #          son cours": nothing is spilled. The chest's pressure falls below the
+        #          bellows' by q; the flap (opening x, 0..1, a damped mass on its spring,
+        #          rate flap_hz) is pushed open by q past its weight's setting (flap_q0)
+        #          and passes flap_g * x * sqrt(q); the chest (capacity 1) loses the
+        #          pipes' draw (flap_per_unit a unit, and its leaks, flap_leak). The lag
+        #          of the chest behind the flap keeps it swinging: gently on a stop or
+        #          two, harder the more wind is drawn -- and the mean falls by about q0,
+        #          which no regulator restores (the flap is after the bellows).
+        base = dict(kind=str(getattr(props, 'tremulant_kind', None) or ('valve' if self.tvalve else 'sine')),
+                    w=self.v_w, zeta=self.v_zeta, gain=self.v_gain, q0=self.v_q0, tau=self.v_tau, vent=self.v_vent)
+        def _set(d):
+            g = lambda k, dflt: float(d.get(k, getattr(props, k, dflt)))
+            out = dict(base, kind=str(d.get('tremulant_kind', base['kind'])))
+            out.update(w=2.0 * math.pi * g('tremulant_valve_hz', 2.0), zeta=g('tremulant_valve_zeta', 0.3),
+                       gain=g('tremulant_valve_gain', 20.0), q0=g('tremulant_valve_q0', 0.10),
+                       tau=g('tremulant_refill_s', 0.06), vent=g('tremulant_vent', 20.0),
+                       ramp=g('tremulant_valve_ramp_s', 0.0),
+                       fw=2.0 * math.pi * g('tremulant_flap_hz', 3.4), fzeta=g('tremulant_flap_zeta', 0.2),
+                       fgain=g('tremulant_flap_gain', 4.0), fq0=g('tremulant_flap_q0', 0.04),
+                       fg=g('tremulant_flap_g', 150.0), funit=g('tremulant_flap_per_unit', 0.1),
+                       fleak=g('tremulant_flap_leak', 0.3))
+            return out
+        _tp = getattr(props, 'tremulant_params', None) or {}
+        self.tp = [_set(_tp.get('tremulant', {}))]
+        for _n, _dv in (getattr(props, 'tremulant_more', None) or ()):
+            self.tp.append(_set(_tp[_n]) if _n in _tp else self.tp[0])
+        self.fx = self.fu = self.fq = 0.0
+        self.v_on = 0.0
+        self.has_valve = self.tvalve or any(t['kind'] == 'valve' for t in self.tp)
         self.vv = self.vu = self.vq = 0.0
         # ...its vent a draw on the chest like any other: the REGULATOR restores
         # its mean as it does the sag's (wind_regulator_s, _restore), the
@@ -195,6 +231,8 @@ class Wind:
             sv = s0 + (s1 - s0) * frac
             # the tremulant: the beater restarts when the stop is drawn
             on = trem[b] >= 0.5
+            tp = self.tp[min(len(self.tp), int(trem[b] + 0.5)) - 1] if on else self.tp[0]
+            flap = tp['kind'] == 'flap'
             if on and not self.was_on and self.te < 1e-4:
                 self.tph = 0.0
             self.was_on = on
@@ -203,17 +241,51 @@ class Wind:
             self.te = tgt + (self.te - tgt) * self.tdecay
             if not on and self.te < 1e-6:
                 self.te = 0.0
-            if self.tvalve:
+            if flap or self.fq > 0.0:
+                # the flap, SUB steps across the block; lifted (its iron, "pour relever la
+                # Soupape lorsqu'on ne veut pas que le Tremblant doux joue") the fall dies away
+                dt = self.blk_s / self.SUB
+                tq = np.empty(self.SUB + 1)
+                tq[0] = -self.fq
+                dn = tp['fleak'] + tp['funit'] * float(demand[b])
+                for j in range(1, self.SUB + 1):
+                    if flap:
+                        w = tp['fw']
+                        self.fu += dt * (w * w * (tp['fgain'] * (self.fq - tp['fq0']) - self.fx)
+                                         - 2.0 * tp['fzeta'] * w * self.fu)
+                        self.fx += dt * self.fu
+                        if self.fx < 0.0:
+                            self.fx, self.fu = 0.0, 0.0
+                        elif self.fx > 1.0:
+                            self.fx, self.fu = 1.0, 0.0
+                        self.fq += dt * (dn - tp['fg'] * self.fx * math.sqrt(max(self.fq, 0.0)))
+                        if self.fq < 0.0:
+                            self.fq = 0.0
+                    else:
+                        self.fx, self.fu = 0.0, 0.0
+                        self.fq -= dt * self.fq / 0.06
+                        if self.fq < 1e-9:
+                            self.fq = 0.0
+                    tq[j] = -self.fq
+                tf = tq
+            else:
+                tf = 0.0
+            von = on and tp['kind'] == 'valve'
+            # (its spring tensioned as the drawstop travels -- tremulant_valve_ramp_s, where a
+            #  set names one -- not all at once: the valve does not gulp the trunk as it starts)
+            self.v_on = self.v_on + self.blk_s if von else 0.0
+            vq0 = tp['q0'] * min(1.0, self.v_on / tp['ramp']) if von and tp['ramp'] > 0.0 else tp['q0']
+            if self.has_valve:
                 # the valve, SUB steps across the block (the first point is the
                 # last block's last)
                 dt = self.blk_s / self.SUB
                 tq = np.empty(self.SUB + 1)
                 tq[0] = self.vq - (self.reg_restore * self.vr if self.v_ra is not None else 0.0)
                 for j in range(1, self.SUB + 1):
-                    if on:
-                        w = self.v_w
-                        self.vu += dt * (w * w * (self.v_gain * (self.vq + self.v_q0) - self.vv)
-                                         - 2.0 * self.v_zeta * w * self.vu)
+                    if von:
+                        w = tp['w']
+                        self.vu += dt * (w * w * (tp['gain'] * (self.vq + vq0) - self.vv)
+                                         - 2.0 * tp['zeta'] * w * self.vu)
                         self.vv += dt * self.vu
                         if self.vv < 0.0:
                             self.vv, self.vu = 0.0, 0.0
@@ -221,7 +293,7 @@ class Wind:
                             self.vv, self.vu = 1.0, 0.0
                     else:
                         self.vv, self.vu = 0.0, 0.0
-                    self.vq += dt * (-self.vq / self.v_tau - self.v_vent * self.vv)
+                    self.vq += dt * (-self.vq / tp['tau'] - tp['vent'] * self.vv)
                     if self.v_ra is not None:
                         self.vr = self.v_ra * self.vr + (1.0 - self.v_ra) * self.vq
                         tq[j] = self.vq - self.reg_restore * self.vr
@@ -236,7 +308,7 @@ class Wind:
             else:
                 tv = 0.0
             self.tph = (self.tph + self.trem_hz * self.blk_s) % 1.0
-            out[b] = 1.0 + wv - sv + tv
+            out[b] = 1.0 + wv - sv + tv + tf
         return out
 
 
