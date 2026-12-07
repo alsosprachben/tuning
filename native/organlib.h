@@ -86,7 +86,25 @@ inline std::string pipe_type(const J &build)
         return truthy("morph") ? "principal" : "flute";
     if (truthy("morph"))
         return "string";
-    const double scale = num("d", 0.15) * std::pow(num("at_hz", 65.406) / 65.406, std::log2(std::pow(2.0, 12.0 / 16.0)));
+    double d = num("d", 0.0);
+    if (d <= 0.0) {
+        // (a straight-line scale's pipe -- the French organ's: its diameter at its own pitch from its rank's line,
+        //  as pipe_types.py; with no line either, a principal)
+        const J *rk = build.get("rank");
+        const J *ln = rk ? rk->get("d_line") : nullptr;
+        if (!ln || !ln->is(J::ARR) || ln->a.size() < 2)
+            return "principal";
+        const double f0 = num("at_hz", 65.406);
+        size_t i = ln->a.size() - 2;
+        for (size_t j = 0; j + 1 < ln->a.size(); j++)
+            if (f0 <= ln->a[j + 1].a[1].d()) {
+                i = j;
+                break;
+            }
+        const double da = ln->a[i].a[0].d(), fa = ln->a[i].a[1].d(), db = ln->a[i + 1].a[0].d(), fb = ln->a[i + 1].a[1].d();
+        d = db + (da - db) * (1.0 / f0 - 1.0 / fb) / (1.0 / fa - 1.0 / fb);
+    }
+    const double scale = d * std::pow(num("at_hz", 65.406) / 65.406, std::log2(std::pow(2.0, 12.0 / 16.0)));
     return scale < 0.105 ? "flute" : "principal";
 }
 

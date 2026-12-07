@@ -868,13 +868,82 @@ bool nv_host::b_organ_division(const std::string &add, int remove_at, std::strin
             // (an organ's voicing -- its reference principal, its speech -- its first division's organ's)
             if (!draft.layout.get("voicing") || draft.layout.get("voicing")->is(sess::J::NUL)) {
                 const sess::J *fr = rec->get("from");
-                const std::string src = fr && fr->a.size() == 3 && fr->a[1].i() == 40 ? "audsley" : "church";
+                const std::string src = add.substr(0, add.find(':')) == "mine" || !lib_organs.count(add.substr(0, add.find(':')))
+                                            ? (fr && fr->a.size() == 3 && fr->a[1].i() == 40 ? "audsley" : fr && fr->a.size() == 3 && fr->a[1].i() == 41 ? "french" : "church")
+                                            : add.substr(0, add.find(':'));
                 if (lib_organs.count(src))
                     draft.layout.o["voicing"] = *lib_organs[src].get("voicing");
                 if (fr && fr->a.size() == 3) {
                     draft.fp = (int)fr->a[0].i();
                     draft.fv = (int)fr->a[1].i();
                 }
+            }
+            // ITS TREMULANTS WITH IT (a built-in organ's division: the tabs that shake it there, each with its
+            // own kind and numbers -- a Tremblant doux stays a flap): one already here from the same tab takes
+            // the new division too; the organ's first is named "tremulant" (the engine's first by that name)
+            {
+                const std::string src = add.substr(0, add.find(':'));
+                const int at = (int)dv.a.size() - 1;
+                const int from_div = src.size() + 4 < add.size() && add.compare(src.size(), 4, ":div") == 0 ? atoi(add.c_str() + src.size() + 4) : -1;
+                sess::J &st = draft.layout.o["stops"];
+                if (!st.is(sess::J::ARR))
+                    st = sess::arr();
+                if (lib_organs.count(src) && from_div >= 0)
+                    for (const auto &t : lib_organs[src].get("stops")->a) {
+                        if (jstr_of(&t, "kind") != "tremulant")
+                            continue;
+                        const sess::J *td = t.get("divisions");
+                        bool in = !td || td->is(sess::J::NUL);
+                        if (td && td->is(sess::J::ARR))
+                            for (const auto &x : td->a)
+                                in = in || (int)x.i() == from_div;
+                        if (!in)
+                            continue;
+                        const std::string id = src + ":" + jstr_of(&t, "name");
+                        int n_trem = 0;
+                        sess::J *have = nullptr;
+                        for (auto &x : st.a)
+                            if (jstr_of(&x, "kind") == "tremulant") {
+                                n_trem++;
+                                if (jstr_of(&x, "from") == id)
+                                    have = &x;
+                            }
+                        if (have) {
+                            have->o["divisions"].a.push_back(sess::integer(at));
+                            continue;
+                        }
+                        if (n_trem >= 3)
+                            continue;
+                        sess::J s = sess::obj();
+                        s.o["kind"] = sess::str("tremulant");
+                        s.o["from"] = sess::str(id);
+                        s.o["gain"] = t.get("gain") ? *t.get("gain") : sess::real(0.0);
+                        if (const sess::J *lb = t.get("label"))
+                            s.o["label"] = *lb;
+                        s.o["division"] = sess::integer(at);
+                        sess::J ds = sess::arr();
+                        ds.a.push_back(sess::integer(at));
+                        s.o["divisions"] = ds;
+                        // (its numbers: its own; a further one of its organ with none had its first's)
+                        const sess::J *own = t.get("tremulant");
+                        if (!own)
+                            for (const auto &f : lib_organs[src].get("stops")->a)
+                                if (!own && jstr_of(&f, "kind") == "tremulant")
+                                    own = f.get("tremulant");
+                        if (own)
+                            s.o["tremulant"] = *own;
+                        const std::string nm = free_name(n_trem ? jstr_of(&t, "name") : std::string("tremulant"), [&](const std::string &n) {
+                            for (const auto &x : st.a)
+                                if (jstr_of(&x, "name") == n)
+                                    return true;
+                            return false;
+                        });
+                        s.o["name"] = sess::str(nm);
+                        st.a.push_back(s);
+                        sess::J row = sess::arr();
+                        row.a.push_back(sess::str(nm));
+                        draft.layout.o["stop_rows"].a.push_back(row);
+                    }
             }
         } else {
             if (remove_at < 0 || (size_t)remove_at >= dv.a.size()) {
@@ -888,13 +957,41 @@ bool nv_host::b_organ_division(const std::string &add, int remove_at, std::strin
             for (sess::J s : draft.layout.o["stops"].a) {
                 const int d = (int)jnum(s.get("division"), 0.0);
                 const std::string k = jstr_of(&s, "kind");
-                if (k == "coupler" || k == "tremulant")
+                if (k == "coupler")
                     continue;
+                if (k == "tremulant") {         // (the divisions it still shakes; with none, gone)
+                    sess::J ds = sess::arr();
+                    if (const sess::J *o = s.get("divisions"); o && o->is(sess::J::ARR))
+                        for (const auto &x : o->a)
+                            if ((int)x.i() != remove_at)
+                                ds.a.push_back(sess::integer((int)x.i() > remove_at ? (int)x.i() - 1 : (int)x.i()));
+                    if (ds.a.empty())
+                        continue;
+                    s.o["divisions"] = ds;
+                    s.o["division"] = ds.a[0];
+                    keep.a.push_back(s);
+                    continue;
+                }
                 if (d == remove_at)
                     continue;
                 if (d > remove_at)
                     s.o["division"] = sess::integer(d - 1);
                 keep.a.push_back(s);
+            }
+            {                                   // (the first tremulant left is the one named "tremulant")
+                bool named = false;
+                for (const auto &s : keep.a)
+                    named = named || (jstr_of(&s, "kind") == "tremulant" && jstr_of(&s, "name") == "tremulant");
+                for (auto &s : keep.a)
+                    if (!named && jstr_of(&s, "kind") == "tremulant") {
+                        const std::string was = jstr_of(&s, "name");
+                        s.o["name"] = sess::str("tremulant");
+                        for (auto &row : draft.layout.o["stop_rows"].a)
+                            for (auto &n : row.a)
+                                if (n.is(sess::J::STR) && n.s == was)
+                                    n = sess::str("tremulant");
+                        named = true;
+                    }
             }
             draft.layout.o["stops"] = keep;
             b_tidy_rows();
@@ -949,6 +1046,7 @@ bool nv_host::b_stop_add(const std::string &rid, int division, std::string &name
     const sess::J *pp = L.pipes.get(jstr_of(rec, "pipe_id"));
     // (its shape: the stop that drew it -- or its level's template -- in its organ)
     sess::J shape;
+    std::string shape_src;
     for (const std::string &q : {rid, jstr_of(rec, "level_from")}) {
         if (shape.is(sess::J::OBJ) || q.empty())
             continue;
@@ -958,6 +1056,7 @@ bool nv_host::b_stop_add(const std::string &rid, int division, std::string &name
         for (const auto &s : lib_organs[src].get("stops")->a)
             if (jstr_of(&s, "rank") == q && !s.get("borrow")) {
                 shape = s;
+                shape_src = src;
                 break;
             }
     }
@@ -1000,7 +1099,39 @@ bool nv_host::b_stop_add(const std::string &rid, int division, std::string &name
             return false;
         });
         s.o["name"] = sess::str(name);
+        // THE ROWS IT BRINGS (a Cornet its Bourdon row -- its organ's stops of those names): placed with it,
+        // on no row of the card, drawn when it is; they go when it goes ("brought_by")
+        sess::J brought = sess::arr(), more = sess::arr();
+        if (const sess::J *bg = shape.is(sess::J::OBJ) ? shape.get("brings") : nullptr; bg && bg->is(sess::J::ARR))
+            for (const auto &b : bg->a)
+                for (const auto &x : lib_organs[shape_src].get("stops")->a)
+                    if (b.is(sess::J::STR) && jstr_of(&x, "name") == b.s && x.get("rank")) {
+                        sess::J s2 = sess::obj();
+                        for (const char *k : {"kind", "pitch", "pitches", "breaks", "detune_cents", "compass", "spatial", "gain", "rank"})
+                            if (const sess::J *v = x.get(k))
+                                s2.o[k] = *v;
+                        s2.o["division"] = sess::integer(division);
+                        const std::string n2 = free_name(b.s, [&](const std::string &n) {
+                            if (n == name)
+                                return true;
+                            for (const auto &y : st.a)
+                                if (jstr_of(&y, "name") == n)
+                                    return true;
+                            for (const auto &y : more.a)
+                                if (jstr_of(&y, "name") == n)
+                                    return true;
+                            return false;
+                        });
+                        s2.o["name"] = sess::str(n2);
+                        s2.o["brought_by"] = sess::str(name);
+                        brought.a.push_back(sess::str(n2));
+                        more.a.push_back(s2);
+                    }
+        if (!brought.a.empty())
+            s.o["brings"] = brought;
         st.a.push_back(s);
+        for (auto &s2 : more.a)
+            st.a.push_back(s2);
         // (on the card's rows: with its division's stops, else a row of its own)
         sess::J &rows = draft.layout.o["stop_rows"];
         bool put = false;
@@ -1047,7 +1178,7 @@ bool nv_host::b_stops_out(const std::string &stop, int clear_division, std::stri
         for (const auto &s : draft.layout.o["stops"].a) {
             const bool ranked = jstr_of(&s, "kind") == "rank" || jstr_of(&s, "kind") == "mixture";
             const bool out = clear_division >= 0 ? ranked && (int)jnum(s.get("division"), -1) == clear_division
-                                                 : jstr_of(&s, "name") == stop;
+                                                 : jstr_of(&s, "name") == stop || (!stop.empty() && jstr_of(&s, "brought_by") == stop);
             if (out)
                 gone++;
             else
@@ -1165,12 +1296,18 @@ sess::J nv_host::b_state()
     o.o["divisions"] = dv;
     sess::J st = sess::arr();
     std::set<std::string> own;
+    long n_brought = 0;
     for (const auto &s : draft.layout.o["stops"].a) {
         sess::J e = sess::obj();
-        for (const char *k : {"name", "label", "kind", "division", "rank", "pitch"})
+        for (const char *k : {"name", "label", "kind", "division", "rank", "pitch", "brings"})
             if (const sess::J *v = s.get(k))
                 e.o[k] = *v;
         const std::string rid = jstr_of(&s, "rank");
+        if (s.get("brought_by")) {              // (a Cornet's Bourdon row: its stop's, not a stop of the card's)
+            own.insert(rid);
+            n_brought++;
+            continue;
+        }
         if (!rid.empty()) {
             own.insert(rid);
             if (const sess::J *rec = L.ranks.get(rid)) {
@@ -1186,7 +1323,7 @@ sess::J nv_host::b_state()
         st.a.push_back(e);
     }
     o.o["stops"] = st;
-    const long by_word = std::min((long)NV_MAX_RANK, 7L * NV_MAX_WCC) - (long)st.a.size();
+    const long by_word = std::min((long)NV_MAX_RANK, 7L * NV_MAX_WCC) - (long)st.a.size() - n_brought;
     const long by_pipe = (long)NV_MAX_PIPE - 1 - (long)own.size();
     o.o["room"] = sess::integer(std::max(0L, std::min(by_word, by_pipe)));
     return o;

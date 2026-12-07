@@ -98,7 +98,7 @@ inline std::string bd_type(const std::string &id)
 inline std::string bd_src(const J &o)          // (where it is from: Audsley's, the church organ's, yours)
 {
     const std::string s = str(&o, "source");
-    return s == "audsley" ? T("Audsley") : s == "church" ? T("church") : T("yours");
+    return s == "audsley" ? T("Audsley") : s == "church" ? T("church") : s == "french" ? T("French") : T("yours");
 }
 
 inline void bd_take(const J &r)
@@ -794,6 +794,7 @@ inline void draw_builder(App &a)
             group(T("YOURS"), [&](const J &x) { return flag(&x, "mine"); });
             group(T("AUDSLEY'S ORGAN"), [&](const J &x) { return str(&x, "source") == "audsley"; });
             group(T("THE CHURCH ORGAN"), [&](const J &x) { return str(&x, "source") == "church"; });
+            group(T("THE FRENCH ORGAN"), [&](const J &x) { return str(&x, "source") == "french"; });
             const int tap = scroll_list(a, "bddivs", X0 + 8, ly, LW - 16, Y1 - ly - 8, (int)shown.size(), rh, C.scroll[2], [&](int j, float ry) {
                 const Row &w = shown[(size_t)j];
                 if (w.id.empty()) {
@@ -1180,6 +1181,7 @@ inline void draw_builder(App &a)
         group(T("YOURS"), [&](const J &x2) { return !here(x2) && flag(&x2, "mine"); });
         group(T("AUDSLEY'S ORGAN"), [&](const J &x2) { return !here(x2) && str(&x2, "source") == "audsley"; });
         group(T("THE CHURCH ORGAN"), [&](const J &x2) { return !here(x2) && str(&x2, "source") == "church"; });
+        group(T("THE FRENCH ORGAN"), [&](const J &x2) { return !here(x2) && str(&x2, "source") == "french"; });
         const int gc = PH ? 6 : IP ? 5 : 4;   // (the phone's: the groups run on, a heading a cell -- its body is short)
         const float gx = RX + 12, cw2 = (RW - 24 - (gc - 1) * 6) / gc, ch = PH ? 32 : IP ? 34 : 44;
         const float gy = PH ? rowY : y + 4;

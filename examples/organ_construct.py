@@ -364,6 +364,20 @@ def describe_stops(host):
     divs = dict(getattr(host, "rank_divisions", None) or {})
     out = []
     first_trem = True
+    # EACH TREMULANT'S OWN NUMBERS, on its tab (wind.Wind's sets, as native.py exports them): its kind and the
+    # valve's / the flap's / the sine's -- a built organ's tremulant is then the one placed in it, not its frame's
+    tsets = {}
+    if T.organ_wind(host):
+        import wind as WND
+        wd = WND.Wind(host, 512 / 44100.0, seed=0, scale=0.0, wander_scale=0.0)
+        def tset(t):
+            return dict(kind=t["kind"], sine=[wd.trem_hz, wd.trem_depth],
+                        valve=[t[f] for f in ("w", "zeta", "gain", "q0", "tau", "vent", "ramp")],
+                        flap=[t[f] for f in ("fw", "fzeta", "fgain", "fq0", "fg", "funit", "fleak")], flap_hz=t["fhz"])
+        tsets[None] = tset(wd.tp[0])
+        for (nm, _dv), t in zip(getattr(host, "tremulant_more", None) or (), wd.tp[1:]):
+            if t is not wd.tp[0]:               # (none of its own: the first's, knobs and all)
+                tsets[nm] = tset(t)
     for r in host.stop_ranks:
         key, ratio, gain, rest = r[0], r[1], r[2], r[3:]
         spec = rest[0] if rest else None
@@ -378,9 +392,13 @@ def describe_stops(host):
                 d.update(kind="coupler", from_divisions=list(fr), to_keyboard=kb, semis=semis)
             elif key in more:
                 d.update(kind="tremulant", divisions=list(more[key]))
+                if key in tsets:
+                    d["tremulant"] = tsets[key]
             elif first_trem:
                 td = getattr(host, "tremulant_divisions", ())
                 d.update(kind="tremulant", divisions=list(td) if td is not None else None)
+                if None in tsets:
+                    d["tremulant"] = tsets[None]
                 first_trem = False
             else:
                 raise ValueError("%s: a tab with no rank, neither coupler nor tremulant" % key)

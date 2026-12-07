@@ -101,14 +101,15 @@ def main_host(nvx, d):
 
     # THE LISTS
     L = H.call({"call": "layers"})["layers"]
-    desc = {f: json.load(open(os.path.join(HERE, "ui", "organs", f + ".json"))) for f in ("audsley", "baroque")}
+    desc = {f: json.load(open(os.path.join(HERE, "ui", "organs", f + ".json"))) for f in ("audsley", "baroque", "saintguilhem")}
     py = {}
-    for src, f in (("audsley", "audsley"), ("church", "baroque")):
+    for src, f in (("audsley", "audsley"), ("church", "baroque"), ("french", "saintguilhem")):
         for k, rk in PT.ranks_of(desc[f]).items():
             py[src + ":" + k] = PT.type_of(rk["build"])
     agree = sum(1 for p in L["pipes"] if py.get(p["id"]) == p["type"])
-    want(len(L["pipes"]) == 63 and len(L["ranks"]) == 63 and len(L["divisions"]) == 11 and agree == len(py),
-         "listed: %d pipes, %d ranks, %d divisions (Audsley's and the church's); %d of %d pipe types as pipe_types.py's"
+    n_fr = sum(1 for k in py if k.startswith("french:"))
+    want(len(L["pipes"]) == 63 + n_fr and len(L["ranks"]) == 63 + n_fr and len(L["divisions"]) == 15 and agree == len(py) and n_fr > 20,
+         "listed: %d pipes, %d ranks, %d divisions (Audsley's, the church's, the French organ's); %d of %d pipe types as pipe_types.py's"
          % (len(L["pipes"]), len(L["ranks"]), len(L["divisions"]), agree, len(py)))
 
     # 32': A PIPE, ITS RANK, A NEW ORGAN, A DIVISION, A STOP
@@ -146,10 +147,10 @@ def main_host(nvx, d):
 
     # CLEAR + UNDO
     r = H.call({"call": "stops_clear", "division": 0})
-    n_clear = [x["name"] for x in r["draft"]["stops"]]
+    n_clear = [x["name"] for x in r["draft"]["stops"] if x.get("rank")]
     H.render(1.0)
     r = H.call({"call": "undo"})
-    n_undo = [x["name"] for x in r["draft"]["stops"]]
+    n_undo = [x["name"] for x in r["draft"]["stops"] if x.get("rank")]
     wait_voiced(H, 60)
     want(n_clear == ["major flute 8"] and sorted(n_undo) == ["major flute 8", "trumpet 32"],
          "Pedal cleared: %s; UNDO: %s" % (n_clear, n_undo))
@@ -249,9 +250,41 @@ def main_host(nvx, d):
             errs.add(r["error"])
     H.render(2.0)
     s = H.call({"call": "draft"})["draft"]
-    want(placed == 40 and len(s["stops"]) == 40 and not s.get("busy") and s.get("room", 0) > 0,
+    want(placed == 40 and len([x for x in s["stops"] if x.get("rank")]) == 40 and not s.get("busy") and s.get("room", 0) > 0,
          "an organ of Audsley's 7 divisions, 40 built-in stops on their own chests: %d placed, %s voicing, room %s %s"
          % (placed, "still" if s.get("busy") else "nothing", s.get("room"), sorted(errs)))
+
+    # THE FRENCH ORGAN's: its Grand-Orgue brings both tremblants, each its own kind; the Grand Cornet its Bourdon
+    # row (at c'' the 8' sounds, not the 4'); the part in Dom Bédos' temperament (at the rig's A)
+    H.call({"call": "organ_new", "name": "Fran", "row": 0})
+    H.call({"call": "organ_division", "add": "french:div0"})
+    r = H.call({"call": "stop_add", "rank": "french:SaintGuilhemGrandCornetProperties", "division": 0})
+    secs, s = wait_voiced(H)
+    og = json.load(open(os.path.join(d, "organs.json")))["organs"]
+    lay = [o for o in og if o.get("name") == "Fran"][0]["layout"]
+    trem = [(x["name"], x.get("tremulant", {}).get("kind"), x.get("divisions")) for x in lay["stops"] if x["kind"] == "tremulant"]
+    brought = [(x["name"], x.get("brought_by")) for x in lay["stops"] if x.get("brought_by")]
+    cn = r.get("name")
+    H.call({"call": "stop_solo", "row": 0, "stop": cn})
+    H.render(0.5)
+    def held1(key, sec=2.5):
+        H.render(0.7)
+        H.d.nv_host_midi(H.h, bytes([0x90, key, 100]), 3)
+        x = H.render(sec)
+        H.d.nv_host_midi(H.h, bytes([0x80, key, 0]), 3)
+        H.render(1.0)
+        return x[int(0.4 * H.sr):]
+    y = held1(72)
+    P = np.abs(np.fft.rfft(y * np.hanning(len(y))))
+    f = np.fft.rfftfreq(len(y), 1.0 / H.sr)
+    low = float(f[np.argmax((P > P.max() * 0.1) & (f > 20))])
+    nat = H.call({"call": "tuning", "row": 0})["tuning"]["part"].get("natural")     # (played at the rig's A)
+    c2 = 523.251
+    want(trem == [("tremulant", "flap", [0]), ("tremulant fort", "valve", [0])] and len(brought) == 1 and brought[0][1] == cn
+         and len([x for x in s["stops"] if x.get("rank")]) == 1 and abs(low / c2 - 1) < 0.02 and nat == "bedos",
+         "the French Grand-Orgue in an organ of mine: tremulants %s; the Grand Cornet (%s) brings %s, the draft lists %d stops with its tremulants; "
+         "c'' sounds from %.1f Hz (the 8': %.1f); the part's own temperament %s"
+         % (trem, cn, brought, len(s["stops"]), low, c2, nat))
 
     # OLD: an organs.json from before the layers
     H.d.nv_host_close(H.h)

@@ -350,6 +350,47 @@ bool rank_tables(const sess::J &f, NvBakedStop &t, NvRankVoice &v, const std::st
 
 }  // namespace
 
+// A TREMULANT TAB's OWN NUMBERS (organ_construct.describe_stops "tremulant": its kind, the sine's, the valve's,
+// the flap's -- native.py's export of wind.Wind's sets): the k-th tremulant of the organ being built is the one
+// placed in it, not its frame's. The first's live in v_* / f_* (the VOICE knobs'), its sets only the ramp; a
+// further one with none is the first's (kind 3); a first with none keeps the frame's (a description from before)
+static void trem_set(OrganSpec *o, int k, const sess::J *t)
+{
+    if (k > 2)
+        return;
+    double (*tv)[7] = NV_OWN(*o, OrganSpec, t_valve), (*tf)[7] = NV_OWN(*o, OrganSpec, t_flap);
+    const bool own = t && t->is(sess::J::OBJ);
+    if (!own && k == 0)
+        return;
+    const sess::J *kd = own ? t->get("kind") : nullptr;
+    const std::string kind = kd && kd->is(sess::J::STR) ? kd->s : "";
+    const int ki = !own ? 3 : kind == "valve" ? 1 : kind == "flap" ? 2 : 0;
+    double v[7] = {}, f[7] = {}, sn[2] = {};
+    auto read = [&](const char *nm, double *to, size_t n) {
+        const sess::J *a = own ? t->get(nm) : nullptr;
+        for (size_t q = 0; a && a->is(sess::J::ARR) && q < n && q < a->a.size(); q++)
+            to[q] = a->a[q].d();
+    };
+    read("valve", v, 7);
+    read("flap", f, 7);
+    read("sine", sn, 2);
+    o->t_kind[k] = ki;
+    for (int q = 0; q < 7; q++) {
+        tv[k][q] = k && ki == 1 ? v[q] : 0.0;
+        tf[k][q] = k && ki == 2 ? f[q] : 0.0;
+    }
+    if (k == 0) {
+        tv[0][6] = ki == 1 ? v[6] : 0.0;        // (the ramp)
+        o->v_w = v[0], o->v_zeta = v[1], o->v_gain = v[2], o->v_q0 = v[3], o->v_tau = v[4], o->v_vent = v[5];
+        o->f_hz = own && t->get("flap_hz") ? t->get("flap_hz")->d() : 0.0;
+        o->f_zeta = f[1], o->f_gain = f[2], o->f_q0 = f[3], o->f_g = f[4], o->f_unit = f[5], o->f_leak = f[6];
+        o->trem_hz = sn[0], o->trem_depth = sn[1];     // (its decay a block's: the frame's)
+    }
+    o->has_valve = 0;
+    for (int q = 0; q < 3; q++)
+        o->has_valve = o->has_valve || o->t_kind[q] == 1;
+}
+
 OrganSpec *nv_uorgan_build(const OrganSpec *console, const OrganSpec *kinds, const char *json, char *err, int errlen)
 {
     sess::J d;
@@ -486,6 +527,7 @@ OrganSpec *nv_uorgan_build(const OrganSpec *console, const OrganSpec *kinds, con
                 n_kcpl++;
             } else if (trem < 0) {
                 trem = i;
+                trem_set(o, 0, sd.get("tremulant"));
                 const sess::J *dv = sd.get("divisions");
                 int m = 0;
                 for (int q = 0; q < o->n_div; q++) {
@@ -507,6 +549,7 @@ OrganSpec *nv_uorgan_build(const OrganSpec *console, const OrganSpec *kinds, con
                 o->trem_more_rank[n_more] = i;
                 o->trem_more_mask[n_more] = m;
                 n_more++;
+                trem_set(o, n_more, sd.get("tremulant"));
             }
             continue;
         }

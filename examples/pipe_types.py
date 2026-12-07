@@ -55,6 +55,16 @@ def type_of(b):
         return "principal" if p.get("morph") else "flute"     # (an open wood bass voiced on the principal's tone)
     if p.get("morph"):
         return "string"
+    if "d" not in p:
+        # (a straight-line scale's pipe -- the French organ's: its diameter at its own pitch from its rank's line,
+        #  fluepipe_sim.geometry's law; with no line either, a principal)
+        pts = b.get("rank", {}).get("d_line")
+        if not pts:
+            return "principal"
+        f0 = p["at_hz"]
+        i = next((j for j in range(len(pts) - 1) if f0 <= pts[j + 1][1]), len(pts) - 2)
+        (da, fa), (db, fb) = pts[i], pts[i + 1]
+        p = dict(p, d=db + (da - db) * (1.0 / f0 - 1.0 / fb) / (1.0 / fa - 1.0 / fb))
     return "flute" if scale_at(p) < 0.105 else "principal"
 
 

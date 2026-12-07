@@ -283,7 +283,7 @@ sess::J nv_host::legacy_layout(const sess::J &desc, int fp, int fv)
         const std::string cls = olib::class_of(kv.first);
         const sess::J &pipe = L.pipes.o[kv.second.get("pipe_id")->s];
         std::string hit;
-        for (const char *src : {"audsley:", "church:"}) {
+        for (const char *src : {"audsley:", "church:", "french:"}) {
             auto b = lib.ranks.o.find(src + cls);
             if (b != lib.ranks.o.end() && same(b->second, kv.second) && same(lib.pipes.o[b->second.get("pipe_id")->s], pipe))
                 hit = b->first;
@@ -336,7 +336,8 @@ void nv_host::lib_load()
     static const struct {
         const char *src, *file;
         int fp, fv;
-    } B[] = {{"audsley", "organs/audsley.json", 19, 40}, {"church", "organs/baroque.json", 19, 0}};
+    } B[] = {{"audsley", "organs/audsley.json", 19, 40}, {"church", "organs/baroque.json", 19, 0},
+             {"french", "organs/saintguilhem.json", 19, 41}};
     for (const auto &b : B) {
         sess::J d, o;
         if (!sess::load(ui_file(b.file), d) || !d.is(sess::J::OBJ))
@@ -465,6 +466,11 @@ bool nv_host::lib_plan(const sess::J &organ, const olib::Libs &L, NvConsolePlan 
 // THE LAYERS' CHECK (builder_check's first cases): each built-in compiled from its layers and built
 // with its console made from its divisions == built on its frame, to the byte; and an organ of two
 // sources (the church organ's manuals, Audsley's Pedal) built and played
+static std::string sget_kind(const sess::J &x)
+{
+    const sess::J *k = x.get("kind");
+    return k && k->is(sess::J::STR) ? k->s : std::string();
+}
 sess::J nv_host::lib_selftest()
 {
     lib_load();
@@ -476,7 +482,7 @@ sess::J nv_host::lib_selftest()
         r.o["what"] = sess::str(what);
         out.a.push_back(r);
     };
-    for (const auto &b : {std::make_tuple("audsley", 19, 40), std::make_tuple("church", 19, 0)}) {
+    for (const auto &b : {std::make_tuple("audsley", 19, 40), std::make_tuple("church", 19, 0), std::make_tuple("french", 19, 41)}) {
         const sess::J &org = lib_organs[std::get<0>(b)];
         sess::J d;
         std::string err;
@@ -500,6 +506,24 @@ sess::J nv_host::lib_selftest()
         const bool same = ba && bc && nv_uorgan_same(a.og, c.og, why, sizeof why);
         say(same, std::string(std::get<0>(b)) + ": its console from its " + std::to_string(org.get("divisions")->a.size()) +
                       " divisions " + (same ? "== built on its frame, to the byte" : "differs: " + (ba ? (bc ? std::string(why) : ec) : ea)));
+        // (its tremulants' numbers, read from their tabs: the export's own)
+        if (ba) {
+            const OrganSpec *fr = organ_of(std::get<1>(b), std::get<2>(b));
+            bool eq = fr != nullptr && fr->has_valve == a.og->has_valve;
+            if (fr) {
+                for (int k = 0; k < 3; k++) {
+                    eq = eq && fr->t_kind[k] == a.og->t_kind[k];
+                    for (int q = 0; q < 7; q++)
+                        eq = eq && fr->t_valve[k][q] == a.og->t_valve[k][q] && fr->t_flap[k][q] == a.og->t_flap[k][q];
+                }
+                eq = eq && fr->v_w == a.og->v_w && fr->v_zeta == a.og->v_zeta && fr->v_gain == a.og->v_gain && fr->v_q0 == a.og->v_q0 &&
+                     fr->v_tau == a.og->v_tau && fr->v_vent == a.og->v_vent && fr->f_hz == a.og->f_hz && fr->f_zeta == a.og->f_zeta &&
+                     fr->f_gain == a.og->f_gain && fr->f_q0 == a.og->f_q0 && fr->f_g == a.og->f_g && fr->f_unit == a.og->f_unit &&
+                     fr->f_leak == a.og->f_leak && fr->trem_hz == a.og->trem_hz && fr->trem_depth == a.og->trem_depth && fr->tdecay == a.og->tdecay;
+            }
+            say(eq, std::string(std::get<0>(b)) + ": its tremulants' kinds and numbers from their tabs " + (eq ? "== the export's" : "differ from the export's") +
+                        " (kinds " + std::to_string(a.og->t_kind[0]) + " " + std::to_string(a.og->t_kind[1]) + " " + std::to_string(a.og->t_kind[2]) + ")");
+        }
     }
     // two sources: the church's Hauptwerk, Positiv, Swell and Audsley's Pedal (with its own stops)
     {
@@ -548,6 +572,32 @@ sess::J nv_host::lib_selftest()
                 (bok ? std::to_string(m.og->n_div) + " divisions, " + std::to_string(m.og->n_kbd) + " keyboards (pedal bits " +
                            std::to_string(m.og->kbd_pedal) + "), " + std::to_string(m.og->n_box) + " box"
                      : err));
+    }
+    // the French organ's two tremblants placed on the church organ's frame: the tremblants placed, not the frame's valve
+    if (lib_organs.count("church") && lib_organs.count("french")) {
+        sess::J org = lib_organs["church"], st = sess::arr();
+        for (const sess::J &x : org.get("stops")->a)
+            if (sget_kind(x) != "tremulant")
+                st.a.push_back(x);
+        for (const sess::J &x : lib_organs["french"].get("stops")->a)
+            if (sget_kind(x) == "tremulant")
+                st.a.push_back(x);
+        org.o["stops"] = st;
+        sess::J d;
+        std::string err;
+        UOrgan m;
+        m.fp = 19, m.fv = 0;
+        const bool cok = olib::compile(org, L, d, err);
+        m.desc = sess::dump(d);
+        const bool bok = cok && uorg_build(m, err);
+        const OrganSpec *fr = organ_of(19, 41);
+        const bool ok = bok && fr && m.og->t_kind[0] == 2 && m.og->t_kind[1] == 1 && !m.og->has_valve == false && m.og->f_hz == fr->f_hz &&
+                        m.og->f_q0 == fr->f_q0 && m.og->t_valve[1][0] == fr->t_valve[1][0] && m.og->t_valve[1][6] == fr->t_valve[1][6] &&
+                        m.og->trem_rank >= 0 && m.og->n_trem_more == 1;
+        say(ok, std::string("the French tremblants on the church organ's frame: ") +
+                    (bok ? "the first a flap (" + std::to_string(m.og->f_hz) + " Hz), the second a valve with its ramp, as the French organ's" +
+                               (ok ? "" : " -- NOT so")
+                         : err));
     }
     return out;
 }
