@@ -198,7 +198,7 @@ def spec():
         dict(name="Cornet V", division=REC, kind="cornet", ranks=5, compass="G2-D5, 32 notes",
              ranks_of=["Bourdon 8 (chimneyed)", "Prestant 4", "Nazard 2 2/3", "Quarte 2", "Tierce 1 3/5"],
              diameters_mm_low_high={"Bourdon": [68.2, 20.9], "Prestant": [58.6, 16.9], "Nazard": [48.5, 15.8], "Quarte": [42.9, 13.5], "Tierce": [37.2, 11.3]},
-             scale_span="Bédos' Cornet de Récit, F1-C32 of its keyboard", material="étoffe", cutup_of_mouth_width=round(1 / 6.0, 4), source="art. 266"),
+             scale_span="Bédos' Cornet de Récit, its pipes 1-32, from tenor F (the keyboard's second F, art. 252)", material="étoffe", cutup_of_mouth_width=round(1 / 6.0, 4), source="art. 266"),
         flue("Flûte 8", PED, 8, {"1": 169.2, "30": 50.8}, form="open, square wood (its side)", metal="wood", cut=1 / 6.0,
              compass="C1-F2, 18 notes", flag="Muñoz: the pedal Flûte 'mutilated' in 1866"),
         dict(name="Trompette 8", division=PED, kind="reed", footage=8, resonator="conical", scale_taken="wide", compass="C1-F2, 18 notes; the C#1 key sounds G0 (ravalement)",

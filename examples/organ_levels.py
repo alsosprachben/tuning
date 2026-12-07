@@ -120,7 +120,15 @@ def level_keys(name):
     pc = getattr(T, OB.SPEC["host"])
     ped = (getattr(pc, 'divisions', None) or ("",))
     d = T.rank_division(pc, rank)
-    return PEDAL_LEVEL_KEYS if d < len(ped) and ped[d] == OB.SPEC["pedal_division"] else OB.LEVEL_KEYS
+    keys = PEDAL_LEVEL_KEYS if d < len(ped) and ped[d] == OB.SPEC["pedal_division"] else OB.LEVEL_KEYS
+    # (a rank of short compass -- a Cornet from middle C -- is held where it has pipes: the Cs
+    #  of its own compass, as many. Held at a key it lacks, a third of its level was silence
+    #  and its simulated pipe one that is not there: the French Grand Cornet, 2026-12-07)
+    kr = next((r[6] for r in pc.stop_ranks if r[0] == rank and len(r) > 6 and r[6]), None)
+    if kr is not None and (min(keys) < kr[0] or max(keys) > kr[1]):
+        c0 = -(-kr[0] // 12) * 12
+        keys = tuple(k for k in (c0 + 12 * i for i in range(len(keys))) if k <= kr[1])
+    return keys
 HELD = tuple(OB.SPEC["held"])    # (stops whose level is by ear: their tables as they are)
 
 

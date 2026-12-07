@@ -135,12 +135,16 @@ Named choices, each open to Ben's ear:
   1.6 Bédos' low cut-ups gave principals ~13 dB under the church organ's, dull, and
   not starting from cold; from-cold scan of the Montre clean at 2.0-2.8, octaves at 3.2.
 - pedal built to 30 notes (the organ has 18); no C#1 ravalement.
-- tremblant fort not built (the engine's tremulants share one depth).
+- both tremblants built in Python (wind.Wind: the doux a flap, the fort a valve; rates and depths named, Bédos gives none); the native engine still gives every tremulant the first one's valve.
 - cornets one construction; the 8' row sounds as an open pipe, not a chimneyed bourdon.
 - mixture breaks are keyed by Hz at 415: at 440 they fall one key early.
 - Cromorne's top octave does not speak in the model; it takes the highest speaking pipe's tone.
+
+Cornets corrected 2026-12-07 (second tour): the Récit's scale starts at tenor F (arts 252-253; it was an octave low, every pipe too narrow), the bottom octave takes the Bourdon row's own diameter, and short-compass ranks are levelled at keys they have. Grand Cornet now +3.6 dB re the Montre, the Récit's +7.9. Still: the Bourdon row is an open pipe (one pipe class per stop).
 
 First tour's levels against the Montre (same phrase per stop, with the room): Quarte 2
 +12.7 dB, Grand Cornet +11.7, pedal Flûte +14.3, Positif Bourdon -7.2, Voix humaine -13.3
 (set by balance_db). The Quarte against the Doublette (+9.7) and the two Bourdons against
 each other (4.9) are not yet explained.
+
+Bédos on use (Part 3 ch. 4): the doux only with the Voix humaine (Bourdon, a 4' Flûte or the Prestant); the fort with the Grand jeu is what the best organists never do; the Voix humaine with the fort plus Nazard, Bourdon, Prestant is his resort where the doux is poor. Our Voix humaine sits 13 dB under the Montre (the church organ's ear balance): probably too quiet for his registration with the Prestant.

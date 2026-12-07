@@ -286,13 +286,13 @@ def check_classes():
 BALANCE_KEYS = (48, 60, 72)  # where the simulated levels are compared (written: C3 C4 C5)
 
 
-def balance_level(layers, ratio, ref=REF_PIPE):
+def balance_level(layers, ratio, ref=REF_PIPE, keys=None):
     """The rank's simulated radiated level for the balance (organ_bake.sim_level): mean power
     at BALANCE_KEYS at the rank's pitch, the voicer's toe open (the throttle is each pipe's
     own voicing, not the stops' balance). A rank's balance is the reference's level plus
     this, less the reference principal's (organ_bake.balance_target)."""
     flat = PL.compose(layers)
-    fs = [261.63 * ratio * 2 ** ((k - 60) / 12.0) for k in BALANCE_KEYS]
+    fs = [261.63 * ratio * 2 ** ((k - 60) / 12.0) for k in (keys or BALANCE_KEYS)]   # (keys: a short compass's own)
     if layers["kind"] == "reed":
         pw = [10 ** (R.tuned_tone(flat, f, secs=0.8)[2] / 10.0) for f in fs]
         return float(10 * math.log10(sum(pw) / len(pw)))

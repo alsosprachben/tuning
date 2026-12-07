@@ -245,12 +245,17 @@ def sim_level(name, cache):
     stop, rank = CLASSES[name][:2]
     keep, F.VOICE_ISING = F.VOICE_ISING, False      # (the key as the balance has always made it)
     k = "L|" + _key(F, stop) + rank
+    import organ_levels as OL
+    keys = tuple(OL.level_keys(name))
+    # (a manual rank held at its own compass's keys is compared there too; the Pedal's as it was)
+    keys = keys if keys not in (tuple(LEVEL_KEYS), tuple(OL.PEDAL_LEVEL_KEYS)) else None
+    k += "|%s" % (keys,) if keys else ""
     F.VOICE_ISING = keep
     if k in cache:
         return cache[k]
     reed = stop.startswith("reed:")
     lay = PL.split(R.STOPS[stop[5:]] if reed else F.STOPS[stop], "reed" if reed else "flue")
-    cache[k] = OC.balance_level(lay, rank_ratio(rank))
+    cache[k] = OC.balance_level(lay, rank_ratio(rank), keys=keys)
     with open(CACHE, "w") as f:
         json.dump(cache, f)
     return cache[k]

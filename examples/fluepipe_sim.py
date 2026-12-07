@@ -529,7 +529,10 @@ def bedos_stops(path=None):
             out[key] = dict(base, d_line=((dm["C13"] * 1e-3, 4 * c1), (dm["C61"] * 1e-3, 64 * c1)), cutup=0.2, end="open")
             continue
         if st["kind"] == "cornet":
-            lo = 4 * c1 if "middle C" in st["compass"] else c1 * 2 ** (5 / 12.0)      # (the Grand Cornet from c'; the Récit's scale from F1)
+            # (the Grand Cornet from c'; the Récit's from tenor F -- "Il commence au second F ut fa du Clavier",
+            #  art. 252, and its first Bourdon pipe "a 17 pouces 5 lignes de hauteur", art. 253: 471 mm, a stopped
+            #  pipe near 180 Hz. Taken an octave lower until 2026-12-07: every pipe an octave too narrow)
+            lo = 4 * c1 if "middle C" in st["compass"] else c1 * 2 ** (17 / 12.0)
             span = 24 if "middle C" in st["compass"] else 31
             xs, ys = [], []
             for row, mult in (("Prestant", 2), ("Nazard", 3), ("Quarte", 4), ("Tierce", 5)):
@@ -540,7 +543,11 @@ def bedos_stops(path=None):
             mx, my = sum(xs) / n, sum(ys) / n
             m = sum((x - mx) * (y - my) for x, y in zip(xs, ys)) / sum((x - mx) ** 2 for x in xs)
             fa, fb = lo * 2, lo * 5 * 2 ** (span / 12.0)
-            out[key] = dict(base, d_line=((my + m * (1 / fa - mx), fa), (my + m * (1 / fb - mx), fb)),
+            # (...and below the Prestant row's first pipe only the Bourdon row sounds: his Bourdon row's own
+            #  first diameter there, not the open rows' line run on down an octave -- which made a pipe half
+            #  as wide again as his, and the Grand Cornet 12 dB over the Récit's, 2026-12-07)
+            out[key] = dict(base, d_line=((st["diameters_mm_low_high"]["Bourdon"][0] * 1e-3, lo),
+                                          (my + m * (1 / fa - mx), fa), (my + m * (1 / fb - mx), fb)),
                             cutup=st["cutup_of_mouth_width"], end="open")
             continue
         if st["kind"] != "flue":

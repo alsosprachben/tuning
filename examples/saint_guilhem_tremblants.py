@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """THE FRENCH ORGAN'S TWO TREMBLANTS, for the ear (tonelib.SaintGuilhemOrganProperties; wind.Wind's flap and
 valve): the Voix humaine with Bourdon and Flûte without and with the tremblant doux, the Bourdon alone with it
-(one stop: its gentlest), the Fond d'orgue with it (more wind drawn: deeper), then the Grand jeu without and
-with the tremblant fort. The tour's console and cadence (saint_guilhem_tour). Writes the MIDI and a cue sheet.
+(one stop: its gentlest), the Fond d'orgue with it (more wind drawn: deeper), the Voix humaine with the
+tremblant fort as Dom Bédos allows it ("plusieurs bons Organistes touchent la Voix-humaine avec le
+Tremblant-fort, & y joignent le Nafard avec le Bourdon & le Prestant"), then the Grand jeu without and with
+the fort (which "les plus habiles" never draw there). The tour's console and cadence (saint_guilhem_tour). Writes the MIDI and a cue sheet.
 
     python3 examples/saint_guilhem_tremblants.py OUT.mid        (render with the tuner bedos~415)
 """
@@ -23,6 +25,8 @@ CUES = (
     ("the same + tremblant doux", VH + ("tremulant",), {GO: TOUR.HANDS}),
     ("Bourdon 8 alone, a melody + tremblant doux", ("bourdon 8", "tremulant"), {GO: TOUR.TUNE}),
     ("Fond d'orgue + tremblant doux", FOND + ("tremulant",), {GO: TOUR.HANDS, PED: TOUR.FEET}),
+    ("Voix humaine, Bourdon, Prestant, Nazard + tremblant fort (his resort where the doux is poor)",
+     ("voix humaine 8", "bourdon 8", "prestant 4", "nazard 2-2/3", "tremulant fort"), {GO: TOUR.HANDS}),
     ("Grand jeu", GJ, {GO: TOUR.HANDS + TOUR.LOW}),
     ("Grand jeu + tremblant fort", GJ + ("tremulant fort",), {GO: TOUR.HANDS + TOUR.LOW}),
 )
