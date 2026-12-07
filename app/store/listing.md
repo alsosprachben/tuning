@@ -33,7 +33,8 @@ age questionnaire are Ben's (marked TO DECIDE).
     against recordings.
 
     PLAY IT
-    - Connect a USB MIDI keyboard, or play the on-screen keys and drum pads:
+    - Connect a USB or Bluetooth MIDI keyboard, or play the on-screen keys
+      and drum pads:
       where you touch a key sets how hard it is struck, and a finger dragged
       along the keys slides, bends or presses into the note.
     - Sixteen parts: layer and split instruments, each with its own level,
@@ -98,10 +99,9 @@ age questionnaire are Ben's (marked TO DECIDE).
 
 (About 3,540 characters, under 4,000. Updated 2026-12-07 for the organ builder, the three
 organs, the Clavitone Variants and natural tunings, touch on the keys, the drum sets
-and the five languages. Each claim is a card or a help page. Not claimed:
-Bluetooth MIDI -- the Setup card has its pairing button, but no real adapter has been
-paired with it yet; add "or a Bluetooth MIDI keyboard" to PLAY IT once one has. Also
-not claimed: MPE; audio unit hosting. Audsley and Dom Bedos are authors of
+and the five languages. Each claim is a card or a help page. Bluetooth MIDI: Ben
+paired a device on the iPhone, 2026-12-07 (the iPad not yet tried). Not claimed: MPE;
+audio unit hosting. Audsley and Dom Bedos are authors of
 public-domain treatises, not makers' marks (licences.md). The tuning text follows the
 Variants' rule: what a tuning is, never that it sounds better.)
 

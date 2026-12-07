@@ -7,7 +7,8 @@
     To hear it: open the app, choose the KEYS card along the top and play
     the on-screen keyboard. Choose another instrument with the PART arrows
     or the LIBRARY card; the VOICE card changes the instrument's physical
-    properties. A USB MIDI keyboard works too (any class-compliant one).
+    properties. A USB MIDI keyboard works too (any class-compliant one),
+    or a Bluetooth one.
 
     To see the organ builder: on the LIBRARY card choose a pipe organ
     (program 19: the church organ, or its variations 40 and 41), open the

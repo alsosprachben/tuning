@@ -35,11 +35,11 @@ Started 2026-11-30. [x] done, [ ] to do; who does it in brackets.
       and why the app asks for Bluetooth; privacy.md notes Bluetooth MIDI
       and the user's own organs.
 
+- [x] Bluetooth MIDI paired and played on the iPhone (Ben, 2026-12-07):
+      the listing's PLAY IT now says "USB or Bluetooth MIDI keyboard".
+
 ## Needs Ben
 
-- [ ] (Ben) Pair a real Bluetooth MIDI device once (the Setup card's
-      button): until then the listing does not claim Bluetooth, though the
-      app asks for the permission. Then add it to PLAY IT in listing.md.
 - [ ] (Ben) Read the listing's new wording: "limits that have been proved
       mathematically" (the Variants' counts of pure thirds), and the three
       organs' names ("after G. A. Audsley's design", "from Dom Bedos'
