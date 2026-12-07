@@ -254,3 +254,25 @@ string back to its ground tone; the foot's fill from its volume.
 Findings of the day behind this (each in its commit): the mouth's whole air mass; the jet rolled up by its swing
 (JET_ROLL, on Fletcher's pipe); a single microphone's harmonic levels are a loose target (mouth and open end 0.8 m
 apart: the octave reads -6 to -37 dB by position, sakamoto2005_mic.py) -- fit starts, pitch and resonances first.
+
+Parts pass, state at the end of 2026-12-06:
+- IN: nicking per stop; the upper lip's thickness (stop "lip": the mouth a tunnel -- its air mass is what rounds a
+  stopped wood pipe: Lieblichgedeckt 8 twelfth at middle C -10 -> -16 dB, Pykett's measured -15; the sheet dividing
+  on the face adds 1-3 dB); the ears' and beard's air mass (ears_mass: nothing fitted; Sakamoto 0 and -27 cents for
+  the measured 0 and -24).
+- THE LANGUID is the stop's "offset": Steenbrugge & De Baets (Aerodynamics of flue organ pipe voicing, sec. 4.4)
+  take the languid's height and the lip's in-and-out as one variable, the jet's lateral displacement at the lip,
+  y0 / H. Per rank it is still one of two values (1.0, 0.1), by ear.
+- OPEN, THE BRIDGE: its air mass (stop.beard 0.3, 0.6) does not bring the Concert Violin at wind 4.0 back from the
+  octave, nor does the jet's aim (offset 0.3: octave; 2, 3: silent). No measurement of a bridge's action on the jet
+  found (Pykett, qualitatively: it keeps the jet from straying outward at the start, and with the ears holds "a
+  stable plug of air at the pipe mouth"). Stand-in: the wind where the pipe keeps its ground tone unaided
+  (BRIDGE_ISING 3.0 nicked, BRIDGE_SMOOTH_ISING 2.4).
+- OPEN, THE EARS ON THE JET: Sakamoto's pipe sounds 11 cents lower and starts in 0.104 s for 0.145 with ears, its
+  resonances unmoved -- not the mass.
+- OPEN, THE TUNING SLOT: Rucz (PhD thesis 2015, ch. 6-7; ~/Documents/refs/rucz/) -- a tonehole's shunt in the
+  waveguide; the slot pipe's octave about 3 dB over its ground tone, its resonances COMPRESSED from about the 8th
+  partial, and the slot itself the second loudest source (mouth 114.1, slot 112.8, open end 109.5 dB). As a shunt
+  alone (jet_probe/slot_trial.py) it moves the Concert Violin's first three harmonics by under 1 dB: its effect is
+  in the upper resonances and in its own radiation, which the level and the rendered spectrum (mouth + open end)
+  do not yet count. To add: the slot as a third source.

@@ -1050,9 +1050,13 @@ def steady(stop, f0, pressure=None, nh=32, npts=512, gain=None, guess=None):
         # a bridged pipe, cold: found on a principal's wind, then the toe opened to its own a step at a time
         # (CONTINUATION IN THE WIND: from cold at BRIDGE_ISING the balance finds no ground tone -- the
         # bridge's work, which the continuation stands for)
-        r = None
-        for it in np.linspace(VOICE_ISING_MAX, BRIDGE_ISING, 7):
-            r = steady(dict(s_, ising=float(it)), f0, pressure, nh, npts, guess=None if r is None else r[3]["sol"].x)
+        # (from the wind the pipe would have without its bridge -- a nicked pipe's own: at a smooth
+        #  principal's 1.6 a nicked string is silent, and the silence was carried up, 2026-12-06)
+        r, top = None, ising_limit(s_)
+        for it in np.linspace(min(ising_limit(dict(s_, bridge=False)), top), top, 5):
+            r = steady(dict(s_, ising=float(it)), f0, pressure, nh, npts,
+                       guess=None if r is None or not sounding(r) else r[3]["sol"].x)
+        r[3]["g"]["s"] = s_
         return r
     late_ = s_.get("jet_phase") or (FLUTE_PHASE if s_.get("flute") else None)
     if JET_MODEL == "carried" and guess is None and gain is None and late_ and late_ > CUT_PHASE_MAX and not s_.get("_stepping"):
