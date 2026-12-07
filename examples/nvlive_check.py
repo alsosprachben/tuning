@@ -255,7 +255,12 @@ def main(argv):
     # made every run without --tuner differ from the first note
     import inspect as _inspect
     live_tuner = opt.get("tuner") or _inspect.signature(L.Live).parameters["tuner"].default
-    vparts = ([L.Part(L.patch_for(prog, False, live_tuner, variation=int(opt["bank"])))]
+    # (...the variation's part at the tuner live gives it -- its NATURAL TUNING, live.tuner_for, as
+    #  Live's own first part and nvlive --bank take: built at the rig's tuner outright, a bank-selected
+    #  organ played equal temperament here against nvlive's own tuning, and every run without --tuner
+    #  differed from the first note, 2026-12-07)
+    vparts = ([L.Part(L.patch_for(prog, False, L.tuner_for(prog, False, live_tuner, opt.get("eastern") or None,
+                                                         variation=int(opt["bank"])), variation=int(opt["bank"])))]
               if opt.get("bank") else None)
     lv = L.Live(program=prog, rate=48000, frames=128, capacity=slots, verbose=False, threads=1, gpu=False,
                 tuner=live_tuner, drums=drums, eastern=opt.get("eastern") or None, parts=vparts)
