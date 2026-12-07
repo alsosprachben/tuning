@@ -4557,6 +4557,7 @@ struct Part {
             void *g = nullptr;
             double w1 = 0, w2 = 0, s1 = 0, s2 = 0, d1 = 0, r1 = 0, te = 0, tph = 0;
             double vv = 0, vu = 0, vq = 0, vr = 0;    // (the Tremulant's valve)
+            double fx = 0, fu = 0, fq = 0, v_on = 0;  // (the flap; how long the valve has been drawn)
             bool was_on = false;
         };
         std::vector<WChest> cs;               // (the pipe organ's chests, a division each)
@@ -9630,6 +9631,14 @@ struct Part {
             for (int k = 0; k < og->n_trem_more && k < 2; k++)
                 if (og->trem_more_rank[k] >= 0 && patches[pi].drawn[og->trem_more_rank[k]])
                     more_on |= og->trem_more_mask[k];
+            auto more_code = [&](int dv) {      // (WHICH: k + 2 the last drawn that shakes this chest, live.py's)
+                double cd = 0.0;
+                for (int k = 0; k < og->n_trem_more && k < 2; k++)
+                    if (og->trem_more_rank[k] >= 0 && patches[pi].drawn[og->trem_more_rank[k]]
+                        && (nd == 1 || ((og->trem_more_mask[k] >> dv) & 1)))
+                        cd = k + 2.0;
+                return cd;
+            };
             // THE SWELL'S BOX (organ_box_gain): the pedal through the fader's
             // one pole, its opening at the block's two edges
             double bo0[NV_MAX_BOX] = {1.0, 1.0, 1.0}, bo1[NV_MAX_BOX] = {1.0, 1.0, 1.0};
@@ -9646,6 +9655,7 @@ struct Part {
             double dem = demd[dv];
             bool on = (on_all && (nd == 1 || ((og->trem_div_mask >> dv) & 1)))
                       || (more_on && (nd == 1 || ((more_on >> dv) & 1)));
+            const double tcode = std::max(on_all && (nd == 1 || ((og->trem_div_mask >> dv) & 1)) ? 1.0 : 0.0, more_code(dv));
             // the pressure, SUB 8 points across this block
             double w0 = c.w2;
             if (og->wander_rms > 0.0) {
@@ -9677,13 +9687,55 @@ struct Part {
             bool tr = e0 > 0.0 || c.te > 0.0;
             double p[9];
             double tq[9];
-            if (og->tvalve) {                   // the Tremulant's valve, SUB steps (wind.Wind)
+            // WHICH tremulant (wind.Wind's tp): the flap's part (tf), then the valve's
+            const int ti = on ? std::min(1 + og->n_trem_more, (int)(tcode + 0.5)) - 1 : 0;
+            const bool flap = og->t_kind[ti] == 2;
+            const double *FL = og->t_flap[ti];
+            double tf[9];
+            const bool has_tf = flap || c.fq > 0.0;
+            if (has_tf) {                       // the flap, SUB steps; lifted, the fall dies away
+                double dt = og->blk_s / 8;
+                tf[0] = -c.fq;
+                double dn = FL[6] + FL[5] * dem;
+                for (int j = 1; j <= 8; j++) {
+                    if (flap) {
+                        double w = FL[0];
+                        c.fu += dt * (w * w * (FL[2] * (c.fq - FL[3]) - c.fx) - 2.0 * FL[1] * w * c.fu);
+                        c.fx += dt * c.fu;
+                        if (c.fx < 0.0) {
+                            c.fx = 0.0;
+                            c.fu = 0.0;
+                        } else if (c.fx > 1.0) {
+                            c.fx = 1.0;
+                            c.fu = 0.0;
+                        }
+                        c.fq += dt * (dn - FL[4] * c.fx * sqrt(std::max(c.fq, 0.0)));
+                        if (c.fq < 0.0)
+                            c.fq = 0.0;
+                    } else {
+                        c.fx = 0.0;
+                        c.fu = 0.0;
+                        c.fq -= dt * c.fq / 0.06;
+                        if (c.fq < 1e-9)
+                            c.fq = 0.0;
+                    }
+                    tf[j] = -c.fq;
+                }
+            }
+            const bool von = on && og->t_kind[ti] == 1;
+            c.v_on = von ? c.v_on + og->blk_s : 0.0;
+            // (the first's numbers the spec's own, which the VOICE knob moves; a further one's its set's)
+            const double *VL = og->t_valve[ti];
+            const double tw_ = ti ? VL[0] : og->v_w, tzeta_ = ti ? VL[1] : og->v_zeta, tgain_ = ti ? VL[2] : og->v_gain;
+            const double tq0_ = ti ? VL[3] : og->v_q0, ttau_ = ti ? VL[4] : og->v_tau, tvent_ = ti ? VL[5] : og->v_vent;
+            const double vq0 = von && VL[6] > 0.0 ? tq0_ * std::min(1.0, c.v_on / VL[6]) : tq0_;
+            if (og->has_valve) {                // the Tremulant's valve, SUB steps (wind.Wind)
                 double dt = og->blk_s / 8;
                 tq[0] = c.vq - (og->has_vra ? og->reg_restore * c.vr : 0.0);
                 for (int j = 1; j <= 8; j++) {
-                    if (on) {
-                        double w = og->v_w;
-                        c.vu += dt * (w * w * (og->v_gain * (c.vq + og->v_q0) - c.vv) - 2.0 * og->v_zeta * w * c.vu);
+                    if (von) {
+                        double w = tw_;
+                        c.vu += dt * (w * w * (tgain_ * (c.vq + vq0) - c.vv) - 2.0 * tzeta_ * w * c.vu);
                         c.vv += dt * c.vu;
                         if (c.vv < 0.0) {
                             c.vv = 0.0;
@@ -9696,7 +9748,7 @@ struct Part {
                         c.vv = 0.0;
                         c.vu = 0.0;
                     }
-                    c.vq += dt * (-c.vq / og->v_tau - og->v_vent * c.vv);
+                    c.vq += dt * (-c.vq / ttau_ - tvent_ * c.vv);
                     if (og->has_vra) {
                         c.vr = og->v_ra * c.vr + (1.0 - og->v_ra) * c.vq;
                         tq[j] = c.vq - og->reg_restore * c.vr;
@@ -9710,13 +9762,13 @@ struct Part {
                 double wv = (w0 + (c.w2 - w0) * fr) * (og->wgain * og->wander_rms);
                 double sv = s0 + (sv1 - s0) * fr;
                 double tv = 0.0;
-                if (og->tvalve) {
+                if (og->has_valve) {
                     tv = tq[j];
                 } else if (tr) {
                     double ev = e0 + (c.te - e0) * fr;
                     tv = og->trem_depth * ev * sin(2.0 * M_PI * (c.tph + og->trem_hz * og->blk_s * fr));
                 }
-                p[j] = 1.0 + wv - sv + tv;
+                p[j] = 1.0 + wv - sv + tv + (has_tf ? tf[j] : 0.0);
             }
             c.tph = fmod(c.tph + og->trem_hz * og->blk_s, 1.0);
             for (size_t q = 0; q < st.rows.size(); q++) {

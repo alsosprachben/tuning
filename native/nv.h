@@ -871,6 +871,13 @@ typedef struct OrganSpec {
     double v_w, v_zeta, v_gain, v_q0, v_tau, v_vent;
     int has_vra;            // (the regulator restoring its mean, a sub-step's coefficient)
     double v_ra;
+    // EACH TREMULANT ITS OWN (wind.Wind's tp: 0 the Tremulant, 1.. trem_more's): its kind (0 a
+    // sine or none, 1 the valve, 2 the flap -- Dom Bédos' Tremblant doux), whether any is a
+    // valve, the valve's numbers (w zeta gain q0 tau vent ramp_s; the first's live in v_*, the
+    // VOICE knob's) and the flap's (w zeta gain q0 g per_unit leak)
+    int t_kind[3], has_valve;
+    NV_OUT(double, t_valve, 3, [7]);
+    NV_OUT(double, t_flap, 3, [7]);
     // THE SWELL BOXES (tonelib.organ_box_t): each division's box plus one (0 none:
     // nv_obox_of), how many, each box's pedal (a controller) and constants
     int n_box;

@@ -335,6 +335,10 @@ typedef struct {
 #define NV_BYTES_OrganSpec_pipe_src1 256
 #define NV_CAP_OrganSpec_pipe_semis 64
 #define NV_BYTES_OrganSpec_pipe_semis 256
+#define NV_CAP_OrganSpec_t_valve 3
+#define NV_BYTES_OrganSpec_t_valve 168
+#define NV_CAP_OrganSpec_t_flap 3
+#define NV_BYTES_OrganSpec_t_flap 168
 #define NV_CAP_OrganSpec_sb_fc 9
 #define NV_BYTES_OrganSpec_sb_fc 72
 #define NV_CAP_OrganSpec_sb_edge 8
@@ -451,8 +455,8 @@ static const NvSlot NV_SLOTS_NoteClass[132] = {
     {offsetof(NoteClass, ring_reg_hz), 128}, {offsetof(NoteClass, ring_reg_db), 128},
 };
 
-#define NV_NSLOTS_OrganSpec 4401
-static const NvSlot NV_SLOTS_OrganSpec[4401] = {
+#define NV_NSLOTS_OrganSpec 4403
+static const NvSlot NV_SLOTS_OrganSpec[4403] = {
     {offsetof(OrganSpec, pipe[0].init.bt_key), 384}, {offsetof(OrganSpec, pipe[0].init.bt_B), 384},
     {offsetof(OrganSpec, pipe[0].init.level_hz), 256}, {offsetof(OrganSpec, pipe[0].init.level_db), 256},
     {offsetof(OrganSpec, pipe[0].init.vtrim_v), 128}, {offsetof(OrganSpec, pipe[0].init.vtrim_db), 128},
@@ -2643,6 +2647,7 @@ static const NvSlot NV_SLOTS_OrganSpec[4401] = {
     {offsetof(OrganSpec, kcpl_rank), 64}, {offsetof(OrganSpec, kcpl_divs), 64},
     {offsetof(OrganSpec, kcpl_kbd), 64}, {offsetof(OrganSpec, kcpl_semis), 64},
     {offsetof(OrganSpec, pipe_src1), 256}, {offsetof(OrganSpec, pipe_semis), 256},
+    {offsetof(OrganSpec, t_valve), 168}, {offsetof(OrganSpec, t_flap), 168},
     {offsetof(OrganSpec, sb_fc), 72}, {offsetof(OrganSpec, sb_edge), 64},
     {offsetof(OrganSpec, case_db), 9984}, {offsetof(OrganSpec, caseq_db), 9984},
     {offsetof(OrganSpec, touch_cyc), 512}, {offsetof(OrganSpec, touch_att), 512},

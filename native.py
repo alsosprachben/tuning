@@ -3476,6 +3476,7 @@ class OrganSpec(ctypes.Structure):
                    ('pipe_src1', I * NV_MAX_RANK), ('pipe_semis', I * NV_MAX_RANK),
                    ('tvalve', I), ('v_w', C), ('v_zeta', C), ('v_gain', C), ('v_q0', C), ('v_tau', C), ('v_vent', C),
                    ('has_vra', I), ('v_ra', C),
+                   ('t_kind', I * 3), ('has_valve', I), ('t_valve', (C * 7) * 3), ('t_flap', (C * 7) * 3),
                    ('n_box', I), ('div_box1', I * NV_MAX_DIV), ('box_cc', I * NV_MAX_BOX),
                    ('sb_surf', C * NV_MAX_BOX), ('sb_alpha', C * NV_MAX_BOX), ('sb_alpha_hz', C * NV_MAX_BOX),
                    ('sb_gap', C * NV_MAX_BOX), ('sb_shutter', C * NV_MAX_BOX), ('sb_wall', C * NV_MAX_BOX),
@@ -4259,6 +4260,12 @@ def organ(cls):
         o.tvalve = int(wd.tvalve)
         o.v_w, o.v_zeta, o.v_gain, o.v_q0, o.v_tau, o.v_vent = wd.v_w, wd.v_zeta, wd.v_gain, wd.v_q0, wd.v_tau, wd.v_vent
         o.has_vra, o.v_ra = int(wd.v_ra is not None), wd.v_ra or 0.0
+        # (each tremulant its own: wind.Wind's sets, the Tremulant's then tremulant_more's)
+        o.has_valve = int(wd.has_valve)
+        for _k, _t in enumerate(wd.tp[:3]):
+            o.t_kind[_k] = {'sine': 0, 'valve': 1, 'flap': 2}[_t['kind']]
+            o.t_valve[_k][:] = [_t[_f] for _f in ('w', 'zeta', 'gain', 'q0', 'tau', 'vent', 'ramp')]
+            o.t_flap[_k][:] = [_t[_f] for _f in ('fw', 'fzeta', 'fgain', 'fq0', 'fg', 'funit', 'fleak')]
         o.unit_hz, o.draw_exp, o.blk_s = WND.UNIT_HZ, WND.DRAW_EXP, wd.blk_s
         if wd.SUB != 8:
             return None

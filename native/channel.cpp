@@ -2986,6 +2986,7 @@ void nv_song_organ_wind(void *s, long nblk, int blk, double sr, const float *G, 
         }
         double w1 = 0.0, w2 = 0.0, s1 = 0.0, s2 = 0.0, d1 = 0.0, r1 = 0.0, te = 0.0, tph = 0.0;
         double vv = 0.0, vu = 0.0, vq = 0.0, vr = 0.0;
+        double fx = 0.0, fu = 0.0, fq = 0.0, v_on = 0.0;    // (the flap; how long the valve has been drawn)
         bool was_on = false;
         auto dev = [&]() {
             double d = s1 - (sp->has_ra ? sp->reg_restore * r1 : 0.0);
@@ -3018,13 +3019,55 @@ void nv_song_organ_wind(void *s, long nblk, int blk, double sr, const float *G, 
                 te = 0.0;
             bool tr = e0 > 0.0 || te > 0.0;
             double tq[9];
-            if (sp->tvalve) {                   // the Tremulant's valve, SUB steps (wind.Wind)
+            // WHICH tremulant (wind.Wind's tp): the flap's part (tf), then the valve's
+            const int ti = on ? std::min(1 + sp->n_trem_more, (int)(trw[b] + 0.5)) - 1 : 0;
+            const bool flap = sp->t_kind[ti] == 2;
+            const double *FL = sp->t_flap[ti];
+            double tf[9];
+            const bool has_tf = flap || fq > 0.0;
+            if (has_tf) {                       // the flap, SUB steps; lifted, the fall dies away
+                double dt = sp->blk_s / 8;
+                tf[0] = -fq;
+                double dn = FL[6] + FL[5] * dem[b];
+                for (int j = 1; j <= 8; j++) {
+                    if (flap) {
+                        double w = FL[0];
+                        fu += dt * (w * w * (FL[2] * (fq - FL[3]) - fx) - 2.0 * FL[1] * w * fu);
+                        fx += dt * fu;
+                        if (fx < 0.0) {
+                            fx = 0.0;
+                            fu = 0.0;
+                        } else if (fx > 1.0) {
+                            fx = 1.0;
+                            fu = 0.0;
+                        }
+                        fq += dt * (dn - FL[4] * fx * sqrt(std::max(fq, 0.0)));
+                        if (fq < 0.0)
+                            fq = 0.0;
+                    } else {
+                        fx = 0.0;
+                        fu = 0.0;
+                        fq -= dt * fq / 0.06;
+                        if (fq < 1e-9)
+                            fq = 0.0;
+                    }
+                    tf[j] = -fq;
+                }
+            }
+            const bool von = on && sp->t_kind[ti] == 1;
+            v_on = von ? v_on + sp->blk_s : 0.0;
+            // (the first's numbers the spec's own, which the VOICE knob moves; a further one's its set's)
+            const double *VL = sp->t_valve[ti];
+            const double tw_ = ti ? VL[0] : sp->v_w, tzeta_ = ti ? VL[1] : sp->v_zeta, tgain_ = ti ? VL[2] : sp->v_gain;
+            const double tq0_ = ti ? VL[3] : sp->v_q0, ttau_ = ti ? VL[4] : sp->v_tau, tvent_ = ti ? VL[5] : sp->v_vent;
+            const double vq0 = von && VL[6] > 0.0 ? tq0_ * std::min(1.0, v_on / VL[6]) : tq0_;
+            if (sp->has_valve) {                // the Tremulant's valve, SUB steps (wind.Wind)
                 double dt = sp->blk_s / 8;
                 tq[0] = vq - (sp->has_vra ? sp->reg_restore * vr : 0.0);
                 for (int j = 1; j <= 8; j++) {
-                    if (on) {
-                        double w = sp->v_w;
-                        vu += dt * (w * w * (sp->v_gain * (vq + sp->v_q0) - vv) - 2.0 * sp->v_zeta * w * vu);
+                    if (von) {
+                        double w = tw_;
+                        vu += dt * (w * w * (tgain_ * (vq + vq0) - vv) - 2.0 * tzeta_ * w * vu);
                         vv += dt * vu;
                         if (vv < 0.0) {
                             vv = 0.0;
@@ -3037,7 +3080,7 @@ void nv_song_organ_wind(void *s, long nblk, int blk, double sr, const float *G, 
                         vv = 0.0;
                         vu = 0.0;
                     }
-                    vq += dt * (-vq / sp->v_tau - sp->v_vent * vv);
+                    vq += dt * (-vq / ttau_ - tvent_ * vv);
                     if (sp->has_vra) {
                         vr = sp->v_ra * vr + (1.0 - sp->v_ra) * vq;
                         tq[j] = vq - sp->reg_restore * vr;
@@ -3051,13 +3094,13 @@ void nv_song_organ_wind(void *s, long nblk, int blk, double sr, const float *G, 
                 double wv = (w0 + (w2 - w0) * fr) * (sp->wgain * sp->wander_rms);
                 double sv = s0 + (sv1 - s0) * fr;
                 double tv = 0.0;
-                if (sp->tvalve) {
+                if (sp->has_valve) {
                     tv = tq[j];
                 } else if (tr) {
                     double ev = e0 + (te - e0) * fr;
                     tv = sp->trem_depth * ev * sin(2.0 * M_PI * (tph + sp->trem_hz * sp->blk_s * fr));
                 }
-                p[(size_t)b * 9 + j] = 1.0 + wv - sv + tv;
+                p[(size_t)b * 9 + j] = 1.0 + wv - sv + tv + (has_tf ? tf[j] : 0.0);
             }
             tph = fmod(tph + sp->trem_hz * sp->blk_s, 1.0);
         }
@@ -3077,17 +3120,20 @@ void nv_song_organ_wind(void *s, long nblk, int blk, double sr, const float *G, 
         for (int dv = 0; dv < nd; dv++) {
             const bool first = (sp->trem_div_mask >> dv) & 1 || nd == 1;
             std::vector<const std::vector<double> *> on;
+            std::vector<double> onk;            // (WHICH: the row's value k + 2, wind.Wind's own numbers each)
             for (int k = 0; k < sp->n_trem_more; k++)
-                if ((sp->trem_more_mask[k] >> dv) & 1 || nd == 1)
+                if ((sp->trem_more_mask[k] >> dv) & 1 || nd == 1) {
                     on.push_back(&tmore[k]);
+                    onk.push_back(k + 2.0);
+                }
             if (on.empty()) {
                 pd.push_back(chest(dv, demd[dv], first ? trem : still));
                 continue;
             }
             std::vector<double> tw = first ? trem : still;
-            for (auto *t : on)
+            for (size_t q = 0; q < on.size(); q++)
                 for (long b = 0; b < nblk; b++)
-                    tw[b] = std::max(tw[b], (*t)[b]);
+                    tw[b] = std::max(tw[b], (*on[q])[b] * onk[q]);
             pd.push_back(chest(dv, demd[dv], tw));
         }
         // a row a (division, family) (pitch_level): the ratio, its phase, the level at the edges
