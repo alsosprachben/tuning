@@ -277,7 +277,17 @@ def _roll_of(g):
     return s.get("roll", BRIDGE_ROLL if s.get("bridge") else 1.0)
 
 
-def lip_flow(eta, y0, B, b, uj, h, W, xb=None, roll=None):
+def lip_flow(eta, y0, B, b, uj, h, W, xb=None, roll=None, lipt=0.0):
+    """lip_edge_flow, the sheet that meets a THICK lip's face divided across it: the sharp edge's flow averaged
+    over the face (three Gauss points). A lip thinner than a millimetre is an edge"""
+    if lipt < 1e-3 or JET_MODEL != "carried":
+        return lip_edge_flow(eta, y0, B, b, uj, h, W, xb, roll)
+    e = np.asarray(eta, float)
+    return sum(wt * lip_edge_flow(e + x * lipt / 2, y0, B, b, uj, h, W, xb, roll)
+               for x, wt in ((-0.7745966692, 5 / 18.0), (0.0, 8 / 18.0), (0.7745966692, 5 / 18.0)))
+
+
+def lip_edge_flow(eta, y0, B, b, uj, h, W, xb=None, roll=None):
     """The jet's flow into the pipe, its centre deflected eta, the lip's edge y0 from its rest (carried: the
     stop's offset kept as the same share of the jet's half-width at the lip, l + d for verge's b). verge: Bickley's profile of
     half-width b, B b Uj (1 + tanh(x / b)). carried: the profile the march leaves at the lip (jetwave.state:
@@ -625,6 +635,17 @@ STOPS.update({
 # left smooth (0) until their own sources are read.
 for _k in [k for k in STOPS if k.startswith("a_")]:
     STOPS[_k].setdefault("nicks", 1.0)
+# ...but his WOOD pipes with a harmonic bridge carry none ("In pipes yielding string-tone, in which the blocks are
+# cut to a sharp edge, and the harmonic-bridge or frein harmonique is used, nicking is seldom adopted. All the
+# pipes of this class in our possession have no nicks on either block or cap", Art of Organ-Building II, the chapter on voicing)
+for _k in ("a_contrabasso16", "a_dprincipal32"):
+    STOPS[_k]["nicks"] = 0.0
+# THE WOOD STOPPED PIPES' THICK UPPER LIP (Audsley, the same volume: the Lieblichgedeckt's "may vary from a quarter
+# to half an inch (the thicker producing a rounder tone)", the Bourdon's "from a quarter of an inch to nearly an
+# inch"): half the cut-up -- 17 mm at the 8' rank's low C, 6 mm at middle C. Which of his range each rank had he
+# does not say: the share is an assumption inside it
+for _k in ("a_lgedeckt16", "a_lgedeckt8", "a_bourdon16"):
+    STOPS[_k]["lip"] = 0.5
 
 # AUDSLEY'S OPEN WOOD FLUTES VOICED AS THE LITERATURE's FLUTE (Ben 2026-12-05, flute_ear_takes
 # --centred take e: "e sounds perfect"). Fletcher & Douglas (JASA 68, 1980) and Pykett: a flute's
@@ -717,7 +738,11 @@ def geometry(stop, f0, toe=True):
         if f0 >= s.get("mouths_from", 0.0):
             B = B * s.get("mouths", 1)
         harm = bool(s.get("harmonic_from", 0.0)) and f0 >= s["harmonic_from"] and s["end"] == "open"
-        return dict(a=a, B=B, W=W, h=h, p=p, end=s["end"], s=s, harm=harm)
+        # THE UPPER LIP'S THICKNESS (2026-12-06), the stop's "lip" as a share of the cut-up: a wood stopped pipe's
+        # mouth is a tunnel through its front board (Audsley: a Lieblichgedeckt's lip a quarter to half an inch,
+        # a Bourdon's to nearly an inch, "the thicker producing a rounder tone") -- its air mass on top of the
+        # thin-walled mouth's, the upper modes sharper of the harmonics, and the sheet divided across its face
+        return dict(a=a, B=B, W=W, h=h, p=p, end=s["end"], s=s, harm=harm, lipt=max(LIP_THICK_M, s.get("lip", 0.0) * W))
     # THE VOICER'S CUT-UP: the scale halves slower than the wavelength, so a
     # fixed ratio leaves the treble jet too slow for its period and the pipe
     # overblows; voicers cut the treble lower, keeping the jet's transit at
@@ -778,11 +803,34 @@ def loop_admittance(g, L, f):
     w = 2 * math.pi * f
     Sm = g["B"] * g["W"]
     am = math.sqrt(Sm / math.pi)
-    Zm = PI.radiation(w, am) + 1j * w * RHO * LIP_THICK_M / Sm + 1j * w * mouth_mass(g)
+    Zm = PI.radiation(w, am) + 1j * w * RHO * _lipt(g) / Sm + 1j * w * mouth_mass(g)
     return 1.0 / (PI.input_impedance(f, secs, end) + Zm), secs, end
 
 
 MOUTH_CORRECTION = os.environ.get("MOUTH_CORRECTION", "if")     # "if" Ingerslev & Frobenius' (the carried jet's); "piston" as it was
+
+
+def _lipt(g):
+    """the upper lip's thickness, m (the stop's "lip" share of the cut-up; metal's LIP_THICK_M)"""
+    return g.get("lipt", LIP_THICK_M)
+
+
+def ears_mass(g):
+    """THE EARS' AND THE BEARD'S AIR MASS (2026-12-06), from how the flow spreads outside a mouth B wide and W
+    high: cylindrical about the slot out to B / 2, spherical beyond. Ears (the stop's "ears": their projection
+    as a share of the mouth's width) keep it cylindrical as far as they reach -- nothing until they project
+    more than half the mouth's width; a plate under the mouth (the stop's "beard", the box ear's) halves the
+    angle as far as it reaches. Nothing fitted: Sakamoto, Yoshikawa & Angster's pipe (2005; mouth 32.1 x 8.7,
+    ears and plate 12 mm) measured 193.8 Hz without ears, 193.8 with, 191.1 boxed (-24 cents) -- this gives
+    0 and -27 cents"""
+    s = g["s"]
+    e, eb = s.get("ears", 0.0) * g["B"], s.get("beard", 0.0) * g["B"]
+    B, W, m = g["B"], g["W"], 0.0
+    if e > B / 2:
+        m += RHO / (math.pi * B) * (math.log(2 * e / B) - (1 - B / (2 * e)))
+    if eb > W / 2:
+        m += RHO / (math.pi * B) * math.log(min(eb, max(B / 2, e)) / (W / 2))
+    return m
 
 
 def mouth_mass(g):
@@ -799,7 +847,7 @@ def mouth_mass(g):
     a, Sm = g["a"], g["B"] * g["W"]
     Sp = math.pi * a * a
     d_now = (0.6133 * math.sqrt(Sm / math.pi) + LIP_THICK_M) * Sp / Sm      # (the piston's low-frequency mass -- unflanged, PI.radiation's -- as pipe length)
-    return RHO * max(2.3 * a * a / math.sqrt(Sm) - d_now, 0.0) / Sp
+    return RHO * max(2.3 * a * a / math.sqrt(Sm) - d_now, 0.0) / Sp + ears_mass(g)
 
 
 def end_ratio(secs, end, f):
@@ -1051,7 +1099,7 @@ def steady(stop, f0, pressure=None, nh=32, npts=512, gain=None, guess=None):
 
     def Yof(fr):
         w = 2 * math.pi * fr
-        Zm = PI.radiation(w, am) + 1j * w * (RHO * LIP_THICK_M / Sm + mouth_mass(g))
+        Zm = PI.radiation(w, am) + 1j * w * (RHO * _lipt(g) / Sm + mouth_mass(g))
         return 1.0 / (PI.input_impedance(fr, secs, end) + Zm)
 
     def unpack(x):
@@ -1080,7 +1128,7 @@ def steady(stop, f0, pressure=None, nh=32, npts=512, gain=None, guess=None):
             a1 = 2 * math.sqrt(float(np.sum(np.abs(eh) ** 2))) + 1e-30
             eh = eh * (sat * b * math.tanh(a1 / (sat * b)) / a1)
         eta = synth(eh)
-        qin = lip_flow(eta, y0, B, b, uj, h, W, xb, _roll_of(g))
+        qin = lip_flow(eta, y0, B, b, uj, h, W, xb, _roll_of(g), _lipt(g))
         vt = synth(v)
         dp = 1j * m * w * kdrv * harm(qin) - harm(kv * (vt * Sm) * np.abs(vt * Sm))
         r = Q - Yof(m * fr) * dp
@@ -1142,7 +1190,7 @@ def onset(stop, f0, vel=100, secs=0.6, nh=16, npts=256, seed_rel=1e-3, steady_so
     w = 2 * math.pi * fr
     am = math.sqrt(Sm / math.pi)
     fm = m * fr
-    Zm = PI.radiation(2 * math.pi * fm, am) + 1j * 2 * math.pi * fm * (RHO * LIP_THICK_M / Sm + mouth_mass(g))
+    Zm = PI.radiation(2 * math.pi * fm, am) + 1j * 2 * math.pi * fm * (RHO * _lipt(g) / Sm + mouth_mass(g))
     Y = 1.0 / (PI.input_impedance(fm, secs_, end) + Zm)
     # EACH HARMONIC CARRIES ITS NEAREST MODE as a complex pole s1 (residue r1)
     # in a frame rotating at m w -- the mode's detuning from the harmonic kept
@@ -1199,7 +1247,7 @@ def onset(stop, f0, vel=100, secs=0.6, nh=16, npts=256, seed_rel=1e-3, steady_so
         if sat:
             a1 = 2 * math.sqrt(float(np.sum(np.abs(eh) ** 2))) + 1e-30
             eh = eh * (sat * b * math.tanh(a1 / (sat * b)) / a1)
-        qin = lip_flow(synth(eh), y0, B, b, uj, h, W, xb, _roll_of(g))
+        qin = lip_flow(synth(eh), y0, B, b, uj, h, W, xb, _roll_of(g), _lipt(g))
         mean_in[0] = float(np.mean(qin)) if ONSET_PULSE_FLOW == "in" else B * h * uj
         return 1j * m * w * kdrv * harm(qin)
 
