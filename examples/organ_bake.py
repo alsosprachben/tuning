@@ -131,6 +131,8 @@ def simulate(name, cache):
     lo, hi = min(anchors + keys_hz) * 0.97, max(anchors + keys_hz) * 1.03
     start = min(anchors, key=lambda a: abs(math.log(a / 250.0)))
     tab = _sweep(F, stop, lo, hi, start)
+    if not tab:
+        raise SystemExit("%s (%s): silent at %.1f Hz, its starting key" % (name, stop, start))
     top = max(tab)
     # anchors past the highest sounding pipe take its tone (the renderer holds the last anchor's anyway)
     pts = [[a, [round(10 ** (d / 20.0), 5) for d in F.at(tab, min(a, top))[1]]] for a in anchors]

@@ -1375,7 +1375,12 @@ def morph(stop_to, f0, stop_from="principal", steps=12):
             if key in a and key in b:
                 mid[key] = a[key] * (b[key] / a[key]) ** t if key == "d_c" else a[key] + (b[key] - a[key]) * t
         r = steady(mid, f0, guess=x)
-        x = r[3]["sol"].x
+        # (a step that falls silent is not carried on: the next starts cold -- a nicked taper's way from the
+        #  smooth principal passed through silence and brought it to the end, 2026-12-06)
+        x = r[3]["sol"].x if sounding(r) else None
+    if x is None:
+        r = steady(b, f0)
+        x = r[3]["sol"].x if sounding(r) else None
     return x
 
 
