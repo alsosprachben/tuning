@@ -312,6 +312,11 @@ def balance_level(layers, ratio, ref=REF_PIPE, keys=None):
     return float(10 * math.log10(sum(pw) / len(pw)))
 
 
+def _jet_marked(lay):
+    """a flue pipe's layers with the jet model they are built with (organ_json's rank builds)"""
+    return dict(lay, pipe=dict(lay["pipe"], jet="carried")) if F.JET_MODEL == "carried" else lay
+
+
 def balance_cases(spec_name):
     """Every class of an organ: its stop (layers), the ratio its balance is read at
     (organ_bake.rank_ratio) and the level the build used (the bake's cache), or None."""
@@ -590,7 +595,11 @@ def organ_builds(spec_name):
 
     def layers(stop):
         reed = stop.startswith("reed:")
-        return PL.split(R.STOPS[stop[5:]] if reed else F.STOPS[stop], "reed" if reed else "flue")
+        lay = PL.split(R.STOPS[stop[5:]] if reed else F.STOPS[stop], "reed" if reed else "flue")
+        if not reed and F.JET_MODEL == "carried":
+            # (the pipe's own jet model, as it was built: the device's pipe model reads it -- pipesim.h NvFluePipe.jet)
+            lay["pipe"] = dict(lay["pipe"], jet="carried")
+        return lay
 
     def cached(prefix, stop, tail):
         keep, F.VOICE_ISING = F.VOICE_ISING, (False if prefix == "L|" else F.VOICE_ISING)
@@ -630,7 +639,7 @@ def organ_builds(spec_name):
     w = cached("W|", spec["classes"][ref][0], spec["classes"][ref][1] + json.dumps(F.PRESSURES))
     voicing = dict(reference=ref, reference_db=spec["reference_db"],
                    speech_ref=layers(spec["classes"][ref][0]), speech_cycles=pc.speech_cycles,
-                   speech_exp=pc.speech_harmonic_exp, morph_ref=PL.split(F.STOPS[REF_PIPE], "flue"),
+                   speech_exp=pc.speech_harmonic_exp, morph_ref=_jet_marked(PL.split(F.STOPS[REF_PIPE], "flue")),
                    draw_unit=w["draw_at_unit"] if w else None)
     return out, voicing
 

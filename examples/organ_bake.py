@@ -451,10 +451,11 @@ def wind_response(name, cache):
     import tonelib as T
     stop, rank = CLASSES[name][:2]
     k = "W|" + _key(F, stop) + rank + json.dumps(F.PRESSURES)
-    if k in cache:
-        return cache[k]
     ratio = rank_ratio(rank)
     fs = [261.63 * ratio * 2 ** ((key - 60) / 12.0) for key in WIND_KEYS]
+    # (the entry's own pitches must be the rank's: the key does not hold the rank's pitch -- organ_levels.simulate)
+    if k in cache and all(any(abs(x[0] - f) < 1e-6 * f for f in fs) for x in cache[k].get("keys", [])):
+        return cache[k]
     out = []
     if stop.startswith("reed:"):
         import reedpipe_sim as R

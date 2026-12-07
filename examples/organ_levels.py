@@ -57,9 +57,11 @@ def simulate(name, cache):
     import fluepipe_sim as F
     stop = OB.CLASSES[name][0]
     k = "K|" + OB._key(F, stop) + name + json.dumps(WRITTEN)
-    if k in cache:
-        return {float(a): b for a, b in cache[k].items()}
     fs = pitches(name)
+    # (the entry's own pitches must be the rank's: the key does not hold the rank's pitch, and the Grand
+    #  Cornet kept its 8' levels when its Bourdon row left it a 4' rank, 2026-12-07)
+    if k in cache and sorted(round(float(a), 3) for a in cache[k]) == sorted(round(f, 3) for f in fs):
+        return {float(a): b for a, b in cache[k].items()}
     out = {}
     if stop.startswith("reed:"):
         import reedpipe_sim as R

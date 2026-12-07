@@ -15738,11 +15738,11 @@ class SaintGuilhemBourdonProperties(OrganGedaktProperties):
     wind_draw_units = 1.08448
     wind_draw_exp = -0.8923
     # ITS SPEECH, SIMULATED (examples/organ_bake.py: the principal's scaled by
-    # its modes' time constants (fluepipe_sim.mode_times), 17/16/15/15/16/20 cycles): periods of
+    # its modes' time constants (fluepipe_sim.mode_times), 20/19/17/18/19/24 cycles): periods of
     # its own pitch, how far its upper harmonics lead (rise ~ m^-exp), the
     # pallet's floor
-    speech_cycles = 16.18
-    speech_harmonic_exp = 1.040
+    speech_cycles = 19.07
+    speech_harmonic_exp = 0.237
     attack_time = 0.004
     initial_gain = 0.08217718518     # (organ_bake: the organ's balance (organ_specs))
 
@@ -15798,11 +15798,11 @@ class SaintGuilhemFluteProperties(FlueOrganProperties):
     wind_draw_units = 1
     wind_draw_exp = -1.0831
     # ITS SPEECH, SIMULATED (examples/organ_bake.py: the principal's scaled by
-    # its modes' time constants (fluepipe_sim.mode_times), 15/15/15/15/15/15 cycles): periods of
+    # its modes' time constants (fluepipe_sim.mode_times), 18/18/18/18/18/18 cycles): periods of
     # its own pitch, how far its upper harmonics lead (rise ~ m^-exp), the
     # pallet's floor
-    speech_cycles = 15.13
-    speech_harmonic_exp = 1.341
+    speech_cycles = 17.83
+    speech_harmonic_exp = 0.306
     attack_time = 0.004
     initial_gain = 0.05239650359     # (organ_bake: the organ's balance (organ_specs))
 
@@ -15918,11 +15918,11 @@ class SaintGuilhemNazardProperties(FlueOrganProperties):
     wind_draw_units = 1.32749
     wind_draw_exp = -0.9666
     # ITS SPEECH, SIMULATED (examples/organ_bake.py: the principal's scaled by
-    # its modes' time constants (fluepipe_sim.mode_times), 11/12/14/16/20 cycles): periods of
+    # its modes' time constants (fluepipe_sim.mode_times), 13/14/16/19/24 cycles): periods of
     # its own pitch, how far its upper harmonics lead (rise ~ m^-exp), the
     # pallet's floor
-    speech_cycles = 13.61
-    speech_harmonic_exp = 1.415
+    speech_cycles = 16.04
+    speech_harmonic_exp = 0.323
     attack_time = 0.004
     initial_gain = 0.211133159     # (organ_bake: the organ's balance (organ_specs))
 
@@ -16097,11 +16097,11 @@ class SaintGuilhemTierceProperties(FlueOrganProperties):
     wind_draw_units = 1.44498
     wind_draw_exp = -1.0627
     # ITS SPEECH, SIMULATED (examples/organ_bake.py: the principal's scaled by
-    # its modes' time constants (fluepipe_sim.mode_times), 11/12/15/20 cycles): periods of
+    # its modes' time constants (fluepipe_sim.mode_times), 13/15/18/24 cycles): periods of
     # its own pitch, how far its upper harmonics lead (rise ~ m^-exp), the
     # pallet's floor
-    speech_cycles = 13.95
-    speech_harmonic_exp = 1.428
+    speech_cycles = 16.44
+    speech_harmonic_exp = 0.326
     attack_time = 0.004
     initial_gain = 0.1323150495     # (organ_bake: the organ's balance (organ_specs))
 
@@ -16157,11 +16157,11 @@ class SaintGuilhemFournitureProperties(FlueOrganProperties):
     wind_draw_units = 0.462173
     wind_draw_exp = -0.8667
     # ITS SPEECH, SIMULATED (examples/organ_bake.py: the principal's scaled by
-    # its modes' time constants (fluepipe_sim.mode_times), 16/17/21/31/47 cycles): periods of
+    # its modes' time constants (fluepipe_sim.mode_times), 18/20/25/36/56 cycles): periods of
     # its own pitch, how far its upper harmonics lead (rise ~ m^-exp), the
     # pallet's floor
-    speech_cycles = 21.23
-    speech_harmonic_exp = 1.337
+    speech_cycles = 25.01
+    speech_harmonic_exp = 0.305
     attack_time = 0.004
     initial_gain = 0.01902420891     # (organ_bake: the organ's balance (organ_specs))
 
@@ -16217,11 +16217,11 @@ class SaintGuilhemCymbaleProperties(FlueOrganProperties):
     wind_draw_units = 0.462173
     wind_draw_exp = -0.8667
     # ITS SPEECH, SIMULATED (examples/organ_bake.py: the principal's scaled by
-    # its modes' time constants (fluepipe_sim.mode_times), 16/17/21/31/47 cycles): periods of
+    # its modes' time constants (fluepipe_sim.mode_times), 18/20/25/36/56 cycles): periods of
     # its own pitch, how far its upper harmonics lead (rise ~ m^-exp), the
     # pallet's floor
-    speech_cycles = 21.23
-    speech_harmonic_exp = 1.337
+    speech_cycles = 25.01
+    speech_harmonic_exp = 0.305
     attack_time = 0.004
     initial_gain = 0.04415565819     # (organ_bake: the organ's balance (organ_specs))
 
@@ -16234,48 +16234,47 @@ class SaintGuilhemGrandCornetProperties(FlueOrganProperties):
     # the pipe's radiated power key by key, re its own where its balance was set): each
     # anchor's table at its level there, the tone the table it had
     mode_gains_points = (
-        (32.70375, (4.60078, 1.36698, 0.213476, 0.15454, 0.0094776, 0.059258, 0.0218997, 0.0080514,
-                  0.0101217, 0.0023464, 0.0013342, 0.0019323, 0.0005061, 0.0011502, 0.000138, 0.0007361,
-                  0.000184, 0.0004601, 0.00023, 0.0003681, 0.00023, 0.00023, 0.000184, 0.000138,
-                  0.000184, 9.2e-05, 0.000184, 4.6e-05, 0.000138, 0, 0.000138, 4.6e-05)),
-        (65.4, (2.74783, 0.96064, 0.200894, 0.116892, 0.0021158, 0.0489663, 0.0170915, 0.0107715,
-                  0.0107165, 0.0008793, 0.0012365, 0.001264, 0.0003847, 0.0010167, 0.0001923, 0.0004122,
-                  0.0002473, 0.0002748, 0.0002473, 0.0001923, 0.0002198, 8.24e-05, 0.0001649, 2.75e-05,
-                  0.0001649, 2.75e-05, 0.0001099, 2.75e-05, 8.24e-05, 5.5e-05, 5.5e-05, 5.5e-05)),
-        (130.82, (1.75705, 0.519051, 0.103139, 0.0744463, 0.010841, 0.0338408, 0.0109816, 0.0070458,
-                  0.0042872, 0.0014232, 0.0009312, 0.0009664, 0.000369, 0.000492, 5.27e-05, 0.0003338,
-                  7.03e-05, 0.000246, 8.79e-05, 0.0001757, 8.79e-05, 0.0001054, 8.79e-05, 7.03e-05,
-                  8.79e-05, 5.27e-05, 7.03e-05, 1.76e-05, 7.03e-05, 1.76e-05, 5.27e-05, 0)),
-        (261.64, (1.38829, 0.368731, 0.0883094, 0.0695536, 0.0202275, 0.036762, 0.0105094, 0.008774,
-                  0.0025267, 0.0020547, 0.0013744, 0.0007636, 0.0004304, 0.000361, 0.0001111, 0.0003332,
-                  6.94e-05, 0.0002499, 2.78e-05, 0.0001666, 4.16e-05, 0.0001249, 4.16e-05, 9.72e-05,
-                  4.16e-05, 6.94e-05, 5.55e-05, 5.55e-05, 4.16e-05, 2.78e-05, 4.16e-05, 2.78e-05)),
-        (523.28, (1.06587, 0.22459, 0.0572054, 0.0547646, 0.017427, 0.0325091, 0.0074931, 0.0046685,
-                  0.0014496, 0.0015775, 0.001311, 0.0003304, 0.0002771, 0.0002238, 0.0001705, 0.0002238,
-                  9.59e-05, 0.0001386, 5.33e-05, 0.0001279, 3.2e-05, 8.53e-05, 2.13e-05, 7.46e-05,
-                  1.07e-05, 5.33e-05, 1.07e-05, 5.33e-05, 1.07e-05, 4.26e-05, 1.07e-05, 3.2e-05)),
-        (1046.56, (1.70488, 0.254812, 0.0853294, 0.097093, 0.0351376, 0.0479754, 0.0071605, 0.0079448,
-                  0.0026596, 0.0019947, 0.0016196, 0.0001534, 0.0005626, 0.0001705, 0.000341, 0.0001705,
-                  0.0002557, 0.0001023, 0.0001705, 0.0001023, 0.0001364, 6.82e-05, 0.0001023, 6.82e-05,
-                  6.82e-05, 5.11e-05, 5.11e-05, 5.11e-05, 5.11e-05, 3.41e-05, 3.41e-05, 3.41e-05)),
-        (2093.12, (2.13504, 0.236413, 0.097187, 0.160534, 0.022909, 0.0353562, 0.0123619, 0.0078996,
-                  0.0022631, 0.0009394, 0.0017934, 0.0003203, 0.0003416, 0.0001281, 0.0003416, 8.54e-05,
-                  0.0002349, 6.41e-05, 0.0001708, 4.27e-05, 0.0001281, 4.27e-05, 8.54e-05, 4.27e-05,
-                  8.54e-05, 4.27e-05, 6.41e-05, 2.14e-05, 4.27e-05, 2.14e-05, 4.27e-05, 2.14e-05)),
-        (4186.24, (2.13776, 0.262218, 0.110394, 0.0194322, 0.0109667, 0.0058575, 0.0004062, 0.0004489,
-                  0.0001283, 0.000171, 6.41e-05, 0.0001283, 2.14e-05, 8.55e-05, 0, 4.28e-05, 0, 4.28e-05,
-                  2.14e-05, 2.14e-05, 2.14e-05, 2.14e-05, 2.14e-05, 2.14e-05, 2.14e-05, 0, 0, 0, 0, 0, 0,
-                  0)),
+        (32.70375, (2.5777, 0.765887, 0.119606, 0.0865851, 0.0053101, 0.0332008, 0.0122699, 0.004511,
+                  0.0056709, 0.0013146, 0.0007475, 0.0010826, 0.0002835, 0.0006444, 7.73e-05, 0.0004124,
+                  0.0001031, 0.0002578, 0.0001289, 0.0002062, 0.0001289, 0.0001289, 0.0001031, 7.73e-05,
+                  0.0001031, 5.16e-05, 0.0001031, 2.58e-05, 7.73e-05, 0, 7.73e-05, 2.58e-05)),
+        (65.4, (2.53398, 0.88588, 0.185259, 0.107796, 0.0019512, 0.0451556, 0.0157614, 0.0099332,
+                  0.0098825, 0.0008109, 0.0011403, 0.0011656, 0.0003548, 0.0009376, 0.0001774, 0.0003801,
+                  0.0002281, 0.0002534, 0.0002281, 0.0001774, 0.0002027, 7.6e-05, 0.000152, 2.53e-05,
+                  0.000152, 2.53e-05, 0.0001014, 2.53e-05, 7.6e-05, 5.07e-05, 5.07e-05, 5.07e-05)),
+        (130.82, (1.62045, 0.478696, 0.0951202, 0.0686583, 0.0099982, 0.0312098, 0.0101278, 0.006498,
+                  0.0039539, 0.0013126, 0.0008588, 0.0008912, 0.0003403, 0.0004537, 4.86e-05, 0.0003079,
+                  6.48e-05, 0.0002269, 8.1e-05, 0.000162, 8.1e-05, 9.72e-05, 8.1e-05, 6.48e-05, 8.1e-05,
+                  4.86e-05, 6.48e-05, 1.62e-05, 6.48e-05, 1.62e-05, 4.86e-05, 0)),
+        (261.64, (1.28036, 0.340063, 0.0814436, 0.064146, 0.0186548, 0.0339039, 0.0096923, 0.0080919,
+                  0.0023303, 0.0018949, 0.0012676, 0.0007042, 0.0003969, 0.0003329, 0.0001024, 0.0003073,
+                  6.4e-05, 0.0002305, 2.56e-05, 0.0001536, 3.84e-05, 0.0001152, 3.84e-05, 8.96e-05,
+                  3.84e-05, 6.4e-05, 5.12e-05, 5.12e-05, 3.84e-05, 2.56e-05, 3.84e-05, 2.56e-05)),
+        (523.28, (0.983005, 0.207129, 0.0527579, 0.0505068, 0.0160721, 0.0299816, 0.0069105, 0.0043056,
+                  0.0013369, 0.0014548, 0.0012091, 0.0003047, 0.0002556, 0.0002064, 0.0001573, 0.0002064,
+                  8.85e-05, 0.0001278, 4.92e-05, 0.000118, 2.95e-05, 7.86e-05, 1.97e-05, 6.88e-05,
+                  9.8e-06, 4.92e-05, 9.8e-06, 4.92e-05, 9.8e-06, 3.93e-05, 9.8e-06, 2.95e-05)),
+        (1046.56, (1.41578, 0.211602, 0.0708596, 0.0806284, 0.0291791, 0.0398399, 0.0059463, 0.0065975,
+                  0.0022086, 0.0016565, 0.001345, 0.0001274, 0.0004672, 0.0001416, 0.0002832, 0.0001416,
+                  0.0002124, 8.49e-05, 0.0001416, 8.49e-05, 0.0001133, 5.66e-05, 8.49e-05, 5.66e-05,
+                  5.66e-05, 4.25e-05, 4.25e-05, 4.25e-05, 4.25e-05, 2.83e-05, 2.83e-05, 2.83e-05)),
+        (2093.12, (1.77291, 0.196314, 0.0807027, 0.133305, 0.0190233, 0.0293593, 0.0102651, 0.0065598,
+                  0.0018793, 0.0007801, 0.0014892, 0.0002659, 0.0002837, 0.0001064, 0.0002837, 7.09e-05,
+                  0.000195, 5.32e-05, 0.0001418, 3.55e-05, 0.0001064, 3.55e-05, 7.09e-05, 3.55e-05,
+                  7.09e-05, 3.55e-05, 5.32e-05, 1.77e-05, 3.55e-05, 1.77e-05, 3.55e-05, 1.77e-05)),
+        (4186.24, (0.765827, 0.0939363, 0.0395473, 0.0069614, 0.0039287, 0.0020984, 0.0001455, 0.0001608,
+                  4.59e-05, 6.13e-05, 2.3e-05, 4.59e-05, 7.7e-06, 3.06e-05, 0, 1.53e-05, 0, 1.53e-05,
+                  7.7e-06, 7.7e-06, 7.7e-06, 7.7e-06, 7.7e-06, 7.7e-06, 7.7e-06, 0, 0, 0, 0, 0, 0, 0)),
     )
     mode_gains = mode_gains_points[-1][1]
     mode_gains_low = None
     # ITS WIND, SIMULATED (examples/organ_bake.py --wind: the pipe at 0.75-1.25 x
     # its voiced pressure): pitch ~ p^a, level ~ p^b about the voiced point, and
     # its draw (the windway's flow) in units of the principal 8's middle C, ~ (f/261.6)^e
-    wind_pitch_exp = 0.03431
-    wind_level_exp = 0.4021
-    wind_draw_units = 2.1514
-    wind_draw_exp = -1.2965
+    wind_pitch_exp = 0.03834
+    wind_level_exp = 0.4064
+    wind_draw_units = 2.01207
+    wind_draw_exp = -1.0434
     # ITS SPEECH, SIMULATED (examples/organ_bake.py: the principal's scaled by
     # its modes' time constants (fluepipe_sim.mode_times), 12/12/13/14/16/17 cycles): periods of
     # its own pitch, how far its upper harmonics lead (rise ~ m^-exp), the
@@ -16283,7 +16282,7 @@ class SaintGuilhemGrandCornetProperties(FlueOrganProperties):
     speech_cycles = 13.40
     speech_harmonic_exp = 0.337
     attack_time = 0.004
-    initial_gain = 0.02158884947     # (organ_bake: the organ's balance (organ_specs))
+    initial_gain = 0.05683358855     # (organ_bake: the organ's balance (organ_specs))
 
 
 class SaintGuilhemTrompetteProperties(OrganTrumpetProperties):
@@ -16565,11 +16564,11 @@ class SaintGuilhemPositifBourdonProperties(OrganGedaktProperties):
     wind_draw_units = 0.804833
     wind_draw_exp = -0.9829
     # ITS SPEECH, SIMULATED (examples/organ_bake.py: the principal's scaled by
-    # its modes' time constants (fluepipe_sim.mode_times), 17/17/15/16/18/22 cycles): periods of
+    # its modes' time constants (fluepipe_sim.mode_times), 20/20/18/19/21/25 cycles): periods of
     # its own pitch, how far its upper harmonics lead (rise ~ m^-exp), the
     # pallet's floor
-    speech_cycles = 16.89
-    speech_harmonic_exp = 1.024
+    speech_cycles = 19.91
+    speech_harmonic_exp = 0.234
     attack_time = 0.004
     initial_gain = 0.02206880442     # (organ_bake: the organ's balance (organ_specs))
 
@@ -16685,11 +16684,11 @@ class SaintGuilhemPositifNazardProperties(FlueOrganProperties):
     wind_draw_units = 0.79796
     wind_draw_exp = -0.8655
     # ITS SPEECH, SIMULATED (examples/organ_bake.py: the principal's scaled by
-    # its modes' time constants (fluepipe_sim.mode_times), 14/14/16/19/23 cycles): periods of
+    # its modes' time constants (fluepipe_sim.mode_times), 16/17/19/22/27 cycles): periods of
     # its own pitch, how far its upper harmonics lead (rise ~ m^-exp), the
     # pallet's floor
-    speech_cycles = 15.88
-    speech_harmonic_exp = 1.341
+    speech_cycles = 18.71
+    speech_harmonic_exp = 0.306
     attack_time = 0.004
     initial_gain = 0.0817293742     # (organ_bake: the organ's balance (organ_specs))
 
@@ -16805,11 +16804,11 @@ class SaintGuilhemPositifTierceProperties(FlueOrganProperties):
     wind_draw_units = 0.866304
     wind_draw_exp = -0.8485
     # ITS SPEECH, SIMULATED (examples/organ_bake.py: the principal's scaled by
-    # its modes' time constants (fluepipe_sim.mode_times), 12/14/18/25/37 cycles): periods of
+    # its modes' time constants (fluepipe_sim.mode_times), 14/16/21/30/44 cycles): periods of
     # its own pitch, how far its upper harmonics lead (rise ~ m^-exp), the
     # pallet's floor
-    speech_cycles = 17.93
-    speech_harmonic_exp = 1.341
+    speech_cycles = 21.12
+    speech_harmonic_exp = 0.306
     attack_time = 0.004
     initial_gain = 0.2336279616     # (organ_bake: the organ's balance (organ_specs))
 
@@ -16863,11 +16862,11 @@ class SaintGuilhemLarigotProperties(FlueOrganProperties):
     wind_draw_units = 0.774056
     wind_draw_exp = -0.6478
     # ITS SPEECH, SIMULATED (examples/organ_bake.py: the principal's scaled by
-    # its modes' time constants (fluepipe_sim.mode_times), 12/14/17/22 cycles): periods of
+    # its modes' time constants (fluepipe_sim.mode_times), 14/16/20/26 cycles): periods of
     # its own pitch, how far its upper harmonics lead (rise ~ m^-exp), the
     # pallet's floor
-    speech_cycles = 15.54
-    speech_harmonic_exp = 1.385
+    speech_cycles = 18.32
+    speech_harmonic_exp = 0.316
     attack_time = 0.004
     initial_gain = 0.1292706578     # (organ_bake: the organ's balance (organ_specs))
 
@@ -16923,11 +16922,11 @@ class SaintGuilhemPleinJeuProperties(FlueOrganProperties):
     wind_draw_units = 0.462173
     wind_draw_exp = -0.8667
     # ITS SPEECH, SIMULATED (examples/organ_bake.py: the principal's scaled by
-    # its modes' time constants (fluepipe_sim.mode_times), 16/17/21/31/47 cycles): periods of
+    # its modes' time constants (fluepipe_sim.mode_times), 18/20/25/36/56 cycles): periods of
     # its own pitch, how far its upper harmonics lead (rise ~ m^-exp), the
     # pallet's floor
-    speech_cycles = 21.23
-    speech_harmonic_exp = 1.337
+    speech_cycles = 25.01
+    speech_harmonic_exp = 0.305
     attack_time = 0.004
     initial_gain = 0.03473899469     # (organ_bake: the organ's balance (organ_specs))
 
@@ -17275,11 +17274,11 @@ class SaintGuilhemPedaleFluteProperties(OrganGedaktProperties):
     wind_draw_units = 2.78898
     wind_draw_exp = -0.7215
     # ITS SPEECH, SIMULATED (examples/organ_bake.py: the principal's scaled by
-    # its modes' time constants (fluepipe_sim.mode_times), 11/11/10/8/7/5 cycles): periods of
+    # its modes' time constants (fluepipe_sim.mode_times), 13/12/12/10/8/5 cycles): periods of
     # its own pitch, how far its upper harmonics lead (rise ~ m^-exp), the
     # pallet's floor
-    speech_cycles = 9.11
-    speech_harmonic_exp = 1.386
+    speech_cycles = 10.74
+    speech_harmonic_exp = 0.316
     attack_time = 0.004
     initial_gain = 0.1237124201     # (organ_bake: the organ's balance (organ_specs))
 
