@@ -19,6 +19,12 @@ import os
 
 import numpy as np
 
+# THE WAVE'S SPEED (2026-12-06): its phase to the lip x WAVE_SLOW. As computed (1.0, the wave at ~0.47 of the
+# jet's speed) a measured string pipe (Sakamoto, Yoshikawa & Angster 2005, pipe I: jet_probe/sakamoto2005.py)
+# went to its octave from cold at 180 Pa in the foot; the real pipe is on its ground tone at 265 and 290, steady
+# in 0.17 s. At 1.5 (~0.31 of the jet's speed; measured jets 0.3-0.5) it takes the ground tone from 150 to 290 Pa
+# in ~0.2 s and plays 196.5 Hz for the measured 195.8 (199.1 before)
+WAVE_SLOW = float(os.environ.get("JET_WAVE_SLOW", "1.5"))
 NU = 1.5e-5                     # air's kinematic viscosity, m^2/s
 WINDWAY_LEN = 3.0               # the windway's length over its height (an organ's: languid edge to lower lip)
 SHEAR_K = 7.0                   # d(delta^2)/dx = SHEAR_K nu / V (an erf layer 2 pi; Bickley's far field 8)
@@ -197,7 +203,7 @@ def march(w, h, V0, W, n=24, nu=NU, xb=None):
         Kr, Ki = K_of(r, w * lJ / V)
         gro += Ki / lJ * W / n
         ph += Kr / lJ * W / n
-    return gro, ph, state(W, h, V0, nu, xb)
+    return gro, ph * WAVE_SLOW, state(W, h, V0, nu, xb)
 
 
 if __name__ == "__main__":

@@ -151,7 +151,12 @@ LIP_SHARE = 0.8
 WAVE_CEILING = os.environ.get("WAVE_CEILING", "longer")     # the wave's ceiling "shared" by every harmonic, or each held by the "longer" ones
 JET_WAVE_G = 1.0              # the wave's start over the acoustic displacement (its receptivity: the one fitted number)
 WINDWAY_MIN_M = 0.00025
-VOICE_ISING_MAX = 1.6         # (at 2.4 the bass started on its octave from cold -- "trop de vent"; clean from 1.8 down)
+# (1.6 until 2026-12-06: at 2.4 the bass started on its octave from cold -- on a jet whose wave ran 1.5x too fast
+#  (jetwave.WAVE_SLOW). On the slowed wave 1.6 is too little wind (the principal silent at C2 and C4); at 3.0 it
+#  takes its ground tone from cold C2-C8 in 23-26 cycles (Keeler: 20-40), at 3.6 C2 fails. Sakamoto's real string
+#  pipe works at about 3.3. The bridged strings and the tapered ranks speak from cold at 3.0 too (Concert Violin
+#  38 cycles, Dolce 27), so their own limits are the same number now)
+VOICE_ISING_MAX = 3.0
 JET_BREAKS = os.environ.get("JET_BREAKS", "1") == "1"      # (a trial's: the sheet breaking up where its wave rolls it)
 JET_BLEND = 0.0
 JET_G = 1.0
@@ -160,8 +165,8 @@ JET_SIGN = 1.0
 
 _MARCH = {}
 _CUTCAP = {}
-BRIDGE_ISING = 4.0
-TAPER_ISING = 2.0            # (the level's plateau: -8 dB at C2 from 3.5 to 8; past 4 the pipe goes sharp, 27-85 cents)
+BRIDGE_ISING = 3.0
+TAPER_ISING = 3.0            # (the level's plateau: -8 dB at C2 from 3.5 to 8; past 4 the pipe goes sharp, 27-85 cents)
 FLUTE_PHASE = float(os.environ.get("FLUTE_PHASE", "0") or 0) or None    # (a trial's: every stop marked flute)
 CUT_PHASE_MAX = 3.0           # (the principal's own where its toe holds it, C2: 2.95)
 
