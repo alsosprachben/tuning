@@ -171,7 +171,10 @@ def ising_limit(s):
     n = float(s.get("nicks", 0.0))
     it = VOICE_ISING_MAX + (NICKED_ISING - VOICE_ISING_MAX) * n
     if s.get("bridge"):
-        it = max(it, BRIDGE_ISING)
+        # (THE BRIDGE'S OWN ACTION ON THE JET IS NOT MODELLED -- Audsley's voicers make the pipe speak its octave
+        #  and curb it back with the bridge; its air mass alone (ears_mass) does not do that here, nor the jet's
+        #  aim: the wind is held where the pipe keeps its ground tone unaided)
+        it = max(it, BRIDGE_ISING if n > 0 else BRIDGE_SMOOTH_ISING)
     elif s.get("end") == "conical":
         it = max(it, TAPER_ISING)
     return it
@@ -181,7 +184,8 @@ def _nicks():
     import jetwave as JW
     return JW.NICKS[0]
 _CUTCAP = {}
-BRIDGE_ISING = 4.0
+BRIDGE_ISING = float(os.environ.get("BRIDGE_ISING", "3.0"))   # a bridged pipe's wind, nicked (4.0 to 2026-12-06: nicked, that pipe takes its octave from cold)
+BRIDGE_SMOOTH_ISING = 2.4     # ...un-nicked (the wooden bridged ranks): at 3.0 some keys take the octave from cold
 TAPER_ISING = 2.0            # (the level's plateau: -8 dB at C2 from 3.5 to 8; past 4 the pipe goes sharp, 27-85 cents)
 FLUTE_PHASE = float(os.environ.get("FLUTE_PHASE", "0") or 0) or None    # (a trial's: every stop marked flute)
 CUT_PHASE_MAX = 3.0           # (the principal's own where its toe holds it, C2: 2.95)
