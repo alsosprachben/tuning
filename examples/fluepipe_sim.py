@@ -151,12 +151,11 @@ LIP_SHARE = 0.8
 WAVE_CEILING = os.environ.get("WAVE_CEILING", "longer")     # the wave's ceiling "shared" by every harmonic, or each held by the "longer" ones
 JET_WAVE_G = 1.0              # the wave's start over the acoustic displacement (its receptivity: the one fitted number)
 WINDWAY_MIN_M = 0.00025
-# (1.6 until 2026-12-06: at 2.4 the bass started on its octave from cold -- on a jet whose wave ran 1.5x too fast
-#  (jetwave.WAVE_SLOW). On the slowed wave 1.6 is too little wind (the principal silent at C2 and C4); at 3.0 it
-#  takes its ground tone from cold C2-C8 in 23-26 cycles (Keeler: 20-40), at 3.6 C2 fails. Sakamoto's real string
-#  pipe works at about 3.3. The bridged strings and the tapered ranks speak from cold at 3.0 too (Concert Violin
-#  38 cycles, Dolce 27), so their own limits are the same number now)
-VOICE_ISING_MAX = 3.0
+VOICE_ISING_MAX = 1.6         # a SMOOTH windway's (at 2.4 the bass started on its octave from cold -- "trop de vent"; clean from 1.8 down)
+# a NICKED windway's (stop "nicks" 1; between, in proportion): its turbulent jet holds the ground tone on more
+# wind. The Major Principal nicked: silent at C2 and C4 on 1.6, from cold on its ground tone C2-C8 at 2.4 (40, 32,
+# 37 cycles) and 3.0 (54, 35, 37); Sakamoto's real, voiced string pipe works at about 3.3
+NICKED_ISING = float(os.environ.get("NICKED_ISING", "2.4"))
 JET_BREAKS = os.environ.get("JET_BREAKS", "1") == "1"      # (a trial's: the sheet breaking up where its wave rolls it)
 JET_BLEND = 0.0
 JET_G = 1.0
@@ -164,9 +163,26 @@ JET_SIGN = 1.0
 
 
 _MARCH = {}
+
+
+def ising_limit(s):
+    """the most wind the voicer gives a pipe (its Ising number): a smooth windway's, a nicked one's, between in
+    proportion; a bridged or a tapered pipe's own where that is more"""
+    n = float(s.get("nicks", 0.0))
+    it = VOICE_ISING_MAX + (NICKED_ISING - VOICE_ISING_MAX) * n
+    if s.get("bridge"):
+        it = max(it, BRIDGE_ISING)
+    elif s.get("end") == "conical":
+        it = max(it, TAPER_ISING)
+    return it
+
+
+def _nicks():
+    import jetwave as JW
+    return JW.NICKS[0]
 _CUTCAP = {}
-BRIDGE_ISING = 3.0
-TAPER_ISING = 3.0            # (the level's plateau: -8 dB at C2 from 3.5 to 8; past 4 the pipe goes sharp, 27-85 cents)
+BRIDGE_ISING = 4.0
+TAPER_ISING = 2.0            # (the level's plateau: -8 dB at C2 from 3.5 to 8; past 4 the pipe goes sharp, 27-85 cents)
 FLUTE_PHASE = float(os.environ.get("FLUTE_PHASE", "0") or 0) or None    # (a trial's: every stop marked flute)
 CUT_PHASE_MAX = 3.0           # (the principal's own where its toe holds it, C2: 2.95)
 
@@ -182,7 +198,7 @@ def _cut_phase(h, p, W, f0):
 
 def _late_wind(h, p, W, f0, late):
     """the foot's pressure, at most p, at which the wave reaches the lip `late` rad after the flue (bisection)"""
-    key = ("wind", h, p, W, f0, late, JET_BREAKS)
+    key = ("wind", h, p, W, f0, late, JET_BREAKS, _nicks())
     r = _CUTCAP.get(key)
     if r is None:
         r = p
@@ -202,7 +218,7 @@ def _late_wind(h, p, W, f0, late):
 def _cut_cap(h, p, W, f0, cap=None):
     """the highest cut-up, at most W, whose jet brings the wave to the lip within cap (CUT_PHASE_MAX; bisection)"""
     cap = cap or CUT_PHASE_MAX
-    key = (h, p, W, f0, cap, JET_BREAKS)
+    key = (h, p, W, f0, cap, JET_BREAKS, _nicks())
     r = _CUTCAP.get(key)
     if r is None:
         if len(_CUTCAP) > 4000:
@@ -225,7 +241,7 @@ def jet_march(mw, h, uj, W, xb=None):
     """jetwave.march's (growth, phase, shear thickness at the lip), remembered: the onset asks it every step,
     the wind the same once the foot has filled (uj to 3 figures while it fills)"""
     import jetwave as JW
-    key = (len(mw), round(float(mw[0]), 6), h, float("%.3g" % uj), W, xb)
+    key = (len(mw), round(float(mw[0]), 6), h, float("%.3g" % uj), W, xb, JW.NICKS[0])
     r = _MARCH.get(key)
     if r is None:
         if len(_MARCH) > 4000:
@@ -271,7 +287,7 @@ def lip_flow(eta, y0, B, b, uj, h, W, xb=None, roll=None):
         return B * b * uj * (1 + np.tanh((eta - y0) / b))
     import jetwave as JW
     if xb is None:
-        key = (h, float("%.3g" % uj), W)
+        key = (h, float("%.3g" % uj), W, _nicks())
         st = _LIP.get(key)
         if st is None:
             if len(_LIP) > 4000:
@@ -603,6 +619,13 @@ STOPS.update({
     "a_compmixture": _a_flue(_a_dc(4.10, 4, 16), 16, 0.25, 0.32, A_PEDAL),
 })
 
+# AUDSLEY'S PIPES TAKEN AS NICKED (stop "nicks": jetwave.NICKS) -- AN ASSUMPTION until his chapters on voicing
+# are read rank by rank: an American organ of 1900 on 3 1/2 to 4 1/2 in of wind, the nicked languid the practice of
+# its day; one value for all (1 = the jet turbulent from the flue). The church organ's and Dom Bedos' pipes are
+# left smooth (0) until their own sources are read.
+for _k in [k for k in STOPS if k.startswith("a_")]:
+    STOPS[_k].setdefault("nicks", 1.0)
+
 # AUDSLEY'S OPEN WOOD FLUTES VOICED AS THE LITERATURE's FLUTE (Ben 2026-12-05, flute_ear_takes
 # --centred take e: "e sounds perfect"). Fletcher & Douglas (JASA 68, 1980) and Pykett: a flute's
 # upper lip centred on the jet ("zero or thereabouts": the even harmonics weak, the hollow tone),
@@ -636,6 +659,9 @@ def geometry(stop, f0, toe=True):
     cut-up W, flue height h -- from the stop's scale halving every `halve`
     semitones from its C -- and its foot pressure p (the toe's: VOICE_ISING)."""
     s = STOPS[stop] if isinstance(stop, str) else stop
+    if JET_MODEL == "carried":
+        import jetwave as JW
+        JW.NICKS[0] = float(s.get("nicks", 0.0))        # (the pipe being solved: its jet's state is jetwave's)
     semis = 12 * math.log2(f0 / 65.406)
     if "d_line" in s:
         # a STRAIGHT-LINE scale (Dom Bédos' diapason, art. 266): the diameter linear in the pipe's LENGTH
@@ -685,7 +711,7 @@ def geometry(stop, f0, toe=True):
             #  cylinder would: its toe to TAPER_ISING, where it plays on its own resonance -- Audsley's Dolce and
             #  Viola d'Amore at 1.6 were 15 cents flat of it and 3 dB weaker; at 2.0 and 2.4 both still start on
             #  the ground tone, C2 to C6, 2026-12-06)
-            it = s.get("ising", BRIDGE_ISING if s.get("bridge") else TAPER_ISING if s["end"] == "conical" else VOICE_ISING_MAX)
+            it = s.get("ising", ising_limit(s))
             if i0 > it:
                 p = p * (it / i0) ** 2
         if f0 >= s.get("mouths_from", 0.0):

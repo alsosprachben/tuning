@@ -1,11 +1,11 @@
 """Sakamoto's pipe I: what one microphone hears -- the mouth and the open end are two sources 0.8 m apart."""
-import sys, math
+import sys, math, os
 sys.path[:0] = ["examples", "."]
 import numpy as np, fluepipe_sim as F
 F.CUT_PHASE_MAX = 99.0
 d = 0.0436
 for off in (1.0, 1.5):
-    s = dict(d_c=d, halve=1e9, mouth=0.0321 / (math.pi * d), cutup=8.7 / 32.1, flue=0.65e-3 / d, pressure=265.0, end="open", offset=off, ising=99.0, windway_min=1e-4)
+    s = dict(d_c=d, halve=1e9, mouth=0.0321 / (math.pi * d), cutup=8.7 / 32.1, flue=0.65e-3 / d, pressure=265.0, end="open", offset=off, ising=99.0, windway_min=1e-4, nicks=float(os.environ.get('NICKS', '1')))
     r = F.steady(s, 195.8, nh=12); g = r[3]["g"]; Q = r[3]["Q"][:10]; fr = r[0]; L = r[3]["L"]
     m = np.arange(1, len(Q) + 1); er = F.end_ratio(*F._sections(g, L), m * fr); k = 2 * math.pi * m * fr / F.C
     def db(p): p = np.abs(p); return " ".join("%4.0f" % v for v in 20 * np.log10(p / p[0] + 1e-12))

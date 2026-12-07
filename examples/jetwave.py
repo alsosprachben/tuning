@@ -19,19 +19,25 @@ import os
 
 import numpy as np
 
-# THE WAVE'S SPEED (2026-12-06): its phase to the lip x WAVE_SLOW. As computed (1.0, the wave at ~0.47 of the
-# jet's speed) a measured string pipe (Sakamoto, Yoshikawa & Angster 2005, pipe I: jet_probe/sakamoto2005.py)
-# went to its octave from cold at 180 Pa in the foot; the real pipe is on its ground tone at 265 and 290, steady
-# in 0.17 s. At 1.5 (~0.31 of the jet's speed; measured jets 0.3-0.5) it takes the ground tone from 150 to 290 Pa
-# in ~0.2 s and plays 196.5 Hz for the measured 195.8 (199.1 before)
-WAVE_SLOW = float(os.environ.get("JET_WAVE_SLOW", "1.5"))
+# THE WAVE'S SPEED x WAVE_SLOW: a trial's (2026-12-06), kept at 1. Slowed 1.5x it gave a measured string pipe
+# (Sakamoto 2005, jet_probe/sakamoto2005*.py) its ground tone from cold where the wave as computed went to the
+# octave -- but Fletcher's smooth pipe then lost 15 dB at 150 Pa. What the string pipe has and Fletcher's has not
+# is NICKS: its jet turbulent from the flue (NICKS below), which does the same with the wave as computed.
+WAVE_SLOW = float(os.environ.get("JET_WAVE_SLOW", "1.0"))
+# NICKING (the voicer's cuts in the languid's edge): the share of the sheet turbulent FROM THE FLUE, whatever its
+# Reynolds number -- the pipe being solved's (fluepipe_sim.geometry sets it from the stop's "nicks", 0 a smooth
+# windway, 1 a nicked one). A turbulent sheet spreads and slows on its way to the lip: the wave arrives later
+# and the short waves are no longer the most amplified. Sakamoto's pipe I (Re 900: laminar by TURB_RE) nicked,
+# spread 0.25: the ground tone from cold at 150, 265 and 290 Pa in 0.2 s (measured 0.17 s at 265), the octave
+# rising beside it; smooth, or nicked at spread 0.15: the octave from 180 Pa.
+NICKS = [0.0]
 NU = 1.5e-5                     # air's kinematic viscosity, m^2/s
 WINDWAY_LEN = 3.0               # the windway's length over its height (an organ's: languid edge to lower lip)
 SHEAR_K = 7.0                   # d(delta^2)/dx = SHEAR_K nu / V (an erf layer 2 pi; Bickley's far field 8)
 TURB_RE = (1500.0, 4000.0)      # the jet's Reynolds number V h / nu where it begins / is fully turbulent
 TRANS_N = 6.0                   # the sheet turbulent where its most amplified wave has grown e^this (natural_break)
 BREAK_AT = 1.0                  # the wave's height over the shear thickness where the sheet rolls up
-TURB_SPREAD = 0.15              # a turbulent jet's shear thickness per metre travelled (Fletcher's ~5 degrees)
+TURB_SPREAD = float(os.environ.get("TURB_SPREAD", "0.25"))   # a turbulent jet's shear thickness per metre travelled (0.15, Fletcher's ~5 degrees, until 2026-12-06: NICKS)
 
 _T = None
 
@@ -110,6 +116,7 @@ def state(x, h, V0, nu=NU, xb=None):
     l = 0.5 * h
     re = V0 * h / nu
     turb = min(max((re - TURB_RE[0]) / (TURB_RE[1] - TURB_RE[0]), 0.0), 1.0)
+    turb = max(turb, NICKS[0])
     d0 = 1.5 * math.sqrt(nu * WINDWAY_LEN * h / V0)
     xt = turb * x
     if xb is not None:
@@ -128,7 +135,7 @@ _GROW = {}
 
 def _growth(w1, h, V0, W, n, nu):
     """the fundamental's growth exponent and the shear thickness along the unbroken sheet, remembered"""
-    key = (round(float(w1), 6), h, V0, W, n, nu)
+    key = (round(float(w1), 6), h, V0, W, n, nu, NICKS[0])
     r = _GROW.get(key)
     if r is None:
         if len(_GROW) > 4000:
@@ -169,7 +176,7 @@ def natural_break(h, V0, W, n=24, nu=NU):
     to the lip, its 16th harmonic e^15) -- it does not arrive whole. Transition as in a boundary layer's
     e^N rule: where the most amplified wave of any frequency has grown e^TRANS_N from the flue. W where none
     does (a slow thick jet: viscosity has smeared its edges first)"""
-    key = (h, V0, W, TRANS_N, n)
+    key = (h, V0, W, TRANS_N, n, NICKS[0])
     if key in _NAT:
         return _NAT[key]
     w = 2 * math.pi * np.geomspace(0.25 * V0 / W, 4.0 * V0 / h, 48)

@@ -9,7 +9,7 @@ import numpy as np, fluepipe_sim as F
 F.CUT_PHASE_MAX = 99.0
 P = float(sys.argv[1]); rise = float(sys.argv[2]) if len(sys.argv) > 2 else 0.0
 d = 0.0436; f0 = 195.8
-s = dict(d_c=d, halve=1e9, mouth=0.0321 / (math.pi * d), cutup=8.7 / 32.1, flue=0.65e-3 / d, pressure=P, end="open", offset=float(os.environ.get("OFF", "1.0")), ising=99.0, windway_min=1e-4)
+s = dict(d_c=d, halve=1e9, mouth=0.0321 / (math.pi * d), cutup=8.7 / 32.1, flue=0.65e-3 / d, pressure=P, end="open", offset=float(os.environ.get("OFF", "1.0")), ising=99.0, windway_min=1e-4, nicks=float(os.environ.get('NICKS', '1')))
 g = F.geometry(s, f0); L, md = F.pipe_modes(g, f0)
 md = [x for x in md if x[0] < 4000.0]
 B, W, h = g["B"], g["W"], g["h"]; Sm = B * W
