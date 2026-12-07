@@ -94,7 +94,9 @@ def _key(F, stop, before_rev=False):
                                F.VOICE_ISING_MAX, JW.NU, JW.WINDWAY_LEN,
                                JW.SHEAR_K, JW.TURB_RE, JW.TURB_SPREAD, F.JET_BREAKS, JW.BREAK_AT, JW.TRANS_N, F.LIP_SHARE, F.WAVE_CEILING, F.CUT_PHASE_MAX, F.MOUTH_CORRECTION, F.JET_ROLL)
     if s.get("bridge") and F.JET_MODEL != "verge":      # (a bridged pipe's wind: only its keys carry it)
-        consts = consts + (F.BRIDGE_ISING,)
+        consts = consts + (F.BRIDGE_ISING, F.BRIDGE_ROLL)
+    if s.get("end") == "conical" and F.JET_MODEL != "verge":      # (a tapered pipe's wind: only its keys carry it)
+        consts = consts + (F.TAPER_ISING,)
     if s.get("harmonic_from"):              # (a harmonic pipe's vent: only its keys carry it)
         consts = consts + (F.VENT_AT, F.VENT_DIAMETER, F.VENT_WALL_M)
     return json.dumps([stop, sorted(s.items()), consts])

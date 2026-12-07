@@ -160,7 +160,8 @@ JET_SIGN = 1.0
 
 _MARCH = {}
 _CUTCAP = {}
-BRIDGE_ISING = 4.0            # (the level's plateau: -8 dB at C2 from 3.5 to 8; past 4 the pipe goes sharp, 27-85 cents)
+BRIDGE_ISING = 4.0
+TAPER_ISING = 2.0            # (the level's plateau: -8 dB at C2 from 3.5 to 8; past 4 the pipe goes sharp, 27-85 cents)
 FLUTE_PHASE = float(os.environ.get("FLUTE_PHASE", "0") or 0) or None    # (a trial's: every stop marked flute)
 CUT_PHASE_MAX = 3.0           # (the principal's own where its toe holds it, C2: 2.95)
 
@@ -242,7 +243,20 @@ def jet_break(v1, w, h, uj, W):
 _LIP = {}
 
 
-def lip_flow(eta, y0, B, b, uj, h, W, xb=None):
+BRIDGE_ROLL = float(os.environ.get("BRIDGE_ROLL", "0"))
+
+
+def _roll_of(g):
+    """the share of JET_ROLL a pipe's jet takes: a stop's own ("roll"), else none behind a harmonic bridge.
+    AN ASSUMPTION (2026-12-06), not a measurement: the bridge stands in the jet's outward swing and guides
+    the sheet, which does not roll up there. With the roll on them the bridged strings lost their tone
+    (Concert Violin at middle C 0 -3 -10 -6 -11 -17 for the measured Viol d'Orchestre's +1 +2 +5 -7 -6 -9;
+    without, 0 +2 -8 -2 -1 -9) and the Third Organ's fell 4-6 dB"""
+    s = g["s"]
+    return s.get("roll", BRIDGE_ROLL if s.get("bridge") else 1.0)
+
+
+def lip_flow(eta, y0, B, b, uj, h, W, xb=None, roll=None):
     """The jet's flow into the pipe, its centre deflected eta, the lip's edge y0 from its rest (carried: the
     stop's offset kept as the same share of the jet's half-width at the lip, l + d for verge's b). verge: Bickley's profile of
     half-width b, B b Uj (1 + tanh(x / b)). carried: the profile the march leaves at the lip (jetwave.state:
@@ -262,7 +276,8 @@ def lip_flow(eta, y0, B, b, uj, h, W, xb=None):
         st = JW.state(W, h, float("%.3g" % uj), xb=xb)
     V, l, d = st[0], st[1], st[2]
     lip = LIP_IN_JET * LIP_SHARE * (y0 / h) * (l + d)
-    if JET_ROLL:
+    roll = JET_ROLL if roll is None else roll * JET_ROLL
+    if roll:
         # THE JET ROLLED UP BY ITS OWN SWING (2026-12-06): thrown further than its width the sheet rolls into
         # vortices, and the lip meets it smeared over the swing -- its shear layers JET_ROLL of the swing's
         # amplitude wider (in quadrature), its momentum kept. Nothing at a start (no swing yet): the speech
@@ -271,7 +286,7 @@ def lip_flow(eta, y0, B, b, uj, h, W, xb=None):
         # stopped rank a twelfth 12-18 dB over any measured one. The lip stays where the voicer left it
         e_ = np.asarray(eta, float)
         if e_.ndim and e_.size > 1:
-            d2 = math.sqrt(d * d + (JET_ROLL * math.sqrt(2.0) * float(np.std(e_))) ** 2)
+            d2 = math.sqrt(d * d + (roll * math.sqrt(2.0) * float(np.std(e_))) ** 2)
             V, d = V * math.sqrt((l + d) / (l + d2)), d2
     t = math.tanh(l / d)
     # (the lip at the same point of the sheet's profile on every pipe: the stop's offset a share of the jet's
@@ -661,7 +676,11 @@ def geometry(stop, f0, toe=True):
             # (a harmonic bridge holds the pipe on its ground tone: the voicer gives it the wind a string's
             #  tone wants, BRIDGE_ISING -- at a principal's 1.6 the toe left Audsley's Concert Violin 9 Pa of
             #  1120 at C2, the rank 16 dB down and no string, 2026-12-06)
-            it = s.get("ising", BRIDGE_ISING if s.get("bridge") else VOICE_ISING_MAX)
+            # (a TAPERED pipe's octave mode lies off its octave, so it does not take the octave from cold where a
+            #  cylinder would: its toe to TAPER_ISING, where it plays on its own resonance -- Audsley's Dolce and
+            #  Viola d'Amore at 1.6 were 15 cents flat of it and 3 dB weaker; at 2.0 and 2.4 both still start on
+            #  the ground tone, C2 to C6, 2026-12-06)
+            it = s.get("ising", BRIDGE_ISING if s.get("bridge") else TAPER_ISING if s["end"] == "conical" else VOICE_ISING_MAX)
             if i0 > it:
                 p = p * (it / i0) ** 2
         if f0 >= s.get("mouths_from", 0.0):
@@ -1030,7 +1049,7 @@ def steady(stop, f0, pressure=None, nh=32, npts=512, gain=None, guess=None):
             a1 = 2 * math.sqrt(float(np.sum(np.abs(eh) ** 2))) + 1e-30
             eh = eh * (sat * b * math.tanh(a1 / (sat * b)) / a1)
         eta = synth(eh)
-        qin = lip_flow(eta, y0, B, b, uj, h, W, xb)
+        qin = lip_flow(eta, y0, B, b, uj, h, W, xb, _roll_of(g))
         vt = synth(v)
         dp = 1j * m * w * kdrv * harm(qin) - harm(kv * (vt * Sm) * np.abs(vt * Sm))
         r = Q - Yof(m * fr) * dp
@@ -1149,7 +1168,7 @@ def onset(stop, f0, vel=100, secs=0.6, nh=16, npts=256, seed_rel=1e-3, steady_so
         if sat:
             a1 = 2 * math.sqrt(float(np.sum(np.abs(eh) ** 2))) + 1e-30
             eh = eh * (sat * b * math.tanh(a1 / (sat * b)) / a1)
-        qin = lip_flow(synth(eh), y0, B, b, uj, h, W, xb)
+        qin = lip_flow(synth(eh), y0, B, b, uj, h, W, xb, _roll_of(g))
         mean_in[0] = float(np.mean(qin)) if ONSET_PULSE_FLOW == "in" else B * h * uj
         return 1j * m * w * kdrv * harm(qin)
 
