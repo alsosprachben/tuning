@@ -485,6 +485,9 @@ _INWG = 249.09               # Pa an inch of water
 A_FIRST, A_SECOND, A_THIRD, A_PEDAL = 4.0 * _INWG, 3.0 * _INWG, 4.5 * _INWG, 5.0 * _INWG
 
 
+BEDOS_ISING, BEDOS_STOPPED_ISING = 2.4, 2.0
+
+
 def bedos_stops(path=None):
     """THE FRENCH ORGAN'S FLUE STOPS (examples/saint_guilhem_bedos.json, written by saint_guilhem_spec.py from
     Dom Bédos): each flue stop of the specification as a construction here -- "sg_<division>_<name>" -- its
@@ -513,7 +516,13 @@ def bedos_stops(path=None):
     for st in d["stops"]:
         key = "sg_%s_%s" % ({"G": "go", "P": "pos", "R": "rec"}[st["division"][0]] if st["division"][1] != "é" or st["division"][0] == "R" else "ped",
                             "".join(c for c in unicodedata.normalize("NFD", st["name"].lower()) if c.isascii() and c.isalnum()))
-        base = dict(mouth=0.25, flue=0.015, windway_max=steps, pressure=p, offset=1.0)
+        # THE WIND AT THE MOUTH, his rule (a pipe that octaves "on bouche un peu le pied": as much wind as it
+        # takes, short of the octave). From cold (jet_probe/onset_scan, 2026-12-07) his Montre, mouth cut a fifth
+        # of its width, holds its ground tone at an Ising number of 2.0, 2.4 and 2.8 over its whole compass (at
+        # 2.8 its lowest C takes 96 periods to speak) and octaves or is silent at 3.2; at a smooth pipe's 1.6
+        # (the church principal's, cut 0.32) it is 13 dB under that principal and will not start. 2.4 taken: a
+        # step under the limit, speech in 24-42 periods. The stopped pipes 2.0 (at 3.2 silent)
+        base = dict(mouth=0.25, flue=0.015, windway_max=steps, pressure=p, offset=1.0, ising=BEDOS_ISING)
         if st["kind"] == "mixture":
             dm = next(s2 for s2 in d["stops"] if s2["kind"] == "mixture" and "diameters_mm" in s2)["diameters_mm"]
             # (his Plein-jeu scale's keys are the 4' row's: key 13 its 2' pipe, key 61 four octaves over it)
@@ -551,6 +560,8 @@ def bedos_stops(path=None):
                     (line[0][0] + (line[1][0] - line[0][0]) * (1 / hz(f1, 14) - 1 / line[0][1]) / (1 / line[1][1] - 1 / line[0][1]), hz(f1, 14)),
                     line[1])
         s = dict(base, d_line=line, cutup=st["cutup_of_mouth_width"], end=end)
+        if end != "open":
+            s["ising"] = BEDOS_STOPPED_ISING
         if end == "chimney":
             s["chimney"] = (0.4, 0.25)                     # (Bédos: at most half the body's diameter; Audsley's 1/4, 0.4 L)
             s["chimney_from"] = hz(f1, 14.5)               # (Lehn: chimneys from D2)
