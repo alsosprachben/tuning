@@ -608,6 +608,239 @@ LmOut lm(F &&fcn, vd &xv, int m, int maxfev, double ftol, double xtol, double gt
     return LmOut{0.5 * fnorm * fnorm, nfev};
 }
 
+// ---- jetwave.py: THE FLUE JET'S WAVE from its profile and its viscosity ----
+#include "jettable.h"
+namespace jw {
+const double NU = 1.5e-5, WINDWAY_LEN = 3.0, SHEAR_K = 7.0, TURB_RE0 = 1500.0, TURB_RE1 = 4000.0;
+const double TRANS_N = 6.0, BREAK_AT = 1.0, TURB_SPREAD = 0.25, WAVE_SLOW = 1.0;
+// (the pipe being solved's: geometry() sets them, as fluepipe_sim.geometry does jetwave's)
+thread_local double NICKS = 0.0, SLOW = 1.0;
+
+// np.interp: clamped at the ends
+double interp(double x, const double *xs, const double *ys, int n)
+{
+    if (x <= xs[0])
+        return ys[0];
+    if (x >= xs[n - 1])
+        return ys[n - 1];
+    int lo = 0, hi = n - 1;
+    while (hi - lo > 1) {
+        int mid = (lo + hi) / 2;
+        (xs[mid] <= x ? lo : hi) = mid;
+    }
+    return ys[lo] + (ys[lo + 1] - ys[lo]) * (x - xs[lo]) / (xs[lo + 1] - xs[lo]);
+}
+
+cx slab(double Om)
+{
+    cx K = std::pow(Om, 2 / 3.0) * std::exp(J * (PI_ / 3));
+    for (int i = 0; i < 40; i++) {
+        cx t = std::tanh(K);
+        cx f = (Om - K) * (Om - K) * t + Om * Om;
+        K = K - f / (-2.0 * (Om - K) * t + (Om - K) * (Om - K) * (1.0 - t * t));
+    }
+    return K;
+}
+
+// _row(): (Kr, Ki) of profile i at Om
+void row(int i, double Om, double &Kr, double &Ki)
+{
+    const double (*t)[3] = JW_T + JW_AT[i];
+    int n = JW_N[i], a = 0;
+    const double lo = JW_R[i] <= 0.1 ? 0.012 : t[0][0];
+    while (a < n && t[a][0] < lo)
+        a++;
+    t += a, n -= a;
+    if (Om < t[0][0]) {
+        cx ks = slab(std::max(Om, 1e-9)), k0 = slab(t[0][0]);
+        Kr = ks.real() * t[0][1] / k0.real();
+        Ki = ks.imag() * t[0][2] / k0.imag();
+        return;
+    }
+    if (Om > t[n - 1][0]) {
+        Kr = Om * t[n - 1][1] / t[n - 1][0];
+        Ki = 0.0;
+        return;
+    }
+    int l = 0, h = n - 1;
+    while (h - l > 1) {
+        int mid = (l + h) / 2;
+        (t[mid][0] <= Om ? l : h) = mid;
+    }
+    const double u = h > l ? (Om - t[l][0]) / (t[l + 1][0] - t[l][0]) : 0.0;
+    Kr = t[l][1] + (t[l + 1][1] - t[l][1]) * u;
+    Ki = t[l][2] + (t[l + 1][2] - t[l][2]) * u;
+}
+
+// K_of(): the wave's K = k lJ for the profile r at Om, between the table's profiles by log r
+void K_of(double r, double Om, double &Kr, double &Ki)
+{
+    const int n = JW_NR;
+    const double cap = JW_R[n - 2] * 2;
+    r = std::min(std::max(r, JW_R[0]), cap);
+    const double lg = std::log(r);
+    int j = 0;                                  // np.searchsorted(lr, lg) - 1, clipped
+    while (j < n && std::log(std::min(JW_R[j], cap)) < lg)
+        j++;
+    j = std::min(std::max(j - 1, 0), n - 2);
+    const double l0 = std::log(std::min(JW_R[j], cap)), l1 = std::log(std::min(JW_R[j + 1], cap));
+    double a = l1 > l0 ? (lg - l0) / (l1 - l0) : 0.0;
+    a = std::min(std::max(a, 0.0), 1.0);
+    double r0, i0, r1, i1;
+    row(j, Om, r0, i0);
+    row(j + 1, Om, r1, i1);
+    Kr = (1 - a) * r0 + a * r1;
+    Ki = (1 - a) * i0 + a * i1;
+}
+
+// _F(): lJ / l of the family's profile, on jetwave's grid (_FR, _FV)
+struct FTab {
+    double r[80], v[80];
+    FTab()
+    {
+        for (int k = 0; k < 80; k++) {
+            r[k] = 0.02 * std::pow(50 / 0.02, k / 79.0);
+            const double top = 1 + 14 * r[k], th = 2 * std::tanh(1 / r[k]);
+            double acc = 0, prev = 0;
+            for (int i = 0; i < 4000; i++) {
+                const double y = top * i / 3999.0;
+                const double U = (std::tanh((y + 1) / r[k]) - std::tanh((y - 1) / r[k])) / th;
+                if (i)
+                    acc += 0.5 * (U * U + prev) * (top / 3999.0);
+                prev = U * U;
+            }
+            v[k] = acc;
+        }
+    }
+};
+const FTab &ftab()
+{
+    static const FTab t;
+    return t;
+}
+
+struct State {
+    double V, l, d, lJ, r;
+};
+// state(): the jet x metres from the flue; xb < 0: the sheet whole
+State state(double x, double h, double V0, double xb = -1.0)
+{
+    const FTab &F = ftab();
+    const double l = 0.5 * h, re = V0 * h / NU;
+    double turb = std::min(std::max((re - TURB_RE0) / (TURB_RE1 - TURB_RE0), 0.0), 1.0);
+    turb = std::max(turb, NICKS);
+    const double d0 = 1.5 * std::sqrt(NU * WINDWAY_LEN * h / V0);
+    double xt = turb * x;
+    if (xb >= 0)
+        xt = std::max(xt, x - xb);
+    const double d = std::sqrt(d0 * d0 + SHEAR_K * NU * x / V0) + TURB_SPREAD * xt;
+    const double f0 = interp(d0 / l, F.r, F.v, 80), f = interp(d / l, F.r, F.v, 80);
+    const double V = V0 * std::min(1.0, std::sqrt(f0 / f));
+    return State{V, l, d, l * f0 * (V0 / V) * (V0 / V), d / l};
+}
+
+const int NSTEP = 24;
+struct Grow {
+    double gs[NSTEP], ds[NSTEP];
+};
+typedef std::vector<double> Key;
+template <class V> V *memo_get(std::map<Key, V> &m, const Key &k)
+{
+    auto it = m.find(k);
+    return it == m.end() ? nullptr : &it->second;
+}
+
+// _growth(): the fundamental's growth exponent and the shear thickness along the unbroken sheet
+const Grow &growth(double w1, double h, double V0, double W)
+{
+    thread_local std::map<Key, Grow> memo;
+    Key key{std::round(w1 * 1e6) / 1e6, h, V0, W, NICKS};
+    if (Grow *g = memo_get(memo, key))
+        return *g;
+    if (memo.size() > 4000)
+        memo.clear();
+    Grow g;
+    double gro = 0;
+    for (int i = 0; i < NSTEP; i++) {
+        State st = state((i + 0.5) * W / NSTEP, h, V0);
+        double Kr, Ki;
+        K_of(st.r, w1 * st.lJ / st.V, Kr, Ki);
+        gro += Ki / st.lJ * W / NSTEP;
+        g.gs[i] = gro;
+        g.ds[i] = st.d;
+    }
+    return memo[key] = g;
+}
+
+// breakdown(): where the sheet breaks up, the mouth's acoustic displacement xi
+double breakdown(double w1, double h, double V0, double W, double xi, double gain)
+{
+    const Grow &g = growth(w1, h, V0, W);
+    double x0 = 0, a0 = 0;
+    for (int i = 0; i < NSTEP; i++) {
+        const double x = (i + 0.5) * W / NSTEP;
+        const double a = gain * xi * (std::cosh(std::min(g.gs[i], 30.0)) - 1.0) / (BREAK_AT * g.ds[i]);
+        if (a >= 1.0)
+            return x0 + (x - x0) * (1.0 - a0) / (a - a0);
+        x0 = x, a0 = a;
+    }
+    return W;
+}
+
+// natural_break(): where the sheet breaks up of itself (the e^N rule)
+double natural_break(double h, double V0, double W)
+{
+    thread_local std::map<Key, double> memo;
+    Key key{h, V0, W, NICKS};
+    if (double *r = memo_get(memo, key))
+        return *r;
+    double w[48], gro[48] = {0};
+    const double a = 0.25 * V0 / W, b = 4.0 * V0 / h;
+    for (int k = 0; k < 48; k++)
+        w[k] = 2 * PI_ * a * std::pow(b / a, k / 47.0);
+    double x0 = 0, a0 = 0, out = W;
+    for (int i = 0; i < NSTEP; i++) {
+        const double x = (i + 0.5) * W / NSTEP;
+        State st = state(x, h, V0);
+        double mx = -INFINITY;
+        for (int k = 0; k < 48; k++) {
+            double Kr, Ki;
+            K_of(st.r, w[k] * st.lJ / st.V, Kr, Ki);
+            gro[k] += Ki / st.lJ * W / NSTEP;
+            mx = std::max(mx, gro[k]);
+        }
+        const double av = mx / TRANS_N;
+        if (av >= 1.0) {
+            out = x0 + (x - x0) * (1.0 - a0) / (av - a0);
+            break;
+        }
+        x0 = x, a0 = av;
+    }
+    if (memo.size() > 4000)
+        memo.clear();
+    return memo[key] = out;
+}
+
+// march(): each angular frequency's growth exponent and phase from the flue to the lip, the jet there
+State march(const double *w, int n, double h, double V0, double W, double xb, double *gro, double *ph)
+{
+    std::fill(gro, gro + n, 0.0);
+    std::fill(ph, ph + n, 0.0);
+    for (int i = 0; i < NSTEP; i++) {
+        State st = state((i + 0.5) * W / NSTEP, h, V0, xb);
+        for (int k = 0; k < n; k++) {
+            double Kr, Ki;
+            K_of(st.r, w[k] * st.lJ / st.V, Kr, Ki);
+            gro[k] += Ki / st.lJ * W / NSTEP;
+            ph[k] += Kr / st.lJ * W / NSTEP;
+        }
+    }
+    for (int k = 0; k < n; k++)
+        ph[k] *= WAVE_SLOW * SLOW;
+    return state(W, h, V0, xb);
+}
+} // namespace jw
+
 // ---- fluepipe_sim.py ----
 const double JET_CP = 0.40, JET_MU = 0.40, JET_SPREAD = 0.05, JET_EXP_MAX = 5.0, ETA_SAT = 3.0, ALPHA_VC = 0.6;
 const double FOOT_RISE_S = 0.012, PALLET_GENTLE_S = 0.015, PALLET_SHARP_S = 0.004, LIP_THICK_M = 0.0005;
@@ -620,6 +853,8 @@ struct Geo {
     double a, B, W, h, p;
     NvFlueStop s;
     bool harm;          // a harmonic pipe at this pitch (fluepipe_sim's g["harm"])
+    int end;            // the pipe's end HERE (a chimney flute's basses plain stopped: chimney_from)
+    double lipt;        // the upper lip's thickness, m
 };
 // fluepipe_sim's VENT_*: a harmonic pipe's vent, at 4/9 of the body, ~1/10 its diameter
 const double VENT_AT = 4.0 / 9.0, VENT_DIAMETER = 0.10, VENT_WALL_M = 0.001;
@@ -629,11 +864,247 @@ double sat_of(const NvFlueStop &s)
     return s.sat < 0 ? ETA_SAT : s.sat;
 }
 
+// ---- THE CARRIED JET (fluepipe_sim JET_MODEL "carried") ----
+const double JET_WAVE_SAT = 1.0, JET_FLOW_G = 1.5, LIP_IN_JET = 0.9, LIP_SHARE = 0.8, JET_WAVE_G = 1.0;
+const double WINDWAY_MIN_M = 0.00025, VOICE_ISING_MAX = 1.6, NICKED_ISING = 2.4;
+const double BRIDGE_SLOW = 2.0, BRIDGE_ISING = 5.0, TAPER_ISING = 2.0, CUT_PHASE_MAX = 3.0, BRIDGE_ROLL = 0.0;
+// (JET_ROLL: steady()'s continuation in the roll moves it, on its thread)
+thread_local double t_jet_roll = 0.5;
+thread_local bool t_rolling = false;
+
+// float("%.3g" % x)
+double r3(double x)
+{
+    char b[40];
+    snprintf(b, sizeof b, "%.3g", x);
+    return strtod(b, nullptr);
+}
+
+double ising_limit(const NvFlueStop &s)
+{
+    double it = VOICE_ISING_MAX + (NICKED_ISING - VOICE_ISING_MAX) * s.nicks;
+    if (s.bridge != 0)
+        it = std::max(it, BRIDGE_ISING);
+    else if (s.end == NV_PS_CONICAL)
+        it = std::max(it, TAPER_ISING);
+    return it;
+}
+
+double bridge_slow(const NvFlueStop &s)
+{
+    return s.bridge == 0 ? 1.0 : s.bridge < 0 ? BRIDGE_SLOW : s.bridge;
+}
+
+// _cut_phase(): the fundamental's wave's phase at the lip, the pipe at rest
+double cut_phase(double h, double p, double W, double f0)
+{
+    const double u3 = r3(std::sqrt(2 * p / RHO));
+    const double xb = jw::natural_break(h, u3, W);
+    const double w = 2 * PI_ * f0;
+    double gro, ph;
+    jw::march(&w, 1, h, u3, W, xb, &gro, &ph);
+    return ph;
+}
+
+thread_local std::map<jw::Key, double> t_cutcap;
+
+// _late_wind(): the foot's pressure, at most p, at which the wave reaches the lip `late` rad after the flue
+double late_wind(double h, double p, double W, double f0, double late)
+{
+    jw::Key key{-1.0, h, p, W, f0, late, jw::NICKS, jw::SLOW};
+    if (double *r = jw::memo_get(t_cutcap, key))
+        return *r;
+    double r = p;
+    if (cut_phase(h, p, W, f0) < late) {
+        double lo = 0.02 * p, hi = p;
+        for (int i = 0; i < 40; i++) {
+            const double mid = 0.5 * (lo + hi);
+            (cut_phase(h, mid, W, f0) < late ? hi : lo) = mid;
+        }
+        r = hi;
+    }
+    return t_cutcap[key] = r;
+}
+
+// _cut_cap(): the highest cut-up, at most W, whose jet brings the wave to the lip within cap
+double cut_cap(double h, double p, double W, double f0, double cap)
+{
+    jw::Key key{h, p, W, f0, cap, jw::NICKS, jw::SLOW};
+    if (double *r = jw::memo_get(t_cutcap, key))
+        return *r;
+    if (t_cutcap.size() > 4000)
+        t_cutcap.clear();
+    double r = W;
+    if (cut_phase(h, p, W, f0) > cap) {
+        double lo = 0.05 * W, hi = W;
+        for (int i = 0; i < 40; i++) {
+            const double mid = 0.5 * (lo + hi);
+            (cut_phase(h, p, mid, f0) > cap ? hi : lo) = mid;
+        }
+        r = lo;
+    }
+    return t_cutcap[key] = r;
+}
+
+struct March {
+    vd gro, ph;
+    double dlip;
+};
+// jet_march(): jetwave.march's (growth, phase, shear thickness at the lip), remembered; xb < 0: the sheet whole
+const March &jet_march(const double *mw, int n, double h, double uj, double W, double xb)
+{
+    thread_local std::map<jw::Key, March> memo;
+    const double u3 = r3(uj);
+    jw::Key key{(double)n, std::round(mw[0] * 1e6) / 1e6, h, u3, W, xb, jw::NICKS, jw::SLOW};
+    if (March *r = jw::memo_get(memo, key))
+        return *r;
+    if (memo.size() > 4000)
+        memo.clear();
+    March m;
+    m.gro.resize(n), m.ph.resize(n);
+    m.dlip = jw::march(mw, n, h, u3, W, xb, m.gro.data(), m.ph.data()).d;
+    return memo[key] = m;
+}
+
+// jet_break(): where the sheet breaks up, the mouth's acoustic velocity's fundamental v1
+double jet_break(cx v1, double w, double h, double uj, double W)
+{
+    const double u3 = r3(uj);
+    return std::min(jw::breakdown(w, h, u3, W, std::abs(v1) / w, JET_WAVE_G), jw::natural_break(h, u3, W));
+}
+
+// lip_edge_flow(), added into q x wt: the profile the march leaves at the lip, switched by the lip's edge
+void lip_edge_flow(const double *eta, int n, double shift, double y0, double B, double uj, double h, double W,
+                   double xb, double roll, double wt, double *q)
+{
+    jw::State st = jw::state(W, h, r3(uj), xb);
+    double V = st.V, l = st.l, d = st.d;
+    const double lip = LIP_IN_JET * LIP_SHARE * (y0 / h) * (l + d);
+    roll *= t_jet_roll;
+    if (roll != 0 && n > 1) {
+        // the jet rolled up by its own swing: its shear layers wider by the swing's amplitude, its momentum kept
+        double mu = 0, var = 0;
+        for (int i = 0; i < n; i++)
+            mu += eta[i];
+        mu /= n;
+        for (int i = 0; i < n; i++)
+            var += (eta[i] - mu) * (eta[i] - mu);
+        const double sd = std::sqrt(var / n);
+        const double d2 = std::sqrt(d * d + (roll * std::sqrt(2.0) * sd) * (roll * std::sqrt(2.0) * sd));
+        V = V * std::sqrt((l + d) / (l + d2));
+        d = d2;
+    }
+    const double t = std::tanh(l / d);
+    auto lc = [](double a) {
+        a = std::fabs(a);
+        return a + std::log1p(std::exp(-2 * a));
+    };
+    for (int i = 0; i < n; i++) {
+        const double x = eta[i] + shift - lip;
+        q[i] += wt * JET_FLOW_G * B * V * (d / (2 * t) * (lc((x + l) / d) - lc((x - l) / d)) + l / t);
+    }
+}
+
+// lip_flow(): a thick lip's face divides the sheet across it (three Gauss points); a thin one is an edge
+void lip_flow(const double *eta, int n, double y0, double B, double uj, double h, double W, double xb,
+              double roll, double lipt, double *q)
+{
+    std::fill(q, q + n, 0.0);
+    if (lipt < 1e-3) {
+        lip_edge_flow(eta, n, 0.0, y0, B, uj, h, W, xb, roll, 1.0, q);
+        return;
+    }
+    const double gx[3] = {-0.7745966692, 0.0, 0.7745966692}, gw[3] = {5 / 18.0, 8 / 18.0, 5 / 18.0};
+    for (int k = 0; k < 3; k++)
+        lip_edge_flow(eta, n, gx[k] * lipt / 2, y0, B, uj, h, W, xb, roll, gw[k], q);
+}
+
+// jet_eta(): the jet's deflection at the lip, harmonic by harmonic, from the flue's acoustic velocity's
+// harmonics -- carried by the mouth's own air, its instability's wave grown on top and held by the longer ones
+void jet_eta(const cx *vh, int nh, double w, double h, double uj, double W, double xb, cx *eh)
+{
+    vd mw(nh);
+    for (int k = 0; k < nh; k++)
+        mw[k] = (k + 1) * w;
+    const March &mr = jet_march(mw.data(), nh, h, uj, W, xb);
+    const double c = JET_WAVE_SAT * mr.dlip;
+    double cum = 0;
+    for (int k = 0; k < nh; k++) {
+        const cx xi = vh[k] / (J * mw[k]);
+        const cx e = std::exp(-J * mr.ph[k]);
+        const cx wave = JET_WAVE_G * xi * (std::cosh(std::min(mr.gro[k], 30.0)) - 1.0) * e;
+        cum += std::norm(wave);
+        const double a = 2 * std::sqrt(cum) + 1e-30;
+        eh[k] = xi * (1.0 - e) - wave * (c * std::tanh(a / c) / a);
+    }
+}
+
+double roll_of(const NvFlueStop &s)
+{
+    return s.roll_own ? s.roll : (s.bridge != 0 ? BRIDGE_ROLL : 1.0);
+}
+
 Geo geometry(const NvFlueStop &s, double f0, bool voice_lower, bool toe)
 {
+    if (s.jet) {
+        jw::NICKS = s.nicks;            // (the pipe being solved: its jet's state is jetwave's)
+        jw::SLOW = bridge_slow(s);
+    }
     double semis = 12 * std::log2(f0 / 65.406);
-    double d = s.d_c * std::pow(0.5, semis / s.halve);
+    double d;
+    if (s.n_line >= 2) {
+        // a STRAIGHT-LINE scale (Dom Bédos' diapason): the diameter linear in the pipe's length between the
+        // pipes he gives, largest first, the line carried on past them
+        int i = s.n_line - 2;
+        for (int j = 0; j < s.n_line - 1; j++)
+            if (f0 <= s.line_hz[j + 1]) {
+                i = j;
+                break;
+            }
+        const double da = s.line_d[i], fa = s.line_hz[i], db = s.line_d[i + 1], fb = s.line_hz[i + 1];
+        d = db + (da - db) * (1.0 / f0 - 1.0 / fb) / (1.0 / fa - 1.0 / fb);
+        d = std::max(d, s.d_min > 0 ? s.d_min : 0.6 * s.line_d[s.n_line - 1]);
+    } else {
+        d = s.d_c * std::pow(0.5, semis / s.halve);
+    }
     double a = d / 2, B = s.mouth * PI_ * d, W = s.cutup * B, h = s.flue * d;
+    if (s.n_ww > 0) {
+        // the pipe maker's windway, the widest the voicer starts from
+        double hm = s.ww_m[s.n_ww - 1];
+        for (int k = 0; k < s.n_ww; k++)
+            if (f0 <= s.ww_hz[k]) {
+                hm = s.ww_m[k];
+                break;
+            }
+        h = std::min(h, hm);
+    }
+    const int end = s.end == NV_PS_CHIMNEY && f0 < s.chimney_from ? NV_PS_STOPPED : s.end;
+    if (s.jet) {
+        // the voicer's pipe: its windway never thinner than he can cut it, its cut-up the stop's share of the
+        // mouth at every key but no higher than the full wind's jet can cross in time, its toe closed where
+        // it would overblow
+        h = std::max(h, s.windway_min > 0 ? s.windway_min : WINDWAY_MIN_M);
+        double p = s.pressure;
+        const double late = s.jet_phase > 0 ? s.jet_phase : 0.0;
+        const double wcap = cut_cap(h, p, W, f0, late > 0 ? late : CUT_PHASE_MAX);
+        if (wcap < W) {
+            W = wcap;
+            toe = false;
+        } else if (late > 0 && toe) {
+            p = late_wind(h, p, W, f0, late);
+            toe = false;
+        }
+        if (toe) {
+            const double i0 = std::sqrt(2 * p * h / (RHO * W * W * W)) / f0;
+            const double it = s.ising > 0 ? s.ising : ising_limit(s);
+            if (i0 > it)
+                p = p * (it / i0) * (it / i0);
+        }
+        if (f0 >= s.mouths_from)
+            B = B * (s.mouths > 0 ? s.mouths : 1.0);
+        const bool harm = s.harmonic_from > 0 && f0 >= s.harmonic_from && s.end == NV_PS_OPEN;
+        return Geo{a, B, W, h, p, s, harm, end, std::max(LIP_THICK_M, s.lip * W)};
+    }
     if (voice_lower) {
         Geo ref = geometry(s, VOICE_REF_HZ, false, false);
         if (ref.W * VOICE_REF_HZ / f0 < W) {
@@ -659,7 +1130,7 @@ Geo geometry(const NvFlueStop &s, double f0, bool voice_lower, bool toe)
     if (f0 >= s.mouths_from)
         B = B * (s.mouths > 0 ? s.mouths : 1.0);   // (two mouths: twice the jet, each its own cut-up; from mouths_from)
     const bool harm = s.harmonic_from > 0 && f0 >= s.harmonic_from && s.end == NV_PS_OPEN;
-    return Geo{a, B, W, h, p, s, harm};
+    return Geo{a, B, W, h, p, s, harm, end, LIP_THICK_M};
 }
 
 // (the balance's: the voicer's toe open -- fluepipe_sim.VOICE_ISING False -- on this thread)
@@ -673,7 +1144,7 @@ Geo geometry(const NvFlueStop &s, double f0)
 void sections(const Geo &g, double L, std::vector<Sec> &secs, End &end)
 {
     bool wood = g.s.wood != 0;
-    switch (g.s.end) {
+    switch (g.end) {
     case NV_PS_CONICAL:
         secs = cone(L, g.a, g.a * (g.s.taper > 0 ? g.s.taper : 0.5), wood);
         end = End{0, 0, 0};
@@ -702,11 +1173,33 @@ void sections(const Geo &g, double L, std::vector<Sec> &secs, End &end)
     }
 }
 
-// the mouth's own radiation and the lip's inertance
+// ears_mass(): the ears' and the beard's air mass, from how the flow spreads outside the mouth
+double ears_mass(const Geo &g)
+{
+    const double B = g.B, W = g.W, e = g.s.ears * B, eb = g.s.beard * B;
+    double m = 0.0;
+    if (e > B / 2)
+        m += RHO / (PI_ * B) * (std::log(2 * e / B) - (1 - B / (2 * e)));
+    if (eb > W / 2)
+        m += RHO / (PI_ * B) * std::log(std::min(eb, std::max(B / 2, e)) / (W / 2));
+    return m;
+}
+
+// mouth_mass(): the mouth's whole air mass (Ingerslev & Frobenius), the carried jet's only
+double mouth_mass(const Geo &g)
+{
+    if (!g.s.jet)
+        return 0.0;
+    const double a = g.a, Sm = g.B * g.W, Sp = PI_ * a * a;
+    const double d_now = (0.6133 * std::sqrt(Sm / PI_) + LIP_THICK_M) * Sp / Sm;
+    return RHO * std::max(2.3 * a * a / std::sqrt(Sm) - d_now, 0.0) / Sp + ears_mass(g);
+}
+
+// the mouth's own radiation, the lip's inertance and (the carried jet's) the mouth's air mass
 inline cx mouth_z(const Geo &g, double f)
 {
     double w = 2 * PI_ * f, Sm = g.B * g.W, am = std::sqrt(Sm / PI_);
-    return radiation(w, am) + J * w * RHO * LIP_THICK_M / Sm;
+    return radiation(w, am) + J * w * (RHO * g.lipt / Sm + mouth_mass(g));
 }
 
 vc loop_admittance(const Geo &g, double L, const vd &f)
@@ -755,7 +1248,7 @@ cx end_ratio(const std::vector<Sec> &secs, const End &end, double f)
 
 double tuned_length(const Geo &g, double f0)
 {
-    bool closed = g.s.end == NV_PS_STOPPED || g.s.end == NV_PS_CHIMNEY;
+    bool closed = g.end == NV_PS_STOPPED || g.end == NV_PS_CHIMNEY;
     double L = C / (2 * f0) * (closed ? 0.5 : 1.0) * (g.harm ? 2.0 : 1.0);
     for (int it = 0; it < 6; it++) {
         vd f = linspace(0.7 * f0, 1.3 * f0, 3000);
@@ -767,7 +1260,7 @@ double tuned_length(const Geo &g, double f0)
             f = linspace(0.4 * f0, 0.7 * f0, 3000);
             md = modes(f, loop_admittance(g, L, f), 1);
         }
-        if (md.empty() && g.s.end == NV_PS_CHIMNEY) {
+        if (md.empty() && g.end == NV_PS_CHIMNEY) {
             // (a half-covered pipe's first mode can start beyond the window: the Flauto d'Amore's
             //  pierced stopper puts it at 1.32 f0 on the stopped length below tenor F#, where the
             //  search gave up and left the pipe tuned that much sharp -- look above it once;
@@ -821,13 +1314,94 @@ struct Steady {
     // (fluepipe_sim.sounding: the fundamental's flow over SPEAKS_REL of the cold start's swing)
     bool sounding() const
     {
-        return !Q.empty() && std::abs(Q[0]) > 1e-9 &&
+        return !Q.empty() && (std::abs(Q[0]) > 1e-9 || g.s.jet) &&
                std::abs(Q[0]) > SPEAKS_REL * 0.3 * std::sqrt(2 * g.p / RHO) * g.B * g.W;
     }
 };
 
-// steady(): the steady tone by harmonic balance
-Steady flue_steady(const NvFlueStop &s, double f0, double pressure, const vd *guess, int nh = NH, int npts = 512)
+Steady flue_steady_core(const NvFlueStop &s, double f0, double pressure, const vd *guess, int nh, int npts);
+
+// steady(): the steady tone by harmonic balance. The carried jet's, cold, is reached by continuation
+// (fluepipe_sim.steady): in the roll, in a bridged pipe's wind, in a late jet's phase, in the harmonics
+Steady flue_steady(const NvFlueStop &s, double f0, double pressure, const vd *guess, int nh = NH, int npts = 512,
+                   bool stepping = false)
+{
+    const bool cold = s.jet && !guess;
+    if (cold && t_jet_roll != 0 && !t_rolling) {
+        const double full = t_jet_roll;
+        Steady r;
+        bool have = false;
+        t_rolling = true;
+        for (double k : {0.0, 0.25, 0.5, 0.75, 1.0}) {
+            t_jet_roll = full * k;
+            Steady r1 = flue_steady(s, f0, pressure, have ? &r.x : nullptr, nh, npts, stepping);
+            if (have && !r1.sounding() && r.sounding())
+                r1 = flue_steady(s, f0, pressure, nullptr, nh, npts, stepping);    // (lost on the way: cold at this roll)
+            r = r1;
+            have = true;
+        }
+        t_jet_roll = full;
+        t_rolling = false;
+        return r;
+    }
+    if (cold && s.bridge != 0 && !(s.ising > 0)) {
+        NvFlueStop bare = s;
+        bare.bridge = 0;
+        const double top = ising_limit(s), lo = std::min(ising_limit(bare), top);
+        Steady r;
+        bool have = false;
+        for (int k = 0; k < 5; k++) {
+            NvFlueStop st = s;
+            st.ising = lo + (top - lo) * k / 4.0;
+            r = flue_steady(st, f0, pressure, have && r.sounding() ? &r.x : nullptr, nh, npts, stepping);
+            have = true;
+        }
+        r.g.s = s;
+        return r;
+    }
+    if (cold && s.jet_phase > CUT_PHASE_MAX && !stepping) {
+        const int n = std::max(2, (int)std::ceil((s.jet_phase - CUT_PHASE_MAX) / 0.2) + 1);
+        Steady r;
+        bool have = false;
+        for (int k = 0; k < n; k++) {
+            NvFlueStop st = s;
+            st.jet_phase = CUT_PHASE_MAX + (s.jet_phase - CUT_PHASE_MAX) * k / (n - 1.0);
+            r = flue_steady(st, f0, pressure, have ? &r.x : nullptr, nh, npts, true);
+            have = true;
+        }
+        r.g.s = s;
+        return r;
+    }
+    if (cold && nh > 1) {
+        // found on its fundamental alone, then the harmonics let in a few at a time
+        Steady r;
+        bool have = false;
+        std::vector<int> ns;
+        for (int k : {1, 3, 8, 16})
+            if (k < nh)
+                ns.push_back(k);
+        ns.push_back(nh);
+        for (int n : ns) {
+            if (!have) {
+                r = flue_steady(s, f0, pressure, nullptr, n, npts, stepping);
+                have = true;
+                continue;
+            }
+            const int n0 = ((int)r.x.size() + 1) / 2;
+            vd gs(2 * n, 0.0);
+            for (int i = 0; i < n0; i++)
+                gs[i] = r.x[i];
+            for (int i = 0; i < n0 - 1; i++)
+                gs[n + i] = r.x[n0 + i];
+            gs[2 * n - 1] = r.x.back();
+            r = flue_steady(s, f0, pressure, &gs, n, npts, stepping);
+        }
+        return r;
+    }
+    return flue_steady_core(s, f0, pressure, guess, nh, npts);
+}
+
+Steady flue_steady_core(const NvFlueStop &s, double f0, double pressure, const vd *guess, int nh, int npts)
 {
     Geo g = geometry(s, f0);
     if (pressure > 0)
@@ -843,7 +1417,9 @@ Steady flue_steady(const NvFlueStop &s, double f0, double pressure, const vd *gu
     double kv = 0.5 * RHO / ((ALPHA_VC * Sm) * (ALPHA_VC * Sm));
     double jg = h / uj * std::exp(std::min(JET_MU / h * W, JET_EXP_MAX));
     double tau = W / (JET_CP * uj);
-    double sat = sat_of(s);
+    double sat = s.jet ? 0.0 : sat_of(s);
+    const bool carried = s.jet != 0;
+    const double roll = roll_of(s);
     Fft fft(npts);
     vc Q(nh), v(nh), eh(nh), qh(nh), lh(nh), work(npts);
     vd eta(npts), qin(npts), vt(npts), loss(npts);
@@ -852,11 +1428,16 @@ Steady flue_steady(const NvFlueStop &s, double f0, double pressure, const vd *gu
             Q[k] = cx(x[k], k ? x[nh + k - 1] : 0.0);
         double fr = x[2 * nh - 1], w = 2 * PI_ * fr;
         double a2 = 0;
-        for (int k = 0; k < nh; k++) {
+        for (int k = 0; k < nh; k++)
             v[k] = Q[k] / Sm;
-            eh[k] = jg * v[k] * std::exp(-J * ((k + 1) * w * tau));
-            a2 += std::norm(eh[k]);
-        }
+        const double xb = carried ? jet_break(v[0], w, h, uj, W) : -1.0;
+        if (carried)
+            jet_eta(v.data(), nh, w, h, uj, W, xb, eh.data());
+        else
+            for (int k = 0; k < nh; k++) {
+                eh[k] = jg * v[k] * std::exp(-J * ((k + 1) * w * tau));
+                a2 += std::norm(eh[k]);
+            }
         if (sat) {
             double a1 = 2 * std::sqrt(a2) + 1e-30;
             double sc = sat * b * std::tanh(a1 / (sat * b)) / a1;
@@ -864,8 +1445,11 @@ Steady flue_steady(const NvFlueStop &s, double f0, double pressure, const vd *gu
                 e *= sc;
         }
         fft.synth(eh.data(), nh, eta.data(), work.data());
-        for (int i = 0; i < npts; i++)
-            qin[i] = B * b * uj * (1 + std::tanh((eta[i] - y0) / b));
+        if (carried)
+            lip_flow(eta.data(), npts, y0, B, uj, h, W, xb, roll, g.lipt, qin.data());
+        else
+            for (int i = 0; i < npts; i++)
+                qin[i] = B * b * uj * (1 + std::tanh((eta[i] - y0) / b));
         fft.synth(v.data(), nh, vt.data(), work.data());
         for (int i = 0; i < npts; i++)
             loss[i] = kv * (vt[i] * Sm) * std::fabs(vt[i] * Sm);
@@ -937,7 +1521,15 @@ vd flue_morph(const NvFlueStop &to, const NvFlueStop &from, double f0, int steps
         mid.offset = from.offset + (to.offset - from.offset) * t;
         mid.halve = from.halve + (to.halve - from.halve) * t;
         Steady r = flue_steady(mid, f0, 0, x.empty() ? nullptr : &x);
-        x = r.x;
+        if (r.sounding())
+            x = r.x;
+        else
+            x.clear();
+    }
+    if (x.empty()) {
+        Steady r = flue_steady(to, f0, 0, nullptr);
+        if (r.sounding())
+            x = r.x;
     }
     return x;
 }
@@ -1152,7 +1744,14 @@ void flue_onset(const NvFlueStop &s, double f0, const Steady &st, double secs, v
     Fft fft(npts);
     vc work(npts), eh(nh), qh(nh), dj(nh), Z = Q, lh(nh), rvk(nh);
     vd xt(npts), qin(npts), lt(npts);
-    double sat = sat_of(s);
+    double sat = s.jet ? 0.0 : sat_of(s);
+    const bool carried = s.jet != 0;
+    const double roll = roll_of(s);
+    vc vh(nh), dj_lag;
+    vd mw(nh);
+    for (int k = 0; k < nh; k++)
+        mw[k] = (k + 1) * w;
+    double xb_now = -1.0;
     double q0_prev = 0.0;
     for (long i = 0; i < n; i++) {
         double t = (double)i * dt;
@@ -1179,10 +1778,17 @@ void flue_onset(const NvFlueStop &s, double f0, const Steady &st, double secs, v
             double uj = std::sqrt(2 * p / RHO), tau = W / (JET_CP * uj);
             double jg = h / uj * std::exp(std::min(JET_MU / h * W, JET_EXP_MAX));
             double a2 = 0;
-            for (int k = 0; k < nh; k++) {
-                eh[k] = jg * (Q[k] / Sm) * std::exp(-J * ((k + 1) * w * tau));
-                a2 += std::norm(eh[k]);
-            }
+            if (carried) {
+                // (the sheet's break to W / 256: the march is remembered by it)
+                xb_now = std::round(jet_break(Q[0] / Sm, w, h, uj, W) / W * 256.0) / 256.0 * W;
+                for (int k = 0; k < nh; k++)
+                    vh[k] = Q[k] / Sm;
+                jet_eta(vh.data(), nh, w, h, uj, W, xb_now, eh.data());
+            } else
+                for (int k = 0; k < nh; k++) {
+                    eh[k] = jg * (Q[k] / Sm) * std::exp(-J * ((k + 1) * w * tau));
+                    a2 += std::norm(eh[k]);
+                }
             if (sat) {
                 double a1 = 2 * std::sqrt(a2) + 1e-30;
                 double sc = sat * b * std::tanh(a1 / (sat * b)) / a1;
@@ -1190,14 +1796,29 @@ void flue_onset(const NvFlueStop &s, double f0, const Steady &st, double secs, v
                     e *= sc;
             }
             fft.synth(eh.data(), nh, xt.data(), work.data());
-            for (int j = 0; j < npts; j++)
-                qin[j] = B * b * uj * (1 + std::tanh((xt[j] - y0) / b));
+            if (carried)
+                lip_flow(xt.data(), npts, y0, B, uj, h, W, xb_now, roll, g.lipt, qin.data());
+            else
+                for (int j = 0; j < npts; j++)
+                    qin[j] = B * b * uj * (1 + std::tanh((xt[j] - y0) / b));
             for (int j = 0; j < npts; j++)
                 q0 += qin[j];
             q0 /= npts;
             fft.harm(qin.data(), nh, qh.data(), work.data());
             for (int k = 0; k < nh; k++)
                 dj[k] = J * ((k + 1) * w * kdrv) * qh[k];
+        }
+        if (carried) {
+            // THE JET'S OWN LAG: the drive at the lip is what left the flue a transit ago (fluepipe_sim.onset)
+            if (dj_lag.empty())
+                dj_lag = dj;
+            const double uj_now = std::sqrt(2 * std::max(p, 1.0) / RHO);
+            const double tau_j = jet_march(mw.data(), nh, h, uj_now, W, xb_now).ph[0] / w;
+            const double kk = 1.0 - std::exp(-dt / std::max(tau_j, dt));
+            for (int k = 0; k < nh; k++) {
+                dj_lag[k] = dj_lag[k] + (dj[k] - dj_lag[k]) * kk;
+                dj[k] = dj_lag[k];
+            }
         }
         // the jet's arrival: kdrv dQ0/dt rings each mode (fluepipe_sim ONSET_PULSE)
         double u = kdrv * (q0 - q0_prev) / dt;
@@ -1628,7 +2249,7 @@ static double ps_carry(double at_hz, double halve)
 
 void nv_ps_compose_flue(const NvFluePipe *p, const NvRankScale *r, double pressure, NvFlueStop *o)
 {
-    const double k = ps_carry(p->at_hz, r->halve);
+    const double k = p->d > 0 ? ps_carry(p->at_hz, r->halve) : 1.0;     // (no diameter: a straight-line scale's, nothing to carry)
     *o = NvFlueStop{};
     o->d_c = k != 1.0 ? p->d * k : p->d;
     o->halve = r->halve;
@@ -1649,6 +2270,25 @@ void nv_ps_compose_flue(const NvFluePipe *p, const NvRankScale *r, double pressu
     o->mouths = p->mouths;
     o->vent = p->vent;
     o->mouths_from = r->mouths_from;
+    o->jet = p->jet;
+    o->nicks = p->nicks;
+    o->bridge = p->bridge;
+    o->roll_own = p->roll_own;
+    o->roll = p->roll;
+    o->ising = p->ising;
+    o->windway_min = p->windway_min;
+    o->jet_phase = p->jet_phase;
+    o->lip = p->lip;
+    o->ears = p->ears;
+    o->beard = p->beard;
+    o->chimney_from = r->chimney_from;
+    o->d_min = r->d_min;
+    o->n_line = r->n_line;
+    o->n_ww = r->n_ww;
+    for (int i = 0; i < 4; i++)
+        o->line_d[i] = r->line_d[i], o->line_hz[i] = r->line_hz[i];
+    for (int i = 0; i < 3; i++)
+        o->ww_hz[i] = r->ww_hz[i], o->ww_m[i] = r->ww_m[i];
 }
 
 void nv_ps_compose_reed(const NvReedPipe *p, const NvRankScale *r, double pressure, NvReedStop *o)
@@ -2083,7 +2723,9 @@ static int bake_flue2(const NvFlueStop *sp, double ratio, const double *anchors,
             vd tt;
             std::vector<vd> env;
             double fr;
-            flue_onset(s, f0, st, std::max(0.5, 60.0 / f0), tt, env, fr);
+            // (the carried jet's top pipes speak: the wind's rise and 250 periods there -- organ_bake.simulate)
+            const double osecs = s.jet ? std::min(std::max(0.5, 60.0 / f0), 0.08 + 250.0 / f0) : std::max(0.5, 60.0 / f0);
+            flue_onset(s, f0, st, osecs, tt, env, fr);
             SpeechFit sf = speech_fit(tt, env, fr, 3);
             if (sf.wobble > SETTLED_WOBBLE) {
                 if (std::getenv("NV_PS_DEBUG"))

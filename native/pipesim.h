@@ -31,6 +31,26 @@ typedef struct {
     double mouths;              // mouths (0: 1; 2 a Doppelflöte's)
     double vent;                // the vent's diameter over the pipe's (0: VENT_DIAMETER)
     double mouths_from;         // the mouths from this sounding Hz up (0: every pipe)
+    // ---- THE CARRIED JET (fluepipe_sim FLUE_JET=carried, examples/jetwave.py; 2026-12-06): jet 1 the
+    // jet marched from the flue and carried across the mouth, the pipe voiced by its own rules; 0 the organ
+    // as built (the fields below then unread, but chimney_from)
+    int jet;
+    double nicks;               // the windway's nicking, 0 smooth .. 1 nicked
+    double bridge;              // a harmonic bridge: 0 none, <0 BRIDGE_SLOW, else its own factor
+    int roll_own;               // 1: `roll` is the stop's own share of JET_ROLL (else 1, 0 behind a bridge)
+    double roll;
+    double ising;               // the voicer's most wind as an Ising number (0: by its nicks, bridge, taper)
+    double windway_min;         // the thinnest windway, m (0: WINDWAY_MIN_M)
+    double jet_phase;           // a late jet, rad (0: none)
+    int flute;                  // (FLUTE_PHASE's, a trial's: unread while that is off)
+    double lip;                 // the upper lip's thickness over the cut-up (0: metal's)
+    double ears, beard;         // their projection over the mouth's width
+    double chimney_from;        // a chimney flute's basses plain stopped under this sounding Hz
+    double d_min;               // a straight-line scale's least diameter, m (0: 0.6 of its last pipe's)
+    int n_line;                 // a STRAIGHT-LINE SCALE (Dom Bédos): 2-4 pipes (d m, Hz), largest first; 0: d_c, halve
+    double line_d[4], line_hz[4];
+    int n_ww;                   // the pipe maker's widest windway by pitch: rows (longest pipe's Hz, m); 0: none
+    double ww_hz[3], ww_m[3];
 } NvFlueStop;
 
 // A reed stop's resonator and tongue (reedpipe_sim.STOPS): an inverted cone
@@ -61,6 +81,11 @@ typedef struct {
     int wood;
     double mouth, mouths, cutup, flue, offset, sat, vent;
     int morph;
+    // (the carried jet's: NvFlueStop's, the voicer's)
+    int jet;
+    double nicks, bridge;
+    int roll_own;
+    double roll, ising, windway_min, jet_phase, lip, ears, beard;
 } NvFluePipe;
 typedef struct {
     int form;                   // NV_PS_CONE, NV_PS_CYLINDER
@@ -73,6 +98,13 @@ typedef struct {
     double harmonic_from;       // sounding Hz a harmonic length starts (0: none)
     double mouths_from;         // (flue) sounding Hz the mouths start (0: every pipe)
     int voice_lower;            // (flue) the voicer's treble cut-up (1 as fluepipe_sim's default)
+    // (flue) a straight-line scale in place of the halving (the pipe's d then unread), the widest windways by
+    // pitch, a chimney flute's first chimneyed pipe: NvFlueStop's
+    double chimney_from, d_min;
+    int n_line;
+    double line_d[4], line_hz[4];
+    int n_ww;
+    double ww_hz[3], ww_m[3];
 } NvRankScale;
 void nv_ps_compose_flue(const NvFluePipe *pipe, const NvRankScale *rank, double pressure, NvFlueStop *out);
 void nv_ps_compose_reed(const NvReedPipe *pipe, const NvRankScale *rank, double pressure, NvReedStop *out);

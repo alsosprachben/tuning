@@ -37,7 +37,15 @@ class Flue(ctypes.Structure):
                 ("taper", ctypes.c_double), ("wood", ctypes.c_int), ("offset", ctypes.c_double),
                 ("sat", ctypes.c_double), ("voice_lower", ctypes.c_int), ("morph", ctypes.c_int),
                 ("harmonic_from", ctypes.c_double), ("mouths", ctypes.c_double), ("vent", ctypes.c_double),
-                ("mouths_from", ctypes.c_double)]
+                ("mouths_from", ctypes.c_double),
+                # (the carried jet's: pipesim.h)
+                ("jet", ctypes.c_int), ("nicks", ctypes.c_double), ("bridge", ctypes.c_double),
+                ("roll_own", ctypes.c_int), ("roll", ctypes.c_double), ("ising", ctypes.c_double),
+                ("windway_min", ctypes.c_double), ("jet_phase", ctypes.c_double), ("flute", ctypes.c_int),
+                ("lip", ctypes.c_double), ("ears", ctypes.c_double), ("beard", ctypes.c_double),
+                ("chimney_from", ctypes.c_double), ("d_min", ctypes.c_double),
+                ("n_line", ctypes.c_int), ("line_d", ctypes.c_double * 4), ("line_hz", ctypes.c_double * 4),
+                ("n_ww", ctypes.c_int), ("ww_hz", ctypes.c_double * 3), ("ww_m", ctypes.c_double * 3)]
 
 
 class Reed(ctypes.Structure):
@@ -66,7 +74,11 @@ class FluePipe(ctypes.Structure):
                 ("chim_l", ctypes.c_double), ("chim_r", ctypes.c_double), ("taper", ctypes.c_double),
                 ("wood", ctypes.c_int), ("mouth", ctypes.c_double), ("mouths", ctypes.c_double),
                 ("cutup", ctypes.c_double), ("flue", ctypes.c_double), ("offset", ctypes.c_double),
-                ("sat", ctypes.c_double), ("vent", ctypes.c_double), ("morph", ctypes.c_int)]
+                ("sat", ctypes.c_double), ("vent", ctypes.c_double), ("morph", ctypes.c_int),
+                ("jet", ctypes.c_int), ("nicks", ctypes.c_double), ("bridge", ctypes.c_double),
+                ("roll_own", ctypes.c_int), ("roll", ctypes.c_double), ("ising", ctypes.c_double),
+                ("windway_min", ctypes.c_double), ("jet_phase", ctypes.c_double), ("lip", ctypes.c_double),
+                ("ears", ctypes.c_double), ("beard", ctypes.c_double)]
 
 
 class ReedPipe(ctypes.Structure):
@@ -79,18 +91,37 @@ class ReedPipe(ctypes.Structure):
 
 class RankScale(ctypes.Structure):
     _fields_ = [("halve", ctypes.c_double), ("harmonic_from", ctypes.c_double), ("mouths_from", ctypes.c_double),
-                ("voice_lower", ctypes.c_int)]
+                ("voice_lower", ctypes.c_int),
+                ("chimney_from", ctypes.c_double), ("d_min", ctypes.c_double),
+                ("n_line", ctypes.c_int), ("line_d", ctypes.c_double * 4), ("line_hz", ctypes.c_double * 4),
+                ("n_ww", ctypes.c_int), ("ww_hz", ctypes.c_double * 3), ("ww_m", ctypes.c_double * 3)]
 
 
 def flue_of(d):
     """fluepipe_sim.STOPS' dict as the C struct"""
+    import fluepipe_sim as F
     cl, cr = d.get("chimney", (0.0, 0.0))
-    return Flue(d_c=d["d_c"], halve=d["halve"], mouth=d["mouth"], cutup=d["cutup"], flue=d["flue"],
-                pressure=d["pressure"], end=ENDS[d["end"]], chim_l=cl, chim_r=cr, taper=d.get("taper", 0.0),
-                wood=int(bool(d.get("wood", False))), offset=d.get("offset", 0.1),
-                sat=d.get("sat", -1.0), voice_lower=int(d.get("voice_lower", True)), morph=int(bool(d.get("morph"))),
-                harmonic_from=d.get("harmonic_from", 0.0), mouths=d.get("mouths", 0.0), vent=d.get("vent", 0.0),
-                mouths_from=d.get("mouths_from", 0.0))
+    b = d.get("bridge")
+    line = d.get("d_line", ())
+    ww = d.get("windway_max", ())
+    f = Flue(d_c=d.get("d_c", 0.0), halve=d.get("halve", 0.0), mouth=d["mouth"], cutup=d["cutup"], flue=d["flue"],
+             pressure=d["pressure"], end=ENDS[d["end"]], chim_l=cl, chim_r=cr, taper=d.get("taper", 0.0),
+             wood=int(bool(d.get("wood", False))), offset=d.get("offset", 0.1),
+             sat=d.get("sat", -1.0), voice_lower=int(d.get("voice_lower", True)), morph=int(bool(d.get("morph"))),
+             harmonic_from=d.get("harmonic_from", 0.0), mouths=d.get("mouths", 0.0), vent=d.get("vent", 0.0),
+             mouths_from=d.get("mouths_from", 0.0),
+             jet=int(F.JET_MODEL == "carried"), nicks=float(d.get("nicks", 0.0)),
+             bridge=0.0 if not b else (-1.0 if b is True else float(b)),
+             roll_own=int("roll" in d), roll=float(d.get("roll", 0.0)), ising=float(d.get("ising", 0.0)),
+             windway_min=float(d.get("windway_min", 0.0)), jet_phase=float(d.get("jet_phase") or 0.0),
+             flute=int(bool(d.get("flute"))), lip=float(d.get("lip", 0.0)), ears=float(d.get("ears", 0.0)),
+             beard=float(d.get("beard", 0.0)), chimney_from=float(d.get("chimney_from", 0.0)),
+             d_min=float(d.get("d_min", 0.0)), n_line=len(line), n_ww=len(ww))
+    for i, (dd, hz) in enumerate(line):
+        f.line_d[i], f.line_hz[i] = dd, hz
+    for i, (hz, m) in enumerate(ww):
+        f.ww_hz[i], f.ww_m[i] = min(hz, 1e300), m
+    return f
 
 
 def reed_of(d):
@@ -105,11 +136,24 @@ def reed_of(d):
 def layers_of(lay):
     """pipe_layers' layers as the C structs (the flat structs' defaults: flue_of's, reed_of's)"""
     p, r, c = lay["pipe"], lay["rank"], lay["chest"]
-    rank = RankScale(halve=r["halve"], harmonic_from=r.get("harmonic_from", 0.0),
-                     mouths_from=r.get("mouths_from", 0.0), voice_lower=int(r.get("voice_lower", True)))
+    line, ww = r.get("d_line", ()), r.get("windway_max", ())
+    rank = RankScale(halve=r.get("halve", 0.0), harmonic_from=r.get("harmonic_from", 0.0),
+                     mouths_from=r.get("mouths_from", 0.0), voice_lower=int(r.get("voice_lower", True)),
+                     chimney_from=r.get("chimney_from", 0.0), d_min=r.get("d_min", 0.0), n_line=len(line), n_ww=len(ww))
+    for i, (dd, hz) in enumerate(line):
+        rank.line_d[i], rank.line_hz[i] = dd, hz
+    for i, (hz, m) in enumerate(ww):
+        rank.ww_hz[i], rank.ww_m[i] = hz, m
     if lay["kind"] == "flue":
+        import fluepipe_sim as F
         cl, cr = p.get("chimney", (0.0, 0.0))
-        pipe = FluePipe(at_hz=p["at_hz"], d=p["d"], end=ENDS[p["end"]], chim_l=cl, chim_r=cr,
+        b = p.get("bridge")
+        pipe = FluePipe(at_hz=p["at_hz"], d=p.get("d", 0.0), end=ENDS[p["end"]], chim_l=cl, chim_r=cr,
+                        jet=int(p.get("jet", F.JET_MODEL) == "carried"), nicks=float(p.get("nicks", 0.0)),
+                        bridge=0.0 if not b else (-1.0 if b is True else float(b)), roll_own=int("roll" in p),
+                        roll=float(p.get("roll", 0.0)), ising=float(p.get("ising", 0.0)),
+                        windway_min=float(p.get("windway_min", 0.0)), jet_phase=float(p.get("jet_phase") or 0.0),
+                        lip=float(p.get("lip", 0.0)), ears=float(p.get("ears", 0.0)), beard=float(p.get("beard", 0.0)),
                         taper=p.get("taper", 0.0), wood=int(bool(p.get("wood", False))), mouth=p["mouth"],
                         mouths=p.get("mouths", 0.0), cutup=p["cutup"], flue=p["flue"], offset=p.get("offset", 0.1),
                         sat=p.get("sat", -1.0), vent=p.get("vent", 0.0), morph=int(bool(p.get("morph"))))
@@ -433,9 +477,24 @@ def pieces(L):
              "waldflute harmonic": dict(F.STOPS["waldflute"], harmonic_from=200.0),
              "waldflute two mouths": dict(F.STOPS["waldflute"], mouths=2),
              "dolce inverted": dict(F.STOPS["principal"], end="conical", taper=1.26)}
-    for stop, key in (("principal", 60), ("principal", 48), ("principal", 36), ("gedakt", 48), ("gedakt", 60),
-                      ("rohrflute", 72), ("waldflute", 60), ("principal harmonic", 72), ("waldflute harmonic", 60),
-                      ("waldflute two mouths", 60), ("dolce inverted", 60)):
+    cases = (("principal", 60), ("principal", 48), ("principal", 36), ("gedakt", 48), ("gedakt", 60),
+             ("rohrflute", 72), ("waldflute", 60), ("principal harmonic", 72), ("waldflute harmonic", 60),
+             ("waldflute two mouths", 60), ("dolce inverted", 60))
+    if F.JET_MODEL == "carried":
+        # THE CARRIED JET (FLUE_JET=carried): the French organ's pipes (Dom Bédos' lines, windways, chimneys,
+        # wooden basses) and Audsley's with the voicer's parts -- nicks, a bridge, a thick lip, ears, a taper
+        forms = dict(F.bedos_stops())
+        forms.update({"principal nicked": dict(F.STOPS["principal"], nicks=1.0),
+                      "gamba bridged": dict(F.STOPS["gamba"], nicks=1.0, morph=False),
+                      "gedakt thick lip": dict(F.STOPS["gedakt"], lip=0.3),
+                      "principal eared": dict(F.STOPS["principal"], ears=0.8, beard=0.4)})
+        cases = (("principal", 60), ("principal", 36), ("principal", 96), ("gedakt", 60), ("rohrflute", 72),
+                 ("dolce inverted", 60), ("principal nicked", 48), ("gamba bridged", 48), ("gedakt thick lip", 60),
+                 ("principal eared", 60), ("sg_go_montre8", 60), ("sg_go_montre8", 36), ("sg_go_bourdon8", 38),
+                 ("sg_go_bourdon8", 60), ("sg_go_quarte2", 84), ("sg_go_grandcornetvbourdon", 72),
+                 ("sg_pos_larigot113", 72), ("sg_ped_flute8", 36))
+        forms["dolce inverted"] = dict(F.STOPS["principal"], end="conical", taper=1.26)
+    for stop, key in cases:
         f0 = 440.0 * 2 ** ((key - 69) / 12)
         t = time.time()
         fr, db, lvl, info = F.steady(forms.get(stop, stop), f0)
@@ -450,6 +509,8 @@ def pieces(L):
              "%s key %d: %.2f Hz (py %.2f), level %.2f (py %.2f), worst h%d at %.2f of its tolerance; "
              "cost %.1e (py %.1e); %.2f s (py %.1f)" % (stop, key, o["fr"][0], fr, o["lvl"][0], lvl, at, miss,
                                                          o["cost"][0], info["cost"], tc, tp))
+    if F.JET_MODEL == "carried":
+        return          # (FLUE_JET=carried: the flue pieces only -- carried_pieces)
     print("a reed's tuned tone (the tongue in time)")
     for stop, key in (("trumpet", 48), ("cromorne", 60), ("oboe", 72), ("voxhumana", 60)):
         f0 = 440.0 * 2 ** ((key - 69) / 12)

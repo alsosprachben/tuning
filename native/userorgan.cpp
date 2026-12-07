@@ -1113,11 +1113,9 @@ sess::J rnum(double v) { return std::isfinite(v) ? sess::real(v) : sess::null();
 bool flue_pipe_of(const sess::J &p, NvFluePipe &o)
 {
     o = NvFluePipe{};
-    const sess::J *d = p.get("d");
-    if (!d)
-        return false;
+    const sess::J *d = p.get("d");          // (none: a straight-line scale's pipe, its diameters the rank's)
     o.at_hz = num(p.get("at_hz"), NV_PS_REF_HZ);
-    o.d = d->d();
+    o.d = d ? d->d() : 0.0;
     const sess::J *e = p.get("end");
     const std::string en = e && e->is(sess::J::STR) ? e->s : "open";
     o.end = en == "stopped" ? NV_PS_STOPPED : en == "chimney" ? NV_PS_CHIMNEY : en == "conical" ? NV_PS_CONICAL : NV_PS_OPEN;
@@ -1135,6 +1133,20 @@ bool flue_pipe_of(const sess::J &p, NvFluePipe &o)
     o.sat = num(p.get("sat"), -1.0);
     o.vent = num(p.get("vent"));
     o.morph = num(p.get("morph")) != 0.0;
+    // the carried jet's (pipe_layers FLUE "pipe"): the pipe's own model and the voicer's parts
+    const sess::J *jt = p.get("jet");
+    o.jet = jt && jt->is(sess::J::STR) && jt->s == "carried";
+    o.nicks = num(p.get("nicks"));
+    const sess::J *br = p.get("bridge");    // (true: the standing bridge; a number: the voicer's placing of it)
+    o.bridge = !br || br->is(sess::J::NUL) ? 0.0 : br->is(sess::J::BOOL) ? (br->b ? -1.0 : 0.0) : br->d();
+    o.roll_own = p.get("roll") != nullptr;
+    o.roll = num(p.get("roll"));
+    o.ising = num(p.get("ising"));
+    o.windway_min = num(p.get("windway_min"));
+    o.jet_phase = num(p.get("jet_phase"));
+    o.lip = num(p.get("lip"));
+    o.ears = num(p.get("ears"));
+    o.beard = num(p.get("beard"));
     return o.mouth > 0 && o.cutup > 0 && o.flue > 0;
 }
 
@@ -1165,6 +1177,22 @@ void rank_scale_of(const sess::J *r, NvRankScale &o)
     o.harmonic_from = r ? num(r->get("harmonic_from")) : 0.0;
     o.mouths_from = r ? num(r->get("mouths_from")) : 0.0;
     o.voice_lower = r ? num(r->get("voice_lower"), 1.0) != 0.0 : 1;
+    if (!r)
+        return;
+    o.chimney_from = num(r->get("chimney_from"));
+    o.d_min = num(r->get("d_min"));
+    if (const sess::J *ln = r->get("d_line"); ln && ln->is(sess::J::ARR))
+        for (const sess::J &pt : ln->a)
+            if (o.n_line < 4 && pt.is(sess::J::ARR) && pt.a.size() == 2) {
+                o.line_d[o.n_line] = pt.a[0].d();
+                o.line_hz[o.n_line++] = pt.a[1].d();
+            }
+    if (const sess::J *ww = r->get("windway_max"); ww && ww->is(sess::J::ARR))
+        for (const sess::J &pt : ww->a)
+            if (o.n_ww < 3 && pt.is(sess::J::ARR) && pt.a.size() == 2) {
+                o.ww_hz[o.n_ww] = pt.a[0].d();
+                o.ww_m[o.n_ww++] = pt.a[1].d();
+            }
 }
 
 // layers (pipe_layers: kind, pipe, rank, chest) as a flat flue stop; false where not a flue
@@ -1176,6 +1204,8 @@ bool flue_stop_of(const sess::J *lay, NvFlueStop &s)
     if (!pp || !flue_pipe_of(*pp, p))
         return false;
     rank_scale_of(lay->get("rank"), r);
+    if (!pp->get("d") && r.n_line < 2)
+        return false;                       // (a diameter or a line: one of them)
     const sess::J *ch = lay->get("chest");
     nv_ps_compose_flue(&p, &r, ch ? num(ch->get("pressure")) : num(lay->get("pressure")), &s);
     return true;
