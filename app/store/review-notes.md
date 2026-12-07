@@ -9,6 +9,17 @@
     or the LIBRARY card; the VOICE card changes the instrument's physical
     properties. A USB MIDI keyboard works too (any class-compliant one).
 
+    To see the organ builder: on the LIBRARY card choose a pipe organ
+    (program 19: the church organ, or its variations 40 and 41), open the
+    BUILDER card, press NEW ORGAN and name it, add a division on DIVISIONS,
+    choose a rank on RANKS and press ADD STOP. The organ is built on the
+    device; nothing is downloaded. The TUNING card's YOUR KEY page shows
+    the app's own family of tunings.
+
+    Bluetooth: the Setup card's BLUETOOTH MIDI button opens the system's
+    pairing sheet for wireless MIDI keyboards and adapters. That is the
+    app's only use of Bluetooth; nothing is sent anywhere else.
+
     The app is landscape only, on iPad and iPhone. It plays audio in the
     background so that a connected keyboard keeps sounding (UIBackgroundModes
     audio).

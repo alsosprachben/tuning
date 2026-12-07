@@ -28,7 +28,22 @@ Started 2026-11-30. [x] done, [ ] to do; who does it in brackets.
       kernel is compiled from its Metal source on the device, which the
       store allows (it is not downloaded code).
 
+- [x] Listing brought up to the app (2026-12-07): the three pipe organs
+      and the organ builder, the Clavitone Variants and natural tunings,
+      concert pitch, touch on the keys, drum sets, five languages; a sixth
+      screenshot (the Builder); review notes say how to reach the builder
+      and why the app asks for Bluetooth; privacy.md notes Bluetooth MIDI
+      and the user's own organs.
+
 ## Needs Ben
+
+- [ ] (Ben) Pair a real Bluetooth MIDI device once (the Setup card's
+      button): until then the listing does not claim Bluetooth, though the
+      app asks for the permission. Then add it to PLAY IT in listing.md.
+- [ ] (Ben) Read the listing's new wording: "limits that have been proved
+      mathematically" (the Variants' counts of pure thirds), and the three
+      organs' names ("after G. A. Audsley's design", "from Dom Bedos'
+      treatise of 1766").
 
 - [ ] (Ben) Join the Apple Developer Program (paid; the free Personal Team
       cannot distribute) and send the Team ID -- it replaces
@@ -60,4 +75,6 @@ Started 2026-11-30. [x] done, [ ] to do; who does it in brackets.
 - [ ] Screenshots: iPad 13" 2752 x 2064, iPhone 6.9" 2868 x 1320 (landscape),
       from the simulator with a scripted card tour (examples/nui_tour.py's
       states), captions per listing.md.
+- [ ] Repeat the no-network check (`nm -u`) on the release archives, now
+      that Bluetooth MIDI is in.
 - [ ] Submit for review with the notes; answer the age questionnaire (4+).

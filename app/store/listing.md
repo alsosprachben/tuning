@@ -1,4 +1,4 @@
-# Clavitone: App Store listing (draft, 2026-11-30)
+# Clavitone: App Store listing (draft, 2026-11-30; updated 2026-12-07)
 
 The text App Store Connect asks for, ready to paste. Limits are Apple's.
 Rule (licences.md L13): no other maker's name in the name, subtitle,
@@ -16,9 +16,11 @@ age questionnaire are Ben's (marked TO DECIDE).
 
 ## Promotional text (170; changeable without a review)
 
-    A whole sound module built from the physics of real instruments: pianos,
-    organs, winds, strings, choirs and drums, playable live and on every MIDI
-    file you own.
+    Instruments built from physics, not samples: pianos, three pipe organs
+    you can rebuild pipe by pipe, winds, strings, choirs and drums, tuned
+    the way the music asks.
+
+(164 characters.)
 
 ## Description (4000)
 
@@ -31,10 +33,12 @@ age questionnaire are Ben's (marked TO DECIDE).
     against recordings.
 
     PLAY IT
-    - Connect a USB MIDI keyboard, or play the on-screen keys and drum pads.
+    - Connect a USB MIDI keyboard, or play the on-screen keys and drum pads:
+      where you touch a key sets how hard it is struck, and a finger dragged
+      along the keys slides, bends or presses into the note.
     - Sixteen parts: layer and split instruments, each with its own level,
-      pan and effects.
-    - A drum sequencer with Euclidean patterns.
+      pan, effects and tuning.
+    - Drum pads, your own drum sets, and a sequencer with Euclidean patterns.
 
     EVERY FILE YOU OWN
     - Plays standard MIDI files across the whole General MIDI set of 128
@@ -48,16 +52,40 @@ age questionnaire are Ben's (marked TO DECIDE).
     technician would: a piano's hammer felt and lid, an electric piano's
     tine and pickup, a guitar's pick and string age, a brass player's
     mouthpiece and bore, a drum's heads and sticks, a harmonium's
-    reservoir, a choir's vowel and number of singers.
+    reservoir, a choir's vowel and number of singers. Keep your setting as
+    the instrument's default, or put it back.
 
-    ORGANS WITH WIND
-    Pipe organ stops built from pipe physics, a tonewheel organ's drawbars
-    and rotary speaker, a harmonium with its Expression, knee levers and
-    swell boxes -- each sharing its wind as the real instrument does.
+    THREE PIPE ORGANS, AND YOUR OWN
+    - A German church organ; an American concert organ after G. A.
+      Audsley's design, each keyboard a part of its own; and a French
+      classical organ built from Dom Bedos' treatise of 1766, with his
+      two tremblants and its Cornets.
+    - Every stop is made from its pipes' physics and shares the organ's
+      wind, as the real instrument does: draw more stops and the wind
+      gives.
+    - THE BUILDER: make an organ of your own. Shape a pipe (its scale,
+      mouth, cut-up, body; a reed's resonator and tongue), make a rank of
+      it, place it on a division's chest and wind pressure, and the app
+      voices it on your device. Start from any pipe, rank or division of
+      the three organs. Your organs are kept in a bank of their own, which
+      your MIDI files can call by bank select.
+    - A tonewheel organ's drawbars and rotary speaker, and a harmonium with
+      its Expression, knee levers and swell boxes.
 
     TUNING
-    Equal temperament or the historical temperaments; just tunings that
-    follow the harmony; each instrument's own natural tuning.
+    - Equal temperament, the historical temperaments, and just tunings
+      that follow the harmony.
+    - CLAVITONE VARIANTS: a family of tunings made of two chains of pure
+      fifths joined by one third. Choose your key and how wide that third
+      is; the card shows every key's third and fifth, and how many are
+      pure -- against limits that have been proved mathematically.
+    - Each instrument can keep its own natural tuning (a guitar's frets,
+      an organ's temperament, a piano's stretched octaves) while the rest
+      follow yours; each part can choose its own.
+    - One concert pitch for everything, from baroque 415 to modern 440 and
+      beyond.
+
+    In English, German, Spanish, French and Japanese.
 
     Designed by a musician, for players who want the instruments they know
     and the freedom to change them.
@@ -68,15 +96,20 @@ age questionnaire are Ben's (marked TO DECIDE).
     sounds were studied in building our models, and the named sounds of the
     MIDI standards a file asks for.
 
-(About 2,060 characters, under 4,000. Checked against the app: every claim is a card or
-a help page. Not claimed: Bluetooth MIDI -- the app has no pairing panel yet
-(CABTMIDICentralViewController); MPE; audio unit hosting.)
+(About 3,540 characters, under 4,000. Updated 2026-12-07 for the organ builder, the three
+organs, the Clavitone Variants and natural tunings, touch on the keys, the drum sets
+and the five languages. Each claim is a card or a help page. Not claimed:
+Bluetooth MIDI -- the Setup card has its pairing button, but no real adapter has been
+paired with it yet; add "or a Bluetooth MIDI keyboard" to PLAY IT once one has. Also
+not claimed: MPE; audio unit hosting. Audsley and Dom Bedos are authors of
+public-domain treatises, not makers' marks (licences.md). The tuning text follows the
+Variants' rule: what a tuning is, never that it sounds better.)
 
 ## Keywords (100, comma-separated, no spaces needed; no trademarks)
 
-    synth,sound module,midi,piano,organ,general midi,physical modeling,harmonium,choir,drums,tuning
+    sound module,midi,piano,pipe organ,organ builder,physical modeling,temperament,tuning,harmonium,drum
 
-(95 characters.)
+(100 characters.)
 
 ## Category
 
@@ -100,10 +133,11 @@ Answer "None" to every questionnaire item.
 
 Required sizes (Apple, 2026): iPad 13-inch (2064 x 2752 or 2752 x 2064) and
 iPhone 6.9-inch (1320 x 2868 or 2868 x 1320); landscape, as the app runs.
-Taken from the device, or from the simulator at those sizes. Suggested five,
+Taken from the device, or from the simulator at those sizes. Suggested six,
 captions without makers' names:
 1. The front panel and the Keys card -- "A sound module you play"
 2. A piano's VOICE card -- "Turn the hammer, not a filter"
-3. The Stops card on the pipe organ -- "Organs with wind"
-4. The Files card rendering -- "Every MIDI file you own"
-5. The Tuning card -- "Tuned as the music asks"
+3. The Stops card on the French organ -- "Organs with wind"
+4. The Builder card, a pipe's page -- "Build your own organ, pipe by pipe"
+5. The Tuning card's YOUR KEY page -- "Choose your key and its thirds"
+6. The Files card rendering -- "Every MIDI file you own"
