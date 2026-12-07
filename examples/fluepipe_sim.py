@@ -914,6 +914,9 @@ def simulate(stop, f0, secs=1.5, vel=100, pressure=None, seed=1, out_sr=48000):
     return dm, de, dict(L=L, modes=md, g=g)
 
 
+_ROLLING = [False]
+
+
 def steady(stop, f0, pressure=None, nh=32, npts=512, gain=None, guess=None):
     """THE STEADY TONE BY HARMONIC BALANCE, in the frequency domain: the
     periodic mouth flow on the FUNDAMENTAL's regime -- the one a pipe is
@@ -925,6 +928,22 @@ def steady(stop, f0, pressure=None, nh=32, npts=512, gain=None, guess=None):
     level dB, the solution)."""
     from scipy.optimize import least_squares
     s_ = STOPS[stop] if isinstance(stop, str) else stop
+    global JET_ROLL
+    if JET_MODEL == "carried" and guess is None and gain is None and JET_ROLL and not _ROLLING[0]:
+        # cold, the rolled jet's tone is reached from the unrolled one's (CONTINUATION IN THE ROLL: a quiet
+        # rank -- Audsley's Dolce -- fell to silence solved cold with it, 2026-12-06)
+        full, r = JET_ROLL, None
+        _ROLLING[0] = True
+        try:
+            for k in (0.0, 0.25, 0.5, 0.75, 1.0):
+                JET_ROLL = full * k
+                r1 = steady(stop, f0, pressure, nh, npts, guess=None if r is None else r[3]["sol"].x)
+                if r is not None and not sounding(r1) and sounding(r):
+                    r1 = steady(stop, f0, pressure, nh, npts)       # (lost on the way: cold at this roll)
+                r = r1
+        finally:
+            JET_ROLL, _ROLLING[0] = full, False
+        return r
     if JET_MODEL == "carried" and guess is None and gain is None and s_.get("bridge") and "ising" not in s_:
         # a bridged pipe, cold: found on a principal's wind, then the toe opened to its own a step at a time
         # (CONTINUATION IN THE WIND: from cold at BRIDGE_ISING the balance finds no ground tone -- the
