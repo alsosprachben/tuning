@@ -12430,7 +12430,8 @@ class Live:
         switches (tonelib.coupled_on: a copy its tab and its switch, a coupled
         tab not under 8' Off) -- the drawn set itself on any other voice."""
         d = part.drawn if drawn is None else drawn
-        if not part.drums and getattr(part.patch._voice_class(60), "grand_jeu", None):
+        if not part.drums and (getattr(part.patch._voice_class(60), "grand_jeu", None)
+                               or getattr(part.patch._voice_class(60), "stop_brings", None)):
             return T.grand_jeu_on(part.patch._voice_class(60), d)      # (a harmonium's Grand-Jeu)
         if part.drums or not getattr(part.patch, "coupler_switches", ()):
             return d

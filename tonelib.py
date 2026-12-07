@@ -8993,9 +8993,14 @@ def grand_jeu_on(cls, on):
     """The ranks that SOUND from those drawn (on), the Grand-Jeu's among them
     where it is drawn (cls.grand_jeu): every engine's, beside coupled_on."""
     gj = getattr(cls, 'grand_jeu', None)
-    if not gj or 'grand jeu' not in on:
-        return set(on)
-    return set(on) | set(gj)
+    out = set(on)
+    if gj and 'grand jeu' in on:
+        out |= set(gj)
+    # (A STOP THAT BRINGS ON RANKS WITH NO TAB, cls.stop_brings: a Cornet its Bourdon row)
+    for k, more in (getattr(cls, 'stop_brings', None) or {}).items():
+        if k in on:
+            out |= set(more)
+    return out
 
 
 def coupled_on(cls, on, couplers):
@@ -16228,37 +16233,37 @@ class SaintGuilhemGrandCornetProperties(FlueOrganProperties):
     # the pipe's radiated power key by key, re its own where its balance was set): each
     # anchor's table at its level there, the tone the table it had
     mode_gains_points = (
-        (32.70375, (0.0434591, 0.0223649, 0.0124506, 0.0089274, 0.0018761, 0.0024572, 0.0009491, 0.0004263,
-                  0.0001921, 4.3e-05, 3.04e-05, 2.43e-05, 1.87e-05, 9.1e-06, 5.6e-06, 3e-06, 3.9e-06,
-                  3e-06, 3e-06, 2.6e-06, 2.2e-06, 1.7e-06, 1.7e-06, 1.7e-06, 1.7e-06, 1.7e-06, 1.3e-06,
-                  1.3e-06, 1.3e-06, 1.3e-06, 1.3e-06, 1.3e-06)),
-        (65.4, (0.0558803, 0.0270326, 0.0144383, 0.0091605, 0.0020547, 0.0023224, 0.0007717, 0.0003425,
-                  0.000133, 3.8e-05, 3.52e-05, 2.68e-05, 2.07e-05, 8.9e-06, 6.7e-06, 6.1e-06, 6.7e-06,
-                  5.6e-06, 5e-06, 4.5e-06, 4.5e-06, 4.5e-06, 3.9e-06, 3.9e-06, 3.4e-06, 2.8e-06, 1.7e-06,
-                  1.7e-06, 1.1e-06, 1.1e-06, 1.1e-06, 1.1e-06)),
-        (130.82, (0.105477, 0.0464287, 0.0214328, 0.0111942, 0.0026432, 0.0026749, 0.0008206, 0.0003945,
-                  0.0001477, 9.49e-05, 8.86e-05, 6.33e-05, 4.22e-05, 2.32e-05, 2.22e-05, 3.16e-05,
-                  2.32e-05, 1.9e-05, 9.5e-06, 1.05e-05, 6.3e-06, 7.4e-06, 4.2e-06, 6.3e-06, 4.2e-06,
-                  6.3e-06, 3.2e-06, 5.3e-06, 3.2e-06, 3.2e-06, 2.1e-06, 3.2e-06)),
-        (261.64, (0.2661, 0.0994175, 0.0280708, 0.0152502, 0.0038638, 0.0056573, 0.0017403, 0.0009792,
-                  0.0005003, 0.0006599, 0.0004577, 0.0001783, 3.99e-05, 6.65e-05, 3.73e-05, 7.18e-05,
-                  2.66e-05, 5.06e-05, 1.86e-05, 2.93e-05, 1.6e-05, 2.13e-05, 1.6e-05, 1.6e-05, 1.6e-05,
-                  1.06e-05, 1.33e-05, 8e-06, 1.06e-05, 5.3e-06, 1.06e-05, 5.3e-06)),
-        (523.28, (0.882517, 0.185955, 0.0473647, 0.0453437, 0.0144292, 0.0269168, 0.0062041, 0.0038654,
-                  0.0012002, 0.0013061, 0.0010855, 0.0002736, 0.0002295, 0.0001853, 0.0001412, 0.0001853,
-                  7.94e-05, 0.0001147, 4.41e-05, 0.0001059, 2.65e-05, 7.06e-05, 1.77e-05, 6.18e-05,
-                  8.8e-06, 4.41e-05, 8.8e-06, 4.41e-05, 8.8e-06, 3.53e-05, 8.8e-06, 2.65e-05)),
-        (1046.56, (0.893022, 0.133471, 0.0446957, 0.0508576, 0.0184052, 0.0251296, 0.0037507, 0.0041615,
-                  0.0013931, 0.0010448, 0.0008484, 8.04e-05, 0.0002947, 8.93e-05, 0.0001786, 8.93e-05,
-                  0.000134, 5.36e-05, 8.93e-05, 5.36e-05, 7.14e-05, 3.57e-05, 5.36e-05, 3.57e-05,
-                  3.57e-05, 2.68e-05, 2.68e-05, 2.68e-05, 2.68e-05, 1.79e-05, 1.79e-05, 1.79e-05)),
-        (2093.12, (1.11834, 0.123834, 0.0509068, 0.0840879, 0.0119998, 0.0185197, 0.0064752, 0.0041379,
-                  0.0011854, 0.0004921, 0.0009394, 0.0001678, 0.0001789, 6.71e-05, 0.0001789, 4.47e-05,
-                  0.000123, 3.36e-05, 8.95e-05, 2.24e-05, 6.71e-05, 2.24e-05, 4.47e-05, 2.24e-05,
-                  4.47e-05, 2.24e-05, 3.36e-05, 1.12e-05, 2.24e-05, 1.12e-05, 2.24e-05, 1.12e-05)),
-        (4186.24, (1.11976, 0.13735, 0.0578246, 0.0101787, 0.0057444, 0.0030682, 0.0002128, 0.0002352,
-                  6.72e-05, 8.96e-05, 3.36e-05, 6.72e-05, 1.12e-05, 4.48e-05, 0, 2.24e-05, 0, 2.24e-05,
-                  1.12e-05, 1.12e-05, 1.12e-05, 1.12e-05, 1.12e-05, 1.12e-05, 1.12e-05, 0, 0, 0, 0, 0, 0,
+        (32.70375, (4.60078, 1.36698, 0.213476, 0.15454, 0.0094776, 0.059258, 0.0218997, 0.0080514,
+                  0.0101217, 0.0023464, 0.0013342, 0.0019323, 0.0005061, 0.0011502, 0.000138, 0.0007361,
+                  0.000184, 0.0004601, 0.00023, 0.0003681, 0.00023, 0.00023, 0.000184, 0.000138,
+                  0.000184, 9.2e-05, 0.000184, 4.6e-05, 0.000138, 0, 0.000138, 4.6e-05)),
+        (65.4, (2.74783, 0.96064, 0.200894, 0.116892, 0.0021158, 0.0489663, 0.0170915, 0.0107715,
+                  0.0107165, 0.0008793, 0.0012365, 0.001264, 0.0003847, 0.0010167, 0.0001923, 0.0004122,
+                  0.0002473, 0.0002748, 0.0002473, 0.0001923, 0.0002198, 8.24e-05, 0.0001649, 2.75e-05,
+                  0.0001649, 2.75e-05, 0.0001099, 2.75e-05, 8.24e-05, 5.5e-05, 5.5e-05, 5.5e-05)),
+        (130.82, (1.75705, 0.519051, 0.103139, 0.0744463, 0.010841, 0.0338408, 0.0109816, 0.0070458,
+                  0.0042872, 0.0014232, 0.0009312, 0.0009664, 0.000369, 0.000492, 5.27e-05, 0.0003338,
+                  7.03e-05, 0.000246, 8.79e-05, 0.0001757, 8.79e-05, 0.0001054, 8.79e-05, 7.03e-05,
+                  8.79e-05, 5.27e-05, 7.03e-05, 1.76e-05, 7.03e-05, 1.76e-05, 5.27e-05, 0)),
+        (261.64, (1.38829, 0.368731, 0.0883094, 0.0695536, 0.0202275, 0.036762, 0.0105094, 0.008774,
+                  0.0025267, 0.0020547, 0.0013744, 0.0007636, 0.0004304, 0.000361, 0.0001111, 0.0003332,
+                  6.94e-05, 0.0002499, 2.78e-05, 0.0001666, 4.16e-05, 0.0001249, 4.16e-05, 9.72e-05,
+                  4.16e-05, 6.94e-05, 5.55e-05, 5.55e-05, 4.16e-05, 2.78e-05, 4.16e-05, 2.78e-05)),
+        (523.28, (1.06587, 0.22459, 0.0572054, 0.0547646, 0.017427, 0.0325091, 0.0074931, 0.0046685,
+                  0.0014496, 0.0015775, 0.001311, 0.0003304, 0.0002771, 0.0002238, 0.0001705, 0.0002238,
+                  9.59e-05, 0.0001386, 5.33e-05, 0.0001279, 3.2e-05, 8.53e-05, 2.13e-05, 7.46e-05,
+                  1.07e-05, 5.33e-05, 1.07e-05, 5.33e-05, 1.07e-05, 4.26e-05, 1.07e-05, 3.2e-05)),
+        (1046.56, (1.70488, 0.254812, 0.0853294, 0.097093, 0.0351376, 0.0479754, 0.0071605, 0.0079448,
+                  0.0026596, 0.0019947, 0.0016196, 0.0001534, 0.0005626, 0.0001705, 0.000341, 0.0001705,
+                  0.0002557, 0.0001023, 0.0001705, 0.0001023, 0.0001364, 6.82e-05, 0.0001023, 6.82e-05,
+                  6.82e-05, 5.11e-05, 5.11e-05, 5.11e-05, 5.11e-05, 3.41e-05, 3.41e-05, 3.41e-05)),
+        (2093.12, (2.13504, 0.236413, 0.097187, 0.160534, 0.022909, 0.0353562, 0.0123619, 0.0078996,
+                  0.0022631, 0.0009394, 0.0017934, 0.0003203, 0.0003416, 0.0001281, 0.0003416, 8.54e-05,
+                  0.0002349, 6.41e-05, 0.0001708, 4.27e-05, 0.0001281, 4.27e-05, 8.54e-05, 4.27e-05,
+                  8.54e-05, 4.27e-05, 6.41e-05, 2.14e-05, 4.27e-05, 2.14e-05, 4.27e-05, 2.14e-05)),
+        (4186.24, (2.13776, 0.262218, 0.110394, 0.0194322, 0.0109667, 0.0058575, 0.0004062, 0.0004489,
+                  0.0001283, 0.000171, 6.41e-05, 0.0001283, 2.14e-05, 8.55e-05, 0, 4.28e-05, 0, 4.28e-05,
+                  2.14e-05, 2.14e-05, 2.14e-05, 2.14e-05, 2.14e-05, 2.14e-05, 2.14e-05, 0, 0, 0, 0, 0, 0,
                   0)),
     )
     mode_gains = mode_gains_points[-1][1]
@@ -16266,18 +16271,18 @@ class SaintGuilhemGrandCornetProperties(FlueOrganProperties):
     # ITS WIND, SIMULATED (examples/organ_bake.py --wind: the pipe at 0.75-1.25 x
     # its voiced pressure): pitch ~ p^a, level ~ p^b about the voiced point, and
     # its draw (the windway's flow) in units of the principal 8's middle C, ~ (f/261.6)^e
-    wind_pitch_exp = 0.02524
-    wind_level_exp = 0.4929
-    wind_draw_units = 0.568468
-    wind_draw_exp = -0.0489
+    wind_pitch_exp = 0.03431
+    wind_level_exp = 0.4021
+    wind_draw_units = 2.1514
+    wind_draw_exp = -1.2965
     # ITS SPEECH, SIMULATED (examples/organ_bake.py: the principal's scaled by
-    # its modes' time constants (fluepipe_sim.mode_times), 16/19/18/13/14/16 cycles): periods of
+    # its modes' time constants (fluepipe_sim.mode_times), 12/12/13/14/16/17 cycles): periods of
     # its own pitch, how far its upper harmonics lead (rise ~ m^-exp), the
     # pallet's floor
-    speech_cycles = 15.95
-    speech_harmonic_exp = 0.307
+    speech_cycles = 13.40
+    speech_harmonic_exp = 0.337
     attack_time = 0.004
-    initial_gain = 0.05337528146     # (organ_bake: the organ's balance (organ_specs))
+    initial_gain = 0.02158884947     # (organ_bake: the organ's balance (organ_specs))
 
 
 class SaintGuilhemTrompetteProperties(OrganTrumpetProperties):
@@ -17047,55 +17052,175 @@ class SaintGuilhemRecitCornetProperties(FlueOrganProperties):
     # the pipe's radiated power key by key, re its own where its balance was set): each
     # anchor's table at its level there, the tone the table it had
     mode_gains_points = (
-        (32.70375, (0.0090382, 0.0048175, 0.0024901, 0.0018948, 0.0004083, 0.0005122, 0.0002143, 9.04e-05,
-                  4.27e-05, 9.8e-06, 6.5e-06, 5.2e-06, 3.9e-06, 1.9e-06, 1.2e-06, 6e-07, 7e-07, 6e-07,
-                  6e-07, 5e-07, 5e-07, 4e-07, 4e-07, 3e-07, 3e-07, 3e-07, 3e-07, 3e-07, 2e-07, 3e-07,
-                  2e-07, 3e-07)),
-        (65.4, (0.0223021, 0.010497, 0.0057952, 0.0034252, 0.0007786, 0.0008575, 0.0002728, 0.0001276,
-                  4.84e-05, 1.47e-05, 1.36e-05, 1.12e-05, 8.7e-06, 4e-06, 3.1e-06, 2.9e-06, 2.9e-06,
-                  2.7e-06, 2.5e-06, 2.5e-06, 2.2e-06, 2.2e-06, 1.8e-06, 1.6e-06, 9e-07, 9e-07, 7e-07,
-                  7e-07, 4e-07, 7e-07, 4e-07, 4e-07)),
-        (130.82, (0.0673086, 0.0280327, 0.0115306, 0.0053874, 0.0013004, 0.0014828, 0.0004732, 0.000249,
-                  0.0001023, 8.75e-05, 7.67e-05, 6.13e-05, 3.7e-05, 2.63e-05, 1.28e-05, 1.62e-05,
-                  7.4e-06, 1.01e-05, 4.7e-06, 8.1e-06, 4.7e-06, 7.4e-06, 4e-06, 5.4e-06, 2.7e-06,
-                  3.4e-06, 2e-06, 2.7e-06, 2e-06, 2e-06, 2e-06, 2e-06)),
-        (261.64, (0.225413, 0.0644094, 0.0151906, 0.0112458, 0.0031603, 0.0057097, 0.0016117, 0.0015463,
-                  0.0004689, 0.0003426, 0.0002164, 0.0001195, 6.09e-05, 6.76e-05, 1.8e-05, 5.18e-05,
-                  9e-06, 4.06e-05, 9e-06, 2.7e-05, 9e-06, 1.8e-05, 1.13e-05, 1.58e-05, 9e-06, 9e-06,
-                  9e-06, 6.8e-06, 9e-06, 4.5e-06, 6.8e-06, 2.3e-06)),
-        (523.28, (0.307667, 0.0567583, 0.0162848, 0.0163709, 0.0055072, 0.0107776, 0.0015753, 0.0013168,
-                  0.0004492, 0.0005015, 0.0003323, 6.46e-05, 9.54e-05, 5.85e-05, 5.54e-05, 4.92e-05,
-                  3.69e-05, 3.69e-05, 2.46e-05, 2.77e-05, 1.54e-05, 2.46e-05, 1.23e-05, 1.85e-05,
-                  6.2e-06, 1.54e-05, 3.1e-06, 1.23e-05, 3.1e-06, 1.23e-05, 0, 9.2e-06)),
-        (1046.56, (0.280315, 0.0389498, 0.0142064, 0.0165918, 0.0061978, 0.0067528, 0.0011577, 0.0014324,
-                  0.0004485, 0.0002859, 0.0002719, 2.24e-05, 8.97e-05, 1.68e-05, 5.89e-05, 1.96e-05,
-                  4.2e-05, 1.12e-05, 3.08e-05, 1.12e-05, 2.24e-05, 8.4e-06, 1.68e-05, 5.6e-06, 1.4e-05,
-                  5.6e-06, 1.12e-05, 5.6e-06, 8.4e-06, 5.6e-06, 5.6e-06, 2.8e-06)),
-        (2093.12, (0.303424, 0.0331491, 0.0130563, 0.0229783, 0.0028006, 0.0048062, 0.0017477, 0.0009801,
-                  0.0003186, 0.0001092, 0.0002336, 4.85e-05, 4.25e-05, 1.21e-05, 4.85e-05, 1.52e-05,
-                  3.03e-05, 1.21e-05, 2.12e-05, 9.1e-06, 1.52e-05, 6.1e-06, 1.21e-05, 6.1e-06, 9.1e-06,
-                  6.1e-06, 6.1e-06, 6.1e-06, 6.1e-06, 3e-06, 6.1e-06, 3e-06)),
-        (4186.24, (0.303727, 0.0375103, 0.0152076, 0.0027032, 0.0015156, 0.0008292, 5.47e-05, 6.68e-05,
-                  2.13e-05, 2.43e-05, 9.1e-06, 1.82e-05, 3e-06, 1.21e-05, 0, 6.1e-06, 0, 6.1e-06, 3e-06,
-                  3e-06, 3e-06, 3e-06, 3e-06, 3e-06, 3e-06, 0, 0, 0, 0, 0, 0, 0)),
+        (32.70375, (0.724792, 0.167934, 0.0220844, 0.021722, 0.0011379, 0.0082481, 0.0036312, 0.0008335,
+                  0.000819, 0.0002392, 0.0001667, 0.0002754, 0.0001232, 0.0001232, 3.62e-05, 9.42e-05,
+                  2.17e-05, 7.97e-05, 7.2e-06, 5.07e-05, 7.2e-06, 4.35e-05, 7.2e-06, 2.9e-05, 1.45e-05,
+                  2.17e-05, 1.45e-05, 1.45e-05, 1.45e-05, 1.45e-05, 1.45e-05, 7.2e-06)),
+        (65.4, (0.715745, 0.197825, 0.0458148, 0.0290092, 0.0010092, 0.0131482, 0.0038149, 0.003228,
+                  0.0018323, 0.0001861, 0.0002577, 0.0002434, 0.0001074, 0.0002076, 1.43e-05, 9.3e-05,
+                  1.43e-05, 8.59e-05, 2.15e-05, 5.01e-05, 2.15e-05, 4.29e-05, 2.86e-05, 2.86e-05,
+                  2.15e-05, 1.43e-05, 2.15e-05, 7.2e-06, 2.15e-05, 7.2e-06, 1.43e-05, 0)),
+        (130.82, (0.453551, 0.112399, 0.0231039, 0.0185729, 0.0021816, 0.0088306, 0.0029118, 0.0014015,
+                  0.0008844, 0.000254, 0.0001587, 0.0002358, 0.0001089, 9.52e-05, 2.27e-05, 7.71e-05,
+                  9.1e-06, 5.9e-05, 4.5e-06, 4.08e-05, 9.1e-06, 3.17e-05, 9.1e-06, 2.27e-05, 9.1e-06,
+                  1.81e-05, 1.36e-05, 1.36e-05, 9.1e-06, 9.1e-06, 9.1e-06, 4.5e-06)),
+        (261.64, (0.362434, 0.0815875, 0.0209124, 0.018379, 0.0056032, 0.0106628, 0.0027183, 0.0016889,
+                  0.0005908, 0.0005292, 0.0003987, 0.0001558, 0.0001087, 7.61e-05, 4.35e-05, 8.7e-05,
+                  2.9e-05, 5.07e-05, 1.09e-05, 4.35e-05, 7.2e-06, 3.26e-05, 3.6e-06, 2.54e-05, 3.6e-06,
+                  2.17e-05, 3.6e-06, 1.45e-05, 7.2e-06, 1.45e-05, 7.2e-06, 1.09e-05)),
+        (523.28, (0.262808, 0.0484828, 0.0139104, 0.013984, 0.0047043, 0.0092062, 0.0013456, 0.0011248,
+                  0.0003837, 0.0004284, 0.0002838, 5.52e-05, 8.15e-05, 4.99e-05, 4.73e-05, 4.2e-05,
+                  3.15e-05, 3.15e-05, 2.1e-05, 2.37e-05, 1.31e-05, 2.1e-05, 1.05e-05, 1.58e-05, 5.3e-06,
+                  1.31e-05, 2.6e-06, 1.05e-05, 2.6e-06, 1.05e-05, 0, 7.9e-06)),
+        (1046.56, (0.237167, 0.0329543, 0.0120196, 0.0140379, 0.0052438, 0.0057133, 0.0009795, 0.0012119,
+                  0.0003795, 0.0002419, 0.0002301, 1.9e-05, 7.59e-05, 1.42e-05, 4.98e-05, 1.66e-05,
+                  3.56e-05, 9.5e-06, 2.61e-05, 9.5e-06, 1.9e-05, 7.1e-06, 1.42e-05, 4.7e-06, 1.19e-05,
+                  4.7e-06, 9.5e-06, 4.7e-06, 7.1e-06, 4.7e-06, 4.7e-06, 2.4e-06)),
+        (2093.12, (0.256707, 0.0280452, 0.0110461, 0.0194404, 0.0023694, 0.0040662, 0.0014786, 0.0008292,
+                  0.0002695, 9.24e-05, 0.0001977, 4.11e-05, 3.59e-05, 1.03e-05, 4.11e-05, 1.28e-05,
+                  2.57e-05, 1.03e-05, 1.8e-05, 7.7e-06, 1.28e-05, 5.1e-06, 1.03e-05, 5.1e-06, 7.7e-06,
+                  5.1e-06, 5.1e-06, 5.1e-06, 5.1e-06, 2.6e-06, 5.1e-06, 2.6e-06)),
+        (4186.24, (0.108352, 0.0133815, 0.0054252, 0.0009643, 0.0005407, 0.0002958, 1.95e-05, 2.38e-05,
+                  7.6e-06, 8.7e-06, 3.3e-06, 6.5e-06, 1.1e-06, 4.3e-06, 0, 2.2e-06, 0, 2.2e-06, 1.1e-06,
+                  1.1e-06, 1.1e-06, 1.1e-06, 1.1e-06, 1.1e-06, 1.1e-06, 0, 0, 0, 0, 0, 0, 0)),
     )
     mode_gains = mode_gains_points[-1][1]
     mode_gains_low = None
     # ITS WIND, SIMULATED (examples/organ_bake.py --wind: the pipe at 0.75-1.25 x
     # its voiced pressure): pitch ~ p^a, level ~ p^b about the voiced point, and
     # its draw (the windway's flow) in units of the principal 8's middle C, ~ (f/261.6)^e
-    wind_pitch_exp = 0.03328
-    wind_level_exp = 0.4282
-    wind_draw_units = 0.936303
-    wind_draw_exp = -0.1330
+    wind_pitch_exp = 0.04057
+    wind_level_exp = 0.3882
+    wind_draw_units = 2.75105
+    wind_draw_exp = -1.1459
     # ITS SPEECH, SIMULATED (examples/organ_bake.py: the principal's scaled by
-    # its modes' time constants (fluepipe_sim.mode_times), 17/19/13/11/13/15 cycles): periods of
+    # its modes' time constants (fluepipe_sim.mode_times), 10/11/11/13/15/17 cycles): periods of
     # its own pitch, how far its upper harmonics lead (rise ~ m^-exp), the
     # pallet's floor
-    speech_cycles = 14.09
-    speech_harmonic_exp = 0.322
+    speech_cycles = 12.03
+    speech_harmonic_exp = 0.346
     attack_time = 0.004
-    initial_gain = 0.2854743215     # (organ_bake: the organ's balance (organ_specs))
+    initial_gain = 0.4341159545     # (organ_bake: the organ's balance (organ_specs))
+
+
+class SaintGuilhemGrandCornetBourdonProperties(OrganGedaktProperties):
+    """grand cornet bourdon: the Grand Cornet's Bourdon row, chimneyed étoffe from middle C (46.8 to 21.4 mm), which the Cornet's stop brings on"""
+    # SIMULATED (examples/organ_bake.py; fluepipe_sim.STOPS['sg_go_grandcornetvbourdon'], Dom Bédos'
+    # construction): the radiated harmonics at the rank's own pitches
+    # ...AND ITS LEVEL ACROSS THE KEYBOARD, SIMULATED (examples/organ_levels.py:
+    # the pipe's radiated power key by key, re its own where its balance was set): each
+    # anchor's table at its level there, the tone the table it had
+    mode_gains_points = (
+        (32.70375, (4.55524, 0.0663698, 0.601838, 0.0892371, 0.304153, 0.0635911, 0.0254182, 0.0218196,
+                  0.0041908, 0.0070606, 0.0016399, 0.0014577, 0.0014577, 0.0005922, 0.0009566, 0.0001367,
+                  0.0008199, 4.56e-05, 0.0006377, 4.56e-05, 0.0005011, 4.56e-05, 0.0005011, 4.56e-05,
+                  0.0005011, 4.56e-05, 0.0001822, 4.56e-05, 0.0001367, 4.56e-05, 0.0001367, 4.56e-05)),
+        (46.3, (3.64798, 0.0531511, 0.481971, 0.0714639, 0.243576, 0.0509258, 0.0203557, 0.0174738,
+                  0.0033561, 0.0056544, 0.0013133, 0.0011674, 0.0011674, 0.0004742, 0.0007661, 0.0001094,
+                  0.0006566, 3.65e-05, 0.0005107, 3.65e-05, 0.0004013, 3.65e-05, 0.0004013, 3.65e-05,
+                  0.0004013, 3.65e-05, 0.0001459, 3.65e-05, 0.0001094, 3.65e-05, 0.0001094, 3.65e-05)),
+        (65.41, (2.92539, 0.0426229, 0.386502, 0.0573083, 0.195328, 0.0408384, 0.0163237, 0.0140126,
+                  0.0026914, 0.0045343, 0.0010531, 0.0009361, 0.0009361, 0.0003803, 0.0006143, 8.78e-05,
+                  0.0005266, 2.93e-05, 0.0004096, 2.93e-05, 0.0003218, 2.93e-05, 0.0003218, 2.93e-05,
+                  0.0003218, 2.93e-05, 0.000117, 2.93e-05, 8.78e-05, 2.93e-05, 8.78e-05, 2.93e-05)),
+        (130.82, (2.00142, 0.0371263, 0.365659, 0.0514364, 0.0788959, 0.0355251, 0.0043831, 0.0122287,
+                  0.0033224, 0.0040228, 0.0007405, 0.0008606, 0.0008806, 0.0003202, 0.0004403, 0,
+                  0.0004203, 4e-05, 0.0003402, 2e-05, 0.0003002, 2e-05, 0.0001201, 2e-05, 8.01e-05,
+                  2e-05, 0.0001001, 2e-05, 8.01e-05, 2e-05, 6e-05, 0)),
+        (261.64, (1.56953, 0.0394424, 0.363457, 0.0533013, 0.0217066, 0.0338234, 0.0007377, 0.0115988,
+                  0.0020875, 0.0044889, 0.0005179, 0.0013498, 0.0007848, 0.0001099, 0.0003139, 1.57e-05,
+                  0.000361, 3.14e-05, 0.000157, 1.57e-05, 9.42e-05, 1.57e-05, 9.42e-05, 3.14e-05,
+                  7.85e-05, 1.57e-05, 7.85e-05, 1.57e-05, 6.28e-05, 1.57e-05, 6.28e-05, 1.57e-05)),
+        (523.28, (1.3344, 0.0526153, 0.240138, 0.0580596, 0.0147317, 0.0298505, 0.001708, 0.0105417,
+                  0.0013744, 0.0009474, 0.0010141, 0.0002002, 0.0004137, 6.67e-05, 0.0001735, 5.34e-05,
+                  0.0001334, 4e-05, 0.0001201, 2.67e-05, 9.34e-05, 2.67e-05, 9.34e-05, 2.67e-05, 4e-05,
+                  2.67e-05, 4e-05, 2.67e-05, 4e-05, 1.33e-05, 2.67e-05, 1.33e-05)),
+        (1046.56, (2.01679, 0.127098, 0.0634481, 0.114554, 0.027509, 0.0905739, 0.0049815, 0.0045983,
+                  0.0024, 0.0019765, 0.0015126, 0.0002017, 0.0007059, 8.07e-05, 0.0006252, 0.0001412,
+                  0.0004034, 0.0001412, 0.000242, 0.0001412, 0.0002218, 8.07e-05, 0.0002017, 8.07e-05,
+                  0.0001008, 8.07e-05, 0.0001008, 4.03e-05, 8.07e-05, 4.03e-05, 0.0001008, 4.03e-05)),
+        (2093.12, (2.4951, 0.265379, 0.0991552, 0.330501, 0.0152201, 0.025974, 0.000499, 0.0079843,
+                  0.0050651, 0.000499, 0.0016218, 0.0002495, 0.0008483, 9.98e-05, 0.0009731, 0.0001248,
+                  0.0004491, 7.49e-05, 0.0003743, 9.98e-05, 0.0002495, 7.49e-05, 0.0001996, 7.49e-05,
+                  0.0001248, 7.49e-05, 0.0001248, 4.99e-05, 7.49e-05, 4.99e-05, 7.49e-05, 4.99e-05)),
+    )
+    mode_gains = mode_gains_points[-1][1]
+    mode_gains_low = None
+    # ITS WIND, SIMULATED (examples/organ_bake.py --wind: the pipe at 0.75-1.25 x
+    # its voiced pressure): pitch ~ p^a, level ~ p^b about the voiced point, and
+    # its draw (the windway's flow) in units of the principal 8's middle C, ~ (f/261.6)^e
+    wind_pitch_exp = 0.03335
+    wind_level_exp = 0.4040
+    wind_draw_units = 1.0859
+    wind_draw_exp = -1.0394
+    # ITS SPEECH, SIMULATED (examples/organ_bake.py: the principal's scaled by
+    # its modes' time constants (fluepipe_sim.mode_times), 18/17/18/18/20/24 cycles): periods of
+    # its own pitch, how far its upper harmonics lead (rise ~ m^-exp), the
+    # pallet's floor
+    speech_cycles = 18.03
+    speech_harmonic_exp = 0.242
+    attack_time = 0.004
+    initial_gain = 0.05459079005     # (organ_bake: the organ's balance (organ_specs))
+
+
+class SaintGuilhemRecitCornetBourdonProperties(OrganGedaktProperties):
+    """recit cornet bourdon: the Cornet de Récit's Bourdon row, chimneyed étoffe (68.2 to 20.9 mm), which the Cornet's stop brings on"""
+    # SIMULATED (examples/organ_bake.py; fluepipe_sim.STOPS['sg_rec_cornetvbourdon'], Dom Bédos'
+    # construction): the radiated harmonics at the rank's own pitches
+    # ...AND ITS LEVEL ACROSS THE KEYBOARD, SIMULATED (examples/organ_levels.py:
+    # the pipe's radiated power key by key, re its own where its balance was set): each
+    # anchor's table at its level there, the tone the table it had
+    mode_gains_points = (
+        (32.70375, (2.9105, 0.04878, 0.394722, 0.0649332, 0.114557, 0.042697, 0.0034053, 0.0141159,
+                  0.0030269, 0.0043949, 0.0013679, 0.0009023, 0.0007567, 0.0004366, 0.0006112, 2.91e-05,
+                  0.0004657, 2.91e-05, 0.0003784, 2.91e-05, 0.0003202, 2.91e-05, 0.0002328, 2.91e-05,
+                  8.73e-05, 2.91e-05, 0.0001164, 2.91e-05, 8.73e-05, 2.91e-05, 8.73e-05, 0)),
+        (46.3, (2.31264, 0.0387599, 0.31364, 0.051595, 0.0910256, 0.0339265, 0.0027058, 0.0112163,
+                  0.0024051, 0.0034921, 0.0010869, 0.0007169, 0.0006013, 0.0003469, 0.0004857, 2.31e-05,
+                  0.00037, 2.31e-05, 0.0003006, 2.31e-05, 0.0002544, 2.31e-05, 0.000185, 2.31e-05,
+                  6.94e-05, 2.31e-05, 9.25e-05, 2.31e-05, 6.94e-05, 2.31e-05, 6.94e-05, 0)),
+        (65.41, (1.84017, 0.0308413, 0.249564, 0.0410543, 0.0724293, 0.0269954, 0.002153, 0.0089248,
+                  0.0019138, 0.0027787, 0.0008649, 0.0005705, 0.0004784, 0.000276, 0.0003864, 1.84e-05,
+                  0.0002944, 1.84e-05, 0.0002392, 1.84e-05, 0.0002024, 1.84e-05, 0.0001472, 1.84e-05,
+                  5.52e-05, 1.84e-05, 7.36e-05, 1.84e-05, 5.52e-05, 1.84e-05, 5.52e-05, 0)),
+        (130.82, (1.20689, 0.0251154, 0.224567, 0.034143, 0.0298465, 0.0221948, 0.0006517, 0.0074707,
+                  0.0024983, 0.0025103, 0.000531, 0.0005552, 0.0005069, 6.03e-05, 0.0002534, 1.21e-05,
+                  0.0002414, 2.41e-05, 0.0002293, 1.21e-05, 0.0002414, 1.21e-05, 7.24e-05, 1.21e-05,
+                  6.03e-05, 1.21e-05, 4.83e-05, 1.21e-05, 4.83e-05, 0, 3.62e-05, 1.21e-05)),
+        (261.64, (0.891272, 0.0243495, 0.216347, 0.0323977, 0.0093851, 0.0200893, 0.0005615, 0.0069341,
+                  0.0009982, 0.0032175, 0.0003209, 0.0002317, 0.0004367, 8.02e-05, 0.0001693, 8.9e-06,
+                  0.0002317, 1.78e-05, 7.13e-05, 1.78e-05, 6.24e-05, 1.78e-05, 5.35e-05, 1.78e-05,
+                  4.46e-05, 8.9e-06, 4.46e-05, 8.9e-06, 4.46e-05, 8.9e-06, 1.78e-05, 8.9e-06)),
+        (523.28, (0.74404, 0.0299104, 0.127908, 0.0326708, 0.0086606, 0.0166367, 0.0010342, 0.0059821,
+                  0.0007515, 0.0005283, 0.0005952, 0.0001116, 0.0002381, 3.72e-05, 0.0001042, 2.98e-05,
+                  7.44e-05, 2.98e-05, 6.7e-05, 1.49e-05, 5.95e-05, 1.49e-05, 5.21e-05, 1.49e-05,
+                  2.23e-05, 1.49e-05, 2.23e-05, 1.49e-05, 2.23e-05, 7.4e-06, 2.23e-05, 7.4e-06)),
+        (1046.56, (0.993467, 0.0609194, 0.0369967, 0.0554653, 0.0137496, 0.0473288, 0.0025929, 0.0021658,
+                  0.0011922, 0.0010034, 0.0007252, 0.0001391, 0.0003179, 0.0001689, 0.0002881, 8.94e-05,
+                  0.0002782, 6.95e-05, 0.0001093, 6.95e-05, 9.93e-05, 3.97e-05, 7.95e-05, 3.97e-05,
+                  2.98e-05, 3.97e-05, 3.97e-05, 3.97e-05, 3.97e-05, 2.98e-05, 2.98e-05, 1.99e-05)),
+        (2093.12, (1.2443, 0.129694, 0.0433267, 0.113493, 0.0066197, 0.0124182, 0.0007466, 0.0037205,
+                  0.0022522, 0.000112, 0.0011199, 0.0002613, 0.0003982, 0.0001244, 0.0003608, 0.0001369,
+                  0.0001742, 0.0001244, 0.0001493, 8.71e-05, 9.95e-05, 7.47e-05, 7.47e-05, 4.98e-05,
+                  7.47e-05, 4.98e-05, 3.73e-05, 4.98e-05, 3.73e-05, 3.73e-05, 2.49e-05, 3.73e-05)),
+    )
+    mode_gains = mode_gains_points[-1][1]
+    mode_gains_low = None
+    # ITS WIND, SIMULATED (examples/organ_bake.py --wind: the pipe at 0.75-1.25 x
+    # its voiced pressure): pitch ~ p^a, level ~ p^b about the voiced point, and
+    # its draw (the windway's flow) in units of the principal 8's middle C, ~ (f/261.6)^e
+    wind_pitch_exp = 0.03340
+    wind_level_exp = 0.3850
+    wind_draw_units = 1.20764
+    wind_draw_exp = -1.1514
+    # ITS SPEECH, SIMULATED (examples/organ_bake.py: the principal's scaled by
+    # its modes' time constants (fluepipe_sim.mode_times), 17/17/17/18/20/25 cycles): periods of
+    # its own pitch, how far its upper harmonics lead (rise ~ m^-exp), the
+    # pallet's floor
+    speech_cycles = 17.82
+    speech_harmonic_exp = 0.245
+    attack_time = 0.004
+    initial_gain = 0.1127399117     # (organ_bake: the organ's balance (organ_specs))
 
 
 class SaintGuilhemPedaleFluteProperties(OrganGedaktProperties):
@@ -17320,6 +17445,11 @@ class SaintGuilhemOrganProperties(FlueOrganProperties):
     # est gros ou court, plus son mouvement est accéléré"): NAMED VALUES, for the ear -- the
     # doux about 5 a second, 4-6% of the pressure peak to peak on a stop or three; the fort
     # about 7 a second and 35% (the church organ's valve is 23%). Both drawn, the fort rules.
+    # A CORNET IS TWO KINDS OF PIPE on one slider: four open rows (4, 2 2/3, 2, 1 3/5) over a
+    # chimneyed Bourdon ("Les cheminées du Bourdon ont la moitié de la hauteur des tuyaux &
+    # le quart de leur diametre", art. 253). The Bourdon row is a rank of its own with no
+    # tab; the Cornet's stop brings it on (tonelib.grand_jeu_on: every engine's)
+    stop_brings = {"grand cornet V": ("grand cornet bourdon",), "recit cornet V": ("recit cornet bourdon",)}
     tremulant_divisions = (0, 1, 2, 3)
     tremulant_kind = "flap"
     tremulant_flap_hz = 3.0          # (the weight on its spring; the wind speeds it to ~5 a second)
@@ -17368,7 +17498,8 @@ class SaintGuilhemOrganProperties(FlueOrganProperties):
                    "positif nazard 2-2/3": "nazard 2-2/3", "positif doublette 2": "doublette 2",
                    "positif tierce 1-3/5": "tierce 1-3/5", "positif trompette 8": "trompette 8",
                    "positif cromorne 8": "cromorne 8", "recit cornet V": "cornet V", "pedale flute 8": "flûte 8",
-                   "pedale trompette 8": "trompette 8", "tremulant": "tremblant doux", "tremulant fort": "tremblant fort",
+                   "pedale trompette 8": "trompette 8", "tremulant": "tremblant doux", "tremulant fort": "tremblant fort", "grand cornet bourdon": "bourdon du grand cornet",
+                   "recit cornet bourdon": "bourdon du cornet de récit",
                    "positif to grand-orgue": "positif / grand-orgue", "recit to grand-orgue": "récit / grand-orgue"}
     # THE CASE (organ_case_gain, organ_case_q) a division each: the main case on the west
     # gallery, the Positif de dos on the rail, the Récit's short chest high in the main
@@ -17403,7 +17534,7 @@ SaintGuilhemOrganProperties.stop_ranks = [
     ('tierce 1-3/5', 5.0, 1.0, SaintGuilhemTierceProperties),
     ('fourniture III', [4.0, 6.0, 8.0], 1.0, SaintGuilhemFournitureProperties),
     ('cymbale IV', [4.0, 6.0, 8.0, 12.0], 1.0, SaintGuilhemCymbaleProperties),
-    ('grand cornet V', [1.0, 2.0, 3.0, 4.0, 5.0], 1.0, SaintGuilhemGrandCornetProperties, False, None, (60, 86)),
+    ('grand cornet V', [2.0, 3.0, 4.0, 5.0], 1.0, SaintGuilhemGrandCornetProperties, False, None, (60, 86)),
     ('trompette 8', 1.0, 1.0, SaintGuilhemTrompetteProperties),
     ('cromorne 8', 1.0, 1.0, SaintGuilhemCromorneProperties),
     ('voix humaine 8', 1.0, 1.0, SaintGuilhemVoixHumaineProperties),
@@ -17417,15 +17548,18 @@ SaintGuilhemOrganProperties.stop_ranks = [
     ('plein-jeu IV', [4.0, 6.0, 8.0, 12.0], 1.0, SaintGuilhemPleinJeuProperties),
     ('positif trompette 8', 1.0, 1.0, SaintGuilhemPositifTrompetteProperties),
     ('positif cromorne 8', 1.0, 1.0, SaintGuilhemPositifCromorneProperties),
-    ('recit cornet V', [1.0, 2.0, 3.0, 4.0, 5.0], 1.0, SaintGuilhemRecitCornetProperties, False, None, (55, 86)),
+    ('recit cornet V', [2.0, 3.0, 4.0, 5.0], 1.0, SaintGuilhemRecitCornetProperties, False, None, (55, 86)),
     ('pedale flute 8', 1.0, 1.0, SaintGuilhemPedaleFluteProperties, False, None, (36, 65)),
     ('pedale trompette 8', 1.0, 1.0, SaintGuilhemPedaleTrompetteProperties, False, None, (36, 65)),
     ("tremulant", None, 0.0),
     ("positif to grand-orgue", None, 0.0),
     ("recit to grand-orgue", None, 0.0),
     ("tremulant fort", None, 0.0),
+    # (the Cornets' Bourdon rows: ranks of their own, no tabs -- stop_brings)
+    ('grand cornet bourdon', 1.0, 1.0, SaintGuilhemGrandCornetBourdonProperties, False, None, (60, 86)),
+    ('recit cornet bourdon', 1.0, 1.0, SaintGuilhemRecitCornetBourdonProperties, False, None, (55, 86)),
 ]
-SaintGuilhemOrganProperties.rank_divisions = {'montre 8': 0, 'bourdon 8': 0, 'flute 8': 0, 'prestant 4': 0, 'nazard 2-2/3': 0, 'doublette 2': 0, 'quarte 2': 0, 'tierce 1-3/5': 0, 'fourniture III': 0, 'cymbale IV': 0, 'grand cornet V': 0, 'trompette 8': 0, 'cromorne 8': 0, 'voix humaine 8': 0, 'clairon 4': 0, 'positif bourdon 8': 1, 'positif prestant 4': 1, 'positif nazard 2-2/3': 1, 'positif doublette 2': 1, 'positif tierce 1-3/5': 1, 'larigot 1-1/3': 1, 'plein-jeu IV': 1, 'positif trompette 8': 1, 'positif cromorne 8': 1, 'recit cornet V': 2, 'pedale flute 8': 3, 'pedale trompette 8': 3}
+SaintGuilhemOrganProperties.rank_divisions = {'grand cornet bourdon': 0, 'recit cornet bourdon': 2, 'montre 8': 0, 'bourdon 8': 0, 'flute 8': 0, 'prestant 4': 0, 'nazard 2-2/3': 0, 'doublette 2': 0, 'quarte 2': 0, 'tierce 1-3/5': 0, 'fourniture III': 0, 'cymbale IV': 0, 'grand cornet V': 0, 'trompette 8': 0, 'cromorne 8': 0, 'voix humaine 8': 0, 'clairon 4': 0, 'positif bourdon 8': 1, 'positif prestant 4': 1, 'positif nazard 2-2/3': 1, 'positif doublette 2': 1, 'positif tierce 1-3/5': 1, 'larigot 1-1/3': 1, 'plein-jeu IV': 1, 'positif trompette 8': 1, 'positif cromorne 8': 1, 'recit cornet V': 2, 'pedale flute 8': 3, 'pedale trompette 8': 3}
 _sg_spread = {0: (-1.5, 1.5), 1: (-0.7, 0.7), 2: (-0.4, 0.4), 3: (-2.4, 2.4)}
 for _d in range(4):
     _rs = [r[0] for r in SaintGuilhemOrganProperties.stop_ranks if r[1] is not None

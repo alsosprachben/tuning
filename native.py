@@ -3503,7 +3503,7 @@ class OrganSpec(ctypes.Structure):
                 + [(f, C) for f in ('box_s', 'box_alpha', 'box_alpha_hz', 'box_gap', 'box_lid', 'fexpr_pa',
                                     'fexpr_span', 'meta_hz')]
                 + [('prolong_rank', I), ('prolong_lo', I), ('prolong_hi', I), ('on_touch', C * 3), ('on_p', C * 3),
-                   ('ham_touch', C * 3), ('ss10', C), ('gj_rank', I), ('gj_mask', ctypes.c_longlong), ('hit', I)])
+                   ('ham_touch', C * 3), ('ss10', C), ('gj_rank', I), ('gj_mask', ctypes.c_longlong), ('n_bring', I), ('bring_rank', I * 4), ('bring_mask', ctypes.c_longlong * 4), ('hit', I)])
 
 
 # ---- THE COMPACT LAYOUT (Ben, 2026-12-02: "make the format the memory format") ----
@@ -4223,6 +4223,14 @@ def organ(cls):
     o.gj_rank = _names.index('grand jeu') if 'grand jeu' in _names and getattr(cls, 'grand_jeu', None) else -1
     o.gj_mask = sum(1 << _names.index(k) for k in (getattr(cls, 'grand_jeu', None) or ()) if k in _names) \
         if o.gj_rank >= 0 else 0
+    # (stops that bring on ranks with no tab: tonelib stop_brings)
+    _sb = [(k, v) for k, v in (getattr(cls, 'stop_brings', None) or {}).items() if k in _names]
+    if len(_sb) > 4:
+        raise ValueError(f"{cls.__name__}: {len(_sb)} stops bring on ranks; the engine has four")
+    o.n_bring = len(_sb)
+    for _q, (_k, _v) in enumerate(_sb):
+        o.bring_rank[_q] = _names.index(_k)
+        o.bring_mask[_q] = sum(1 << _names.index(x) for x in _v if x in _names)
     if getattr(cls, 'harmonium_wind', False):
         # THE HARMONIUM'S CHEST (wind.HarmoniumWind), its ranks by half and stop
         import wind as WND

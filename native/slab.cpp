@@ -8918,8 +8918,19 @@ struct Part {
     // THE RANKS THAT SOUND (live._coupled_ranks, tonelib.coupled_on): the drawn
     // tabs through the coupler switches -- a copy its tab and its switch, a
     // coupled tab not under its manual's 8' Off; any other organ its drawn
-    static std::vector<char> coupled(const OrganSpec *og, const std::vector<char> &dr, int cpl)
+    static std::vector<char> coupled(const OrganSpec *og, const std::vector<char> &dr0, int cpl)
     {
+        // (a stop's ranks with no tab, tonelib stop_brings: a Cornet its Bourdon row)
+        std::vector<char> brought;
+        if (og && og->n_bring > 0) {
+            brought = dr0;
+            for (int q = 0; q < og->n_bring; q++)
+                if (og->bring_rank[q] < (int)dr0.size() && dr0[og->bring_rank[q]])
+                    for (int ri = 0; ri < (int)brought.size() && ri < og->n_rank; ri++)
+                        if ((og->bring_mask[q] >> ri) & 1)
+                            brought[ri] = 1;
+        }
+        const std::vector<char> &dr = og && og->n_bring > 0 ? brought : dr0;
         if (og && og->gj_rank >= 0) {           // (a harmonium's Grand-Jeu, tonelib.grand_jeu_on)
             std::vector<char> out(dr);
             if (og->gj_rank < (int)dr.size() && dr[og->gj_rank])

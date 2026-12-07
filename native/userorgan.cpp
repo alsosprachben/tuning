@@ -178,6 +178,7 @@ OrganSpec *nv_uorgan_take(const OrganSpec *base, const int *take, int n, const c
     o->htrem_rank = remap(to, base->htrem_rank);
     o->prolong_rank = remap(to, base->prolong_rank);
     o->gj_rank = remap(to, base->gj_rank);
+    o->n_bring = 0;             // (a user's organ: each rank its own stop -- none brought on by another)
     for (int k = 0; k < 4; k++)
         o->sus_rank[k] = remap(to, base->sus_rank[k]);
     for (int k = 0; k < 8; k++)
@@ -626,6 +627,7 @@ OrganSpec *nv_uorgan_build(const OrganSpec *console, const OrganSpec *kinds, con
     o->prolong_rank = idx("prolongement");
     o->gj_rank = -1;
     o->gj_mask = 0;
+    o->n_bring = 0;
     for (int q = 0; q < 2; q++)             // (a harmonium's stops: a pipe organ has none, as the export leaves them)
         o->fixe_rank[q] = o->fexpr_rank[q] = o->meta_rank[q] = 0;
     o->siren_up = 0;

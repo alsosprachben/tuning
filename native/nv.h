@@ -983,6 +983,10 @@ typedef struct OrganSpec {
        ranks it brings on (a bit a rank) */
     int gj_rank;
     long long gj_mask;
+    /* ...and STOPS THAT BRING ON RANKS WITH NO TAB (tonelib stop_brings: a Cornet its
+       Bourdon row): each its stop and the ranks it brings on (a bit a rank) */
+    int n_bring, bring_rank[4];
+    long long bring_mask[4];
     /* AN ORCHESTRA HIT (native.hit_voice): its ranks its sections, each's
        level a VOICE knob (NV_VK_SEC1 ...) */
     int hit;

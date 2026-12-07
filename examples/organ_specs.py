@@ -121,6 +121,8 @@ SAINT_GUILHEM_CLASSES = {
     'SaintGuilhemPositifTrompetteProperties': ('reed:sg_pos_trompette8', 'positif trompette 8', 'reed', "sim"),
     'SaintGuilhemPositifCromorneProperties': ('reed:sg_pos_cromorne8', 'positif cromorne 8', 'reed', "sim"),
     'SaintGuilhemRecitCornetProperties': ('sg_rec_cornetv', 'recit cornet V', 'modes', "sim"),
+    'SaintGuilhemGrandCornetBourdonProperties': ('sg_go_grandcornetvbourdon', 'grand cornet bourdon', 'modes', "sim"),
+    'SaintGuilhemRecitCornetBourdonProperties': ('sg_rec_cornetvbourdon', 'recit cornet bourdon', 'modes', "sim"),
     'SaintGuilhemPedaleFluteProperties': ('sg_ped_flute8', 'pedale flute 8', 'modes', "sim"),
     'SaintGuilhemPedaleTrompetteProperties': ('reed:sg_ped_trompette8', 'pedale trompette 8', 'reed', "sim"),
 }

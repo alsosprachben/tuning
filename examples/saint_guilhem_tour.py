@@ -89,7 +89,8 @@ def main(out):
         notes(at, ch, tuple((dt, 0.22, (n,)) for dt, n in MANUAL) + ((1.25, 1.85, CHORD),))
 
     for r in ORG.stop_ranks:
-        if r[1] is None:                    # (the tremblant and the couplers: in the registrations)
+        if r[1] is None or any(r[0] in m for m in getattr(ORG, 'stop_brings', {}).values()):
+            # (the tremblants and the couplers: in the registrations; a Cornet's Bourdon row: with its stop)
             continue
         k = kbd_of(r[0])
         draw(t - 0.2, word(r[0]))

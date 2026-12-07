@@ -543,12 +543,15 @@ def bedos_stops(path=None):
             mx, my = sum(xs) / n, sum(ys) / n
             m = sum((x - mx) * (y - my) for x, y in zip(xs, ys)) / sum((x - mx) ** 2 for x in xs)
             fa, fb = lo * 2, lo * 5 * 2 ** (span / 12.0)
-            # (...and below the Prestant row's first pipe only the Bourdon row sounds: his Bourdon row's own
-            #  first diameter there, not the open rows' line run on down an octave -- which made a pipe half
-            #  as wide again as his, and the Grand Cornet 12 dB over the Récit's, 2026-12-07)
-            out[key] = dict(base, d_line=((st["diameters_mm_low_high"]["Bourdon"][0] * 1e-3, lo),
-                                          (my + m * (1 / fa - mx), fa), (my + m * (1 / fb - mx), fb)),
+            out[key] = dict(base, d_line=((my + m * (1 / fa - mx), fa), (my + m * (1 / fb - mx), fb)),
                             cutup=st["cutup_of_mouth_width"], end="open")
+            # ITS BOURDON ROW, a rank of its own (tonelib stop_brings): chimneyed pipes on his Bourdon row's own
+            # diameters, first pipe to last ("Les cheminées du Bourdon ont la moitié de la hauteur des tuyaux & le
+            # quart de leur diametre", art. 253), cut up a quarter as his stopped pipes. (Until 2026-12-07 it
+            # sounded as an open pipe on the open rows' line.)
+            bd = st["diameters_mm_low_high"]["Bourdon"]
+            out[key + "bourdon"] = dict(base, d_line=((bd[0] * 1e-3, lo), (bd[1] * 1e-3, lo * 2 ** (span / 12.0))),
+                                        cutup=0.25, end="chimney", chimney=(0.5, 0.25), ising=BEDOS_STOPPED_ISING)
             continue
         if st["kind"] != "flue":
             continue

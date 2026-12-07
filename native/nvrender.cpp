@@ -1482,6 +1482,11 @@ static int run(int argc, char **argv)
                         for (int ri = 0; ri < nr; ri++)
                             if ((og->gj_mask >> ri) & 1)
                                 base[ri] = 1;
+                    for (int q = 0; q < og->n_bring; q++)     // (a stop's ranks with no tab: stop_brings)
+                        if (og->bring_rank[q] < nr && base[og->bring_rank[q]])
+                            for (int ri = 0; ri < nr; ri++)
+                                if ((og->bring_mask[q] >> ri) & 1)
+                                    base[ri] = 1;
                     for (int ri = 0; ri < nr; ri++) {
                         bool on = base[ri];
                         if (og->has_cpl && og->cpl_tab[ri] >= 0)
