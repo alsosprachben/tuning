@@ -38,7 +38,9 @@ NOT FOUND (Part 2 ch.8, plates): mouth width (Hamel 1849: 1/4 circumference, sec
 ## Reeds (arts 267-286)
 Resonator length C1: Bombarde 4983.0, Trompette 2384.3 (C13 1202.9, C25 584.8, C37 292.1, C49 126.9), Clairon 1202.9 (= Trompette from C13,
 breaks back at note 30). Trompette top diameter C1: wide 155.6, medium 128.6, narrow 112.8.
-Cromorne cylindrical, 4' body for 8' tone, four widths (12/12/12/15 notes); Voix humaine cylinder + cone: numbers on Plates XXIX, XX only.
+Cromorne cylindrical, 4' body for 8' tone, four widths (12/12/12/15 notes): MEASURED off Plate XXIX 2026-12-06 (saint_guilhem_spec.cromorne_pipes;
+cylinder C1 1439, C13 681, C25 323, C37 141, C49 51 mm; diameters 2nd taille 45/40/35/30, 3rd 37/34/30/26 mm; scale +-1.5 %).
+Voix humaine cylinder + cone: numbers on Plate XX only (not in the first plates volume's reed plate).
 NOT FOUND: shallots, tongues (Part 2, art. 967 on).
 
 ## Plein-jeu and Cornet rules (arts 173-180)
@@ -111,3 +113,13 @@ d = 1-2 gives 4.4-4.5 and 5.6-6.5: "tant soit peu". TAKEN: d = 2 cents, a named 
 - Stopped pipes: the same, above all chirping and speaking the fifth ("quinter", "nasarder"): too much wind or not cut up enough.
 - Reeds: the tongue too open, slow; too closed, too prompt, never enough sound.
 A flue model that is right moves the same way for each of these (lip offset, windway, cut-up, wind): examples/jet_probe.
+
+## Reeds from the plates (2026-12-06; IMSLP 405354 / 405357, BnF scans, in ~/Documents/refs/bedos/imslp/)
+- art. 990's tables read from the page scans (405355 pp. 228-229): which numbered shallot each key takes, per stop
+  (saint_guilhem_spec.SHALLOT_NUMBERS).
+- Pl. LXXI measured: shallot outer widths by number (no. 10, the Trompette's lowest C: 13.1 mm; no. 20: 5.8 mm) and the
+  "saillie" gauges at each C -- Trompette 85.8 / 55.3 / 36.8 / 24.1 / 15.4 mm, Cromorne 74.6 / 52.2 / 35.2 / 24.7 / 16.5,
+  Voix humaine 66.5 / 47.0 / 33.2 / 22.9 / 17.0. Scale from the page height only (+-4 %). The shallots are drawn cut off
+  at the foot: no lengths. Fig. 4 (the weakest voicing, "fine & gracieuse") and figs 2-3 (pedals) not taken.
+- Still by feel in his text: tongue thickness and curve. Voix humaine body: Pl. XX, not yet read. Pl. LXXVI: Hautbois
+  (not in this organ) with shallots and tuning wires drawn large. Wedge bellows: 405357 pp. 10-13.

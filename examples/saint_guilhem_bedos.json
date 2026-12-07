@@ -27,7 +27,277 @@
   "nicking": "none in Bédos' voicing chapter; ~90% of Isnard's pipes un-nicked (McNeil)",
   "regulation": "at the toe: a flue pipe that overblows has its foot closed a little (ch. 10); reeds by the tongue and the length",
   "metal": "étain (fine tin) for Montre, Prestant, Doublette, Plein-jeu, reeds; étoffe (lead-rich) for bourdon trebles, mutations, Cornets, feet",
-  "not_found": "metal thickness per pipe; toe holes; shallots and tongues; Cromorne and Voix humaine sizes (plates); Plein-jeu row pitches (Pl. XVII: row 1 = 4' inferred); this organ's own scales (Lehn's survey, in print only); the church's reverberation"
+  "not_found": "metal thickness per pipe; toe holes; tongue thickness and curve (by feel), shallot depth and length; Voix humaine body (Pl. XX); Plein-jeu row pitches (Pl. XVII: row 1 = 4' inferred); this organ's own scales (Lehn's survey, in print only); the church's reverberation"
+ },
+ "plein_jeu_pipes": {
+  "note": "each row's pipe number at keys 1-51; a Fourniture row's pipe 1 its own lowest C, a Cymbale row's the first Cymbale row's lowest C (arts 173, 175)",
+  "fourniture": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15,
+   16,
+   17,
+   6,
+   7,
+   8,
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15,
+   16,
+   17,
+   6,
+   7,
+   8,
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15,
+   16,
+   17,
+   18,
+   19,
+   20,
+   21,
+   22,
+   23,
+   24,
+   25,
+   26,
+   27
+  ],
+  "cymbale": {
+   "1": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    8,
+    9,
+    10,
+    11,
+    12,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    8,
+    9,
+    10,
+    11,
+    12,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    8,
+    9,
+    10,
+    11,
+    12,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15
+   ],
+   "2": [
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    13,
+    14,
+    15,
+    16,
+    17,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    13,
+    14,
+    15,
+    16,
+    17,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    13,
+    14,
+    15,
+    16,
+    17,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22
+   ],
+   "3": [
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    20,
+    21,
+    22,
+    23,
+    24,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    20,
+    21,
+    22,
+    23,
+    24,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    20,
+    21,
+    22,
+    23,
+    24,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27
+   ],
+   "4": [
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30,
+    31,
+    25,
+    26,
+    27,
+    28,
+    29,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30,
+    31,
+    25,
+    26,
+    27,
+    28,
+    29,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30,
+    31,
+    25,
+    26,
+    27,
+    28,
+    29,
+    25,
+    26,
+    27,
+    28,
+    29,
+    30,
+    31,
+    32,
+    33,
+    34
+   ]
+  }
  },
  "divisions": [
   {
@@ -356,8 +626,316 @@
    },
    "scale_taken": "medium",
    "material": "étain",
-   "source": "arts 267-286",
-   "flag": "shallots, tongues: by feel in Bédos (arts 1003 on); the organ's are original (Lehn), unmeasured in print"
+   "reeds": [
+    {
+     "key": 1,
+     "shallot": 10,
+     "shallot_width_mm": 13.1,
+     "saillie_mm": 85.8
+    },
+    {
+     "key": 2,
+     "shallot": 10,
+     "shallot_width_mm": 13.1,
+     "saillie_mm": 82.7
+    },
+    {
+     "key": 3,
+     "shallot": 10,
+     "shallot_width_mm": 13.1,
+     "saillie_mm": 79.7
+    },
+    {
+     "key": 4,
+     "shallot": 11,
+     "shallot_width_mm": 12.2,
+     "saillie_mm": 76.9
+    },
+    {
+     "key": 5,
+     "shallot": 11,
+     "shallot_width_mm": 12.2,
+     "saillie_mm": 74.1
+    },
+    {
+     "key": 6,
+     "shallot": 11,
+     "shallot_width_mm": 12.2,
+     "saillie_mm": 71.5
+    },
+    {
+     "key": 7,
+     "shallot": 12,
+     "shallot_width_mm": 10.9,
+     "saillie_mm": 68.9
+    },
+    {
+     "key": 8,
+     "shallot": 12,
+     "shallot_width_mm": 10.9,
+     "saillie_mm": 66.4
+    },
+    {
+     "key": 9,
+     "shallot": 12,
+     "shallot_width_mm": 10.9,
+     "saillie_mm": 64.0
+    },
+    {
+     "key": 10,
+     "shallot": 12,
+     "shallot_width_mm": 10.9,
+     "saillie_mm": 61.7
+    },
+    {
+     "key": 11,
+     "shallot": 13,
+     "shallot_width_mm": 9.9,
+     "saillie_mm": 59.5
+    },
+    {
+     "key": 12,
+     "shallot": 13,
+     "shallot_width_mm": 9.9,
+     "saillie_mm": 57.4
+    },
+    {
+     "key": 13,
+     "shallot": 13,
+     "shallot_width_mm": 9.9,
+     "saillie_mm": 55.3
+    },
+    {
+     "key": 14,
+     "shallot": 13,
+     "shallot_width_mm": 9.9,
+     "saillie_mm": 53.5
+    },
+    {
+     "key": 15,
+     "shallot": 13,
+     "shallot_width_mm": 9.9,
+     "saillie_mm": 51.7
+    },
+    {
+     "key": 16,
+     "shallot": 14,
+     "shallot_width_mm": 9.2,
+     "saillie_mm": 50.0
+    },
+    {
+     "key": 17,
+     "shallot": 14,
+     "shallot_width_mm": 9.2,
+     "saillie_mm": 48.3
+    },
+    {
+     "key": 18,
+     "shallot": 14,
+     "shallot_width_mm": 9.2,
+     "saillie_mm": 46.7
+    },
+    {
+     "key": 19,
+     "shallot": 14,
+     "shallot_width_mm": 9.2,
+     "saillie_mm": 45.1
+    },
+    {
+     "key": 20,
+     "shallot": 14,
+     "shallot_width_mm": 9.2,
+     "saillie_mm": 43.6
+    },
+    {
+     "key": 21,
+     "shallot": 15,
+     "shallot_width_mm": 8.1,
+     "saillie_mm": 42.1
+    },
+    {
+     "key": 22,
+     "shallot": 15,
+     "shallot_width_mm": 8.1,
+     "saillie_mm": 40.7
+    },
+    {
+     "key": 23,
+     "shallot": 15,
+     "shallot_width_mm": 8.1,
+     "saillie_mm": 39.4
+    },
+    {
+     "key": 24,
+     "shallot": 15,
+     "shallot_width_mm": 8.1,
+     "saillie_mm": 38.0
+    },
+    {
+     "key": 25,
+     "shallot": 15,
+     "shallot_width_mm": 8.1,
+     "saillie_mm": 36.8
+    },
+    {
+     "key": 26,
+     "shallot": 16,
+     "shallot_width_mm": 7.9,
+     "saillie_mm": 35.5
+    },
+    {
+     "key": 27,
+     "shallot": 16,
+     "shallot_width_mm": 7.9,
+     "saillie_mm": 34.3
+    },
+    {
+     "key": 28,
+     "shallot": 16,
+     "shallot_width_mm": 7.9,
+     "saillie_mm": 33.1
+    },
+    {
+     "key": 29,
+     "shallot": 16,
+     "shallot_width_mm": 7.9,
+     "saillie_mm": 31.9
+    },
+    {
+     "key": 30,
+     "shallot": 16,
+     "shallot_width_mm": 7.9,
+     "saillie_mm": 30.8
+    },
+    {
+     "key": 31,
+     "shallot": 17,
+     "shallot_width_mm": 7.3,
+     "saillie_mm": 29.8
+    },
+    {
+     "key": 32,
+     "shallot": 17,
+     "shallot_width_mm": 7.3,
+     "saillie_mm": 28.7
+    },
+    {
+     "key": 33,
+     "shallot": 17,
+     "shallot_width_mm": 7.3,
+     "saillie_mm": 27.8
+    },
+    {
+     "key": 34,
+     "shallot": 17,
+     "shallot_width_mm": 7.3,
+     "saillie_mm": 26.8
+    },
+    {
+     "key": 35,
+     "shallot": 17,
+     "shallot_width_mm": 7.3,
+     "saillie_mm": 25.9
+    },
+    {
+     "key": 36,
+     "shallot": 18,
+     "shallot_width_mm": 6.8,
+     "saillie_mm": 25.0
+    },
+    {
+     "key": 37,
+     "shallot": 18,
+     "shallot_width_mm": 6.8,
+     "saillie_mm": 24.1
+    },
+    {
+     "key": 38,
+     "shallot": 18,
+     "shallot_width_mm": 6.8,
+     "saillie_mm": 23.2
+    },
+    {
+     "key": 39,
+     "shallot": 18,
+     "shallot_width_mm": 6.8,
+     "saillie_mm": 22.4
+    },
+    {
+     "key": 40,
+     "shallot": 18,
+     "shallot_width_mm": 6.8,
+     "saillie_mm": 21.6
+    },
+    {
+     "key": 41,
+     "shallot": 19,
+     "shallot_width_mm": 6.2,
+     "saillie_mm": 20.8
+    },
+    {
+     "key": 42,
+     "shallot": 19,
+     "shallot_width_mm": 6.2,
+     "saillie_mm": 20.0
+    },
+    {
+     "key": 43,
+     "shallot": 19,
+     "shallot_width_mm": 6.2,
+     "saillie_mm": 19.3
+    },
+    {
+     "key": 44,
+     "shallot": 19,
+     "shallot_width_mm": 6.2,
+     "saillie_mm": 18.6
+    },
+    {
+     "key": 45,
+     "shallot": 19,
+     "shallot_width_mm": 6.2,
+     "saillie_mm": 17.9
+    },
+    {
+     "key": 46,
+     "shallot": 20,
+     "shallot_width_mm": 5.8,
+     "saillie_mm": 17.2
+    },
+    {
+     "key": 47,
+     "shallot": 20,
+     "shallot_width_mm": 5.8,
+     "saillie_mm": 16.6
+    },
+    {
+     "key": 48,
+     "shallot": 20,
+     "shallot_width_mm": 5.8,
+     "saillie_mm": 16.0
+    },
+    {
+     "key": 49,
+     "shallot": 20,
+     "shallot_width_mm": 5.8,
+     "saillie_mm": 15.4
+    },
+    {
+     "key": 50,
+     "shallot": 20,
+     "shallot_width_mm": 5.8,
+     "saillie_mm": 14.8
+    },
+    {
+     "key": 51,
+     "shallot": 20,
+     "shallot_width_mm": 5.8,
+     "saillie_mm": 14.3
+    }
+   ],
+   "source": "arts 267-286; arts 990-997 and Pl. LXXI measured (scale +-4 %)",
+   "flag": "tongue thickness by feel in Bédos (arts 1003 on); the organ's reeds are original (Lehn), unmeasured in print"
   },
   {
    "name": "Cromorne 8",
@@ -365,8 +943,574 @@
    "kind": "reed",
    "footage": 8,
    "resonator": "cylindrical, half length (a 4' body for 8' tone), four widths (12/12/12/15 notes)",
-   "source": "art. 280 on; Pl. XXIX",
-   "flag": "its diameters are on Plate XXIX only: not read"
+   "pipes": [
+    {
+     "key": 1,
+     "length_mm": 1438.5,
+     "diameter_mm": 45.1
+    },
+    {
+     "key": 2,
+     "length_mm": 1354.2,
+     "diameter_mm": 45.1
+    },
+    {
+     "key": 3,
+     "length_mm": 1271.4,
+     "diameter_mm": 45.1
+    },
+    {
+     "key": 4,
+     "length_mm": 1192.8,
+     "diameter_mm": 45.1
+    },
+    {
+     "key": 5,
+     "length_mm": 1113.7,
+     "diameter_mm": 45.1
+    },
+    {
+     "key": 6,
+     "length_mm": 1048.8,
+     "diameter_mm": 45.1
+    },
+    {
+     "key": 7,
+     "length_mm": 988.8,
+     "diameter_mm": 45.1
+    },
+    {
+     "key": 8,
+     "length_mm": 924.8,
+     "diameter_mm": 45.1
+    },
+    {
+     "key": 9,
+     "length_mm": 866.8,
+     "diameter_mm": 45.1
+    },
+    {
+     "key": 10,
+     "length_mm": 823.5,
+     "diameter_mm": 45.1
+    },
+    {
+     "key": 11,
+     "length_mm": 772.0,
+     "diameter_mm": 45.1
+    },
+    {
+     "key": 12,
+     "length_mm": 723.8,
+     "diameter_mm": 45.1
+    },
+    {
+     "key": 13,
+     "length_mm": 680.9,
+     "diameter_mm": 40.2
+    },
+    {
+     "key": 14,
+     "length_mm": 633.2,
+     "diameter_mm": 40.2
+    },
+    {
+     "key": 15,
+     "length_mm": 597.6,
+     "diameter_mm": 40.2
+    },
+    {
+     "key": 16,
+     "length_mm": 561.8,
+     "diameter_mm": 40.2
+    },
+    {
+     "key": 17,
+     "length_mm": 525.1,
+     "diameter_mm": 40.2
+    },
+    {
+     "key": 18,
+     "length_mm": 495.0,
+     "diameter_mm": 40.2
+    },
+    {
+     "key": 19,
+     "length_mm": 464.9,
+     "diameter_mm": 40.2
+    },
+    {
+     "key": 20,
+     "length_mm": 435.9,
+     "diameter_mm": 40.2
+    },
+    {
+     "key": 21,
+     "length_mm": 416.1,
+     "diameter_mm": 40.2
+    },
+    {
+     "key": 22,
+     "length_mm": 391.2,
+     "diameter_mm": 40.2
+    },
+    {
+     "key": 23,
+     "length_mm": 367.7,
+     "diameter_mm": 40.2
+    },
+    {
+     "key": 24,
+     "length_mm": 342.2,
+     "diameter_mm": 40.2
+    },
+    {
+     "key": 25,
+     "length_mm": 322.8,
+     "diameter_mm": 35.2
+    },
+    {
+     "key": 26,
+     "length_mm": 303.2,
+     "diameter_mm": 35.2
+    },
+    {
+     "key": 27,
+     "length_mm": 283.2,
+     "diameter_mm": 35.2
+    },
+    {
+     "key": 28,
+     "length_mm": 265.0,
+     "diameter_mm": 35.2
+    },
+    {
+     "key": 29,
+     "length_mm": 247.1,
+     "diameter_mm": 35.2
+    },
+    {
+     "key": 30,
+     "length_mm": 232.2,
+     "diameter_mm": 35.2
+    },
+    {
+     "key": 31,
+     "length_mm": 217.5,
+     "diameter_mm": 35.2
+    },
+    {
+     "key": 32,
+     "length_mm": 202.3,
+     "diameter_mm": 35.2
+    },
+    {
+     "key": 33,
+     "length_mm": 189.3,
+     "diameter_mm": 35.2
+    },
+    {
+     "key": 34,
+     "length_mm": 175.8,
+     "diameter_mm": 35.2
+    },
+    {
+     "key": 35,
+     "length_mm": 163.1,
+     "diameter_mm": 35.2
+    },
+    {
+     "key": 36,
+     "length_mm": 151.4,
+     "diameter_mm": 35.2
+    },
+    {
+     "key": 37,
+     "length_mm": 141.3,
+     "diameter_mm": 30.1
+    },
+    {
+     "key": 38,
+     "length_mm": 131.0,
+     "diameter_mm": 30.1
+    },
+    {
+     "key": 39,
+     "length_mm": 121.0,
+     "diameter_mm": 30.1
+    },
+    {
+     "key": 40,
+     "length_mm": 111.9,
+     "diameter_mm": 30.1
+    },
+    {
+     "key": 41,
+     "length_mm": 103.3,
+     "diameter_mm": 30.1
+    },
+    {
+     "key": 42,
+     "length_mm": 95.5,
+     "diameter_mm": 30.1
+    },
+    {
+     "key": 43,
+     "length_mm": 87.9,
+     "diameter_mm": 30.1
+    },
+    {
+     "key": 44,
+     "length_mm": 80.6,
+     "diameter_mm": 30.1
+    },
+    {
+     "key": 45,
+     "length_mm": 73.9,
+     "diameter_mm": 30.1
+    },
+    {
+     "key": 46,
+     "length_mm": 67.8,
+     "diameter_mm": 30.1
+    },
+    {
+     "key": 47,
+     "length_mm": 61.5,
+     "diameter_mm": 30.1
+    },
+    {
+     "key": 48,
+     "length_mm": 56.1,
+     "diameter_mm": 30.1
+    },
+    {
+     "key": 49,
+     "length_mm": 51.4,
+     "diameter_mm": 30.1
+    },
+    {
+     "key": 50,
+     "length_mm": 46.6,
+     "diameter_mm": 30.1
+    },
+    {
+     "key": 51,
+     "length_mm": 41.2,
+     "diameter_mm": 30.1
+    }
+   ],
+   "scale_taken": "2nd taille (Bédos' own preference, art. 282)",
+   "reeds": [
+    {
+     "key": 1,
+     "shallot": 11,
+     "shallot_width_mm": 12.2,
+     "saillie_mm": 74.6
+    },
+    {
+     "key": 2,
+     "shallot": 11,
+     "shallot_width_mm": 12.2,
+     "saillie_mm": 72.4
+    },
+    {
+     "key": 3,
+     "shallot": 11,
+     "shallot_width_mm": 12.2,
+     "saillie_mm": 70.3
+    },
+    {
+     "key": 4,
+     "shallot": 11,
+     "shallot_width_mm": 12.2,
+     "saillie_mm": 68.3
+    },
+    {
+     "key": 5,
+     "shallot": 12,
+     "shallot_width_mm": 10.9,
+     "saillie_mm": 66.2
+    },
+    {
+     "key": 6,
+     "shallot": 12,
+     "shallot_width_mm": 10.9,
+     "saillie_mm": 64.3
+    },
+    {
+     "key": 7,
+     "shallot": 12,
+     "shallot_width_mm": 10.9,
+     "saillie_mm": 62.4
+    },
+    {
+     "key": 8,
+     "shallot": 12,
+     "shallot_width_mm": 10.9,
+     "saillie_mm": 60.6
+    },
+    {
+     "key": 9,
+     "shallot": 12,
+     "shallot_width_mm": 10.9,
+     "saillie_mm": 58.8
+    },
+    {
+     "key": 10,
+     "shallot": 13,
+     "shallot_width_mm": 9.9,
+     "saillie_mm": 57.1
+    },
+    {
+     "key": 11,
+     "shallot": 13,
+     "shallot_width_mm": 9.9,
+     "saillie_mm": 55.4
+    },
+    {
+     "key": 12,
+     "shallot": 13,
+     "shallot_width_mm": 9.9,
+     "saillie_mm": 53.8
+    },
+    {
+     "key": 13,
+     "shallot": 13,
+     "shallot_width_mm": 9.9,
+     "saillie_mm": 52.2
+    },
+    {
+     "key": 14,
+     "shallot": 13,
+     "shallot_width_mm": 9.9,
+     "saillie_mm": 50.5
+    },
+    {
+     "key": 15,
+     "shallot": 13,
+     "shallot_width_mm": 9.9,
+     "saillie_mm": 48.9
+    },
+    {
+     "key": 16,
+     "shallot": 14,
+     "shallot_width_mm": 9.2,
+     "saillie_mm": 47.3
+    },
+    {
+     "key": 17,
+     "shallot": 14,
+     "shallot_width_mm": 9.2,
+     "saillie_mm": 45.8
+    },
+    {
+     "key": 18,
+     "shallot": 14,
+     "shallot_width_mm": 9.2,
+     "saillie_mm": 44.3
+    },
+    {
+     "key": 19,
+     "shallot": 14,
+     "shallot_width_mm": 9.2,
+     "saillie_mm": 42.8
+    },
+    {
+     "key": 20,
+     "shallot": 14,
+     "shallot_width_mm": 9.2,
+     "saillie_mm": 41.5
+    },
+    {
+     "key": 21,
+     "shallot": 14,
+     "shallot_width_mm": 9.2,
+     "saillie_mm": 40.1
+    },
+    {
+     "key": 22,
+     "shallot": 15,
+     "shallot_width_mm": 8.1,
+     "saillie_mm": 38.8
+    },
+    {
+     "key": 23,
+     "shallot": 15,
+     "shallot_width_mm": 8.1,
+     "saillie_mm": 37.6
+    },
+    {
+     "key": 24,
+     "shallot": 15,
+     "shallot_width_mm": 8.1,
+     "saillie_mm": 36.4
+    },
+    {
+     "key": 25,
+     "shallot": 15,
+     "shallot_width_mm": 8.1,
+     "saillie_mm": 35.2
+    },
+    {
+     "key": 26,
+     "shallot": 15,
+     "shallot_width_mm": 8.1,
+     "saillie_mm": 34.1
+    },
+    {
+     "key": 27,
+     "shallot": 16,
+     "shallot_width_mm": 7.9,
+     "saillie_mm": 33.2
+    },
+    {
+     "key": 28,
+     "shallot": 16,
+     "shallot_width_mm": 7.9,
+     "saillie_mm": 32.2
+    },
+    {
+     "key": 29,
+     "shallot": 16,
+     "shallot_width_mm": 7.9,
+     "saillie_mm": 31.2
+    },
+    {
+     "key": 30,
+     "shallot": 16,
+     "shallot_width_mm": 7.9,
+     "saillie_mm": 30.3
+    },
+    {
+     "key": 31,
+     "shallot": 16,
+     "shallot_width_mm": 7.9,
+     "saillie_mm": 29.4
+    },
+    {
+     "key": 32,
+     "shallot": 17,
+     "shallot_width_mm": 7.3,
+     "saillie_mm": 28.6
+    },
+    {
+     "key": 33,
+     "shallot": 17,
+     "shallot_width_mm": 7.3,
+     "saillie_mm": 27.8
+    },
+    {
+     "key": 34,
+     "shallot": 17,
+     "shallot_width_mm": 7.3,
+     "saillie_mm": 26.9
+    },
+    {
+     "key": 35,
+     "shallot": 17,
+     "shallot_width_mm": 7.3,
+     "saillie_mm": 26.2
+    },
+    {
+     "key": 36,
+     "shallot": 17,
+     "shallot_width_mm": 7.3,
+     "saillie_mm": 25.4
+    },
+    {
+     "key": 37,
+     "shallot": 18,
+     "shallot_width_mm": 6.8,
+     "saillie_mm": 24.7
+    },
+    {
+     "key": 38,
+     "shallot": 18,
+     "shallot_width_mm": 6.8,
+     "saillie_mm": 23.8
+    },
+    {
+     "key": 39,
+     "shallot": 18,
+     "shallot_width_mm": 6.8,
+     "saillie_mm": 23.1
+    },
+    {
+     "key": 40,
+     "shallot": 18,
+     "shallot_width_mm": 6.8,
+     "saillie_mm": 22.3
+    },
+    {
+     "key": 41,
+     "shallot": 18,
+     "shallot_width_mm": 6.8,
+     "saillie_mm": 21.6
+    },
+    {
+     "key": 42,
+     "shallot": 19,
+     "shallot_width_mm": 6.2,
+     "saillie_mm": 20.8
+    },
+    {
+     "key": 43,
+     "shallot": 19,
+     "shallot_width_mm": 6.2,
+     "saillie_mm": 20.2
+    },
+    {
+     "key": 44,
+     "shallot": 19,
+     "shallot_width_mm": 6.2,
+     "saillie_mm": 19.5
+    },
+    {
+     "key": 45,
+     "shallot": 19,
+     "shallot_width_mm": 6.2,
+     "saillie_mm": 18.9
+    },
+    {
+     "key": 46,
+     "shallot": 19,
+     "shallot_width_mm": 6.2,
+     "saillie_mm": 18.2
+    },
+    {
+     "key": 47,
+     "shallot": 20,
+     "shallot_width_mm": 5.8,
+     "saillie_mm": 17.6
+    },
+    {
+     "key": 48,
+     "shallot": 20,
+     "shallot_width_mm": 5.8,
+     "saillie_mm": 17.0
+    },
+    {
+     "key": 49,
+     "shallot": 20,
+     "shallot_width_mm": 5.8,
+     "saillie_mm": 16.5
+    },
+    {
+     "key": 50,
+     "shallot": 20,
+     "shallot_width_mm": 5.8,
+     "saillie_mm": 15.9
+    },
+    {
+     "key": 51,
+     "shallot": 20,
+     "shallot_width_mm": 5.8,
+     "saillie_mm": 15.4
+    }
+   ],
+   "source": "art. 280 on; Pl. XXIX measured (scale +-1.5 %)",
+   "flag": "the cone's height and small end (fig. 169) not yet measured; which taille Cavaillé took is not published"
   },
   {
    "name": "Voix humaine 8",
@@ -374,8 +1518,316 @@
    "kind": "reed",
    "footage": 8,
    "resonator": "short cylinder and cone, half-capped (Lehn)",
-   "source": "Pl. XX",
-   "flag": "dimensions on Plate XX only: not read"
+   "reeds": [
+    {
+     "key": 1,
+     "shallot": 12,
+     "shallot_width_mm": 10.9,
+     "saillie_mm": 66.5
+    },
+    {
+     "key": 2,
+     "shallot": 12,
+     "shallot_width_mm": 10.9,
+     "saillie_mm": 64.6
+    },
+    {
+     "key": 3,
+     "shallot": 12,
+     "shallot_width_mm": 10.9,
+     "saillie_mm": 62.7
+    },
+    {
+     "key": 4,
+     "shallot": 12,
+     "shallot_width_mm": 10.9,
+     "saillie_mm": 61.0
+    },
+    {
+     "key": 5,
+     "shallot": 13,
+     "shallot_width_mm": 9.9,
+     "saillie_mm": 59.2
+    },
+    {
+     "key": 6,
+     "shallot": 13,
+     "shallot_width_mm": 9.9,
+     "saillie_mm": 57.5
+    },
+    {
+     "key": 7,
+     "shallot": 13,
+     "shallot_width_mm": 9.9,
+     "saillie_mm": 55.9
+    },
+    {
+     "key": 8,
+     "shallot": 13,
+     "shallot_width_mm": 9.9,
+     "saillie_mm": 54.3
+    },
+    {
+     "key": 9,
+     "shallot": 14,
+     "shallot_width_mm": 9.2,
+     "saillie_mm": 52.8
+    },
+    {
+     "key": 10,
+     "shallot": 14,
+     "shallot_width_mm": 9.2,
+     "saillie_mm": 51.3
+    },
+    {
+     "key": 11,
+     "shallot": 14,
+     "shallot_width_mm": 9.2,
+     "saillie_mm": 49.8
+    },
+    {
+     "key": 12,
+     "shallot": 14,
+     "shallot_width_mm": 9.2,
+     "saillie_mm": 48.4
+    },
+    {
+     "key": 13,
+     "shallot": 14,
+     "shallot_width_mm": 9.2,
+     "saillie_mm": 47.0
+    },
+    {
+     "key": 14,
+     "shallot": 15,
+     "shallot_width_mm": 8.1,
+     "saillie_mm": 45.7
+    },
+    {
+     "key": 15,
+     "shallot": 15,
+     "shallot_width_mm": 8.1,
+     "saillie_mm": 44.4
+    },
+    {
+     "key": 16,
+     "shallot": 15,
+     "shallot_width_mm": 8.1,
+     "saillie_mm": 43.1
+    },
+    {
+     "key": 17,
+     "shallot": 15,
+     "shallot_width_mm": 8.1,
+     "saillie_mm": 41.9
+    },
+    {
+     "key": 18,
+     "shallot": 15,
+     "shallot_width_mm": 8.1,
+     "saillie_mm": 40.7
+    },
+    {
+     "key": 19,
+     "shallot": 15,
+     "shallot_width_mm": 8.1,
+     "saillie_mm": 39.5
+    },
+    {
+     "key": 20,
+     "shallot": 16,
+     "shallot_width_mm": 7.9,
+     "saillie_mm": 38.4
+    },
+    {
+     "key": 21,
+     "shallot": 16,
+     "shallot_width_mm": 7.9,
+     "saillie_mm": 37.3
+    },
+    {
+     "key": 22,
+     "shallot": 16,
+     "shallot_width_mm": 7.9,
+     "saillie_mm": 36.2
+    },
+    {
+     "key": 23,
+     "shallot": 16,
+     "shallot_width_mm": 7.9,
+     "saillie_mm": 35.2
+    },
+    {
+     "key": 24,
+     "shallot": 16,
+     "shallot_width_mm": 7.9,
+     "saillie_mm": 34.2
+    },
+    {
+     "key": 25,
+     "shallot": 16,
+     "shallot_width_mm": 7.9,
+     "saillie_mm": 33.2
+    },
+    {
+     "key": 26,
+     "shallot": 17,
+     "shallot_width_mm": 7.3,
+     "saillie_mm": 32.2
+    },
+    {
+     "key": 27,
+     "shallot": 17,
+     "shallot_width_mm": 7.3,
+     "saillie_mm": 31.2
+    },
+    {
+     "key": 28,
+     "shallot": 17,
+     "shallot_width_mm": 7.3,
+     "saillie_mm": 30.3
+    },
+    {
+     "key": 29,
+     "shallot": 17,
+     "shallot_width_mm": 7.3,
+     "saillie_mm": 29.4
+    },
+    {
+     "key": 30,
+     "shallot": 17,
+     "shallot_width_mm": 7.3,
+     "saillie_mm": 28.5
+    },
+    {
+     "key": 31,
+     "shallot": 17,
+     "shallot_width_mm": 7.3,
+     "saillie_mm": 27.6
+    },
+    {
+     "key": 32,
+     "shallot": 18,
+     "shallot_width_mm": 6.8,
+     "saillie_mm": 26.8
+    },
+    {
+     "key": 33,
+     "shallot": 18,
+     "shallot_width_mm": 6.8,
+     "saillie_mm": 25.9
+    },
+    {
+     "key": 34,
+     "shallot": 18,
+     "shallot_width_mm": 6.8,
+     "saillie_mm": 25.1
+    },
+    {
+     "key": 35,
+     "shallot": 18,
+     "shallot_width_mm": 6.8,
+     "saillie_mm": 24.4
+    },
+    {
+     "key": 36,
+     "shallot": 18,
+     "shallot_width_mm": 6.8,
+     "saillie_mm": 23.6
+    },
+    {
+     "key": 37,
+     "shallot": 18,
+     "shallot_width_mm": 6.8,
+     "saillie_mm": 22.9
+    },
+    {
+     "key": 38,
+     "shallot": 19,
+     "shallot_width_mm": 6.2,
+     "saillie_mm": 22.4
+    },
+    {
+     "key": 39,
+     "shallot": 19,
+     "shallot_width_mm": 6.2,
+     "saillie_mm": 21.8
+    },
+    {
+     "key": 40,
+     "shallot": 19,
+     "shallot_width_mm": 6.2,
+     "saillie_mm": 21.3
+    },
+    {
+     "key": 41,
+     "shallot": 19,
+     "shallot_width_mm": 6.2,
+     "saillie_mm": 20.8
+    },
+    {
+     "key": 42,
+     "shallot": 19,
+     "shallot_width_mm": 6.2,
+     "saillie_mm": 20.2
+    },
+    {
+     "key": 43,
+     "shallot": 19,
+     "shallot_width_mm": 6.2,
+     "saillie_mm": 19.7
+    },
+    {
+     "key": 44,
+     "shallot": 19,
+     "shallot_width_mm": 6.2,
+     "saillie_mm": 19.3
+    },
+    {
+     "key": 45,
+     "shallot": 20,
+     "shallot_width_mm": 5.8,
+     "saillie_mm": 18.8
+    },
+    {
+     "key": 46,
+     "shallot": 20,
+     "shallot_width_mm": 5.8,
+     "saillie_mm": 18.3
+    },
+    {
+     "key": 47,
+     "shallot": 20,
+     "shallot_width_mm": 5.8,
+     "saillie_mm": 17.9
+    },
+    {
+     "key": 48,
+     "shallot": 20,
+     "shallot_width_mm": 5.8,
+     "saillie_mm": 17.4
+    },
+    {
+     "key": 49,
+     "shallot": 20,
+     "shallot_width_mm": 5.8,
+     "saillie_mm": 17.0
+    },
+    {
+     "key": 50,
+     "shallot": 20,
+     "shallot_width_mm": 5.8,
+     "saillie_mm": 16.6
+    },
+    {
+     "key": 51,
+     "shallot": 20,
+     "shallot_width_mm": 5.8,
+     "saillie_mm": 16.2
+    }
+   ],
+   "source": "Pl. XX; arts 990, 996 and Pl. LXXI measured",
+   "flag": "its body's dimensions on Plate XX only: not read"
   },
   {
    "name": "Clairon 4",
@@ -386,7 +1838,315 @@
    "resonator_length_mm": {
     "1": 1202.9
    },
-   "source": "art. 267"
+   "reeds": [
+    {
+     "key": 1,
+     "shallot": 12,
+     "shallot_width_mm": 10.9,
+     "saillie_mm": null
+    },
+    {
+     "key": 2,
+     "shallot": 12,
+     "shallot_width_mm": 10.9,
+     "saillie_mm": null
+    },
+    {
+     "key": 3,
+     "shallot": 12,
+     "shallot_width_mm": 10.9,
+     "saillie_mm": null
+    },
+    {
+     "key": 4,
+     "shallot": 12,
+     "shallot_width_mm": 10.9,
+     "saillie_mm": null
+    },
+    {
+     "key": 5,
+     "shallot": 13,
+     "shallot_width_mm": 9.9,
+     "saillie_mm": null
+    },
+    {
+     "key": 6,
+     "shallot": 13,
+     "shallot_width_mm": 9.9,
+     "saillie_mm": null
+    },
+    {
+     "key": 7,
+     "shallot": 13,
+     "shallot_width_mm": 9.9,
+     "saillie_mm": null
+    },
+    {
+     "key": 8,
+     "shallot": 13,
+     "shallot_width_mm": 9.9,
+     "saillie_mm": null
+    },
+    {
+     "key": 9,
+     "shallot": 14,
+     "shallot_width_mm": 9.2,
+     "saillie_mm": null
+    },
+    {
+     "key": 10,
+     "shallot": 14,
+     "shallot_width_mm": 9.2,
+     "saillie_mm": null
+    },
+    {
+     "key": 11,
+     "shallot": 14,
+     "shallot_width_mm": 9.2,
+     "saillie_mm": null
+    },
+    {
+     "key": 12,
+     "shallot": 14,
+     "shallot_width_mm": 9.2,
+     "saillie_mm": null
+    },
+    {
+     "key": 13,
+     "shallot": 15,
+     "shallot_width_mm": 8.1,
+     "saillie_mm": null
+    },
+    {
+     "key": 14,
+     "shallot": 15,
+     "shallot_width_mm": 8.1,
+     "saillie_mm": null
+    },
+    {
+     "key": 15,
+     "shallot": 15,
+     "shallot_width_mm": 8.1,
+     "saillie_mm": null
+    },
+    {
+     "key": 16,
+     "shallot": 15,
+     "shallot_width_mm": 8.1,
+     "saillie_mm": null
+    },
+    {
+     "key": 17,
+     "shallot": 15,
+     "shallot_width_mm": 8.1,
+     "saillie_mm": null
+    },
+    {
+     "key": 18,
+     "shallot": 16,
+     "shallot_width_mm": 7.9,
+     "saillie_mm": null
+    },
+    {
+     "key": 19,
+     "shallot": 16,
+     "shallot_width_mm": 7.9,
+     "saillie_mm": null
+    },
+    {
+     "key": 20,
+     "shallot": 16,
+     "shallot_width_mm": 7.9,
+     "saillie_mm": null
+    },
+    {
+     "key": 21,
+     "shallot": 16,
+     "shallot_width_mm": 7.9,
+     "saillie_mm": null
+    },
+    {
+     "key": 22,
+     "shallot": 16,
+     "shallot_width_mm": 7.9,
+     "saillie_mm": null
+    },
+    {
+     "key": 23,
+     "shallot": 17,
+     "shallot_width_mm": 7.3,
+     "saillie_mm": null
+    },
+    {
+     "key": 24,
+     "shallot": 17,
+     "shallot_width_mm": 7.3,
+     "saillie_mm": null
+    },
+    {
+     "key": 25,
+     "shallot": 17,
+     "shallot_width_mm": 7.3,
+     "saillie_mm": null
+    },
+    {
+     "key": 26,
+     "shallot": 17,
+     "shallot_width_mm": 7.3,
+     "saillie_mm": null
+    },
+    {
+     "key": 27,
+     "shallot": 17,
+     "shallot_width_mm": 7.3,
+     "saillie_mm": null
+    },
+    {
+     "key": 28,
+     "shallot": 18,
+     "shallot_width_mm": 6.8,
+     "saillie_mm": null
+    },
+    {
+     "key": 29,
+     "shallot": 18,
+     "shallot_width_mm": 6.8,
+     "saillie_mm": null
+    },
+    {
+     "key": 30,
+     "shallot": 18,
+     "shallot_width_mm": 6.8,
+     "saillie_mm": null
+    },
+    {
+     "key": 31,
+     "shallot": 18,
+     "shallot_width_mm": 6.8,
+     "saillie_mm": null
+    },
+    {
+     "key": 32,
+     "shallot": 18,
+     "shallot_width_mm": 6.8,
+     "saillie_mm": null
+    },
+    {
+     "key": 33,
+     "shallot": 19,
+     "shallot_width_mm": 6.2,
+     "saillie_mm": null
+    },
+    {
+     "key": 34,
+     "shallot": 19,
+     "shallot_width_mm": 6.2,
+     "saillie_mm": null
+    },
+    {
+     "key": 35,
+     "shallot": 19,
+     "shallot_width_mm": 6.2,
+     "saillie_mm": null
+    },
+    {
+     "key": 36,
+     "shallot": 19,
+     "shallot_width_mm": 6.2,
+     "saillie_mm": null
+    },
+    {
+     "key": 37,
+     "shallot": 20,
+     "shallot_width_mm": 5.8,
+     "saillie_mm": null
+    },
+    {
+     "key": 38,
+     "shallot": 20,
+     "shallot_width_mm": 5.8,
+     "saillie_mm": null
+    },
+    {
+     "key": 39,
+     "shallot": 20,
+     "shallot_width_mm": 5.8,
+     "saillie_mm": null
+    },
+    {
+     "key": 40,
+     "shallot": 20,
+     "shallot_width_mm": 5.8,
+     "saillie_mm": null
+    },
+    {
+     "key": 41,
+     "shallot": 21,
+     "shallot_width_mm": 5.2,
+     "saillie_mm": null
+    },
+    {
+     "key": 42,
+     "shallot": 21,
+     "shallot_width_mm": 5.2,
+     "saillie_mm": null
+    },
+    {
+     "key": 43,
+     "shallot": 21,
+     "shallot_width_mm": 5.2,
+     "saillie_mm": null
+    },
+    {
+     "key": 44,
+     "shallot": 21,
+     "shallot_width_mm": 5.2,
+     "saillie_mm": null
+    },
+    {
+     "key": 45,
+     "shallot": 19,
+     "shallot_width_mm": 6.2,
+     "saillie_mm": null
+    },
+    {
+     "key": 46,
+     "shallot": 19,
+     "shallot_width_mm": 6.2,
+     "saillie_mm": null
+    },
+    {
+     "key": 47,
+     "shallot": 19,
+     "shallot_width_mm": 6.2,
+     "saillie_mm": null
+    },
+    {
+     "key": 48,
+     "shallot": 20,
+     "shallot_width_mm": 5.8,
+     "saillie_mm": null
+    },
+    {
+     "key": 49,
+     "shallot": 20,
+     "shallot_width_mm": 5.8,
+     "saillie_mm": null
+    },
+    {
+     "key": 50,
+     "shallot": 20,
+     "shallot_width_mm": 5.8,
+     "saillie_mm": null
+    },
+    {
+     "key": 51,
+     "shallot": 20,
+     "shallot_width_mm": 5.8,
+     "saillie_mm": null
+    }
+   ],
+   "source": "art. 267; arts 990-995 and Pl. LXXI measured"
   },
   {
    "name": "Bourdon 8",
@@ -593,7 +2353,573 @@
    "kind": "reed",
    "footage": 8,
    "resonator": "cylindrical, half length; 'anches au 2/3' (Lehn)",
-   "source": "Pl. XXIX"
+   "pipes": [
+    {
+     "key": 1,
+     "length_mm": 1438.5,
+     "diameter_mm": 37.0
+    },
+    {
+     "key": 2,
+     "length_mm": 1354.2,
+     "diameter_mm": 37.0
+    },
+    {
+     "key": 3,
+     "length_mm": 1271.4,
+     "diameter_mm": 37.0
+    },
+    {
+     "key": 4,
+     "length_mm": 1192.8,
+     "diameter_mm": 37.0
+    },
+    {
+     "key": 5,
+     "length_mm": 1113.7,
+     "diameter_mm": 37.0
+    },
+    {
+     "key": 6,
+     "length_mm": 1048.8,
+     "diameter_mm": 37.0
+    },
+    {
+     "key": 7,
+     "length_mm": 988.8,
+     "diameter_mm": 37.0
+    },
+    {
+     "key": 8,
+     "length_mm": 924.8,
+     "diameter_mm": 37.0
+    },
+    {
+     "key": 9,
+     "length_mm": 866.8,
+     "diameter_mm": 37.0
+    },
+    {
+     "key": 10,
+     "length_mm": 823.5,
+     "diameter_mm": 37.0
+    },
+    {
+     "key": 11,
+     "length_mm": 772.0,
+     "diameter_mm": 37.0
+    },
+    {
+     "key": 12,
+     "length_mm": 723.8,
+     "diameter_mm": 37.0
+    },
+    {
+     "key": 13,
+     "length_mm": 680.9,
+     "diameter_mm": 33.6
+    },
+    {
+     "key": 14,
+     "length_mm": 633.2,
+     "diameter_mm": 33.6
+    },
+    {
+     "key": 15,
+     "length_mm": 597.6,
+     "diameter_mm": 33.6
+    },
+    {
+     "key": 16,
+     "length_mm": 561.8,
+     "diameter_mm": 33.6
+    },
+    {
+     "key": 17,
+     "length_mm": 525.1,
+     "diameter_mm": 33.6
+    },
+    {
+     "key": 18,
+     "length_mm": 495.0,
+     "diameter_mm": 33.6
+    },
+    {
+     "key": 19,
+     "length_mm": 464.9,
+     "diameter_mm": 33.6
+    },
+    {
+     "key": 20,
+     "length_mm": 435.9,
+     "diameter_mm": 33.6
+    },
+    {
+     "key": 21,
+     "length_mm": 416.1,
+     "diameter_mm": 33.6
+    },
+    {
+     "key": 22,
+     "length_mm": 391.2,
+     "diameter_mm": 33.6
+    },
+    {
+     "key": 23,
+     "length_mm": 367.7,
+     "diameter_mm": 33.6
+    },
+    {
+     "key": 24,
+     "length_mm": 342.2,
+     "diameter_mm": 33.6
+    },
+    {
+     "key": 25,
+     "length_mm": 322.8,
+     "diameter_mm": 30.0
+    },
+    {
+     "key": 26,
+     "length_mm": 303.2,
+     "diameter_mm": 30.0
+    },
+    {
+     "key": 27,
+     "length_mm": 283.2,
+     "diameter_mm": 30.0
+    },
+    {
+     "key": 28,
+     "length_mm": 265.0,
+     "diameter_mm": 30.0
+    },
+    {
+     "key": 29,
+     "length_mm": 247.1,
+     "diameter_mm": 30.0
+    },
+    {
+     "key": 30,
+     "length_mm": 232.2,
+     "diameter_mm": 30.0
+    },
+    {
+     "key": 31,
+     "length_mm": 217.5,
+     "diameter_mm": 30.0
+    },
+    {
+     "key": 32,
+     "length_mm": 202.3,
+     "diameter_mm": 30.0
+    },
+    {
+     "key": 33,
+     "length_mm": 189.3,
+     "diameter_mm": 30.0
+    },
+    {
+     "key": 34,
+     "length_mm": 175.8,
+     "diameter_mm": 30.0
+    },
+    {
+     "key": 35,
+     "length_mm": 163.1,
+     "diameter_mm": 30.0
+    },
+    {
+     "key": 36,
+     "length_mm": 151.4,
+     "diameter_mm": 30.0
+    },
+    {
+     "key": 37,
+     "length_mm": 141.3,
+     "diameter_mm": 26.4
+    },
+    {
+     "key": 38,
+     "length_mm": 131.0,
+     "diameter_mm": 26.4
+    },
+    {
+     "key": 39,
+     "length_mm": 121.0,
+     "diameter_mm": 26.4
+    },
+    {
+     "key": 40,
+     "length_mm": 111.9,
+     "diameter_mm": 26.4
+    },
+    {
+     "key": 41,
+     "length_mm": 103.3,
+     "diameter_mm": 26.4
+    },
+    {
+     "key": 42,
+     "length_mm": 95.5,
+     "diameter_mm": 26.4
+    },
+    {
+     "key": 43,
+     "length_mm": 87.9,
+     "diameter_mm": 26.4
+    },
+    {
+     "key": 44,
+     "length_mm": 80.6,
+     "diameter_mm": 26.4
+    },
+    {
+     "key": 45,
+     "length_mm": 73.9,
+     "diameter_mm": 26.4
+    },
+    {
+     "key": 46,
+     "length_mm": 67.8,
+     "diameter_mm": 26.4
+    },
+    {
+     "key": 47,
+     "length_mm": 61.5,
+     "diameter_mm": 26.4
+    },
+    {
+     "key": 48,
+     "length_mm": 56.1,
+     "diameter_mm": 26.4
+    },
+    {
+     "key": 49,
+     "length_mm": 51.4,
+     "diameter_mm": 26.4
+    },
+    {
+     "key": 50,
+     "length_mm": 46.6,
+     "diameter_mm": 26.4
+    },
+    {
+     "key": 51,
+     "length_mm": 41.2,
+     "diameter_mm": 26.4
+    }
+   ],
+   "reeds": [
+    {
+     "key": 1,
+     "shallot": 11,
+     "shallot_width_mm": 12.2,
+     "saillie_mm": 74.6
+    },
+    {
+     "key": 2,
+     "shallot": 11,
+     "shallot_width_mm": 12.2,
+     "saillie_mm": 72.4
+    },
+    {
+     "key": 3,
+     "shallot": 11,
+     "shallot_width_mm": 12.2,
+     "saillie_mm": 70.3
+    },
+    {
+     "key": 4,
+     "shallot": 11,
+     "shallot_width_mm": 12.2,
+     "saillie_mm": 68.3
+    },
+    {
+     "key": 5,
+     "shallot": 12,
+     "shallot_width_mm": 10.9,
+     "saillie_mm": 66.2
+    },
+    {
+     "key": 6,
+     "shallot": 12,
+     "shallot_width_mm": 10.9,
+     "saillie_mm": 64.3
+    },
+    {
+     "key": 7,
+     "shallot": 12,
+     "shallot_width_mm": 10.9,
+     "saillie_mm": 62.4
+    },
+    {
+     "key": 8,
+     "shallot": 12,
+     "shallot_width_mm": 10.9,
+     "saillie_mm": 60.6
+    },
+    {
+     "key": 9,
+     "shallot": 12,
+     "shallot_width_mm": 10.9,
+     "saillie_mm": 58.8
+    },
+    {
+     "key": 10,
+     "shallot": 13,
+     "shallot_width_mm": 9.9,
+     "saillie_mm": 57.1
+    },
+    {
+     "key": 11,
+     "shallot": 13,
+     "shallot_width_mm": 9.9,
+     "saillie_mm": 55.4
+    },
+    {
+     "key": 12,
+     "shallot": 13,
+     "shallot_width_mm": 9.9,
+     "saillie_mm": 53.8
+    },
+    {
+     "key": 13,
+     "shallot": 13,
+     "shallot_width_mm": 9.9,
+     "saillie_mm": 52.2
+    },
+    {
+     "key": 14,
+     "shallot": 13,
+     "shallot_width_mm": 9.9,
+     "saillie_mm": 50.5
+    },
+    {
+     "key": 15,
+     "shallot": 13,
+     "shallot_width_mm": 9.9,
+     "saillie_mm": 48.9
+    },
+    {
+     "key": 16,
+     "shallot": 14,
+     "shallot_width_mm": 9.2,
+     "saillie_mm": 47.3
+    },
+    {
+     "key": 17,
+     "shallot": 14,
+     "shallot_width_mm": 9.2,
+     "saillie_mm": 45.8
+    },
+    {
+     "key": 18,
+     "shallot": 14,
+     "shallot_width_mm": 9.2,
+     "saillie_mm": 44.3
+    },
+    {
+     "key": 19,
+     "shallot": 14,
+     "shallot_width_mm": 9.2,
+     "saillie_mm": 42.8
+    },
+    {
+     "key": 20,
+     "shallot": 14,
+     "shallot_width_mm": 9.2,
+     "saillie_mm": 41.5
+    },
+    {
+     "key": 21,
+     "shallot": 14,
+     "shallot_width_mm": 9.2,
+     "saillie_mm": 40.1
+    },
+    {
+     "key": 22,
+     "shallot": 15,
+     "shallot_width_mm": 8.1,
+     "saillie_mm": 38.8
+    },
+    {
+     "key": 23,
+     "shallot": 15,
+     "shallot_width_mm": 8.1,
+     "saillie_mm": 37.6
+    },
+    {
+     "key": 24,
+     "shallot": 15,
+     "shallot_width_mm": 8.1,
+     "saillie_mm": 36.4
+    },
+    {
+     "key": 25,
+     "shallot": 15,
+     "shallot_width_mm": 8.1,
+     "saillie_mm": 35.2
+    },
+    {
+     "key": 26,
+     "shallot": 15,
+     "shallot_width_mm": 8.1,
+     "saillie_mm": 34.1
+    },
+    {
+     "key": 27,
+     "shallot": 16,
+     "shallot_width_mm": 7.9,
+     "saillie_mm": 33.2
+    },
+    {
+     "key": 28,
+     "shallot": 16,
+     "shallot_width_mm": 7.9,
+     "saillie_mm": 32.2
+    },
+    {
+     "key": 29,
+     "shallot": 16,
+     "shallot_width_mm": 7.9,
+     "saillie_mm": 31.2
+    },
+    {
+     "key": 30,
+     "shallot": 16,
+     "shallot_width_mm": 7.9,
+     "saillie_mm": 30.3
+    },
+    {
+     "key": 31,
+     "shallot": 16,
+     "shallot_width_mm": 7.9,
+     "saillie_mm": 29.4
+    },
+    {
+     "key": 32,
+     "shallot": 17,
+     "shallot_width_mm": 7.3,
+     "saillie_mm": 28.6
+    },
+    {
+     "key": 33,
+     "shallot": 17,
+     "shallot_width_mm": 7.3,
+     "saillie_mm": 27.8
+    },
+    {
+     "key": 34,
+     "shallot": 17,
+     "shallot_width_mm": 7.3,
+     "saillie_mm": 26.9
+    },
+    {
+     "key": 35,
+     "shallot": 17,
+     "shallot_width_mm": 7.3,
+     "saillie_mm": 26.2
+    },
+    {
+     "key": 36,
+     "shallot": 17,
+     "shallot_width_mm": 7.3,
+     "saillie_mm": 25.4
+    },
+    {
+     "key": 37,
+     "shallot": 18,
+     "shallot_width_mm": 6.8,
+     "saillie_mm": 24.7
+    },
+    {
+     "key": 38,
+     "shallot": 18,
+     "shallot_width_mm": 6.8,
+     "saillie_mm": 23.8
+    },
+    {
+     "key": 39,
+     "shallot": 18,
+     "shallot_width_mm": 6.8,
+     "saillie_mm": 23.1
+    },
+    {
+     "key": 40,
+     "shallot": 18,
+     "shallot_width_mm": 6.8,
+     "saillie_mm": 22.3
+    },
+    {
+     "key": 41,
+     "shallot": 18,
+     "shallot_width_mm": 6.8,
+     "saillie_mm": 21.6
+    },
+    {
+     "key": 42,
+     "shallot": 19,
+     "shallot_width_mm": 6.2,
+     "saillie_mm": 20.8
+    },
+    {
+     "key": 43,
+     "shallot": 19,
+     "shallot_width_mm": 6.2,
+     "saillie_mm": 20.2
+    },
+    {
+     "key": 44,
+     "shallot": 19,
+     "shallot_width_mm": 6.2,
+     "saillie_mm": 19.5
+    },
+    {
+     "key": 45,
+     "shallot": 19,
+     "shallot_width_mm": 6.2,
+     "saillie_mm": 18.9
+    },
+    {
+     "key": 46,
+     "shallot": 19,
+     "shallot_width_mm": 6.2,
+     "saillie_mm": 18.2
+    },
+    {
+     "key": 47,
+     "shallot": 20,
+     "shallot_width_mm": 5.8,
+     "saillie_mm": 17.6
+    },
+    {
+     "key": 48,
+     "shallot": 20,
+     "shallot_width_mm": 5.8,
+     "saillie_mm": 17.0
+    },
+    {
+     "key": 49,
+     "shallot": 20,
+     "shallot_width_mm": 5.8,
+     "saillie_mm": 16.5
+    },
+    {
+     "key": 50,
+     "shallot": 20,
+     "shallot_width_mm": 5.8,
+     "saillie_mm": 15.9
+    },
+    {
+     "key": 51,
+     "shallot": 20,
+     "shallot_width_mm": 5.8,
+     "saillie_mm": 15.4
+    }
+   ],
+   "scale_taken": "3rd taille (the Positif's a size under the Grand-orgue's, as his flues)",
+   "source": "Pl. XXIX measured (scale +-1.5 %)"
   },
   {
    "name": "Cornet V",
