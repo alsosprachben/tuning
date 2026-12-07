@@ -25,9 +25,9 @@ partie_1/<a + (N-1)//60>/artNNNN.htm) ; diameters per note: .../tailles/tailles.
   pp.219-222, 237-240; Bernat; Aubry's DRAC report; Lehn's survey).
 
 ## Bédos' flue scales (art. 266): diameter linear in speaking length between the two C's (C1 lowest key, C49 four octaves up), mm
-8' open (Montre) 155.7 - 21.4 | Prestant 94.7 - 11.3 | Doublette 57.6 - 8.5 | 16' open 306.8 - 30.8
+8' open (Montre) 155.7 - 21.4 | Prestant 94.7 - 11.3 | Doublette 57.5 - 8.5 | 16' open 306.8 - 30.8
 Bourdon 16 wood C1 198.5, note 26 71.1 | Bourdon 8 wood bass C1 124.1 - C13 72.2 | trebles wide C13 84.6 - C49 22.0, narrow 73.3 - 19.7
-Nasard wide 85.7 - 13.0, narrow 71.6 - 11.8 | Quarte wide 72.2 - 13.5, narrow 66.1 - 11.3 | Tierce wide 59.2 - 10.1, narrow 54.1 - 8.5
+Nasard wide 85.7 - 13.0, narrow 71.6 - 11.8 | Quarte wide 72.2 - 11.3, narrow 66.1 - 13.5 | Tierce wide 59.2 - 10.1, narrow 54.1 - 8.5
 Larigot 47.4 - 9.6 | Plein-jeu C1 79.7, C13 45.9, C61 6.8 (two segments; Positif narrower from C13) | Pedal Flûte 8 wood 169.2 - F30 50.8
 Chimneyed bourdon trebles take Doublette lengths; chimney diameter <= half the body. C1 lengths: Nasard 840, Quarte 618, Tierce 487, Larigot 413.
 Cornets, low-high (Bourdon / Prestant / Nasard / Quarte / Tierce): Grand Cornet (c'-c''') 46.8-21.4 / 39.5-18.0 / 33.8-17.4 / 28.8-14.7 / 24.2-11.8 ;
@@ -148,3 +148,11 @@ First tour's levels against the Montre (same phrase per stop, with the room): Qu
 each other (4.9) are not yet explained.
 
 Bédos on use (Part 3 ch. 4): the doux only with the Voix humaine (Bourdon, a 4' Flûte or the Prestant); the fort with the Grand jeu is what the best organists never do; the Voix humaine with the fort plus Nazard, Bourdon, Prestant is his resort where the doux is poor. Our Voix humaine sits 13 dB under the Montre (the church organ's ear balance): probably too quiet for his registration with the Prestant.
+
+## Diameters checked against the 1766 print (2026-12-07)
+Every flue diameter in saint_guilhem_spec.py read against the table of art. 266 on the scan's own page (djvu page 87, printed
+p. 77; the text layer of that table is unusable, the page image reads cleanly). All agree at his pouce 27.07 / ligne 2.2558 mm,
+but two: the wide Quarte's last C is 5 lignes (11.3 mm; art. 225: "Le diametre du dernier C Sol ut est de 5 lignes"), the
+narrow one's 6 lignes -- the transcription had the two tops exchanged (13.5 shipped until today); the Doublette's first C is
+2 pouces 1 1/2 lignes = 57.5 (57.6 shipped). The Récit Cornet's Bourdon is from his circumference (7 pouces 11 lignes: 68.2;
+his diameter column, 2 pouces 6 lignes, gives 67.7). So no shipped number rests on the transcription (hydraule.org).

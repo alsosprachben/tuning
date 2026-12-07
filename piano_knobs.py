@@ -213,6 +213,13 @@ CANE, HOLES = 60, 61
 WIND, GROOVE = 62, 63
 TREM_SWING_PER_Q0 = 157.48
 TREM_RATE_A, TREM_RATE_B = 2.267, 0.2476
+# ...and where the Tremulant is a FLAP (Dom Bédos' Tremblant doux, wind.Wind's flap), the same two
+# indices: its DEPTH the swing on three pipes, % ~ the root of what flows past it
+# (tremulant_flap_leak + 3 tremulant_flap_per_unit, both moved together: the flap's size in its
+# trunk), its SPEED ~ FLAP_RATE_A hz^FLAP_RATE_B of its weight on its spring (tremulant_flap_hz)
+# -- fitted on the simulated flap, 3.5-6.3 a second. A further tremulant (the fort) has no knob.
+FLAP_SWING_PER_ROOT = 6.56
+FLAP_RATE_A, FLAP_RATE_B = 2.42, 0.63
 # THE TONEWHEEL ORGAN (a Hammond: its contacts and leakage, native.organ's
 # n_cn and leak -- not the divider organ's; its drawbars, percussion tabs,
 # scanner, cabinet and drive the other cards'), on indices whose meaning it
@@ -760,7 +767,11 @@ def _pipe_organ_knobs(cls):
     out = {WIND: float(cls.wind_flex)}
     if o.groove_margin > 0.0:
         out[GROOVE] = float(cls.groove_margin)
-    if o.trem_rank >= 0 and o.tvalve:
+    if o.trem_rank >= 0 and o.t_kind[0] == 2:
+        import math
+        out[VIBRATO] = FLAP_SWING_PER_ROOT * math.sqrt(float(cls.tremulant_flap_leak) + 3.0 * float(cls.tremulant_flap_per_unit))
+        out[TREMOLO] = FLAP_RATE_A * float(cls.tremulant_flap_hz) ** FLAP_RATE_B
+    elif o.trem_rank >= 0 and o.tvalve:
         out[VIBRATO] = float(cls.tremulant_valve_q0) * TREM_SWING_PER_Q0
         out[TREMOLO] = TREM_RATE_A * float(cls.tremulant_vent) ** TREM_RATE_B
     return out
@@ -776,6 +787,13 @@ def _pipe_organ_attrs(base, t, mask):
         a['wind_flex'] = base.wind_flex * t[WIND]
     if on(GROOVE):
         a['groove_margin'] = base.groove_margin * t[GROOVE]
+    if getattr(base, 'tremulant_kind', None) == 'flap':
+        if on(VIBRATO):
+            a['tremulant_flap_per_unit'] = base.tremulant_flap_per_unit * t[VIBRATO] * t[VIBRATO]
+            a['tremulant_flap_leak'] = base.tremulant_flap_leak * t[VIBRATO] * t[VIBRATO]
+        if on(TREMOLO):
+            a['tremulant_flap_hz'] = base.tremulant_flap_hz * t[TREMOLO] ** (1.0 / FLAP_RATE_B)
+        return a
     if on(VIBRATO):
         a['tremulant_valve_q0'] = base.tremulant_valve_q0 * t[VIBRATO]
     if on(TREMOLO):

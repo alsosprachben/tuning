@@ -872,9 +872,11 @@ typedef struct OrganSpec {
     int has_vra;            // (the regulator restoring its mean, a sub-step's coefficient)
     double v_ra;
     // EACH TREMULANT ITS OWN (wind.Wind's tp: 0 the Tremulant, 1.. trem_more's): its kind (0 a
-    // sine or none, 1 the valve, 2 the flap -- Dom Bédos' Tremblant doux), whether any is a
+    // sine or none, 1 the valve, 2 the flap -- Dom Bédos' Tremblant doux, 3 the first's own), whether any is a
     // valve, the valve's numbers (w zeta gain q0 tau vent ramp_s; the first's live in v_*, the
     // VOICE knob's) and the flap's (w zeta gain q0 g per_unit leak)
+    // (...the first's flap numbers in line too, its rate in Hz: the VOICE knobs move them)
+    double f_hz, f_zeta, f_gain, f_q0, f_g, f_unit, f_leak;
     int t_kind[3], has_valve;
     NV_OUT(double, t_valve, 3, [7]);
     NV_OUT(double, t_flap, 3, [7]);
@@ -2503,6 +2505,12 @@ static inline nv_vkmask nv_vkmask_get(const uint64_t *w) { return (nv_vkmask)w[0
 #define NV_TREM_SWING_PER_Q0 157.48
 #define NV_TREM_RATE_A 2.267
 #define NV_TREM_RATE_B 0.2476
+/* ...and a FLAP's (Dom Bédos' Tremblant doux, wind.Wind): its swing on three pipes ~ the root of
+   what flows past it (leak + 3 per_unit), its beat ~ A hz^B of its weight on its spring --
+   fitted on the simulated flap, 3.5-6.3 a second (piano_knobs.FLAP_*) */
+#define NV_FLAP_SWING_PER_ROOT 6.56
+#define NV_FLAP_RATE_A 2.42
+#define NV_FLAP_RATE_B 0.63
 /* a tonewheel organ's percussion on the card (piano_knobs.TONEWHEEL_PERC_S):
    the circuit's cut-off, s, at decay_db 55 */
 #define NV_TONEWHEEL_PERC_S 0.55

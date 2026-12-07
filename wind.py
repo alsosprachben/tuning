@@ -149,6 +149,7 @@ class Wind:
                        gain=g('tremulant_valve_gain', 20.0), q0=g('tremulant_valve_q0', 0.10),
                        tau=g('tremulant_refill_s', 0.06), vent=g('tremulant_vent', 20.0),
                        ramp=g('tremulant_valve_ramp_s', 0.0),
+                       fhz=g('tremulant_flap_hz', 3.4),
                        fw=2.0 * math.pi * g('tremulant_flap_hz', 3.4), fzeta=g('tremulant_flap_zeta', 0.2),
                        fgain=g('tremulant_flap_gain', 4.0), fq0=g('tremulant_flap_q0', 0.04),
                        fg=g('tremulant_flap_g', 150.0), funit=g('tremulant_flap_per_unit', 0.1),

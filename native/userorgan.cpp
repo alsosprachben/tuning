@@ -178,7 +178,15 @@ OrganSpec *nv_uorgan_take(const OrganSpec *base, const int *take, int n, const c
     o->htrem_rank = remap(to, base->htrem_rank);
     o->prolong_rank = remap(to, base->prolong_rank);
     o->gj_rank = remap(to, base->gj_rank);
-    o->n_bring = 0;             // (a user's organ: each rank its own stop -- none brought on by another)
+    o->n_bring = 0;             // (a stop's brought ranks: those that survive the remap)
+    for (int q = 0; q < base->n_bring; q++) {
+        const int br = remap(to, base->bring_rank[q]);
+        const long long bm = remap_mask(to, base->bring_mask[q]);
+        if (br >= 0 && bm) {
+            o->bring_rank[o->n_bring] = br;
+            o->bring_mask[o->n_bring++] = bm;
+        }
+    }
     for (int k = 0; k < 4; k++)
         o->sus_rank[k] = remap(to, base->sus_rank[k]);
     for (int k = 0; k < 8; k++)
@@ -627,7 +635,24 @@ OrganSpec *nv_uorgan_build(const OrganSpec *console, const OrganSpec *kinds, con
     o->prolong_rank = idx("prolongement");
     o->gj_rank = -1;
     o->gj_mask = 0;
+    // (A STOP THAT BRINGS ON RANKS, its description's "brings": a Cornet its Bourdon row --
+    //  tonelib stop_brings, organ_construct.describe_stops; one it names that the organ has not is left)
     o->n_bring = 0;
+    for (int i = 0; i < n && o->n_bring < 4; i++) {
+        const sess::J *bg = stops->a[(size_t)i].get("brings");
+        if (!bg || !bg->is(sess::J::ARR))
+            continue;
+        long long m = 0;
+        for (const sess::J &x : bg->a) {
+            const int q = idx(x.s.c_str());
+            if (q >= 0)
+                m |= 1LL << q;
+        }
+        if (m) {
+            o->bring_rank[o->n_bring] = i;
+            o->bring_mask[o->n_bring++] = m;
+        }
+    }
     for (int q = 0; q < 2; q++)             // (a harmonium's stops: a pipe organ has none, as the export leaves them)
         o->fixe_rank[q] = o->fexpr_rank[q] = o->meta_rank[q] = 0;
     o->siren_up = 0;

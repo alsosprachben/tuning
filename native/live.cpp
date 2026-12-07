@@ -3614,7 +3614,11 @@ nv_vkmask nv_voicing_knobs(const NoteClass *k, double *v0)
             m |= NV_VK_BIT(NV_VK_GROOVE);
             v0[NV_VK_GROOVE] = og->groove_margin;
         }
-        if (og->trem_rank >= 0 && og->tvalve) {
+        if (og->trem_rank >= 0 && og->t_kind[0] == 2) {     // (a flap: its swing on three pipes, its beat)
+            m |= NV_VK_BIT(NV_VK_VIBRATO) | NV_VK_BIT(NV_VK_TREMOLO);
+            v0[NV_VK_VIBRATO] = NV_FLAP_SWING_PER_ROOT * sqrt(og->f_leak + 3.0 * og->f_unit);
+            v0[NV_VK_TREMOLO] = NV_FLAP_RATE_A * pow(og->f_hz, NV_FLAP_RATE_B);
+        } else if (og->trem_rank >= 0 && og->tvalve) {
             m |= NV_VK_BIT(NV_VK_VIBRATO) | NV_VK_BIT(NV_VK_TREMOLO);
             v0[NV_VK_VIBRATO] = og->v_q0 * NV_TREM_SWING_PER_Q0;
             v0[NV_VK_TREMOLO] = NV_TREM_RATE_A * pow(og->v_vent, NV_TREM_RATE_B);
@@ -4482,7 +4486,14 @@ void nv_voicing_apply_organ(OrganSpec *o, const double *t, nv_vkmask mask)
         }
         if (mask >> NV_VK_GROOVE & 1 && o->groove_margin > 0.0)
             o->groove_margin = o->groove_margin * t[NV_VK_GROOVE];
-        if (o->trem_rank >= 0 && o->tvalve) {
+        if (o->trem_rank >= 0 && o->t_kind[0] == 2) {       // (a flap: what flows past it, its spring)
+            if (mask >> NV_VK_VIBRATO & 1) {
+                o->f_unit = o->f_unit * t[NV_VK_VIBRATO] * t[NV_VK_VIBRATO];
+                o->f_leak = o->f_leak * t[NV_VK_VIBRATO] * t[NV_VK_VIBRATO];
+            }
+            if (mask >> NV_VK_TREMOLO & 1)
+                o->f_hz = o->f_hz * pow(t[NV_VK_TREMOLO], 1.0 / NV_FLAP_RATE_B);
+        } else if (o->trem_rank >= 0 && o->tvalve) {
             if (mask >> NV_VK_VIBRATO & 1)
                 o->v_q0 = o->v_q0 * t[NV_VK_VIBRATO];
             if (mask >> NV_VK_TREMOLO & 1)

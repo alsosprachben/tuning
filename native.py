@@ -3476,6 +3476,7 @@ class OrganSpec(ctypes.Structure):
                    ('pipe_src1', I * NV_MAX_RANK), ('pipe_semis', I * NV_MAX_RANK),
                    ('tvalve', I), ('v_w', C), ('v_zeta', C), ('v_gain', C), ('v_q0', C), ('v_tau', C), ('v_vent', C),
                    ('has_vra', I), ('v_ra', C),
+                   ('f_hz', C), ('f_zeta', C), ('f_gain', C), ('f_q0', C), ('f_g', C), ('f_unit', C), ('f_leak', C),
                    ('t_kind', I * 3), ('has_valve', I), ('t_valve', (C * 7) * 3), ('t_flap', (C * 7) * 3),
                    ('n_box', I), ('div_box1', I * NV_MAX_DIV), ('box_cc', I * NV_MAX_BOX),
                    ('sb_surf', C * NV_MAX_BOX), ('sb_alpha', C * NV_MAX_BOX), ('sb_alpha_hz', C * NV_MAX_BOX),
@@ -4270,10 +4271,16 @@ def organ(cls):
         o.has_vra, o.v_ra = int(wd.v_ra is not None), wd.v_ra or 0.0
         # (each tremulant its own: wind.Wind's sets, the Tremulant's then tremulant_more's)
         o.has_valve = int(wd.has_valve)
+        _t0 = wd.tp[0]
+        o.f_hz = _t0['fhz']
+        o.f_zeta, o.f_gain, o.f_q0, o.f_g, o.f_unit, o.f_leak = (_t0[_f] for _f in ('fzeta', 'fgain', 'fq0', 'fg', 'funit', 'fleak'))
         for _k, _t in enumerate(wd.tp[:3]):
-            o.t_kind[_k] = {'sine': 0, 'valve': 1, 'flap': 2}[_t['kind']]
-            o.t_valve[_k][:] = [_t[_f] for _f in ('w', 'zeta', 'gain', 'q0', 'tau', 'vent', 'ramp')]
-            o.t_flap[_k][:] = [_t[_f] for _f in ('fw', 'fzeta', 'fgain', 'fq0', 'fg', 'funit', 'fleak')]
+            _own = _k == 0 or _t is not wd.tp[0]        # (3: a further tremulant that is the first's, knobs and all)
+            o.t_kind[_k] = {'sine': 0, 'valve': 1, 'flap': 2}[_t['kind']] if _own else 3
+            # (the FIRST's numbers live in v_* and f_*, which the VOICE knobs move: its sets here hold
+            #  only the ramp, so a knob moved in the engine and a class exported at it are one spec)
+            o.t_valve[_k][:] = [_t[_f] if _k and _own and _t['kind'] == 'valve' else 0.0 for _f in ('w', 'zeta', 'gain', 'q0', 'tau', 'vent')] + [_t['ramp'] if _own and _t['kind'] == 'valve' else 0.0]
+            o.t_flap[_k][:] = [_t[_f] if _k and _own and _t['kind'] == 'flap' else 0.0 for _f in ('fw', 'fzeta', 'fgain', 'fq0', 'fg', 'funit', 'fleak')]
         o.unit_hz, o.draw_exp, o.blk_s = WND.UNIT_HZ, WND.DRAW_EXP, wd.blk_s
         if wd.SUB != 8:
             return None
@@ -4312,7 +4319,8 @@ def organ(cls):
         o.kbd_pedal = 0
         for _k, (_nm, _dvs) in enumerate(_kb):
             o.kbd_divs[_k] = sum(1 << int(d) for d in _dvs)
-            if str(_nm).strip().lower().startswith("pedal"):     # (the panel's PEDAL; a manual by its number)
+            import unicodedata as _ud       # (Pédale: its accents off first -- the French organ's was a MANUAL IV)
+            if "".join(c for c in _ud.normalize("NFD", str(_nm)) if not _ud.combining(c)).strip().lower().startswith("pedal"):     # (the panel's PEDAL; a manual by its number)
                 o.kbd_pedal |= 1 << _k
         o.n_kcpl = len(_cp)
         for _k, (_tab, _dvs, _to, _semi) in enumerate(_cp):

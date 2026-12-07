@@ -9699,9 +9699,11 @@ struct Part {
             double p[9];
             double tq[9];
             // WHICH tremulant (wind.Wind's tp): the flap's part (tf), then the valve's
-            const int ti = on ? std::min(1 + og->n_trem_more, (int)(tcode + 0.5)) - 1 : 0;
+            const int ti_ = on ? std::min(1 + og->n_trem_more, (int)(tcode + 0.5)) - 1 : 0;
+            const int ti = og->t_kind[ti_] == 3 ? 0 : ti_;      // (a further one with no numbers of its own: the first's)
             const bool flap = og->t_kind[ti] == 2;
-            const double *FL = og->t_flap[ti];
+            const double FL0[7] = {2.0 * M_PI * og->f_hz, og->f_zeta, og->f_gain, og->f_q0, og->f_g, og->f_unit, og->f_leak};
+            const double *FL = ti ? og->t_flap[ti] : FL0;   // (the first's its own, which the VOICE knobs move)
             double tf[9];
             const bool has_tf = flap || c.fq > 0.0;
             if (has_tf) {                       // the flap, SUB steps; lifted, the fall dies away

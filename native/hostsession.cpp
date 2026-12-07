@@ -414,7 +414,7 @@ bool nv_host::lib_plan(const sess::J &organ, const olib::Libs &L, NvConsolePlan 
                     return false;
                 }
                 kbn.push_back(nm);
-                bool ped = nm.find("Pedal") != std::string::npos;    // (a pedalboard: its source's, else by its name)
+                bool ped = nm.find("Pedal") != std::string::npos || nm.find("P\xc3\xa9" "dal") != std::string::npos;    // (a pedalboard: its source's, else by its name)
                 for (int q = 0; q < s->n_kbd; q++)
                     if ((s->kbd_divs[q] >> si) & 1)
                         ped = (s->kbd_pedal >> q) & 1;

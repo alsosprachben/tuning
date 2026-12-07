@@ -2406,6 +2406,43 @@
 },
 {
 "group": "References: Organs and harmoniums",
+"title": "L'art du facteur d'orgues (4 parts)",
+"author": "Dom François Bédos de Celles (Paris, 1766-1778)",
+"licence": "cited",
+"voices": "the whole French organ: every pipe's scale, mouth and cut-up, its reeds, its mixtures and cornets, its bellows and two tremblants, its registrations and its temperament"
+},
+{
+"group": "References: Organs and harmoniums",
+"title": "Nouveau manuel complet du facteur d'orgues",
+"author": "Marie-Pierre Hamel (Paris: Roret, 1849; new edition 1903)",
+"licence": "cited",
+"voices": "the French organ's mouth widths; Dom Bédos' tuning as later printed"
+},
+{
+"group": "References: Organs and harmoniums",
+"title": "Recherches sur quelques maîtres de l'ancienne facture d'orgues française",
+"author": "Félix Raugel (Paris, c. 1917)",
+"licence": "cited",
+"voices": "the French organ's stop list as Jean-Pierre Cavaillé left it at Saint-Guilhem-le-Désert"
+},
+{
+"group": "References: Organs and harmoniums",
+"title": "L'orgue de Saint-Guilhem-le-Désert",
+"author": "Frédéric Muñoz, titular organist (web)",
+"url": "https://fredericmunoz.org/index.php/orgues/l-orgue-de-saint-guilhem",
+"licence": "cited",
+"voices": "the French organ's stops, keyboards, couplers and pitch today"
+},
+{
+"group": "References: Organs and harmoniums",
+"title": "Inventaire national des orgues: Saint-Guilhem-le-Désert, abbaye de Gellone",
+"author": "inventaire-des-orgues.fr (web)",
+"url": "https://inventaire-des-orgues.fr",
+"licence": "cited",
+"voices": "the French organ's compasses and history"
+},
+{
+"group": "References: Organs and harmoniums",
 "title": "Organ Registration in Theory and Practice",
 "author": "E. Harold Geer (1957)",
 "licence": "cited",

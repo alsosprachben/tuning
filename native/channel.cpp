@@ -3025,9 +3025,11 @@ void nv_song_organ_wind(void *s, long nblk, int blk, double sr, const float *G, 
             bool tr = e0 > 0.0 || te > 0.0;
             double tq[9];
             // WHICH tremulant (wind.Wind's tp): the flap's part (tf), then the valve's
-            const int ti = on ? std::min(1 + sp->n_trem_more, (int)(trw[b] + 0.5)) - 1 : 0;
+            const int ti_ = on ? std::min(1 + sp->n_trem_more, (int)(trw[b] + 0.5)) - 1 : 0;
+            const int ti = sp->t_kind[ti_] == 3 ? 0 : ti_;      // (a further one with no numbers of its own: the first's)
             const bool flap = sp->t_kind[ti] == 2;
-            const double *FL = sp->t_flap[ti];
+            const double FL0[7] = {2.0 * M_PI * sp->f_hz, sp->f_zeta, sp->f_gain, sp->f_q0, sp->f_g, sp->f_unit, sp->f_leak};
+            const double *FL = ti ? sp->t_flap[ti] : FL0;   // (the first's its own, which the VOICE knobs move)
             double tf[9];
             const bool has_tf = flap || fq > 0.0;
             if (has_tf) {                       // the flap, SUB steps; lifted, the fall dies away

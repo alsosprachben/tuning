@@ -1326,6 +1326,14 @@ VAR_RATED = {
     (17, 8): (3, "the percussive organ on its scanner chorus, C3, as 16.8"),
     (21, 8): (3, "the musette: GM 21's accordion with a third middle reed, M-16 / M / M+16 -- the wet reed's tuning measured on the Hohner, mirrored flat (asserted). Both GM sets' 21.8 is their accordion made wetter; no recording of a three-reed musette here (juskiddink's Paolo Soprani take is a dry register). Ben's pick of three"),
     (6, 8): (4, "the harpsichord's 8' and 4' together, both fitted stops (the stops table): what both GM sets' 6.8 plays, their harpsichord with a layer an octave up; Ben's pick of four (8'+8', 8'+4', 8'+8'+4'), the upper 8' left to draw for the full coupler"),
+    (19, 40): (4, "AUDSLEY'S ORGAN (tonelib.AudsleyOrganProperties), a tone of our own map: three manuals and pedal as "
+                  "his books lay them out, every stop simulated from its construction as the church organ's are; "
+                  "its divisions on their own wind and boxes, three tremulants"),
+    (19, 41): (4, "THE FRENCH ORGAN (tonelib.SaintGuilhemOrganProperties), a tone of our own map: the stop list "
+                  "J.-P. Cavaillé left at Saint-Guilhem-le-Désert (1782-89), every pipe from Dom Bédos' L'art du facteur "
+                  "d'orgues (1766-78) -- scales, mouths, reeds, the cornets on their chimneyed Bourdon rows, the "
+                  "tremblant doux (a flap in the wind) and fort (a spilling valve) -- at 415 in his temperament; no "
+                  "recording compared. Ben, on its tour: \"Sounds great.\""),
     (19, 8): (4, "the church organ's principal chorus to the fourth harmonic -- 8', 4', the principal quint 2 2/3', 2' -- every rank its simulated pipe (the stops table); clear and bright, short of the mixture (Ben's registration). GeneralUser's 19.8 is its organ an octave up, MuseScore's its organ coupled at 16': neither a plenum"),
     (38, 8): (3, "the ACID bass on the Moog (tonelib.MoogSynthBass3): one saw into a resonant ladder nearly shut, the contour snapping open to a low sustain, RES BASS on -- GeneralUser names it Acid Bass; a starting panel, the model checked against Ben's Messenger (re-measured on its new firmware: the cutoff law moved 4.5 octaves, convert_v5), at its capital's level. Ben: 'The synths sound great'"),
     (39, 8): (3, "the talking bass on the Moog (MoogSynthBass4): both GS sets' takes hold a peak h17-23 10-16 dB over its neighbours -- a square and the SUB through a resonant ladder left open, the cutoff tracking the key. Ben: 'great'"),
@@ -1462,6 +1470,10 @@ def _sc88_var_rated():
                     "from takes made in a garage: the shapes kept dry); its couplers measured on it; drawing "
                     + ", ".join(_st[i][0] for i in range(len(_st)) if how[2]["default_stops"] >> i & 1)
                     + ("; couplers " + ", ".join(_cn) if _cn else ""))
+        elif kind == "cls":
+            # A VOICE CLASS OF ITS OWN with no entry above (123.7's keyboard meow): named, not yet rated by ear
+            r = 3
+            note = "a voice of its own (tonelib.%s), not yet rated on its own" % how[1].__mro__[1].__name__
         elif kind == "set":
             r = RATED[how[1]][0]
             note = "GM %d %s with %s" % (how[1], names[how[1]], ", ".join(

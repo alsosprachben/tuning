@@ -382,6 +382,8 @@ def describe_stops(host):
             out.append(d)
             continue
         d["rank"] = spec.__name__ if spec is not None else None
+        if key in (getattr(host, "stop_brings", None) or {}):       # (a Cornet its Bourdon row: tonelib stop_brings)
+            d["brings"] = list(host.stop_brings[key])
         comp = rest[3] if len(rest) > 3 else None
         d["compass"] = list(comp) if comp is not None else None
         if isinstance(ratio, (list, tuple)):
@@ -409,6 +411,7 @@ def compile_stops(stops, classes=None):
     import tonelib as T
     ranks, divs, mix, pipes, cpl, more = [], {}, {}, {}, [], []
     trem = None
+    brings = {d["name"]: tuple(d["brings"]) for d in stops if d.get("brings")}
     for d in stops:
         k = d["kind"]
         if k not in STOP_KINDS:
@@ -443,7 +446,8 @@ def compile_stops(stops, classes=None):
         if d.get("borrow"):
             pipes[d["name"]] = tuple(d["borrow"])
     return dict(stop_ranks=ranks, rank_divisions=divs, mixture_compositions=mix, rank_pipes=pipes,
-                couplers=tuple(cpl), tremulant_divisions=trem[1] if trem else None, tremulant_more=tuple(more))
+                couplers=tuple(cpl), tremulant_divisions=trem[1] if trem else None, tremulant_more=tuple(more),
+                stop_brings=brings)
 
 
 def check_stops():

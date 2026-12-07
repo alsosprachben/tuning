@@ -422,6 +422,17 @@ store build.
   (Audsley's public-domain books; examples/fluepipe_sim.py, reedpipe_sim.py,
   pipe_impedance.py, organ_bake.py), judged by Ben's ear against our own
   renders, no recording compared. Its fit scripts retired, its credit removed.
+- **THE FRENCH ORGAN (GM 19 bank 41), 2026-12-07:** built from Dom Bédos'
+  *L'art du facteur d'orgues* (1766-78, public domain), simulated like the
+  others; no recording compared, and never the commercial sample set of the
+  Saint-Guilhem organ (Ben's rule). The organ's stop list and history are
+  facts from public descriptions (credited). A modern transcription of Bédos
+  (hydraule.org) was a finding aid only: every flue diameter was read again
+  on the 1766 print itself (notes/saint_guilhem_bedos.md), so no shipped
+  number rests on that site's tables (the EU database right). Preset name
+  "French Org."; the place and builder only describe. Not searched: patents
+  on tremulant simulation in particular (the tremblant doux is our own model
+  from Bédos' art. 397).
 
 ### L13. Trademarks: other makers' names in ours
 
