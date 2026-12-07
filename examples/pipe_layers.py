@@ -35,7 +35,9 @@ REF_HZ = 65.406              # the simulators' C: d_c, a_*_c are the pipe's ther
 FLUE = {
     "pipe": ("end", "chimney", "taper", "wood", "mouth", "mouths", "cutup", "flue", "offset", "sat", "vent",
              "morph", "bridge", "nicks", "lip", "ears", "beard"),
-    "rank": ("halve", "harmonic_from", "mouths_from", "voice_lower"),
+    # (d_line, d_min, windway_max, chimney_from: a Dom Bédos stop's -- its scale a straight line between the
+    #  pipes he gives, its windways by the pipe's size, its chimneys' first pipe)
+    "rank": ("halve", "harmonic_from", "mouths_from", "voice_lower", "d_line", "d_min", "windway_max", "chimney_from"),
     "chest": ("pressure",),
 }
 FLUE_DIMS = {"d_c": "d"}

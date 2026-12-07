@@ -389,8 +389,8 @@ def write_class(src, name, res, gain_expr):
     body = src[i:j]
     stop, rank, speech = CLASSES[name][:3]
     where = ("reedpipe_sim.STOPS[%r]" % stop[5:]) if stop.startswith("reed:") else ("fluepipe_sim.STOPS[%r]" % stop)
-    marker = ("    # SIMULATED (examples/organ_bake.py; %s, Audsley's\n"
-              "    # construction): the radiated harmonics at the rank's own pitches\n" % where)
+    marker = ("    # SIMULATED (examples/organ_bake.py; %s, %s\n"
+              "    # construction): the radiated harmonics at the rank's own pitches\n" % (where, SPEC.get("builder", "Audsley's")))
     body = re.sub(r"(?:    # SIMULATED \(examples/organ_bake\.py[^\n]*\n(?:    #[^\n]*\n)*)?    mode_gains_points = \(\n.*?\n    \)\n",
                   lambda _m: marker + _fmt_points(res["points"]) + "\n", body, count=1, flags=re.S)
     if speech:

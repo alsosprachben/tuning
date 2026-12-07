@@ -1278,6 +1278,13 @@ from tonelib import AudsleyOrganProperties as _AUD   # noqa: E402
 VARIATIONS[(19, 40)] = _AUD
 VARIATION_NAMES[(19, 40)] = "Audsley Org."
 
+# THE FRENCH ORGAN, a tone of our own map: J.-P. Cavaillé's organ at Saint-Guilhem-le-Désert
+# (1782-89) built from Dom Bédos' L'art du facteur d'orgues (tonelib.SaintGuilhemOrganProperties),
+# at 19.41: one part, a keyboard a channel, as Audsley's
+from tonelib import SaintGuilhemOrganProperties as _SGO   # noqa: E402
+VARIATIONS[(19, 41)] = _SGO
+VARIATION_NAMES[(19, 41)] = "French Org."
+
 # THE FORTEPIANO, a tone of our own map: a Paris Pleyel grand of the 1840s,
 # Chopin's (tonelib.PleyelProperties), beside the grand at 0.40
 from tonelib import PleyelProperties as _PLY   # noqa: E402

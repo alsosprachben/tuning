@@ -93,6 +93,39 @@ AUDSLEY_CLASSES = {
 }
 
 
+# THE FRENCH ORGAN (GM 19 bank 41, tonelib.SaintGuilhemOrganProperties): Saint-Guilhem as a Dom Bédos organ,
+# every stop on the organ's one wind; every level the physics' (the simulated pipe against the Montre's)
+SAINT_GUILHEM_CLASSES = {
+    'SaintGuilhemOrganProperties': ('sg_go_montre8', 'montre 8', True, "sim"),
+    'SaintGuilhemBourdonProperties': ('sg_go_bourdon8', 'bourdon 8', 'modes', "sim"),
+    'SaintGuilhemFluteProperties': ('sg_go_flute8', 'flute 8', 'modes', "sim"),
+    'SaintGuilhemPrestantProperties': ('sg_go_prestant4', 'prestant 4', True, "sim"),
+    'SaintGuilhemNazardProperties': ('sg_go_nazard223', 'nazard 2-2/3', 'modes', "sim"),
+    'SaintGuilhemDoubletteProperties': ('sg_go_doublette2', 'doublette 2', True, "sim"),
+    'SaintGuilhemQuarteProperties': ('sg_go_quarte2', 'quarte 2', 'modes', "sim"),
+    'SaintGuilhemTierceProperties': ('sg_go_tierce135', 'tierce 1-3/5', 'modes', "sim"),
+    'SaintGuilhemFournitureProperties': ('sg_go_fournitureiii', 'fourniture III', 'modes', "sim"),
+    'SaintGuilhemCymbaleProperties': ('sg_go_cymbaleiv', 'cymbale IV', 'modes', "sim"),
+    'SaintGuilhemGrandCornetProperties': ('sg_go_grandcornetv', 'grand cornet V', 'modes', "sim"),
+    'SaintGuilhemTrompetteProperties': ('reed:sg_go_trompette8', 'trompette 8', 'reed', "sim"),
+    'SaintGuilhemCromorneProperties': ('reed:sg_go_cromorne8', 'cromorne 8', 'reed', "sim"),
+    'SaintGuilhemVoixHumaineProperties': ('reed:sg_go_voixhumaine8', 'voix humaine 8', 'reed', "sim"),
+    'SaintGuilhemClaironProperties': ('reed:sg_go_clairon4', 'clairon 4', 'reed', "sim"),
+    'SaintGuilhemPositifBourdonProperties': ('sg_pos_bourdon8', 'positif bourdon 8', 'modes', "sim"),
+    'SaintGuilhemPositifPrestantProperties': ('sg_pos_prestant4', 'positif prestant 4', True, "sim"),
+    'SaintGuilhemPositifNazardProperties': ('sg_pos_nazard223', 'positif nazard 2-2/3', 'modes', "sim"),
+    'SaintGuilhemPositifDoubletteProperties': ('sg_pos_doublette2', 'positif doublette 2', True, "sim"),
+    'SaintGuilhemPositifTierceProperties': ('sg_pos_tierce135', 'positif tierce 1-3/5', 'modes', "sim"),
+    'SaintGuilhemLarigotProperties': ('sg_pos_larigot113', 'larigot 1-1/3', 'modes', "sim"),
+    'SaintGuilhemPleinJeuProperties': ('sg_pos_pleinjeuiv', 'plein-jeu IV', 'modes', "sim"),
+    'SaintGuilhemPositifTrompetteProperties': ('reed:sg_pos_trompette8', 'positif trompette 8', 'reed', "sim"),
+    'SaintGuilhemPositifCromorneProperties': ('reed:sg_pos_cromorne8', 'positif cromorne 8', 'reed', "sim"),
+    'SaintGuilhemRecitCornetProperties': ('sg_rec_cornetv', 'recit cornet V', 'modes', "sim"),
+    'SaintGuilhemPedaleFluteProperties': ('sg_ped_flute8', 'pedale flute 8', 'modes', "sim"),
+    'SaintGuilhemPedaleTrompetteProperties': ('reed:sg_ped_trompette8', 'pedale trompette 8', 'reed', "sim"),
+}
+
+
 ORGANS = {
     # GM 19's church organ: the lean European console of 25 stops, Audsley's
     # constructions, regulated even (Ben 2026-11-24/25)
@@ -161,6 +194,22 @@ ORGANS = {
         # build notes the same, "+34 dB"): it takes the place Ben gave GM 19's by ear, re the
         # principal 8. Every other stop: its physics, against the Major Principal's.
         "AudsleyVoxHumanaProperties": -19.726,
+        },
+    ),
+    "saintguilhem": dict(
+        host="SaintGuilhemOrganProperties", program=19, bank=41,
+        classes=SAINT_GUILHEM_CLASSES, builder="Dom Bédos'",
+        reference_class="SaintGuilhemOrganProperties", reference_rank="montre 8",
+        bare="saint_guilhem_bare_tables.json", regulation="saint_guilhem_regulation.json",
+        level_keys=(48, 60, 72), pedal_level_keys=(36, 43, 48), pedal_division="Pédale",
+        held=(),
+        # (his voicing: "on bouche un peu le pied" -- regulated at the toe, as the others, until Ben's ear says otherwise)
+        ref_spl=72.0, treble_ascendancy_db=0.0, reg_max_db=12.0,
+        reg_max_top_db=12.0, reg_top_hz=4700.0,
+        reference_db=-34.641,       # (the Montre where GM 19's principal 8 stands)
+        balance_db={
+        # (the reed model's short capped tube, ~20 dB too loud: where Ben's ear put GM 19's -- see Audsley's)
+        "SaintGuilhemVoixHumaineProperties": -19.726,
         },
     ),
 }

@@ -487,37 +487,77 @@ A_FIRST, A_SECOND, A_THIRD, A_PEDAL = 4.0 * _INWG, 3.0 * _INWG, 4.5 * _INWG, 5.0
 
 def bedos_stops(path=None):
     """THE FRENCH ORGAN'S FLUE STOPS (examples/saint_guilhem_bedos.json, written by saint_guilhem_spec.py from
-    Dom Bédos): each one-rank flue stop of the specification as a construction here -- "sg_<division>_<name>"
-    -- its straight-line scale between his key 1 and key 49 at the organ's pitch, his mouth (a quarter of
-    the round), cut-up and windways, on the organ's one wind. Named where he leaves it to the voicer: the
-    windway's share of the diameter under his ceiling (0.015, as GM 19's), the lip's offset."""
+    Dom Bédos): each flue stop of the specification as a construction here -- "sg_<division>_<name>" -- its
+    straight-line scale between the keys he gives at the organ's pitch, his mouth (a quarter of the round),
+    cut-up and windways, on the organ's one wind. Named where he leaves it to the voicer: the windway's share
+    of the diameter under his ceiling (0.015, as GM 19's), the lip's offset. His pipes carry no nicks.
+    - a Bourdon: its wooden basses (keys 1-13, plain stopped) and its metal trebles each on their own line,
+      the chimneys from D2 (the organ's; key 15)
+    - a compound stop is one construction for all its rows (a compound rank's tables are one pipe's, read at
+      each row's pitch): the Plein-jeu's the scale he gives it (its line from the 2' pipe up: no row here
+      goes under it); a Cornet's FOUR OPEN ROWS' pipes (Prestant, Nasard, Quarte, Tierce: their eight
+      diameters, least squares on his straight line) -- its Bourdon row then sounds as an open pipe of that
+      width, which it is not: a named limit
+    - the Pedal's Flûte, square wood: the circle of its area, its mouth the whole of a side"""
     import json
+    import unicodedata
     path = path or os.path.join(os.path.dirname(os.path.abspath(__file__)), "saint_guilhem_bedos.json")
     d = json.load(open(path))
     cv = d["conventions"]
     c1 = 65.406 * cv["pitch_hz"] / 440.0                   # key 1, an 8' C at the organ's pitch
     p = cv["wind_mm_water"] * 9.80665
     ww = cv["windway_mm"]
+    steps = [(c1 * 0.5 * 1.3, ww["16ft"] * 1e-3), (c1 * 1.3, ww["8ft"] * 1e-3), (1e9, ww["smaller"] * 1e-3)]
+    hz = lambda f1, k: f1 * 2 ** ((k - 1) / 12.0)
     out = {}
     for st in d["stops"]:
+        key = "sg_%s_%s" % ({"G": "go", "P": "pos", "R": "rec"}[st["division"][0]] if st["division"][1] != "é" or st["division"][0] == "R" else "ped",
+                            "".join(c for c in unicodedata.normalize("NFD", st["name"].lower()) if c.isascii() and c.isalnum()))
+        base = dict(mouth=0.25, flue=0.015, windway_max=steps, pressure=p, offset=1.0)
+        if st["kind"] == "mixture":
+            dm = next(s2 for s2 in d["stops"] if s2["kind"] == "mixture" and "diameters_mm" in s2)["diameters_mm"]
+            # (his Plein-jeu scale's keys are the 4' row's: key 13 its 2' pipe, key 61 four octaves over it)
+            out[key] = dict(base, d_line=((dm["C13"] * 1e-3, 4 * c1), (dm["C61"] * 1e-3, 64 * c1)), cutup=0.2, end="open")
+            continue
+        if st["kind"] == "cornet":
+            lo = 4 * c1 if "middle C" in st["compass"] else c1 * 2 ** (5 / 12.0)      # (the Grand Cornet from c'; the Récit's scale from F1)
+            span = 24 if "middle C" in st["compass"] else 31
+            xs, ys = [], []
+            for row, mult in (("Prestant", 2), ("Nazard", 3), ("Quarte", 4), ("Tierce", 5)):
+                a, b = st["diameters_mm_low_high"][row]
+                xs += [1.0 / (lo * mult), 1.0 / (lo * mult * 2 ** (span / 12.0))]
+                ys += [a * 1e-3, b * 1e-3]
+            n = len(xs)
+            mx, my = sum(xs) / n, sum(ys) / n
+            m = sum((x - mx) * (y - my) for x, y in zip(xs, ys)) / sum((x - mx) ** 2 for x in xs)
+            fa, fb = lo * 2, lo * 5 * 2 ** (span / 12.0)
+            out[key] = dict(base, d_line=((my + m * (1 / fa - mx), fa), (my + m * (1 / fb - mx), fb)),
+                            cutup=st["cutup_of_mouth_width"], end="open")
+            continue
         if st["kind"] != "flue":
             continue
         f1 = c1 * 8.0 / st["footage"]
-        steps = [(c1 * 0.5 * 1.3, ww["16ft"] * 1e-3), (c1 * 1.3, ww["8ft"] * 1e-3), (1e9, ww["smaller"] * 1e-3)]
         form = st["pipe_form"]
         end = "chimney" if "himney" in form else "stopped" if form.startswith("stopped") else "open"
         dm = st["diameters_mm"]
+        bass = dm.get("bass_wood")
         dm = dm.get("trebles", dm)
         ks = sorted(int(k) for k in dm)
         ka, kb = ks[0], max(k for k in ks if k <= 49)
-        s = dict(d_line=((dm[str(ka)] * 1e-3, f1 * 2 ** ((ka - 1) / 12.0)), (dm[str(kb)] * 1e-3, f1 * 2 ** ((kb - 1) / 12.0))),
-                 mouth=0.25, cutup=st["cutup_of_mouth_width"], flue=0.015, windway_max=steps, pressure=p, end=end,
-                 offset=1.0)
+        line = ((dm[str(ka)] * 1e-3, hz(f1, ka)), (dm[str(kb)] * 1e-3, hz(f1, kb)))
+        if bass:
+            # (the 13 wooden basses: their own line to key 13, the metal pipes' from key 14)
+            line = ((bass["1"] * 1e-3, hz(f1, 1)), (bass["13"] * 1e-3, hz(f1, 13)),
+                    (line[0][0] + (line[1][0] - line[0][0]) * (1 / hz(f1, 14) - 1 / line[0][1]) / (1 / line[1][1] - 1 / line[0][1]), hz(f1, 14)),
+                    line[1])
+        s = dict(base, d_line=line, cutup=st["cutup_of_mouth_width"], end=end)
         if end == "chimney":
             s["chimney"] = (0.4, 0.25)                     # (Bédos: at most half the body's diameter; Audsley's 1/4, 0.4 L)
+            s["chimney_from"] = hz(f1, 14.5)               # (Lehn: chimneys from D2)
         if "wood" in st["material"] and end == "open":
-            s["wood"] = True
-        key = "sg_%s_%s" % (st["division"][:3].lower().replace("é", "e"), "".join(c for c in st["name"].lower() if c.isalnum()))
+            # (a square pipe by its side: the circle of its area, the mouth the whole side over that circle's round)
+            k = 2.0 / math.sqrt(math.pi)
+            s.update(wood=True, d_line=tuple((dd * k, ff) for dd, ff in line), mouth=1.0 / (math.pi * k))
         out[key] = s
     return out
 
@@ -642,6 +682,9 @@ STOPS.update({
     "a_compmixture": _a_flue(_a_dc(4.10, 4, 16), 16, 0.25, 0.32, A_PEDAL),
 })
 
+# ---- THE FRENCH ORGAN (J.-P. Cavaillé 1782-89, Saint-Guilhem-le-Désert, as a Dom Bédos organ: bedos_stops)
+STOPS.update(bedos_stops())
+
 # AUDSLEY'S PIPES TAKEN AS NICKED (stop "nicks": jetwave.NICKS) -- AN ASSUMPTION until his chapters on voicing
 # are read rank by rank: an American organ of 1900 on 3 1/2 to 4 1/2 in of wind, the nicked languid the practice of
 # its day; one value for all (1 = the jet turbulent from the flue). The church organ's and Dom Bedos' pipes are
@@ -701,9 +744,13 @@ def geometry(stop, f0, toe=True):
     if "d_line" in s:
         # a STRAIGHT-LINE scale (Dom Bédos' diapason, art. 266): the diameter linear in the pipe's LENGTH
         # between two pipes he gives -- (d, Hz) of the larger, (d, Hz) of the smaller; the line carried on past them
-        (da, fa), (db, fb) = s["d_line"]
+        # (more than two pipes given: straight between each pair, largest first -- his Bourdon's wooden basses
+        #  and metal trebles, each on its own line)
+        pts = s["d_line"]
+        i = next((j for j in range(len(pts) - 1) if f0 <= pts[j + 1][1]), len(pts) - 2)
+        (da, fa), (db, fb) = pts[i], pts[i + 1]
         d = db + (da - db) * (1.0 / f0 - 1.0 / fb) / (1.0 / fa - 1.0 / fb)
-        d = max(d, s.get("d_min", 0.6 * db))
+        d = max(d, s.get("d_min", 0.6 * pts[-1][0]))
     else:
         d = s["d_c"] * 0.5 ** (semis / s["halve"])
     a = d / 2
@@ -756,7 +803,9 @@ def geometry(stop, f0, toe=True):
         # mouth is a tunnel through its front board (Audsley: a Lieblichgedeckt's lip a quarter to half an inch,
         # a Bourdon's to nearly an inch, "the thicker producing a rounder tone") -- its air mass on top of the
         # thin-walled mouth's, the upper modes sharper of the harmonics, and the sheet divided across its face
-        return dict(a=a, B=B, W=W, h=h, p=p, end=s["end"], s=s, harm=harm, lipt=max(LIP_THICK_M, s.get("lip", 0.0) * W))
+        # (a chimney flute's basses plain stopped pipes under chimney_from, sounding Hz: Dom Bédos' Bourdon)
+        end = "stopped" if s["end"] == "chimney" and f0 < s.get("chimney_from", 0.0) else s["end"]
+        return dict(a=a, B=B, W=W, h=h, p=p, end=end, s=s, harm=harm, lipt=max(LIP_THICK_M, s.get("lip", 0.0) * W))
     # THE VOICER'S CUT-UP: the scale halves slower than the wavelength, so a
     # fixed ratio leaves the treble jet too slow for its period and the pipe
     # overblows; voicers cut the treble lower, keeping the jet's transit at
@@ -790,7 +839,8 @@ def geometry(stop, f0, toe=True):
     if f0 >= s.get("mouths_from", 0.0):
         B = B * s.get("mouths", 1)
     harm = bool(s.get("harmonic_from", 0.0)) and f0 >= s["harmonic_from"] and s["end"] == "open"
-    return dict(a=a, B=B, W=W, h=h, p=p, end=s["end"], s=s, harm=harm)
+    end = "stopped" if s["end"] == "chimney" and f0 < s.get("chimney_from", 0.0) else s["end"]
+    return dict(a=a, B=B, W=W, h=h, p=p, end=end, s=s, harm=harm)
 
 
 def _sections(g, L):

@@ -564,7 +564,7 @@
    },
    "material": "étain",
    "source": "arts 175-177; the Plein-jeu's scale",
-   "flag": "his 8' organ takes the last three rows; four here: the last four. Unpublished for this organ"
+   "flag": "his 8' organ takes the last three rows (1/2', 1/3', 1/4' at C1); four here, the last four: a 2/3' row under them, which ends on a 5 1/3' in the top ten keys. Unpublished for this organ"
   },
   {
    "name": "Grand Cornet V",
@@ -2282,16 +2282,12 @@
    "division": "Positif",
    "kind": "mixture",
    "ranks": 4,
-   "rows": {
-    "fourniture": [
-     6,
-     7
-    ],
-    "cymbale": [
-     8,
-     9
-    ]
-   },
+   "rows": [
+    6,
+    7,
+    8,
+    9
+   ],
    "pitches_at_C1": [
     "2/3",
     "1/2",
@@ -2299,37 +2295,27 @@
     "1/4"
    ],
    "breaks": {
-    "fourniture": {
-     "keys": [
-      18,
-      30
-     ],
-     "each": "an octave down (the pipe of 12 keys below)",
-     "source": "art. 173: every row runs keys 1-17, the fa 6 taken again at key 18 and at key 30"
-    },
-    "cymbale": {
-     "keys": [
-      13,
-      18,
-      25,
-      30,
-      37,
-      42
-     ],
-     "semitones_down": [
-      5,
-      7,
-      5,
-      7,
-      5,
-      7
-     ],
-     "source": "art. 175: seven reprises, of five keys and of seven; odd rows as row 1, even rows a fifth over it in the reprises of seven keys and a fourth in those of five (octaves on the foundation)"
-    }
+    "keys": [
+     13,
+     18,
+     25,
+     30,
+     37,
+     42
+    ],
+    "semitones_down": [
+     5,
+     7,
+     5,
+     7,
+     5,
+     7
+    ],
+    "source": "art. 175: seven reprises, of five keys and of seven; odd rows as row 1, even rows a fifth over it in the reprises of seven keys and a fourth in those of five (octaves on the foundation)"
    },
    "material": "étain",
-   "source": "arts 174, 177 (a Positif without an 8' open: the last rows)",
-   "flag": "unpublished; its ceiling was lowered in 2000. Two Fourniture rows + two Cymbale rows taken"
+   "source": "art. 176: a Plein-jeu of four pipes a key takes the Cymbale's last four rows and no Fourniture",
+   "flag": "unpublished; its ceiling was lowered in 2000. Bédos' rule for four ranks; the Positif's narrower scale has no numbers: the Grand-orgue's"
   },
   {
    "name": "Trompette 8",

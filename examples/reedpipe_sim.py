@@ -118,6 +118,28 @@ STOPS.update({
 })
 
 
+# ---- THE FRENCH ORGAN (Saint-Guilhem as a Dom Bédos organ; examples/saint_guilhem_bedos.json): its reeds on
+# the organ's one wind (70 mm, named). From his text and plates: the Trompette's cone, its length 0.85 of an
+# open pipe's (2384 / 1203 / 585 / 292 mm at the C's against the half wave at 415) and its top's diameter at
+# the lowest C in his three sizes (art. 274: 155.6 wide, 128.6 medium, 112.8 narrow mm; how it narrows up the
+# compass is on the plate: the church Trumpet's halving kept); the Clairon the Trompette's pipes from its
+# key 13; the Cromorne's cylinder at half length, its width by the octave from Plate XXIX (2nd size 45 / 40 /
+# 35 / 30 mm, the 3rd 37 / 34 / 30 / 26: it halves over ~70 semitones). The tongues he leaves to the hand
+# ("il n'est pas possible d'en déterminer l'épaisseur") and the Voix humaine's body is on a plate not read:
+# those the church organ's, named.
+_SG_P = 70.0 * 9.80665
+_SG_K = (65.406 / (65.406 * 415.0 / 440.0))        # (his lowest C sounds 61.7 Hz: a size given there, carried to 65.4)
+STOPS.update({
+    "sg_go_trompette8": dict(STOPS["trumpet"], length=0.85, a_top_c=0.5 * 0.1286 * 0.5 ** (1.0 / 17 * 12 * math.log2(_SG_K)), pressure=_SG_P),
+    "sg_go_clairon4": dict(STOPS["trumpet"], length=0.85, a_top_c=0.5 * 0.1286 * 0.5 ** (1.0 / 17 * 12 * math.log2(_SG_K)), pressure=_SG_P),
+    "sg_pos_trompette8": dict(STOPS["trumpet"], length=0.85, a_top_c=0.5 * 0.1128 * 0.5 ** (1.0 / 17 * 12 * math.log2(_SG_K)), pressure=_SG_P),
+    "sg_ped_trompette8": dict(STOPS["trumpet"], length=0.85, a_top_c=0.5 * 0.1556 * 0.5 ** (1.0 / 17 * 12 * math.log2(_SG_K)), pressure=_SG_P),
+    "sg_go_cromorne8": dict(STOPS["cromorne"], a_cyl_c=0.0224, halve=70, pressure=_SG_P),
+    "sg_pos_cromorne8": dict(STOPS["cromorne"], a_cyl_c=0.0184, halve=70, pressure=_SG_P),
+    "sg_go_voixhumaine8": dict(STOPS["voxhumana"], pressure=_SG_P),
+})
+
+
 def tongue(f0, scale=1.0, tune=None):
     """(length, width, thickness, mass per area) of the tongue at note f0;
     scale lengthens it (a tongue tuned to the same note then thicker as the
