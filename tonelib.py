@@ -16456,7 +16456,7 @@ class SaintGuilhemVoixHumaineProperties(OrganVoxHumanaProperties):
     speech_cycles = 21.14
     speech_harmonic_exp = 0.052
     attack_time = 0.004
-    initial_gain = 0.002627012208     # (organ_bake: the organ's balance (organ_specs))
+    initial_gain = 0.005470538528     # (organ_bake: the organ's balance (organ_specs))
 
 
 class SaintGuilhemClaironProperties(OrganClarionProperties):

@@ -211,7 +211,8 @@ ORGANS = {
         reference_db=-34.641,       # (the Montre where GM 19's principal 8 stands)
         balance_db={
         # (the reed model's short capped tube, ~20 dB too loud: where Ben's ear put GM 19's -- see Audsley's)
-        "SaintGuilhemVoixHumaineProperties": -19.726,
+        # (Ben 2026-12-07, four takes 6 dB apart in Bédos' registration with the tremblant doux: 6 dB up, "Use b")
+        "SaintGuilhemVoixHumaineProperties": -13.726,
         },
     ),
 }
