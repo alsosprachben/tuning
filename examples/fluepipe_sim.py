@@ -143,6 +143,7 @@ JET_MODEL = os.environ.get("FLUE_JET", "verge")     # (FLUE_JET=carried: a trial
 JET_WAVE_SAT = 1.0            # (3.0 the thin sheet's; with the sheet breaking up, its width)
 JET_FLOW_G = 1.5              # the jet's flow at the lip over the marched profile's own (named: 1.5 speaks C4 in ~30 cycles;
                               # 1.0 in 45-90, the trebles not from cold; 2.5 pushes the twelfth over the octave)
+JET_ROLL = float(os.environ.get("JET_ROLL", "0.5"))     # the swing's share that widens the jet at the lip (lip_flow)
 LIP_IN_JET = 0.9              # where the voicer leaves the lip in the sheet, over the stop's offset: at the sheet's edge (1.0)
                               # the tone is a principal's but it is "tardif" (Bedos: the sheet not touching the lip), 80-110
                               # cycles and no start above C7; at 0.5 it is quick and the twelfth leads. 2026-12-06 scans
@@ -260,12 +261,24 @@ def lip_flow(eta, y0, B, b, uj, h, W, xb=None):
     else:
         st = JW.state(W, h, float("%.3g" % uj), xb=xb)
     V, l, d = st[0], st[1], st[2]
+    lip = LIP_IN_JET * LIP_SHARE * (y0 / h) * (l + d)
+    if JET_ROLL:
+        # THE JET ROLLED UP BY ITS OWN SWING (2026-12-06): thrown further than its width the sheet rolls into
+        # vortices, and the lip meets it smeared over the swing -- its shear layers JET_ROLL of the swing's
+        # amplitude wider (in quadrature), its momentum kept. Nothing at a start (no swing yet): the speech
+        # as quick. Without it Fletcher's measured pipe (1976: 40 x 40 x 460 mm, mouth 40 x 10, flue 1 mm,
+        # 300 Pa; I 84 dB, III -16, IV -26) gave 84, -7, -15 -- his own theory -8 -- and every flute and
+        # stopped rank a twelfth 12-18 dB over any measured one. The lip stays where the voicer left it
+        e_ = np.asarray(eta, float)
+        if e_.ndim and e_.size > 1:
+            d2 = math.sqrt(d * d + (JET_ROLL * math.sqrt(2.0) * float(np.std(e_))) ** 2)
+            V, d = V * math.sqrt((l + d) / (l + d2)), d2
     t = math.tanh(l / d)
     # (the lip at the same point of the sheet's profile on every pipe: the stop's offset a share of the jet's
     #  half-width, 0.8 = h / b at a mouth 17 windways high -- where y0 (l + d) / b, as it was to 2026-12-06, put
     #  it. Where the windway is at its floor the mouth is only ~6 high and that put the lip outside the sheet:
     #  the Super-Octave's top octave silent, its loop gain 0.6)
-    x = eta - LIP_IN_JET * LIP_SHARE * (y0 / h) * (l + d)
+    x = eta - lip
 
     def lc(a):
         a = np.abs(a)
@@ -592,14 +605,10 @@ for _k in ("a_majorflute8", "a_minorflute4", "a_orchflute4", "waldflute", "a_pic
 # falls silent centred. The Rohrflote is the church's Koppelflote 4 and Nazard
 for _k in ("gedakt", "rohrflute", "a_lgedeckt16", "a_lgedeckt8", "a_lflote4"):
     STOPS[_k].update(offset=0.10)
-# THE FLUTES' AND STOPPED PIPES' LATE JET (2026-12-06, the carried jet's only; see geometry): how late each
-# family's wave reaches its lip, rad -- a voicer's choice per stop. Open wood flutes 4.2, the Lieblich stopped ranks 4.3, the Bourdons
-# and harmonic flutes 4.0 (the chimney flutes on time: later they are all but sines, 30 dB under). (Later still -- 4.5 / 4.6 -- the 3rd reaches the measured -18 / -14 dB but
-# the ranks fall 13-20 dB under the principal and 100-200 cents flat of their own resonance in the treble)
-for _k, _v in dict(gedakt=4.3, bourdon16=4.0, subbass16=4.0, waldflute=4.2, a_majorflute8=4.2,
-                   a_minorflute4=4.2, a_lgedeckt16=4.3, a_lgedeckt8=4.3, a_lflote4=4.3,
-                   a_orchflute4=4.0, a_piccolo2=4.0, a_bourdon16=4.0).items():
-    STOPS[_k]["jet_phase"] = _v
+# A LATE JET (jet_phase, rad; see geometry) is a stop's own voicing variable, set on none: tried on the flutes
+# and stopped ranks (2026-12-06, 4.0-4.6) it took their twelfth down 5-10 dB but their speech from 14-45
+# periods to 35-76 (measured flutes 25-30) and their trebles 100-200 cents flat of their own resonance; with
+# the jet rolled up by its swing (JET_ROLL) lateness moves the twelfth by under 1 dB and only costs speech
 
 
 def geometry(stop, f0, toe=True):
