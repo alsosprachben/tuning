@@ -73,11 +73,44 @@ def check_s186(t):
     return wrong
 
 
+def check_s211(t):
+    """Halving at the fourth octave (§ 210) from c1 = 0.5668 lines (§ 209), to the printed hundredth."""
+    wrong = []
+    listed = {(m["octave"], m["note"]) for m in t["misprints"]}
+    for octave, row in zip(t["octaves_from_c1"], t["distances"]):
+        for k, text in enumerate(row):
+            want = 0.5668 * 2.0 ** (-(12 * octave + k) / 48.0)
+            if abs(float(text) - want) > 0.0105 and (octave, t["notes"][k]) not in listed:
+                wrong.append("§211 %s, octave %+d: %s, the rule gives %.3f" % (t["notes"][k], octave, text, want))
+    return wrong
+
+
+def check_s303(t):
+    """Geometric from 24.93 lines (32-foot C) to 2.66 (c5), eight octaves of six whole tones."""
+    wrong = []
+    step = (2.66 / 24.93) ** (1.0 / 48.0)
+    n = 0
+    for row in t["diameters"]:
+        for text in row:
+            want = 24.93 * step ** n
+            if abs(float(text) - want) > 0.0105 + 5e-4 * want and n not in {m["entry"] for m in t["misprints"]}:
+                wrong.append("§303 entry %d: %s, the series gives %.3f" % (n, text, want))
+            n += 1
+    return wrong
+
+
+def check_s402(t):
+    w = t["wind_in_the_bellows"]
+    mm = (w["weimar_lines"] * 1.957, w["swiss_lines"] * 3.0)
+    return [] if abs(mm[0] - mm[1]) < 0.2 else ["§402: %.1f mm by Weimar lines, %.1f by Swiss" % mm]
+
+
 def main():
     doc = json.load(open(os.path.join(HERE, "toepfer_tables.json"), encoding="utf-8"))
-    wrong = check_s173(doc["s173"]) + check_s181(doc["s181_185"]) + check_s186(doc["s186"])
+    wrong = check_s173(doc["s173"]) + check_s181(doc["s181_185"]) + check_s186(doc["s186"]) + check_s211(doc["s211"]) + check_s303(doc["s303"]) + check_s402(doc["s402"])
     print("§173: %d rows, %d misprints of the book's listed" % (len(doc["s173"]["rows"]), len(doc["s173"]["misprints"])))
     print("§§181-185: %d rules; §186: %d heights" % (len(doc["s181_185"]["rules"]), sum(len(r) for r in doc["s186"]["heights"])))
+    print("§211: %d windways; §303: %d holes" % (sum(len(r) for r in doc["s211"]["distances"]), sum(len(r) for r in doc["s303"]["diameters"])))
     for w in wrong:
         print("WRONG", w)
     print("%d wrong" % len(wrong))
