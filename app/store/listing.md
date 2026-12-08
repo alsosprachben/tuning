@@ -35,7 +35,8 @@ age questionnaire are Ben's (marked TO DECIDE).
     The engine renders in the frequency domain: every partial of every note
     is an oscillator of its own, computed many at a time by the processor's
     vector instructions and the graphics chip, up to tens of thousands at
-    once.
+    once. Each is placed in space for your two ears by head-related transfer
+    functions (HRTFs): spatial audio, made for headphones.
 
     PLAY IT
     - Connect a USB or Bluetooth MIDI keyboard, or play the on-screen keys
@@ -141,7 +142,7 @@ Required sizes (Apple, 2026): iPad 13-inch (2064 x 2752 or 2752 x 2064) and
 iPhone 6.9-inch (1320 x 2868 or 2868 x 1320); landscape, as the app runs.
 Taken from the device, or from the simulator at those sizes. Suggested six,
 captions without makers' names:
-1. The front panel and the Keys card -- "A sound module you play"
+1. The front panel and the Play card -- "A sound module you play"
 2. A piano's VOICE card -- "Turn the hammer, not a filter"
 3. The Stops card on the French organ -- "Organs with wind"
 4. The Builder card, a pipe's page -- "Build your own organ, pipe by pipe"
