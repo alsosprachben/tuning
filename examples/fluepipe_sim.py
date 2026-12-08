@@ -811,6 +811,10 @@ def toepfer_stops(path=None):
             # stopped "silent at 261.6 Hz", 2026-12-08). As our other strings: bridged, reached from the principal
             s.pop("ising", None)
             s.update(bridge=True, morph=True)
+        if (st.get("scale") or {}).get("section") == "§ 467":
+            # (his narrowest Principal scale on his wind, Ising 3.2 at its lowest pipe: not found from cold -- the
+            #  bake stopped "silent at 261.6 Hz" -- and sounding at every pitch reached from the principal's)
+            s["morph"] = True
         out[key] = s
         if st["kind"] == "cornet":
             fs, fsh = st["fundamental_scale"], st["fundamental_shares"]
