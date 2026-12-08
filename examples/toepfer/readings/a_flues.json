@@ -148,7 +148,15 @@
      11
     ]
    ],
-   "misprints": [],
+   "misprints": [
+    {
+     "row": "c-3 (C2)",
+     "column": "diameter",
+     "printed": "245",
+     "the_series_gives": "246 (tone 10: 773 / pi)",
+     "note": "read on the page image, printed 245; its cut-up 61,2 is a quarter of the printed figure"
+    }
+   ],
    "unread": []
   },
   "s409": {
