@@ -337,7 +337,7 @@ void nv_host::lib_load()
         const char *src, *file;
         int fp, fv;
     } B[] = {{"audsley", "organs/audsley.json", 19, 40}, {"church", "organs/baroque.json", 19, 0},
-             {"french", "organs/saintguilhem.json", 19, 41}};
+             {"french", "organs/saintguilhem.json", 19, 41}, {"german", "organs/german.json", 19, 42}};
     for (const auto &b : B) {
         sess::J d, o;
         if (!sess::load(ui_file(b.file), d) || !d.is(sess::J::OBJ))
@@ -482,7 +482,8 @@ sess::J nv_host::lib_selftest()
         r.o["what"] = sess::str(what);
         out.a.push_back(r);
     };
-    for (const auto &b : {std::make_tuple("audsley", 19, 40), std::make_tuple("church", 19, 0), std::make_tuple("french", 19, 41)}) {
+    for (const auto &b : {std::make_tuple("audsley", 19, 40), std::make_tuple("church", 19, 0), std::make_tuple("french", 19, 41),
+                          std::make_tuple("german", 19, 42)}) {
         const sess::J &org = lib_organs[std::get<0>(b)];
         sess::J d;
         std::string err;
