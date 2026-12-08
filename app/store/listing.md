@@ -32,6 +32,11 @@ age questionnaire are Ben's (marked TO DECIDE).
     modelled from published measurements and engineering, and checked
     against recordings.
 
+    The engine renders in the frequency domain: every partial of every note
+    is an oscillator of its own, computed many at a time by the processor's
+    vector instructions and the graphics chip, up to tens of thousands at
+    once.
+
     PLAY IT
     - Connect a USB or Bluetooth MIDI keyboard, or play the on-screen keys
       and drum pads:
