@@ -71,10 +71,11 @@ def scale(doc, key, series, which=None, size="diameter"):
     assert len(n8) == 1, (key, n8)
     n8 = n8.pop()
     ww = {r["note"]: r["windway"] for r in rows if r.get("windway")}
+    air = {r["note"]: r["air"] for r in rows if r.get("air") and r.get("windway")}
     out = dict(section="§ " + key[1:], series="§ " + series[1:], doubles_in_semitones=PER_DOUBLE[series],
                tone_at_8ft_c=n8, lines_at_8ft_c=round(tone_diameter(series, n8), 2),
                mm_at_8ft_c=round(tone_diameter(series, n8) * LINE_MM, 2), windway_lines=ww,
-               table_notes=[r["note"] for r in rows])
+               air_cubic_inches_a_second=air, table_notes=[r["note"] for r in rows])
     if size != "diameter":
         out["dimension"] = size
     return out
@@ -86,10 +87,50 @@ def flue(name, layout_name, division, footage, sc, form, material, mouth, cutup,
     mouth's width from the two."""
     s = dict(name=name, layout_name=layout_name, division=division, kind="flue", footage=footage, ranks=1,
              pipe_form=form, material=material, scale=sc, mouth_width=mouth, cutup=cutup)
+    s.update(shares(mouth, cutup, kw.pop("cut", None)))
+    s.update(mouth_wind(sc, s["mouth_share_of_round"], 2 if kw.get("double_mouths_from") else 1))
     if compass:
         s["compass"] = compass
     s.update(kw)
     return s
+
+
+def shares(mouth, cutup, cut=None):
+    """The two numbers the construction takes, from Töpfer's words: the mouth's width as a share of the round
+    (of the circle of the pipe's area, for a square pipe: side / (pi d), d = 2 side / sqrt(pi)), and the
+    cut-up as a share of the mouth's width. His fraction of the DIAMETER over a mouth m of the round is
+    fraction / (pi m); of a square pipe's side, the fraction itself. `cut`: (of what, value) where his words
+    are not a plain fraction."""
+    m = 0.25 if mouth.startswith("1/4") else math.sqrt(math.pi) / (2.0 * math.pi)
+    if cut is None:
+        f = re.match(r"(\d)/(\d) of the (diameter|square side)", cutup)
+        cut = ("side" if f.group(3) != "diameter" else "diameter", int(f.group(1)) / float(f.group(2)))
+    c = cut[1] if cut[0] == "side" else cut[1] / (math.pi * m)
+    return dict(mouth_share_of_round=round(m, 4), cutup_share_of_mouth_width=round(c, 4))
+
+
+def mouth_wind(sc, mouth_share, lips=1):
+    """THE WIND AT THE MOUTH, from Töpfer's own columns: a pipe's air quantity (Weimar cubic inches a second)
+    through its windway (the languid's distance x the mouth's width) is the sheet's speed, and half the
+    air's density times its square the pressure behind the windway. His tables give every stop nearly one
+    speed (about 28 m/s of the 36.6 the bellows' 42 lines could give: his losses, §§ 300-303, 461): the
+    median over the stop's rows. A two-lipped pipe's air is for both lips, its windway each lip's."""
+    inch3 = (12 * LINE_MM * 1e-3) ** 3
+    us = []
+    for note, air in sc.get("air_cubic_inches_a_second", {}).items():
+        if lips == 2 and semis(note) < 12:
+            continue                # (the Doppelflöte's great octave: one lip, the row's air for two)
+        d = tone_diameter("s" + sc["series"][2:], sc["tone_at_8ft_c"] + semis(note)) * LINE_MM * 1e-3
+        if lips == 2:
+            d *= math.sqrt(2.0)
+        B = mouth_share / (math.sqrt(2.0) if lips == 2 else 1.0) * math.pi * d * lips
+        us.append(float(air) * inch3 / (float(sc["windway_lines"][note]) * LINE_MM * 1e-3 * B))
+    if not us:
+        return {}
+    us.sort()
+    u = us[len(us) // 2]
+    return dict(sheet_speed_m_s=round(u, 2), mouth_pressure_pa=round(0.5 * 1.2 * u * u, 1),
+                sheet_speed_range_m_s=[round(us[0], 1), round(us[-1], 1)])
 
 
 def reed_rows(key, notes):
@@ -109,6 +150,22 @@ def composition(rows, drop=0, keep=None):
         out.append(dict(from_key=r["from_key"], tones=tones,
                         semitones_above_key=[semis(t) - semis(r["from_key"]) for t in tones]))
     return out
+
+
+def harmonic_flute():
+    """§ 450b's table as the construction takes it: (sounding note, diameter mm) at the c's and at the seam
+    (e1 the last pipe on its ground tone, f1 the first of double length), and the cut-ups' mean share of a
+    quarter of the round (no mouth width is printed: the quarter 'always supposed')."""
+    sec = A["sections"]["s450b"]
+    rows = []
+    for name, tb in sec["tables"].items():
+        cols = [c.split(" ")[0] for c in tb["columns"]]
+        rows += [dict(zip(cols, r)) for r in tb["rows"]]
+    by = {r["note"]: r for r in rows}
+    pts = [[n, float(by[n]["diameter_mm"])] for n in ("c0", "c1", "e1", "f1", "c2", "c3", "c4", "f4")]
+    cut = [float(r["cutup_mm"]) / (math.pi * float(r["diameter_mm"]) / 4.0) for r in rows]
+    return dict(diameters_mm=pts, mouth_share_of_round=0.25, cutup_share_of_mouth_width=round(sum(cut) / len(cut), 4),
+                cutup_share_range=[round(min(cut), 3), round(max(cut), 3)])
 
 
 def spec():
@@ -149,18 +206,22 @@ def spec():
              note="§ 464: a quarter for fullness, 2/9 for sharpness; the Hauptwerk's the quarter"),
         flue("Doppelflöte 8", "DBL.FLÖJT 8'", HW, 8, scale(A, "s443", "s420", "first", size="narrow side (the lip side); the depth twice it"),
              "open, oblong, two mouths from the 4-foot c; the great octave square, one mouth", "wood", "side",
-             "arched: scant 1/4 of the side in making, to 1/3 in voicing (§ 441)", double_mouths_from="c0"),
+             "arched: scant 1/4 of the side in making, to 1/3 in voicing (§ 441)", double_mouths_from="c0", cut=("side", 0.29)),
         flue("Oktave 4", "OKTAVA 4'", HW, 4, scale(B, "s464", "s455"), "open cylindrical", "tin", P, q4),
         flue("Oktave 2", "OKTAVA 2'", HW, 2, scale(B, "s464", "s455"), "open cylindrical", "tin", P, q4),
         dict(name="Mixtur IV", layout_name="MIXTUR IV", division=HW, kind="mixture", ranks=4, scale=scale(B, "s466", "s455"),
-             pipe_form="open cylindrical", material="tin", mouth_width=P, cutup=q29,
+             pipe_form="open cylindrical", material="tin", mouth_width=P, cutup=q29, **shares(P, q29),
+             **mouth_wind(scale(B, "s466", "s455"), 0.25),
              composition=composition(mix["Mixtur_5fach"]["rows"], drop=1),
              source="§ 476, pp. 669-670: the five-rank Mixtur of plate XC less its largest rank; every rank from the "
                     "narrow Principal's table (§ 466) by its sounding pitch"),
         dict(name="Cornett V", layout_name="CORNET V", division=HW, kind="cornet", ranks=5, compass="from tenor f (key 18), 44 notes",
              scale=scale(B, "s479", "s455"), fundamental_scale=scale(B, "s469", "s455"),
              fundamental_form="Rohrflöte (§ 469): 'always', not cut up very high", pipe_form="open cylindrical", material="metal",
-             mouth_width=P, cutup=q5,
+             mouth_width=P, cutup=q5, **shares(P, q5), **mouth_wind(scale(B, "s479", "s455"), 0.25),
+             fundamental_wind=mouth_wind(scale(B, "s469", "s455"), 0.25),
+             fundamental_cutup="1/3 of the diameter", fundamental_shares=shares(P, "1/3 of the diameter"),
+             fundamental_chimney=B["sections"]["s469"]["chimney"],
              composition=composition([r for r in cornett["Cornett_8ft_after_Haas"]["rows"] if r["from_key"] == "f0"]),
              source="§ 479, pp. 677-681: complete (five ranks) from f0, without repetition -- where Piteå's begins"),
         dict(name="Trompete 8", layout_name="TRUMPET 8'", division=HW, kind="reed", footage=8, reed="beating",
@@ -170,7 +231,7 @@ def spec():
         flue("Lieblich Gedackt 8", "GEDACKT 8'", POS, 8, scale(B, "s471", "s455", size="square side"), "stopped, square", "wood",
              "side", third_side),
         flue("Flauto amabile 8", "FL.D'AMORE 8'", POS, 8, scale(A, "s445", "s420", size="square side"), "open, square", "wood",
-             "side", "arched: scant 1/4 of the side in making, to 1/3 in voicing (§ 441); 'height by ear'"),
+             "side", "arched: scant 1/4 of the side in making, to 1/3 in voicing (§ 441); 'height by ear'", cut=("side", 0.29)),
         flue("Rohrflöte 4", "KOPPELFLÖJT 4'", POS, 4, scale(B, "s469", "s455"), "stopped, chimneys", "metal", P, "1/3 of the diameter",
              chimney=B["sections"]["s469"]["chimney"]),
         flue("Principal 4", "PRINCIPAL 4'", POS, 4, scale(B, "s466", "s455"), "open cylindrical", "tin", P, q29,
@@ -178,10 +239,11 @@ def spec():
         flue("Quinte 2 2/3", "KVINTA 2 2/3", POS, 8 / 3.0, scale(B, "s475", "s455"), "open cylindrical", "metal", P, q5),
         flue("Waldflöte 2", "WALDFLÖJT 2'", POS, 2, scale(A, "s446", "s420", size="diameter at the lip"),
              "open, conical: the top's round two thirds of the round at the lip", "metal", P,
-             "from the table: 11.2 lines of 51.8 at the 4-foot c, 'not yet 2/9 of the diameter'", taper=2 / 3.0),
+             "from the table: 11.2 lines of 51.8 at the 4-foot c, 'not yet 2/9 of the diameter'", taper=2 / 3.0, cut=("diameter", 11.2 / 51.8)),
         flue("Terz 1 3/5", "TERS 1 3/5'", POS, 8 / 5.0, scale(B, "s475", "s455"), "open cylindrical", "metal", P, q5),
         dict(name="Scharf III", layout_name="SCHARF III", division=POS, kind="mixture", ranks=3, scale=scale(B, "s466", "s455"),
-             pipe_form="open cylindrical", material="tin", mouth_width=P, cutup=q29,
+             pipe_form="open cylindrical", material="tin", mouth_width=P, cutup=q29, **shares(P, q29),
+             **mouth_wind(scale(B, "s466", "s455"), 0.25),
              composition=composition(acuta["Acuta_5fach"]["rows"], keep=3),
              source="§ 477: the Acuta ('gewöhnlich Scharff genannt') on the narrow Principal's scale (§ 466); "
                     "the three smallest ranks of his five-rank composition"),
@@ -195,28 +257,33 @@ def spec():
              scale=dict(section="§ 450b", series="none: a table for every semitone, in millimetres",
                         sounding=["c0 (4-foot c)", "f4"], harmonic_from="f1",
                         side_holes="a hole of half a line on each side (pp. 599-600)"),
-             mouth_width="not given", cutup="per pipe, in the table",
+             mouth_width="not given", cutup="per pipe, in the table", **harmonic_flute(),
              great_octave="§ 450b, p. 602: at 8 ft the great octave 'must be given other suitable pipes or be led into "
-                          "another 8-ft stop' -- the Bordun 8's"),
+                          "another 8-ft stop' -- here the table's own line of ground-tone pipes carried down"),
         flue("Gamba 8", "GAMBA 8'", SW, 8, scale(A, "s433", "s420"), "open cylindrical, with Haas's slanting front plates", "tin", P,
-             "from the table: about 1/4 of the diameter ('not a full third of the lip's width')", front_plates=True),
+             "from the table: about 1/4 of the diameter ('not a full third of the lip's width')", front_plates=True, cut=("diameter", 11.0 / 44.0)),
         flue("Voix céleste 8", "V.CELESTE 8'", SW, 8, scale(A, "s433", "s420"), "open cylindrical, with front plates", "tin", P,
-             "as the Gamba", compass="from tenor c (key 13), 49 notes", front_plates=True, tuned="sharp, to beat with the Gamba"),
+             "as the Gamba", compass="from tenor c (key 13), 49 notes", front_plates=True, tuned="sharp, to beat with the Gamba", cut=("diameter", 11.0 / 44.0)),
         dict(name="Flûte octaviante 4", layout_name="FL.OCT. 4'", division=SW, kind="flue", footage=4, ranks=1,
              pipe_form="open cylindrical, of double length and overblowing from f1 (its 18th pipe)", material="metal",
              scale=dict(section="§ 450b", series="none: a table for every semitone, in millimetres",
                         sounding=["c0 (4-foot c)", "f4"], harmonic_from="f1",
                         side_holes="a hole of half a line on each side (pp. 599-600)"),
-             mouth_width="not given", cutup="per pipe, in the table"),
+             mouth_width="not given", cutup="per pipe, in the table", **harmonic_flute()),
         dict(name="Piccolo 2", layout_name="PICCOLO 2'", division=SW, kind="flue", footage=2, ranks=1,
              pipe_form="open, bored and turned, narrowing upward; overblowing from c2 (§ 450a, pp. 598-599)", material="pear wood",
              scale=dict(section="§ 450a", series="none: Haas's turned pipes at four c's, in Swiss lines (3 mm)",
                         swiss_lines_at_lip_top_mouth={"c1": [11.5, 8.2, 5.8], "c2": [8.8, 6.3, 4.7], "c3": [6.5, 4.8, 3.7],
                                                       "c4": [4.6, 3.5, 2.4]},
                         harmonic_from="c2"),
-             mouth_width="a round mouth, its diameter in the table", cutup="the round mouth"),
+             mouth_width="a round mouth, its diameter in the table", cutup="the round mouth",
+             diameters_mm=[[n, round(v * 3.0, 2)] for n, v in (("c1", 11.5), ("c2", 8.8), ("c3", 6.5), ("c4", 4.6))],
+             # (a round hole as the rectangle of its width and area: pi/4 of its width high)
+             mouth_share_of_round=round(sum(m / (math.pi * b) for b, m in ((11.5, 5.8), (8.8, 4.7), (6.5, 3.7), (4.6, 2.4))) / 4.0, 4),
+             cutup_share_of_mouth_width=round(math.pi / 4.0, 4), taper=round(sum(t / b for b, t in ((11.5, 8.2), (8.8, 6.3), (6.5, 4.8), (4.6, 3.5))) / 4.0, 3)),
         dict(name="Mixtur V", layout_name="MIXTUR V", division=SW, kind="mixture", ranks=5, scale=scale(B, "s467", "s455"),
              pipe_form="open cylindrical", material="tin", mouth_width=P, cutup="not quite 1/4 of the diameter (§ 467)",
+             **shares(P, "", ("diameter", 0.24)), **mouth_wind(scale(B, "s467", "s455"), 0.25),
              composition=composition(mix["Mixtur_5fach"]["rows"]),
              source="§ 476, p. 669: the five-rank Mixtur of plate XC as printed, on the Geigenprincipal's scale (§ 467)"),
         dict(name="Oboe 8", layout_name="OBOE 8'", division=SW, kind="reed", footage=8, reed="beating",
@@ -259,8 +326,8 @@ def spec():
              why="his compass ends at f3 (54 notes); Piteå's manuals run to c4 (61)", other="none"),
         dict(stop="Piccolo 2", choice="his 'Flauto piccolo': the 2-ft Flauto traverso of turned pipes, overblowing from c2 (§ 450a)",
              why="the one Piccolo in the book (Weimar Schlossorgel, 1845-46)", other="the Flûte harmonique's table (§ 450b) an octave up"),
-        dict(stop="Flûte harmonique 8", choice="§ 450b's 4-ft table from the 4-foot c up; the great octave from the Bordun 8", why="§ 450b, p. 602",
-             other="stopped basses of its own"),
+        dict(stop="Flûte harmonique 8", choice="§ 450b's 4-ft table from the 4-foot c up; the great octave its ground-tone pipes' line carried down",
+             why="§ 450b, p. 602: 'other suitable pipes'", other="the great octave led into the Bordun 8"),
         dict(stop="Cromorne 8", choice="Dom Bédos' Cromorne (the French organ's: a cylinder of half length), on Töpfer's wind and tongues",
              why="no Cromorne or Krummhorn in Töpfer; his only cylindrical reed is the Vox humana, without a table; he cites Bédos throughout",
              other="his Clarinette (§ 493: a free reed under a lidded cone, from middle c, a Fagott below)"),

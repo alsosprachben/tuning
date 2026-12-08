@@ -140,6 +140,12 @@
      "c-2": "0.84",
      "c-3": "0.93"
     },
+    "air_cubic_inches_a_second": {
+     "c0": "204",
+     "c-1": "359",
+     "c-2": "631",
+     "c-3": "1110"
+    },
     "table_notes": [
      "c0",
      "c-1",
@@ -150,6 +156,14 @@
    },
    "mouth_width": "side",
    "cutup": "1/3 of the square side",
+   "mouth_share_of_round": 0.2821,
+   "cutup_share_of_mouth_width": 0.3333,
+   "sheet_speed_m_s": 24.73,
+   "mouth_pressure_pa": 366.9,
+   "sheet_speed_range_m_s": [
+    24.6,
+    24.9
+   ],
    "beards": "box beards, half to two thirds of the mouth's width (§ 470, p. 652)"
   },
   {
@@ -176,6 +190,14 @@
      "c-2": "1.02",
      "c-3": "1.13"
     },
+    "air_cubic_inches_a_second": {
+     "c2": "92",
+     "c1": "162",
+     "c0": "284",
+     "c-1": "499",
+     "c-2": "876",
+     "c-3": "1536"
+    },
     "table_notes": [
      "c2",
      "c1",
@@ -187,6 +209,14 @@
    },
    "mouth_width": "1/4 of the circumference",
    "cutup": "2/9 of the diameter",
+   "mouth_share_of_round": 0.25,
+   "cutup_share_of_mouth_width": 0.2829,
+   "sheet_speed_m_s": 27.62,
+   "mouth_pressure_pa": 457.6,
+   "sheet_speed_range_m_s": [
+    27.1,
+    28.0
+   ],
    "note": "§ 465's wide Principal basses, 'at most 2/9'"
   },
   {
@@ -213,6 +243,14 @@
      "c0": "0.60",
      "c-1": "0.67"
     },
+    "air_cubic_inches_a_second": {
+     "c4": "18",
+     "c3": "31",
+     "c2": "55",
+     "c1": "96",
+     "c0": "169",
+     "c-1": "300"
+    },
     "table_notes": [
      "c4",
      "c3",
@@ -224,6 +262,14 @@
    },
    "mouth_width": "1/4 of the circumference",
    "cutup": "1/3 of the diameter",
+   "mouth_share_of_round": 0.25,
+   "cutup_share_of_mouth_width": 0.4244,
+   "sheet_speed_m_s": 28.35,
+   "mouth_pressure_pa": 482.2,
+   "sheet_speed_range_m_s": [
+    28.3,
+    28.7
+   ],
    "chimney": {
     "length": "half the length of the pipe",
     "width": "1/4 of the circumference of the pipe (as printed)",
@@ -256,6 +302,14 @@
      "c-2": "1.02",
      "c-3": "1.13"
     },
+    "air_cubic_inches_a_second": {
+     "c2": "92",
+     "c1": "162",
+     "c0": "284",
+     "c-1": "499",
+     "c-2": "876",
+     "c-3": "1536"
+    },
     "table_notes": [
      "c2",
      "c1",
@@ -266,7 +320,15 @@
     ]
    },
    "mouth_width": "1/4 of the circumference",
-   "cutup": "2/9 of the diameter"
+   "cutup": "2/9 of the diameter",
+   "mouth_share_of_round": 0.25,
+   "cutup_share_of_mouth_width": 0.2829,
+   "sheet_speed_m_s": 27.62,
+   "mouth_pressure_pa": 457.6,
+   "sheet_speed_range_m_s": [
+    27.1,
+    28.0
+   ]
   },
   {
    "name": "Posaune 16",
@@ -463,6 +525,14 @@
      "c-1": "0.56",
      "c-2": "0.62"
     },
+    "air_cubic_inches_a_second": {
+     "c3": "16",
+     "c2": "28",
+     "c1": "50",
+     "c0": "88",
+     "c-1": "154",
+     "c-2": "276"
+    },
     "table_notes": [
      "c3",
      "c2",
@@ -474,6 +544,14 @@
    },
    "mouth_width": "1/4 of the circumference",
    "cutup": "1/3 of the diameter",
+   "mouth_share_of_round": 0.25,
+   "cutup_share_of_mouth_width": 0.4244,
+   "sheet_speed_m_s": 27.58,
+   "mouth_pressure_pa": 456.5,
+   "sheet_speed_range_m_s": [
+    27.4,
+    28.2
+   ],
    "beards": "angle beards, indispensable (§ 472b)"
   },
   {
@@ -501,6 +579,15 @@
      "c-1": "0.70",
      "c-2": "0.78"
     },
+    "air_cubic_inches_a_second": {
+     "c4": "19",
+     "c3": "33",
+     "c2": "57",
+     "c1": "101",
+     "c0": "178",
+     "c-1": "312",
+     "c-2": "548"
+    },
     "table_notes": [
      "c5",
      "c4",
@@ -514,6 +601,14 @@
    },
    "mouth_width": "1/4 of the circumference",
    "cutup": "1/4 of the diameter",
+   "mouth_share_of_round": 0.25,
+   "cutup_share_of_mouth_width": 0.3183,
+   "sheet_speed_m_s": 28.29,
+   "mouth_pressure_pa": 480.3,
+   "sheet_speed_range_m_s": [
+    28.0,
+    29.6
+   ],
    "note": "§ 464: a quarter for fullness, 2/9 for sharpness; the Hauptwerk's the quarter"
   },
   {
@@ -537,6 +632,11 @@
      "c0": "0.32",
      "c-1": "0.37"
     },
+    "air_cubic_inches_a_second": {
+     "c1": "96",
+     "c0": "178",
+     "c-1": "334"
+    },
     "table_notes": [
      "c4",
      "c3",
@@ -549,6 +649,14 @@
    },
    "mouth_width": "side",
    "cutup": "arched: scant 1/4 of the side in making, to 1/3 in voicing (§ 441)",
+   "mouth_share_of_round": 0.2821,
+   "cutup_share_of_mouth_width": 0.29,
+   "sheet_speed_m_s": 29.58,
+   "mouth_pressure_pa": 524.8,
+   "sheet_speed_range_m_s": [
+    28.4,
+    29.6
+   ],
    "double_mouths_from": "c0"
   },
   {
@@ -576,6 +684,15 @@
      "c-1": "0.70",
      "c-2": "0.78"
     },
+    "air_cubic_inches_a_second": {
+     "c4": "19",
+     "c3": "33",
+     "c2": "57",
+     "c1": "101",
+     "c0": "178",
+     "c-1": "312",
+     "c-2": "548"
+    },
     "table_notes": [
      "c5",
      "c4",
@@ -588,7 +705,15 @@
     ]
    },
    "mouth_width": "1/4 of the circumference",
-   "cutup": "1/4 of the diameter"
+   "cutup": "1/4 of the diameter",
+   "mouth_share_of_round": 0.25,
+   "cutup_share_of_mouth_width": 0.3183,
+   "sheet_speed_m_s": 28.29,
+   "mouth_pressure_pa": 480.3,
+   "sheet_speed_range_m_s": [
+    28.0,
+    29.6
+   ]
   },
   {
    "name": "Oktave 2",
@@ -615,6 +740,15 @@
      "c-1": "0.70",
      "c-2": "0.78"
     },
+    "air_cubic_inches_a_second": {
+     "c4": "19",
+     "c3": "33",
+     "c2": "57",
+     "c1": "101",
+     "c0": "178",
+     "c-1": "312",
+     "c-2": "548"
+    },
     "table_notes": [
      "c5",
      "c4",
@@ -627,7 +761,15 @@
     ]
    },
    "mouth_width": "1/4 of the circumference",
-   "cutup": "1/4 of the diameter"
+   "cutup": "1/4 of the diameter",
+   "mouth_share_of_round": 0.25,
+   "cutup_share_of_mouth_width": 0.3183,
+   "sheet_speed_m_s": 28.29,
+   "mouth_pressure_pa": 480.3,
+   "sheet_speed_range_m_s": [
+    28.0,
+    29.6
+   ]
   },
   {
    "name": "Mixtur IV",
@@ -650,6 +792,14 @@
      "c0": "0.61",
      "c-1": "0.68"
     },
+    "air_cubic_inches_a_second": {
+     "c4": "15",
+     "c3": "26",
+     "c2": "45",
+     "c1": "80",
+     "c0": "140",
+     "c-1": "247"
+    },
     "table_notes": [
      "c5",
      "c4",
@@ -664,6 +814,14 @@
    "material": "tin",
    "mouth_width": "1/4 of the circumference",
    "cutup": "2/9 of the diameter",
+   "mouth_share_of_round": 0.25,
+   "cutup_share_of_mouth_width": 0.2829,
+   "sheet_speed_m_s": 26.04,
+   "mouth_pressure_pa": 406.7,
+   "sheet_speed_range_m_s": [
+    25.6,
+    26.8
+   ],
    "composition": [
     {
      "from_key": "c-1",
@@ -735,6 +893,14 @@
      "g1": "0.54",
      "g0": "0.60"
     },
+    "air_cubic_inches_a_second": {
+     "g5": "11",
+     "g4": "19",
+     "g3": "34",
+     "g2": "60",
+     "g1": "106",
+     "g0": "184"
+    },
     "table_notes": [
      "g5",
      "g4",
@@ -759,6 +925,14 @@
      "c0": "0.60",
      "c-1": "0.67"
     },
+    "air_cubic_inches_a_second": {
+     "c4": "18",
+     "c3": "31",
+     "c2": "55",
+     "c1": "96",
+     "c0": "169",
+     "c-1": "300"
+    },
     "table_notes": [
      "c4",
      "c3",
@@ -773,6 +947,33 @@
    "material": "metal",
    "mouth_width": "1/4 of the circumference",
    "cutup": "1/5 of the diameter",
+   "mouth_share_of_round": 0.25,
+   "cutup_share_of_mouth_width": 0.2546,
+   "sheet_speed_m_s": 28.7,
+   "mouth_pressure_pa": 494.2,
+   "sheet_speed_range_m_s": [
+    28.1,
+    29.0
+   ],
+   "fundamental_wind": {
+    "sheet_speed_m_s": 28.35,
+    "mouth_pressure_pa": 482.2,
+    "sheet_speed_range_m_s": [
+     28.3,
+     28.7
+    ]
+   },
+   "fundamental_cutup": "1/3 of the diameter",
+   "fundamental_shares": {
+    "mouth_share_of_round": 0.25,
+    "cutup_share_of_mouth_width": 0.4244
+   },
+   "fundamental_chimney": {
+    "length": "half the length of the pipe",
+    "width": "1/4 of the circumference of the pipe (as printed)",
+    "cross_section_ratio_printed": "1 : 16",
+    "from": "c0 (4-foot c) upward only"
+   },
    "composition": [
     {
      "from_key": "f0",
@@ -903,6 +1104,14 @@
      "c-1": "0.51",
      "c-2": "0.57"
     },
+    "air_cubic_inches_a_second": {
+     "c3": "18",
+     "c2": "33",
+     "c1": "57",
+     "c0": "101",
+     "c-1": "178",
+     "c-2": "310"
+    },
     "table_notes": [
      "c3",
      "c2",
@@ -914,7 +1123,15 @@
     "dimension": "square side"
    },
    "mouth_width": "side",
-   "cutup": "1/3 of the square side"
+   "cutup": "1/3 of the square side",
+   "mouth_share_of_round": 0.2821,
+   "cutup_share_of_mouth_width": 0.3333,
+   "sheet_speed_m_s": 25.63,
+   "mouth_pressure_pa": 394.2,
+   "sheet_speed_range_m_s": [
+    25.2,
+    26.2
+   ]
   },
   {
    "name": "Flauto amabile 8",
@@ -939,6 +1156,13 @@
      "c0": "0.25",
      "c-1": "0.29"
     },
+    "air_cubic_inches_a_second": {
+     "c3": "8.6",
+     "c2": "16",
+     "c1": "29",
+     "c0": "55",
+     "c-1": "102"
+    },
     "table_notes": [
      "c4",
      "c3",
@@ -950,7 +1174,15 @@
     "dimension": "square side"
    },
    "mouth_width": "side",
-   "cutup": "arched: scant 1/4 of the side in making, to 1/3 in voicing (§ 441); 'height by ear'"
+   "cutup": "arched: scant 1/4 of the side in making, to 1/3 in voicing (§ 441); 'height by ear'",
+   "mouth_share_of_round": 0.2821,
+   "cutup_share_of_mouth_width": 0.29,
+   "sheet_speed_m_s": 28.66,
+   "mouth_pressure_pa": 492.7,
+   "sheet_speed_range_m_s": [
+    28.0,
+    30.8
+   ]
   },
   {
    "name": "Rohrflöte 4",
@@ -976,6 +1208,14 @@
      "c0": "0.60",
      "c-1": "0.67"
     },
+    "air_cubic_inches_a_second": {
+     "c4": "18",
+     "c3": "31",
+     "c2": "55",
+     "c1": "96",
+     "c0": "169",
+     "c-1": "300"
+    },
     "table_notes": [
      "c4",
      "c3",
@@ -987,6 +1227,14 @@
    },
    "mouth_width": "1/4 of the circumference",
    "cutup": "1/3 of the diameter",
+   "mouth_share_of_round": 0.25,
+   "cutup_share_of_mouth_width": 0.4244,
+   "sheet_speed_m_s": 28.35,
+   "mouth_pressure_pa": 482.2,
+   "sheet_speed_range_m_s": [
+    28.3,
+    28.7
+   ],
    "chimney": {
     "length": "half the length of the pipe",
     "width": "1/4 of the circumference of the pipe (as printed)",
@@ -1018,6 +1266,14 @@
      "c0": "0.61",
      "c-1": "0.68"
     },
+    "air_cubic_inches_a_second": {
+     "c4": "15",
+     "c3": "26",
+     "c2": "45",
+     "c1": "80",
+     "c0": "140",
+     "c-1": "247"
+    },
     "table_notes": [
      "c5",
      "c4",
@@ -1030,6 +1286,14 @@
    },
    "mouth_width": "1/4 of the circumference",
    "cutup": "2/9 of the diameter",
+   "mouth_share_of_round": 0.25,
+   "cutup_share_of_mouth_width": 0.2829,
+   "sheet_speed_m_s": 26.04,
+   "mouth_pressure_pa": 406.7,
+   "sheet_speed_range_m_s": [
+    25.6,
+    26.8
+   ],
    "note": "§ 466: the narrow Principal, 'fit only for the secondary manuals'"
   },
   {
@@ -1057,6 +1321,15 @@
      "g0": "0.54",
      "g-1": "0.59"
     },
+    "air_cubic_inches_a_second": {
+     "g5": "8",
+     "g4": "15",
+     "g3": "27",
+     "g2": "48",
+     "g1": "84",
+     "g0": "147",
+     "g-1": "255"
+    },
     "table_notes": [
      "g5",
      "g4",
@@ -1068,7 +1341,15 @@
     ]
    },
    "mouth_width": "1/4 of the circumference",
-   "cutup": "1/5 of the diameter"
+   "cutup": "1/5 of the diameter",
+   "mouth_share_of_round": 0.25,
+   "cutup_share_of_mouth_width": 0.2546,
+   "sheet_speed_m_s": 28.43,
+   "mouth_pressure_pa": 484.8,
+   "sheet_speed_range_m_s": [
+    27.2,
+    29.4
+   ]
   },
   {
    "name": "Waldflöte 2",
@@ -1094,6 +1375,14 @@
      "c1": "0.57",
      "c0": "0.65"
     },
+    "air_cubic_inches_a_second": {
+     "c5": "10",
+     "c4": "18",
+     "c3": "34",
+     "c2": "64",
+     "c1": "118",
+     "c0": "222"
+    },
     "table_notes": [
      "c5",
      "c4",
@@ -1106,6 +1395,14 @@
    },
    "mouth_width": "1/4 of the circumference",
    "cutup": "from the table: 11.2 lines of 51.8 at the 4-foot c, 'not yet 2/9 of the diameter'",
+   "mouth_share_of_round": 0.25,
+   "cutup_share_of_mouth_width": 0.2753,
+   "sheet_speed_m_s": 28.37,
+   "mouth_pressure_pa": 482.8,
+   "sheet_speed_range_m_s": [
+    27.8,
+    29.1
+   ],
    "taper": 0.6666666666666666
   },
   {
@@ -1133,6 +1430,15 @@
      "g0": "0.54",
      "g-1": "0.59"
     },
+    "air_cubic_inches_a_second": {
+     "g5": "8",
+     "g4": "15",
+     "g3": "27",
+     "g2": "48",
+     "g1": "84",
+     "g0": "147",
+     "g-1": "255"
+    },
     "table_notes": [
      "g5",
      "g4",
@@ -1144,7 +1450,15 @@
     ]
    },
    "mouth_width": "1/4 of the circumference",
-   "cutup": "1/5 of the diameter"
+   "cutup": "1/5 of the diameter",
+   "mouth_share_of_round": 0.25,
+   "cutup_share_of_mouth_width": 0.2546,
+   "sheet_speed_m_s": 28.43,
+   "mouth_pressure_pa": 484.8,
+   "sheet_speed_range_m_s": [
+    27.2,
+    29.4
+   ]
   },
   {
    "name": "Scharf III",
@@ -1167,6 +1481,14 @@
      "c0": "0.61",
      "c-1": "0.68"
     },
+    "air_cubic_inches_a_second": {
+     "c4": "15",
+     "c3": "26",
+     "c2": "45",
+     "c1": "80",
+     "c0": "140",
+     "c-1": "247"
+    },
     "table_notes": [
      "c5",
      "c4",
@@ -1181,6 +1503,14 @@
    "material": "tin",
    "mouth_width": "1/4 of the circumference",
    "cutup": "2/9 of the diameter",
+   "mouth_share_of_round": 0.25,
+   "cutup_share_of_mouth_width": 0.2829,
+   "sheet_speed_m_s": 26.04,
+   "mouth_pressure_pa": 406.7,
+   "sheet_speed_range_m_s": [
+    25.6,
+    26.8
+   ],
    "composition": [
     {
      "from_key": "c-1",
@@ -1259,6 +1589,14 @@
      "c-1": "0.53",
      "c-2": "0.58"
     },
+    "air_cubic_inches_a_second": {
+     "c3": "22",
+     "c2": "40",
+     "c1": "69",
+     "c0": "122",
+     "c-1": "214",
+     "c-2": "396"
+    },
     "table_notes": [
      "c3",
      "c2",
@@ -1270,7 +1608,15 @@
     "dimension": "square side"
    },
    "mouth_width": "side",
-   "cutup": "1/3 of the square side"
+   "cutup": "1/3 of the square side",
+   "mouth_share_of_round": 0.2821,
+   "cutup_share_of_mouth_width": 0.3333,
+   "sheet_speed_m_s": 28.14,
+   "mouth_pressure_pa": 475.1,
+   "sheet_speed_range_m_s": [
+    26.4,
+    28.6
+   ]
   },
   {
    "name": "Bordun 8",
@@ -1296,6 +1642,14 @@
      "c-1": "0.53",
      "c-2": "0.58"
     },
+    "air_cubic_inches_a_second": {
+     "c3": "22",
+     "c2": "40",
+     "c1": "69",
+     "c0": "122",
+     "c-1": "214",
+     "c-2": "396"
+    },
     "table_notes": [
      "c3",
      "c2",
@@ -1307,7 +1661,15 @@
     "dimension": "square side"
    },
    "mouth_width": "side",
-   "cutup": "1/3 of the square side"
+   "cutup": "1/3 of the square side",
+   "mouth_share_of_round": 0.2821,
+   "cutup_share_of_mouth_width": 0.3333,
+   "sheet_speed_m_s": 28.14,
+   "mouth_pressure_pa": 475.1,
+   "sheet_speed_range_m_s": [
+    26.4,
+    28.6
+   ]
   },
   {
    "name": "Flûte harmonique 8",
@@ -1330,7 +1692,47 @@
    },
    "mouth_width": "not given",
    "cutup": "per pipe, in the table",
-   "great_octave": "§ 450b, p. 602: at 8 ft the great octave 'must be given other suitable pipes or be led into another 8-ft stop' -- the Bordun 8's"
+   "diameters_mm": [
+    [
+     "c0",
+     70.0
+    ],
+    [
+     "c1",
+     60.8
+    ],
+    [
+     "e1",
+     57.8
+    ],
+    [
+     "f1",
+     57.0
+    ],
+    [
+     "c2",
+     45.0
+    ],
+    [
+     "c3",
+     30.0
+    ],
+    [
+     "c4",
+     19.0
+    ],
+    [
+     "f4",
+     15.0
+    ]
+   ],
+   "mouth_share_of_round": 0.25,
+   "cutup_share_of_mouth_width": 0.2202,
+   "cutup_share_range": [
+    0.17,
+    0.268
+   ],
+   "great_octave": "§ 450b, p. 602: at 8 ft the great octave 'must be given other suitable pipes or be led into another 8-ft stop' -- here the table's own line of ground-tone pipes carried down"
   },
   {
    "name": "Gamba 8",
@@ -1356,6 +1758,14 @@
      "c0": "0.46",
      "c-1": "0.53"
     },
+    "air_cubic_inches_a_second": {
+     "c4": "7",
+     "c3": "13",
+     "c2": "24",
+     "c1": "45",
+     "c0": "83",
+     "c-1": "154"
+    },
     "table_notes": [
      "c4",
      "c3",
@@ -1367,6 +1777,14 @@
    },
    "mouth_width": "1/4 of the circumference",
    "cutup": "from the table: about 1/4 of the diameter ('not a full third of the lip's width')",
+   "mouth_share_of_round": 0.25,
+   "cutup_share_of_mouth_width": 0.3183,
+   "sheet_speed_m_s": 29.09,
+   "mouth_pressure_pa": 507.9,
+   "sheet_speed_range_m_s": [
+    28.4,
+    29.3
+   ],
    "front_plates": true
   },
   {
@@ -1393,6 +1811,14 @@
      "c0": "0.46",
      "c-1": "0.53"
     },
+    "air_cubic_inches_a_second": {
+     "c4": "7",
+     "c3": "13",
+     "c2": "24",
+     "c1": "45",
+     "c0": "83",
+     "c-1": "154"
+    },
     "table_notes": [
      "c4",
      "c3",
@@ -1404,6 +1830,14 @@
    },
    "mouth_width": "1/4 of the circumference",
    "cutup": "as the Gamba",
+   "mouth_share_of_round": 0.25,
+   "cutup_share_of_mouth_width": 0.3183,
+   "sheet_speed_m_s": 29.09,
+   "mouth_pressure_pa": 507.9,
+   "sheet_speed_range_m_s": [
+    28.4,
+    29.3
+   ],
    "compass": "from tenor c (key 13), 49 notes",
    "front_plates": true,
    "tuned": "sharp, to beat with the Gamba"
@@ -1428,7 +1862,47 @@
     "side_holes": "a hole of half a line on each side (pp. 599-600)"
    },
    "mouth_width": "not given",
-   "cutup": "per pipe, in the table"
+   "cutup": "per pipe, in the table",
+   "diameters_mm": [
+    [
+     "c0",
+     70.0
+    ],
+    [
+     "c1",
+     60.8
+    ],
+    [
+     "e1",
+     57.8
+    ],
+    [
+     "f1",
+     57.0
+    ],
+    [
+     "c2",
+     45.0
+    ],
+    [
+     "c3",
+     30.0
+    ],
+    [
+     "c4",
+     19.0
+    ],
+    [
+     "f4",
+     15.0
+    ]
+   ],
+   "mouth_share_of_round": 0.25,
+   "cutup_share_of_mouth_width": 0.2202,
+   "cutup_share_range": [
+    0.17,
+    0.268
+   ]
   },
   {
    "name": "Piccolo 2",
@@ -1467,7 +1941,28 @@
     "harmonic_from": "c2"
    },
    "mouth_width": "a round mouth, its diameter in the table",
-   "cutup": "the round mouth"
+   "cutup": "the round mouth",
+   "diameters_mm": [
+    [
+     "c1",
+     34.5
+    ],
+    [
+     "c2",
+     26.4
+    ],
+    [
+     "c3",
+     19.5
+    ],
+    [
+     "c4",
+     13.8
+    ]
+   ],
+   "mouth_share_of_round": 0.1695,
+   "cutup_share_of_mouth_width": 0.7854,
+   "taper": 0.732
   },
   {
    "name": "Mixtur V",
@@ -1491,6 +1986,15 @@
      "c-1": "0.55",
      "c-2": "0.61"
     },
+    "air_cubic_inches_a_second": {
+     "c4": "11",
+     "c3": "20",
+     "c2": "36",
+     "c1": "63",
+     "c0": "111",
+     "c-1": "195",
+     "c-2": "343"
+    },
     "table_notes": [
      "c4",
      "c3",
@@ -1505,6 +2009,14 @@
    "material": "tin",
    "mouth_width": "1/4 of the circumference",
    "cutup": "not quite 1/4 of the diameter (§ 467)",
+   "mouth_share_of_round": 0.25,
+   "cutup_share_of_mouth_width": 0.3056,
+   "sheet_speed_m_s": 28.67,
+   "mouth_pressure_pa": 493.3,
+   "sheet_speed_range_m_s": [
+    28.2,
+    28.9
+   ],
    "composition": [
     {
      "from_key": "c-1",
@@ -1829,9 +2341,9 @@
   },
   {
    "stop": "Flûte harmonique 8",
-   "choice": "§ 450b's 4-ft table from the 4-foot c up; the great octave from the Bordun 8",
-   "why": "§ 450b, p. 602",
-   "other": "stopped basses of its own"
+   "choice": "§ 450b's 4-ft table from the 4-foot c up; the great octave its ground-tone pipes' line carried down",
+   "why": "§ 450b, p. 602: 'other suitable pipes'",
+   "other": "the great octave led into the Bordun 8"
   },
   {
    "stop": "Cromorne 8",

@@ -706,6 +706,118 @@ STOPS.update({
 # ---- THE FRENCH ORGAN (J.-P. Cavaillé 1782-89, Saint-Guilhem-le-Désert, as a Dom Bédos organ: bedos_stops)
 STOPS.update(bedos_stops())
 
+# ---- THE GERMAN ORGAN (Piteå's stop list as a Töpfer organ; examples/german_organ.json)
+TOEPFER_ISING = 99.0
+
+
+def toepfer_key(st):
+    """A German stop's construction name: de_<division>_<name>."""
+    import unicodedata
+    div = {"Pedal": "ped", "Hauptwerk": "hw", "Positiv": "pos", "Schwellwerk": "sw"}[st["division"]]
+    return "de_%s_%s" % (div, "".join(c for c in unicodedata.normalize("NFD", st["name"].lower()) if c.isascii() and c.isalnum()))
+
+
+def toepfer_stops(path=None):
+    """THE GERMAN ORGAN'S FLUE STOPS (examples/german_organ.json, written by german_organ_spec.py from J. G.
+    Töpfer's Lehrbuch der Orgelbaukunst, 1855): each as a construction here, "de_<division>_<name>".
+    - the scale: the tone its table gives the 8-foot C in its numbered normal series, the diameter doubling in
+      that series' 16, 17 or 18 semitones (a square wooden pipe: the circle of its area -- which is that
+      tone's own diameter, his square side being the square of equal area; the Doppelflöte's oblong, twice
+      as deep as its lip is wide, the circle of twice that)
+    - the mouth a quarter of the round, a wooden pipe's its whole side; the cut-up HIS fraction (of the
+      diameter; of a wooden pipe's side) as a share of that mouth, at every key
+    - the windway HIS table's, at every key (its column in lines at each c; between and beyond by the
+      table's own ratio): "flue" 1 so that the windway_max rows alone give it
+    - the wind his 35 Grad, 42 Weimar lines of water
+    Named, the voicer's (he gives none): the wind at the mouth (the toe: an Ising number, as the other
+    organs'), the lip's place in the sheet (flutes and stopped pipes centred, as Ben's ear settled the
+    church organ's), no nicks (his Kernstiche not read)."""
+    import json
+    path = path or os.path.join(os.path.dirname(os.path.abspath(__file__)), "german_organ.json")
+    d = json.load(open(path, encoding="utf-8"))
+    cv = d["conventions"]
+    mm = cv["line_mm"] * 1e-3
+    pm = next(s2 for s2 in d["stops"] if s2["name"] == "Principal 8")["mouth_pressure_pa"]   # (a stop whose table prints no air)
+    names = {"c": 0, "cs": 1, "d": 2, "ds": 3, "e": 4, "f": 5, "fs": 6, "g": 7, "gs": 8, "a": 9, "as": 10, "b": 10, "h": 11}
+
+    def semis(note):
+        i = 2 if note[1:2] == "s" else 1
+        return 12 * (int(note[i:]) + 1) + names[note[:i]]
+
+    hz = lambda n: 65.406 * 2 ** (n / 12.0)
+
+    def windways(sc, halve=None):
+        """the table's windway at every semitone from the 32-foot C to the top: log-linear between its c's,
+        below them its last ratio carried on; ABOVE the smallest pipe it prints a windway for (his columns
+        stop at c4 or c5, and are blank there in §§ 464 and 466), the windway keeps its share of the pipe --
+        narrowing as the scale does. Rows (the pipe's Hz plus a quarter tone, m) for windway_max"""
+        pts = sorted((semis(n), float(v)) for n, v in sc["windway_lines"].items())
+        halve = float(halve or sc.get("doubles_in_semitones", 18))
+        rows = []
+        for k in range(-24, 97):
+            i = max(0, min(len(pts) - 2, next((j for j in range(len(pts) - 1) if k <= pts[j + 1][0]), len(pts) - 2)))
+            (ka, va), (kb, vb) = pts[i], pts[i + 1]
+            v = va * (vb / va) ** ((k - ka) / float(kb - ka)) if k <= kb else vb * 0.5 ** ((k - kb) / halve)
+            rows.append((hz(k + 0.5), mm * v))
+        return rows
+
+    out = {}
+    for st in d["stops"]:
+        if st["kind"] == "reed":
+            continue
+        key = toepfer_key(st)
+        sc = st["scale"]
+        form = st["pipe_form"]
+        # THE WIND AT THE MOUTH is his: the sheet's speed his air quantity gives through his windway (about 28 m/s
+        # in every table, 470-490 Pa behind the windway of the bellows' 806) -- no toe closed by rule (ising 99).
+        # From cold (jet_probe/onset_scan, 2026-12-08) the Principal on it speaks its ground tone C2-C9
+        base = dict(mouth=st["mouth_share_of_round"], cutup=st["cutup_share_of_mouth_width"], flue=1.0,
+                    pressure=st.get("mouth_pressure_pa", pm), offset=1.0, end="open", ising=TOEPFER_ISING)
+        if "tone_at_8ft_c" in sc:
+            base.update(d_c=sc["mm_at_8ft_c"] * 1e-3, halve=sc["doubles_in_semitones"], windway_max=windways(sc))
+        else:
+            # (a table of pipes, no numbered scale: straight between the pipes it gives, as Dom Bédos' line; the
+            #  windway the narrow Principal's -- § 450a/b print none)
+            base.update(d_line=tuple((dd * 1e-3, hz(semis(n))) for n, dd in st["diameters_mm"]),
+                        windway_max=windways(next(s2 for s2 in d["stops"] if s2["name"] == "Principal 4")["scale"]))
+        s = dict(base)
+        if form.startswith("stopped"):
+            s.update(end="stopped", offset=0.10)
+            if "chimney" in form:
+                # (§ 469, after Dom Bédos: half the pipe's length, a quarter of its width; from the 4-foot c up)
+                s.update(end="chimney", chimney=(0.5, 0.25), chimney_from=hz(11.5))
+            if st["material"] == "wood":
+                s.update(wood=True, lip=0.5)
+            if "beards" in st:
+                # (box beards half to two thirds of the mouth's width, § 470; the Quintatön's angle beards unsized)
+                s["beard"] = 0.58 if "box" in st["beards"] else 0.5
+        elif "conical" in form or "narrowing" in form:
+            s.update(end="conical", taper=st["taper"], offset=0.10)
+        elif st["material"] == "wood" or "double length" in form:
+            s.update(offset=0.10)                       # (an open flute's lip, centred)
+            if st["material"] == "wood":
+                s["wood"] = True
+        if "double length" in form or "overblowing" in form:
+            s["harmonic_from"] = hz(semis(sc["harmonic_from"]) - 0.5)
+        if st.get("double_mouths_from"):
+            # (the oblong: twice as deep as its lip side, a mouth on each narrow side from the 4-foot c)
+            k = math.sqrt(2.0)
+            s.update(d_c=s["d_c"] * k, mouth=s["mouth"] / k, mouths=2, mouths_from=hz(semis(st["double_mouths_from"]) - 0.5))
+        if st.get("front_plates"):
+            # (Haas's slanting front plate, § 433: a plate under the mouth as wide as the cut-up is high)
+            s["beard"] = s["cutup"]
+        out[key] = s
+        if st["kind"] == "cornet":
+            fs, fsh = st["fundamental_scale"], st["fundamental_shares"]
+            out[key + "rohr"] = dict(mouth=fsh["mouth_share_of_round"], cutup=fsh["cutup_share_of_mouth_width"], flue=1.0,
+                                     pressure=st["fundamental_wind"]["mouth_pressure_pa"], offset=0.10, d_c=fs["mm_at_8ft_c"] * 1e-3, halve=fs["doubles_in_semitones"],
+                                     windway_max=windways(fs), end="chimney", chimney=(0.5, 0.25), chimney_from=hz(11.5),
+                                     ising=TOEPFER_ISING)
+    return out
+
+
+STOPS.update(toepfer_stops())
+
 # AUDSLEY'S PIPES TAKEN AS NICKED (stop "nicks": jetwave.NICKS) -- AN ASSUMPTION until his chapters on voicing
 # are read rank by rank: an American organ of 1900 on 3 1/2 to 4 1/2 in of wind, the nicked languid the practice of
 # its day; one value for all (1 = the jet turbulent from the flue). The church organ's and Dom Bedos' pipes are
