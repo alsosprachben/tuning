@@ -806,6 +806,11 @@ def toepfer_stops(path=None):
         if st.get("front_plates"):
             # (Haas's slanting front plate, § 433: a plate under the mouth as wide as the cut-up is high)
             s["beard"] = s["cutup"]
+            # ...and they do a harmonic bridge's work: the sheet guided, the pipe held on its ground tone on a
+            # string's wind (his air gives Ising 4.0-4.4: a bare pipe's ground tone is not found there -- the bake
+            # stopped "silent at 261.6 Hz", 2026-12-08). As our other strings: bridged, reached from the principal
+            s.pop("ising", None)
+            s.update(bridge=True, morph=True)
         out[key] = s
         if st["kind"] == "cornet":
             fs, fsh = st["fundamental_scale"], st["fundamental_shares"]
