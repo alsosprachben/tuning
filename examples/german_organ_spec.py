@@ -330,6 +330,12 @@ def spec():
         dict(stop="Cromorne 8", choice="Dom Bédos' Cromorne (the French organ's: a cylinder of half length), on Töpfer's wind and tongues",
              why="no Cromorne or Krummhorn in Töpfer; his only cylindrical reed is the Vox humana, without a table; he cites Bédos throughout",
              other="his Clarinette (§ 493: a free reed under a lidded cone, from middle c, a Fagott below)"),
+        dict(stop="every reed", choice="the resonator's top as wide as Töpfer's at the stop's lowest C, narrowing above as our other "
+                                        "trumpets' (halving in 17 semitones), not as his tables (in 41; the pedal's in 27)",
+             why="his treble is Haas's, very wide, 'because the upper notes always fall behind in power'; our reed model has no "
+                 "shallot and its tongue will not start against so wide and short a cone: on his table the Trumpet was dull from "
+                 "middle c and silent from c3",
+             other="his table, once the reed model has a shallot"),
         dict(stop="Oboe 8", choice="the church organ's Oboe (a beating reed under a slender cone), on Töpfer's wind",
              why="no Oboe in Töpfer. His 8-ft orchestral reed is the Fagott with the Clarinette above it (§ 493): FREE reeds, the "
                  "Clarinette's body a lidded cone longer than an open pipe's -- another stop",
