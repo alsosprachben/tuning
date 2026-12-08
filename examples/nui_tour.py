@@ -38,6 +38,7 @@ STATES = [
     ("church", dict(program=19, variation=0), ["stops"]),
     ("audsley", dict(program=19, variation=40), ["stops", "parts"]),     # (a console organ: the card its part's keyboard's)
     ("french", dict(program=19, variation=41), ["stops", "builder", "tuning"]),   # (the French organ: its jamb, its layers listed, Bédos' temperament)
+    ("german", dict(program=19, variation=42), ["stops", "builder"]),   # (the German organ: its 48 tabs on four keyboards, its layers listed)
     ("myorgan", dict(pick=0x10000), ["library", "parts", "stops"]),   # (a user organ: organs.json's first, MY ORGANS)
     ("harmonium", dict(program=20, variation=0), ["stops"]),
     ("piano", dict(program=0, variation=0), ["piano", "voice", "amp", "library"]),

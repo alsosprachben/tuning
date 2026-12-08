@@ -41,6 +41,7 @@ struct BuilderUi {
     double msg_until = 0, del_armed = 0, rm_armed = 0, wait_until = 0;
     bool was_busy = false;
     std::string add_div;                // (ADD TO ORGAN's division: the one last made or looked at, else the organ's first)
+    float div_scroll = 0;               // (the division choices' grid, where it scrolls)
     bool div_open = false;              // (its choices open over the rank's values)
     // (a choice key's menu, open over the chosen one's page: its key, page and one; its words; the
     //  one tapped, for the key to take on its next drawing)
@@ -1203,6 +1204,40 @@ inline void draw_builder(App &a)
         }
         rows += cc > 0;
         const bool run_on = PH || gy + rows * (ch + 6) > Y1 - 8;
+        const int run_rows = ((int)cells.size() + gc - 1) / gc;
+        if (run_on && gy + run_rows * (ch + 6) > Y1 - 8) {
+            // (more organs' divisions than the page holds even run on: the grid scrolls -- caps alone, no knob in it)
+            const float gw = RW - 24;
+            const int tap = scroll_list(a, "bddvgrid", gx, gy, gw, Y1 - 8 - gy, run_rows, ch + 6, C.div_scroll, [&](int r, float ry) {
+                for (int k = 0; k < gc && r * gc + k < (int)cells.size(); k++) {
+                    const Cell &c = cells[(size_t)(r * gc + k)];
+                    const float cx = gx + k * (cw2 + 6);
+                    if (c.id.empty()) {
+                        text(a, a.bold, 14, cx + 2, ry + (ch - a.lh(14)) / 2, SILK_DIM, fit(a, a.bold, 14, c.label, cw2 - 4));
+                        continue;
+                    }
+                    const bool lit = c.id == C.add_div;
+                    audit_box(a, cx, ry, cw2, ch);
+                    if (lit)
+                        look::lit_cap(a, cx, ry, cw2, ch, false);
+                    else
+                        look::key_cap(a, cx, ry, cw2, ch, false, true);
+                    text_c(a, a.bold, 14, cx + cw2 / 2, ry + (ch - a.lh(14)) / 2 - 1, lit ? IM_COL32(0x26, 0x18, 0x02, 255) : SILK,
+                           fit(a, a.bold, 14, c.label, cw2 - 10));
+                }
+            });
+            if (tap >= 0) {
+                const float mx = (ImGui::GetIO().MousePos.x - a.org.x) / a.k;
+                const int k = (int)std::floor((mx - gx) / (cw2 + 6));
+                const int j = tap * gc + k;
+                if (k >= 0 && k < gc && j < (int)cells.size() && !cells[(size_t)j].id.empty() && mx - gx - k * (cw2 + 6) <= cw2) {
+                    if (cells[(size_t)j].id != "-")
+                        C.add_div = cells[(size_t)j].id;
+                    C.div_open = false;
+                }
+            }
+            return;
+        }
         int col = 0;
         float yy = gy;
         for (const Cell &c : cells) {

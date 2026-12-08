@@ -103,7 +103,11 @@ stopped pipes 1.4-2.5 (the Quintatön 2.4-3.2), the Gamba with its front plates 
 
 ## Open
 - The level build is not reproducible to the byte (above): a fix to the build tool, both organs.
-- Not yet run: pipesim_check --pieces and --bake; the interface tour with a German state.
+- pipesim_check --bake covers the church and Audsley organs only (not the French, not this one): the device's
+  own voicing of a German pipe (the Gamba's bridge, the ranks reached from the Principal) is not compared.
+- The interface tour with a German state: 0 cut, overlapping, crowded or spilling in both layouts, after the
+  builder's division choices were made to scroll where four organs' divisions do not fit (the iPad). The
+  scrolled grid's tap is not yet tried by hand.
 - Each rank's top keys heard or measured (the Cornett above 4 kHz).
 - For Ben's ear: the 20 choices; whether the Hauptwerk Principal wants § 464's half-tone wider option.
   (The tour, `examples/german_organ_tour.py`: "The organ sounds incredible.", Ben 2026-12-08.)
