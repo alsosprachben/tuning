@@ -128,6 +128,48 @@ SAINT_GUILHEM_CLASSES = {
 }
 
 
+# THE GERMAN ORGAN (GM 19 bank 42, tonelib.GermanOrganProperties): Piteå's layout as a Töpfer organ, every
+# stop on his wind at the mouth; every level the physics' (the simulated pipe against the Principal's)
+GERMAN_CLASSES = {
+    'GermanOrganProperties': ('de_hw_principal8', 'principal 8', True, "sim"),
+    'GermanQuintaton16Properties': ('de_hw_quintaton16', 'quintaton 16', 'modes', "sim"),
+    'GermanDoppelflote8Properties': ('de_hw_doppelflote8', 'doppelflote 8', 'modes', "sim"),
+    'GermanOktave4Properties': ('de_hw_oktave4', 'oktave 4', True, "sim"),
+    'GermanOktave2Properties': ('de_hw_oktave2', 'oktave 2', True, "sim"),
+    'GermanMixturIVProperties': ('de_hw_mixturiv', 'mixtur IV', 'modes', "sim"),
+    'GermanCornettVProperties': ('de_hw_cornettv', 'cornett V', 'modes', "sim"),
+    'GermanTrompete8Properties': ('reed:de_hw_trompete8', 'trompete 8', 'reed', "sim"),
+    'GermanLieblichGedackt8Properties': ('de_pos_lieblichgedackt8', 'lieblich gedackt 8', 'modes', "sim"),
+    'GermanFlautoAmabile8Properties': ('de_pos_flautoamabile8', 'flauto amabile 8', 'modes', "sim"),
+    'GermanRohrflote4Properties': ('de_pos_rohrflote4', 'rohrflote 4', 'modes', "sim"),
+    'GermanPrincipal4Properties': ('de_pos_principal4', 'principal 4', True, "sim"),
+    'GermanQuinte223Properties': ('de_pos_quinte223', 'quinte 2-2/3', 'modes', "sim"),
+    'GermanWaldflote2Properties': ('de_pos_waldflote2', 'waldflote 2', 'modes', "sim"),
+    'GermanTerz135Properties': ('de_pos_terz135', 'terz 1-3/5', 'modes', "sim"),
+    'GermanScharfIIIProperties': ('de_pos_scharfiii', 'scharf III', 'modes', "sim"),
+    'GermanCromorne8Properties': ('reed:de_pos_cromorne8', 'cromorne 8', 'reed', "sim"),
+    'GermanBordun16Properties': ('de_sw_bordun16', 'bordun 16', 'modes', "sim"),
+    'GermanBordun8Properties': ('de_sw_bordun8', 'bordun 8', 'modes', "sim"),
+    'GermanFluteHarmonique8Properties': ('de_sw_fluteharmonique8', 'flute harmonique 8', 'modes', "sim"),
+    'GermanGamba8Properties': ('de_sw_gamba8', 'gamba 8', 'modes', "sim"),
+    'GermanVoixCeleste8Properties': ('de_sw_voixceleste8', 'voix celeste 8', 'modes', "sim"),
+    'GermanFluteOctaviante4Properties': ('de_sw_fluteoctaviante4', 'flute octaviante 4', 'modes', "sim"),
+    'GermanPiccolo2Properties': ('de_sw_piccolo2', 'piccolo 2', 'modes', "sim"),
+    'GermanMixturVProperties': ('de_sw_mixturv', 'mixtur V', 'modes', "sim"),
+    'GermanOboe8Properties': ('reed:de_sw_oboe8', 'oboe 8', 'reed', "sim"),
+    'GermanTrompetteHarmonique8Properties': ('reed:de_sw_trompetteharmonique8', 'trompette harmonique 8', 'reed', "sim"),
+    'GermanClairon4Properties': ('reed:de_sw_clairon4', 'clairon 4', 'reed', "sim"),
+    'GermanSubbass16Properties': ('de_ped_subbass16', 'subbass 16', 'modes', "sim"),
+    'GermanOktavbass8Properties': ('de_ped_oktavbass8', 'oktavbass 8', True, "sim"),
+    'GermanGedacktbass8Properties': ('de_ped_gedacktbass8', 'gedacktbass 8', 'modes', "sim"),
+    'GermanPedalOktave4Properties': ('de_ped_oktave4', 'pedal oktave 4', True, "sim"),
+    'GermanPosaune16Properties': ('reed:de_ped_posaune16', 'posaune 16', 'reed', "sim"),
+    'GermanPedalTrompete8Properties': ('reed:de_ped_trompete8', 'pedal trompete 8', 'reed', "sim"),
+    'GermanPedalClairon4Properties': ('reed:de_ped_clairon4', 'pedal clairon 4', 'reed', "sim"),
+    'GermanCornettRohrfloteProperties': ('de_hw_cornettvrohr', 'cornett rohrflote', 'modes', "sim"),
+}
+
+
 ORGANS = {
     # GM 19's church organ: the lean European console of 25 stops, Audsley's
     # constructions, regulated even (Ben 2026-11-24/25)
@@ -214,6 +256,18 @@ ORGANS = {
         # (Ben 2026-12-07, four takes 6 dB apart in Bédos' registration with the tremblant doux: 6 dB up, "Use b")
         "SaintGuilhemVoixHumaineProperties": -13.726,
         },
+    ),
+    "german": dict(
+        host="GermanOrganProperties", program=19, bank=42,
+        classes=GERMAN_CLASSES, builder="Töpfer's",
+        reference_class="GermanOrganProperties", reference_rank="principal 8",
+        bare="german_bare_tables.json", regulation="german_regulation.json",
+        level_keys=(48, 60, 72), pedal_level_keys=(36, 43, 48), pedal_division="Pedal",
+        held=(),
+        ref_spl=72.0, treble_ascendancy_db=0.0, reg_max_db=12.0,
+        reg_max_top_db=12.0, reg_top_hz=4700.0,
+        reference_db=-34.641,       # (the Principal where GM 19's principal 8 stands)
+        balance_db={},
     ),
 }
 

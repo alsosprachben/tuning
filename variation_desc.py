@@ -111,6 +111,7 @@ VARIATION_DESC = {
     (19, 16): "principals 16 8 4, mixture",
     (19, 40): "a three-manual American organ, after Audsley's books",
     (19, 41): "a French classical organ, after Dom Bédos, at 415",
+    (19, 42): "a three-manual German organ, after Töpfer",
     (19, 24): "flutes 8 4",
     (19, 32): "flutes 8 4, tremulant",
     (21, 8): "Italian musette: 3 wet reeds",

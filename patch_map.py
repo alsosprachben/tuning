@@ -1285,6 +1285,13 @@ from tonelib import SaintGuilhemOrganProperties as _SGO   # noqa: E402
 VARIATIONS[(19, 41)] = _SGO
 VARIATION_NAMES[(19, 41)] = "French Org."
 
+# THE GERMAN ORGAN, a tone of our own map: a three-manual organ on the layout of the Grönlund organ
+# at Piteå, every pipe from J. G. Töpfer's Lehrbuch der Orgelbaukunst (1855)
+# (tonelib.GermanOrganProperties), at 19.42: one part, a keyboard a channel, as Audsley's
+from tonelib import GermanOrganProperties as _GER   # noqa: E402
+VARIATIONS[(19, 42)] = _GER
+VARIATION_NAMES[(19, 42)] = "German Org."
+
 # THE FORTEPIANO, a tone of our own map: a Paris Pleyel grand of the 1840s,
 # Chopin's (tonelib.PleyelProperties), beside the grand at 0.40
 from tonelib import PleyelProperties as _PLY   # noqa: E402

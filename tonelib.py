@@ -17570,6 +17570,810 @@ for _d in range(4):
         SaintGuilhemOrganProperties.rank_spatial[_n] = (round(_x, 3), 0.12)
 
 
+# ==== THE GERMAN ORGAN (GM 19 bank 42) ====
+# Piteå's layout (three manuals and pedal, 35 stops, ten couplers, two tremulants, the Schwellwerk
+# enclosed) with every pipe from J. G. Töpfer's Lehrbuch der Orgelbaukunst, Zweiter Theil (Weimar 1855):
+# examples/german_organ.json (german_organ_spec.py), notes/german_organ_toepfer.md. Written by
+# examples/german_organ_classes.py; the tables examples/organ_bake.py's.
+class GermanQuintaton16Properties(OrganGedaktProperties):
+    """quintaton 16: Hauptwerk Quintatön 16: stopped, metal; Töpfer § 472a: tone 49 of § 455 at the 8-foot C
+    (83.9 mm), doubling in 18 semitones; mouth 1/4 of the circumference, cut up 1/3 of the diameter"""
+    # SIMULATED (examples/organ_bake.py; fluepipe_sim.STOPS['de_hw_quintaton16'], Töpfer's
+    # construction): the radiated harmonics at the rank's own pitches
+    mode_gains_points = (
+        (65.41, (1.0,)),
+        (130.82, (1.0,)),
+        (261.64, (1.0,)),
+        (523.28, (1.0,)),
+        (1046.56, (1.0,)),
+        (2093.12, (1.0,)),
+    )
+    mode_gains = mode_gains_points[-1][1]
+    mode_gains_low = None
+    initial_gain = 0.05     # (organ_bake: the simulated pipe's level against the principal's)
+
+
+class GermanDoppelflote8Properties(FlueOrganProperties):
+    """doppelflote 8: Hauptwerk Doppelflöte 8: open, oblong, two mouths from the 4-foot c; the great octave
+    square, one mouth, wood; Töpfer § 443: tone 41 of § 420 at the 8-foot C (119.4 mm), doubling in 17
+    semitones; mouth side, cut up arched: scant 1/4 of the side in making, to 1/3 in voicing (§ 441)"""
+    # SIMULATED (examples/organ_bake.py; fluepipe_sim.STOPS['de_hw_doppelflote8'], Töpfer's
+    # construction): the radiated harmonics at the rank's own pitches
+    mode_gains_points = (
+        (65.41, (1.0,)),
+        (130.82, (1.0,)),
+        (261.64, (1.0,)),
+        (523.28, (1.0,)),
+        (1046.56, (1.0,)),
+        (2093.12, (1.0,)),
+    )
+    mode_gains = mode_gains_points[-1][1]
+    mode_gains_low = None
+    initial_gain = 0.05     # (organ_bake: the simulated pipe's level against the principal's)
+
+
+class GermanOktave4Properties(FlueOrganProperties):
+    """oktave 4: Hauptwerk Oktave 4: open cylindrical, tin; Töpfer § 464: tone 37 of § 455 at the 8-foot C
+    (133.2 mm), doubling in 18 semitones; mouth 1/4 of the circumference, cut up 1/4 of the diameter"""
+    # SIMULATED (examples/organ_bake.py; fluepipe_sim.STOPS['de_hw_oktave4'], Töpfer's
+    # construction): the radiated harmonics at the rank's own pitches
+    mode_gains_points = (
+        (65.41, (1.0,)),
+        (130.82, (1.0,)),
+        (261.64, (1.0,)),
+        (523.28, (1.0,)),
+        (1046.56, (1.0,)),
+        (2093.12, (1.0,)),
+    )
+    mode_gains = mode_gains_points[-1][1]
+    mode_gains_low = None
+    initial_gain = 0.05     # (organ_bake: the simulated pipe's level against the principal's)
+
+
+class GermanOktave2Properties(FlueOrganProperties):
+    """oktave 2: Hauptwerk Oktave 2: open cylindrical, tin; Töpfer § 464: tone 37 of § 455 at the 8-foot C
+    (133.2 mm), doubling in 18 semitones; mouth 1/4 of the circumference, cut up 1/4 of the diameter"""
+    # SIMULATED (examples/organ_bake.py; fluepipe_sim.STOPS['de_hw_oktave2'], Töpfer's
+    # construction): the radiated harmonics at the rank's own pitches
+    mode_gains_points = (
+        (65.41, (1.0,)),
+        (130.82, (1.0,)),
+        (261.64, (1.0,)),
+        (523.28, (1.0,)),
+        (1046.56, (1.0,)),
+        (2093.12, (1.0,)),
+    )
+    mode_gains = mode_gains_points[-1][1]
+    mode_gains_low = None
+    initial_gain = 0.05     # (organ_bake: the simulated pipe's level against the principal's)
+
+
+class GermanMixturIVProperties(FlueOrganProperties):
+    """mixtur IV: Hauptwerk Mixtur IV: open cylindrical, tin; Töpfer § 466: tone 40 of § 455 at the 8-foot C
+    (118.6 mm), doubling in 18 semitones; mouth 1/4 of the circumference, cut up 2/9 of the diameter"""
+    # SIMULATED (examples/organ_bake.py; fluepipe_sim.STOPS['de_hw_mixturiv'], Töpfer's
+    # construction): the radiated harmonics at the rank's own pitches
+    mode_gains_points = (
+        (65.41, (1.0,)),
+        (130.82, (1.0,)),
+        (261.64, (1.0,)),
+        (523.28, (1.0,)),
+        (1046.56, (1.0,)),
+        (2093.12, (1.0,)),
+    )
+    mode_gains = mode_gains_points[-1][1]
+    mode_gains_low = None
+    initial_gain = 0.05     # (organ_bake: the simulated pipe's level against the principal's)
+
+
+class GermanCornettVProperties(FlueOrganProperties):
+    """cornett V: Hauptwerk Cornett V: open cylindrical, metal; Töpfer § 479: tone 28 of § 455 at the 8-foot C
+    (188.3 mm), doubling in 18 semitones; mouth 1/4 of the circumference, cut up 1/5 of the diameter"""
+    # SIMULATED (examples/organ_bake.py; fluepipe_sim.STOPS['de_hw_cornettv'], Töpfer's
+    # construction): the radiated harmonics at the rank's own pitches
+    mode_gains_points = (
+        (65.41, (1.0,)),
+        (130.82, (1.0,)),
+        (261.64, (1.0,)),
+        (523.28, (1.0,)),
+        (1046.56, (1.0,)),
+        (2093.12, (1.0,)),
+    )
+    mode_gains = mode_gains_points[-1][1]
+    mode_gains_low = None
+    initial_gain = 0.05     # (organ_bake: the simulated pipe's level against the principal's)
+
+
+class GermanTrompete8Properties(OrganTrumpetProperties):
+    """trompete 8: Hauptwerk Trompete 8: a beating reed, tongues § 483, resonator § 484 (inverted cone)"""
+    # SIMULATED (examples/organ_bake.py; reedpipe_sim.STOPS['de_hw_trompete8'], Töpfer's
+    # construction): the radiated harmonics at the rank's own pitches
+    mode_gains_points = (
+        (65.41, (1.0,)),
+        (130.82, (1.0,)),
+        (261.64, (1.0,)),
+        (523.28, (1.0,)),
+        (1046.56, (1.0,)),
+        (2093.12, (1.0,)),
+    )
+    mode_gains = mode_gains_points[-1][1]
+    mode_gains_low = None
+    initial_gain = 0.05     # (organ_bake: the simulated pipe's level against the principal's)
+
+
+class GermanLieblichGedackt8Properties(OrganGedaktProperties):
+    """lieblich gedackt 8: Positiv Lieblich Gedackt 8: stopped, square, wood; Töpfer § 471: tone 44 of § 455 at
+    the 8-foot C (101.7 mm), doubling in 18 semitones; mouth side, cut up 1/3 of the square side"""
+    # SIMULATED (examples/organ_bake.py; fluepipe_sim.STOPS['de_pos_lieblichgedackt8'], Töpfer's
+    # construction): the radiated harmonics at the rank's own pitches
+    mode_gains_points = (
+        (65.41, (1.0,)),
+        (130.82, (1.0,)),
+        (261.64, (1.0,)),
+        (523.28, (1.0,)),
+        (1046.56, (1.0,)),
+        (2093.12, (1.0,)),
+    )
+    mode_gains = mode_gains_points[-1][1]
+    mode_gains_low = None
+    initial_gain = 0.05     # (organ_bake: the simulated pipe's level against the principal's)
+
+
+class GermanFlautoAmabile8Properties(FlueOrganProperties):
+    """flauto amabile 8: Positiv Flauto amabile 8: open, square, wood; Töpfer § 445: tone 47 of § 420 at the
+    8-foot C (93.5 mm), doubling in 17 semitones; mouth side, cut up arched: scant 1/4 of the side in making,
+    to 1/3 in voicing (§ 441); 'height by ear'"""
+    # SIMULATED (examples/organ_bake.py; fluepipe_sim.STOPS['de_pos_flautoamabile8'], Töpfer's
+    # construction): the radiated harmonics at the rank's own pitches
+    mode_gains_points = (
+        (65.41, (1.0,)),
+        (130.82, (1.0,)),
+        (261.64, (1.0,)),
+        (523.28, (1.0,)),
+        (1046.56, (1.0,)),
+        (2093.12, (1.0,)),
+    )
+    mode_gains = mode_gains_points[-1][1]
+    mode_gains_low = None
+    initial_gain = 0.05     # (organ_bake: the simulated pipe's level against the principal's)
+
+
+class GermanRohrflote4Properties(OrganGedaktProperties):
+    """rohrflote 4: Positiv Rohrflöte 4: stopped, chimneys, metal; Töpfer § 469: tone 37 of § 455 at the 8-foot
+    C (133.2 mm), doubling in 18 semitones; mouth 1/4 of the circumference, cut up 1/3 of the diameter"""
+    # SIMULATED (examples/organ_bake.py; fluepipe_sim.STOPS['de_pos_rohrflote4'], Töpfer's
+    # construction): the radiated harmonics at the rank's own pitches
+    mode_gains_points = (
+        (65.41, (1.0,)),
+        (130.82, (1.0,)),
+        (261.64, (1.0,)),
+        (523.28, (1.0,)),
+        (1046.56, (1.0,)),
+        (2093.12, (1.0,)),
+    )
+    mode_gains = mode_gains_points[-1][1]
+    mode_gains_low = None
+    initial_gain = 0.05     # (organ_bake: the simulated pipe's level against the principal's)
+
+
+class GermanPrincipal4Properties(FlueOrganProperties):
+    """principal 4: Positiv Principal 4: open cylindrical, tin; Töpfer § 466: tone 40 of § 455 at the 8-foot C
+    (118.6 mm), doubling in 18 semitones; mouth 1/4 of the circumference, cut up 2/9 of the diameter"""
+    # SIMULATED (examples/organ_bake.py; fluepipe_sim.STOPS['de_pos_principal4'], Töpfer's
+    # construction): the radiated harmonics at the rank's own pitches
+    mode_gains_points = (
+        (65.41, (1.0,)),
+        (130.82, (1.0,)),
+        (261.64, (1.0,)),
+        (523.28, (1.0,)),
+        (1046.56, (1.0,)),
+        (2093.12, (1.0,)),
+    )
+    mode_gains = mode_gains_points[-1][1]
+    mode_gains_low = None
+    initial_gain = 0.05     # (organ_bake: the simulated pipe's level against the principal's)
+
+
+class GermanQuinte223Properties(FlueOrganProperties):
+    """quinte 2-2/3: Positiv Quinte 2 2/3: open cylindrical, metal; Töpfer § 475: tone 31 of § 455 at the
+    8-foot C (167.8 mm), doubling in 18 semitones; mouth 1/4 of the circumference, cut up 1/5 of the
+    diameter"""
+    # SIMULATED (examples/organ_bake.py; fluepipe_sim.STOPS['de_pos_quinte223'], Töpfer's
+    # construction): the radiated harmonics at the rank's own pitches
+    mode_gains_points = (
+        (65.41, (1.0,)),
+        (130.82, (1.0,)),
+        (261.64, (1.0,)),
+        (523.28, (1.0,)),
+        (1046.56, (1.0,)),
+        (2093.12, (1.0,)),
+    )
+    mode_gains = mode_gains_points[-1][1]
+    mode_gains_low = None
+    initial_gain = 0.05     # (organ_bake: the simulated pipe's level against the principal's)
+
+
+class GermanWaldflote2Properties(FlueOrganProperties):
+    """waldflote 2: Positiv Waldflöte 2: open, conical: the top's round two thirds of the round at the lip,
+    metal; Töpfer § 446: tone 33 of § 420 at the 8-foot C (165.5 mm), doubling in 17 semitones; mouth 1/4 of
+    the circumference, cut up from the table: 11.2 lines of 51.8 at the 4-foot c, 'not yet 2/9 of the
+    diameter'"""
+    # SIMULATED (examples/organ_bake.py; fluepipe_sim.STOPS['de_pos_waldflote2'], Töpfer's
+    # construction): the radiated harmonics at the rank's own pitches
+    mode_gains_points = (
+        (65.41, (1.0,)),
+        (130.82, (1.0,)),
+        (261.64, (1.0,)),
+        (523.28, (1.0,)),
+        (1046.56, (1.0,)),
+        (2093.12, (1.0,)),
+    )
+    mode_gains = mode_gains_points[-1][1]
+    mode_gains_low = None
+    initial_gain = 0.05     # (organ_bake: the simulated pipe's level against the principal's)
+
+
+class GermanTerz135Properties(FlueOrganProperties):
+    """terz 1-3/5: Positiv Terz 1 3/5: open cylindrical, metal; Töpfer § 475: tone 31 of § 455 at the 8-foot C
+    (167.8 mm), doubling in 18 semitones; mouth 1/4 of the circumference, cut up 1/5 of the diameter"""
+    # SIMULATED (examples/organ_bake.py; fluepipe_sim.STOPS['de_pos_terz135'], Töpfer's
+    # construction): the radiated harmonics at the rank's own pitches
+    mode_gains_points = (
+        (65.41, (1.0,)),
+        (130.82, (1.0,)),
+        (261.64, (1.0,)),
+        (523.28, (1.0,)),
+        (1046.56, (1.0,)),
+        (2093.12, (1.0,)),
+    )
+    mode_gains = mode_gains_points[-1][1]
+    mode_gains_low = None
+    initial_gain = 0.05     # (organ_bake: the simulated pipe's level against the principal's)
+
+
+class GermanScharfIIIProperties(FlueOrganProperties):
+    """scharf III: Positiv Scharf III: open cylindrical, tin; Töpfer § 466: tone 40 of § 455 at the 8-foot C
+    (118.6 mm), doubling in 18 semitones; mouth 1/4 of the circumference, cut up 2/9 of the diameter"""
+    # SIMULATED (examples/organ_bake.py; fluepipe_sim.STOPS['de_pos_scharfiii'], Töpfer's
+    # construction): the radiated harmonics at the rank's own pitches
+    mode_gains_points = (
+        (65.41, (1.0,)),
+        (130.82, (1.0,)),
+        (261.64, (1.0,)),
+        (523.28, (1.0,)),
+        (1046.56, (1.0,)),
+        (2093.12, (1.0,)),
+    )
+    mode_gains = mode_gains_points[-1][1]
+    mode_gains_low = None
+    initial_gain = 0.05     # (organ_bake: the simulated pipe's level against the principal's)
+
+
+class GermanCromorne8Properties(OrganCromorneProperties):
+    """cromorne 8: Positiv Cromorne 8: a beating reed, tongues § 483, resonator not in Töpfer (cylinder, half
+    length)"""
+    # SIMULATED (examples/organ_bake.py; reedpipe_sim.STOPS['de_pos_cromorne8'], Töpfer's
+    # construction): the radiated harmonics at the rank's own pitches
+    mode_gains_points = (
+        (65.41, (1.0,)),
+        (130.82, (1.0,)),
+        (261.64, (1.0,)),
+        (523.28, (1.0,)),
+        (1046.56, (1.0,)),
+        (2093.12, (1.0,)),
+    )
+    mode_gains = mode_gains_points[-1][1]
+    mode_gains_low = None
+    initial_gain = 0.05     # (organ_bake: the simulated pipe's level against the principal's)
+
+
+class GermanBordun16Properties(OrganGedaktProperties):
+    """bordun 16: Schwellwerk Bordun 16: stopped, square, wood; Töpfer § 468: tone 41 of § 455 at the 8-foot C
+    (114.1 mm), doubling in 18 semitones; mouth side, cut up 1/3 of the square side"""
+    # SIMULATED (examples/organ_bake.py; fluepipe_sim.STOPS['de_sw_bordun16'], Töpfer's
+    # construction): the radiated harmonics at the rank's own pitches
+    mode_gains_points = (
+        (65.41, (1.0,)),
+        (130.82, (1.0,)),
+        (261.64, (1.0,)),
+        (523.28, (1.0,)),
+        (1046.56, (1.0,)),
+        (2093.12, (1.0,)),
+    )
+    mode_gains = mode_gains_points[-1][1]
+    mode_gains_low = None
+    initial_gain = 0.05     # (organ_bake: the simulated pipe's level against the principal's)
+
+
+class GermanBordun8Properties(OrganGedaktProperties):
+    """bordun 8: Schwellwerk Bordun 8: stopped, square, wood; Töpfer § 468: tone 41 of § 455 at the 8-foot C
+    (114.1 mm), doubling in 18 semitones; mouth side, cut up 1/3 of the square side"""
+    # SIMULATED (examples/organ_bake.py; fluepipe_sim.STOPS['de_sw_bordun8'], Töpfer's
+    # construction): the radiated harmonics at the rank's own pitches
+    mode_gains_points = (
+        (65.41, (1.0,)),
+        (130.82, (1.0,)),
+        (261.64, (1.0,)),
+        (523.28, (1.0,)),
+        (1046.56, (1.0,)),
+        (2093.12, (1.0,)),
+    )
+    mode_gains = mode_gains_points[-1][1]
+    mode_gains_low = None
+    initial_gain = 0.05     # (organ_bake: the simulated pipe's level against the principal's)
+
+
+class GermanFluteHarmonique8Properties(FlueOrganProperties):
+    """flute harmonique 8: Schwellwerk Flûte harmonique 8: open cylindrical, of double length and overblowing
+    from the f above middle c (sounding), metal; Töpfer § 450b: its own table of diameters; mouth not given,
+    cut up per pipe, in the table"""
+    # SIMULATED (examples/organ_bake.py; fluepipe_sim.STOPS['de_sw_fluteharmonique8'], Töpfer's
+    # construction): the radiated harmonics at the rank's own pitches
+    mode_gains_points = (
+        (65.41, (1.0,)),
+        (130.82, (1.0,)),
+        (261.64, (1.0,)),
+        (523.28, (1.0,)),
+        (1046.56, (1.0,)),
+        (2093.12, (1.0,)),
+    )
+    mode_gains = mode_gains_points[-1][1]
+    mode_gains_low = None
+    initial_gain = 0.05     # (organ_bake: the simulated pipe's level against the principal's)
+
+
+class GermanGamba8Properties(OrganGambaProperties):
+    """gamba 8: Schwellwerk Gamba 8: open cylindrical, with Haas's slanting front plates, tin; Töpfer § 433:
+    tone 49 of § 420 at the 8-foot C (86.2 mm), doubling in 17 semitones; mouth 1/4 of the circumference, cut
+    up from the table: about 1/4 of the diameter ('not a full third of the lip's width')"""
+    # SIMULATED (examples/organ_bake.py; fluepipe_sim.STOPS['de_sw_gamba8'], Töpfer's
+    # construction): the radiated harmonics at the rank's own pitches
+    mode_gains_points = (
+        (65.41, (1.0,)),
+        (130.82, (1.0,)),
+        (261.64, (1.0,)),
+        (523.28, (1.0,)),
+        (1046.56, (1.0,)),
+        (2093.12, (1.0,)),
+    )
+    mode_gains = mode_gains_points[-1][1]
+    mode_gains_low = None
+    initial_gain = 0.05     # (organ_bake: the simulated pipe's level against the principal's)
+
+
+class GermanVoixCeleste8Properties(OrganCelesteProperties):
+    """voix celeste 8: Schwellwerk Voix céleste 8: open cylindrical, with front plates, tin; Töpfer § 433: tone
+    49 of § 420 at the 8-foot C (86.2 mm), doubling in 17 semitones; mouth 1/4 of the circumference, cut up as
+    the Gamba"""
+    # SIMULATED (examples/organ_bake.py; fluepipe_sim.STOPS['de_sw_voixceleste8'], Töpfer's
+    # construction): the radiated harmonics at the rank's own pitches
+    mode_gains_points = (
+        (65.41, (1.0,)),
+        (130.82, (1.0,)),
+        (261.64, (1.0,)),
+        (523.28, (1.0,)),
+        (1046.56, (1.0,)),
+        (2093.12, (1.0,)),
+    )
+    mode_gains = mode_gains_points[-1][1]
+    mode_gains_low = None
+    initial_gain = 0.05     # (organ_bake: the simulated pipe's level against the principal's)
+
+
+class GermanFluteOctaviante4Properties(FlueOrganProperties):
+    """flute octaviante 4: Schwellwerk Flûte octaviante 4: open cylindrical, of double length and overblowing
+    from f1 (its 18th pipe), metal; Töpfer § 450b: its own table of diameters; mouth not given, cut up per
+    pipe, in the table"""
+    # SIMULATED (examples/organ_bake.py; fluepipe_sim.STOPS['de_sw_fluteoctaviante4'], Töpfer's
+    # construction): the radiated harmonics at the rank's own pitches
+    mode_gains_points = (
+        (65.41, (1.0,)),
+        (130.82, (1.0,)),
+        (261.64, (1.0,)),
+        (523.28, (1.0,)),
+        (1046.56, (1.0,)),
+        (2093.12, (1.0,)),
+    )
+    mode_gains = mode_gains_points[-1][1]
+    mode_gains_low = None
+    initial_gain = 0.05     # (organ_bake: the simulated pipe's level against the principal's)
+
+
+class GermanPiccolo2Properties(FlueOrganProperties):
+    """piccolo 2: Schwellwerk Piccolo 2: open, bored and turned, narrowing upward; overblowing from c2 (§ 450a,
+    pp. 598-599), pear wood; Töpfer § 450a: its own table of diameters; mouth a round mouth, its diameter in
+    the table, cut up the round mouth"""
+    # SIMULATED (examples/organ_bake.py; fluepipe_sim.STOPS['de_sw_piccolo2'], Töpfer's
+    # construction): the radiated harmonics at the rank's own pitches
+    mode_gains_points = (
+        (65.41, (1.0,)),
+        (130.82, (1.0,)),
+        (261.64, (1.0,)),
+        (523.28, (1.0,)),
+        (1046.56, (1.0,)),
+        (2093.12, (1.0,)),
+    )
+    mode_gains = mode_gains_points[-1][1]
+    mode_gains_low = None
+    initial_gain = 0.05     # (organ_bake: the simulated pipe's level against the principal's)
+
+
+class GermanMixturVProperties(FlueOrganProperties):
+    """mixtur V: Schwellwerk Mixtur V: open cylindrical, tin; Töpfer § 467: tone 43 of § 455 at the 8-foot C
+    (105.7 mm), doubling in 18 semitones; mouth 1/4 of the circumference, cut up not quite 1/4 of the diameter
+    (§ 467)"""
+    # SIMULATED (examples/organ_bake.py; fluepipe_sim.STOPS['de_sw_mixturv'], Töpfer's
+    # construction): the radiated harmonics at the rank's own pitches
+    mode_gains_points = (
+        (65.41, (1.0,)),
+        (130.82, (1.0,)),
+        (261.64, (1.0,)),
+        (523.28, (1.0,)),
+        (1046.56, (1.0,)),
+        (2093.12, (1.0,)),
+    )
+    mode_gains = mode_gains_points[-1][1]
+    mode_gains_low = None
+    initial_gain = 0.05     # (organ_bake: the simulated pipe's level against the principal's)
+
+
+class GermanOboe8Properties(OrganOboeProperties):
+    """oboe 8: Schwellwerk Oboe 8: a beating reed, tongues § 493a, resonator not in Töpfer (slender inverted
+    cone)"""
+    # SIMULATED (examples/organ_bake.py; reedpipe_sim.STOPS['de_sw_oboe8'], Töpfer's
+    # construction): the radiated harmonics at the rank's own pitches
+    mode_gains_points = (
+        (65.41, (1.0,)),
+        (130.82, (1.0,)),
+        (261.64, (1.0,)),
+        (523.28, (1.0,)),
+        (1046.56, (1.0,)),
+        (2093.12, (1.0,)),
+    )
+    mode_gains = mode_gains_points[-1][1]
+    mode_gains_low = None
+    initial_gain = 0.05     # (organ_bake: the simulated pipe's level against the principal's)
+
+
+class GermanTrompetteHarmonique8Properties(OrganTrumpetProperties):
+    """trompette harmonique 8: Schwellwerk Trompette harmonique 8: a beating reed, tongues § 483, resonator §
+    484, of double length in the treble (not in Töpfer) (inverted cone)"""
+    # SIMULATED (examples/organ_bake.py; reedpipe_sim.STOPS['de_sw_trompetteharmonique8'], Töpfer's
+    # construction): the radiated harmonics at the rank's own pitches
+    mode_gains_points = (
+        (65.41, (1.0,)),
+        (130.82, (1.0,)),
+        (261.64, (1.0,)),
+        (523.28, (1.0,)),
+        (1046.56, (1.0,)),
+        (2093.12, (1.0,)),
+    )
+    mode_gains = mode_gains_points[-1][1]
+    mode_gains_low = None
+    initial_gain = 0.05     # (organ_bake: the simulated pipe's level against the principal's)
+
+
+class GermanClairon4Properties(OrganClarionProperties):
+    """clairon 4: Schwellwerk Clairon 4: a beating reed, tongues § 483, resonator § 484 (inverted cone)"""
+    # SIMULATED (examples/organ_bake.py; reedpipe_sim.STOPS['de_sw_clairon4'], Töpfer's
+    # construction): the radiated harmonics at the rank's own pitches
+    mode_gains_points = (
+        (65.41, (1.0,)),
+        (130.82, (1.0,)),
+        (261.64, (1.0,)),
+        (523.28, (1.0,)),
+        (1046.56, (1.0,)),
+        (2093.12, (1.0,)),
+    )
+    mode_gains = mode_gains_points[-1][1]
+    mode_gains_low = None
+    initial_gain = 0.05     # (organ_bake: the simulated pipe's level against the principal's)
+
+
+class GermanSubbass16Properties(OrganGedaktProperties):
+    """subbass 16: Pedal Subbass 16: stopped, square, wood; Töpfer § 470: tone 35 of § 455 at the 8-foot C
+    (143.8 mm), doubling in 18 semitones; mouth side, cut up 1/3 of the square side"""
+    # SIMULATED (examples/organ_bake.py; fluepipe_sim.STOPS['de_ped_subbass16'], Töpfer's
+    # construction): the radiated harmonics at the rank's own pitches
+    mode_gains_points = (
+        (65.41, (1.0,)),
+        (130.82, (1.0,)),
+        (261.64, (1.0,)),
+        (523.28, (1.0,)),
+        (1046.56, (1.0,)),
+        (2093.12, (1.0,)),
+    )
+    mode_gains = mode_gains_points[-1][1]
+    mode_gains_low = None
+    initial_gain = 0.05     # (organ_bake: the simulated pipe's level against the principal's)
+
+
+class GermanOktavbass8Properties(FlueOrganProperties):
+    """oktavbass 8: Pedal Oktavbass 8: open cylindrical, tin; Töpfer § 465: tone 31 of § 455 at the 8-foot C
+    (167.8 mm), doubling in 18 semitones; mouth 1/4 of the circumference, cut up 2/9 of the diameter"""
+    # SIMULATED (examples/organ_bake.py; fluepipe_sim.STOPS['de_ped_oktavbass8'], Töpfer's
+    # construction): the radiated harmonics at the rank's own pitches
+    mode_gains_points = (
+        (65.41, (1.0,)),
+        (130.82, (1.0,)),
+        (261.64, (1.0,)),
+        (523.28, (1.0,)),
+        (1046.56, (1.0,)),
+        (2093.12, (1.0,)),
+    )
+    mode_gains = mode_gains_points[-1][1]
+    mode_gains_low = None
+    initial_gain = 0.05     # (organ_bake: the simulated pipe's level against the principal's)
+
+
+class GermanGedacktbass8Properties(OrganGedaktProperties):
+    """gedacktbass 8: Pedal Gedacktbass 8: stopped, chimneys from the 4-foot c, metal; Töpfer § 469: tone 37 of
+    § 455 at the 8-foot C (133.2 mm), doubling in 18 semitones; mouth 1/4 of the circumference, cut up 1/3 of
+    the diameter"""
+    # SIMULATED (examples/organ_bake.py; fluepipe_sim.STOPS['de_ped_gedacktbass8'], Töpfer's
+    # construction): the radiated harmonics at the rank's own pitches
+    mode_gains_points = (
+        (65.41, (1.0,)),
+        (130.82, (1.0,)),
+        (261.64, (1.0,)),
+        (523.28, (1.0,)),
+        (1046.56, (1.0,)),
+        (2093.12, (1.0,)),
+    )
+    mode_gains = mode_gains_points[-1][1]
+    mode_gains_low = None
+    initial_gain = 0.05     # (organ_bake: the simulated pipe's level against the principal's)
+
+
+class GermanPedalOktave4Properties(FlueOrganProperties):
+    """pedal oktave 4: Pedal Oktave 4: open cylindrical, tin; Töpfer § 465: tone 31 of § 455 at the 8-foot C
+    (167.8 mm), doubling in 18 semitones; mouth 1/4 of the circumference, cut up 2/9 of the diameter"""
+    # SIMULATED (examples/organ_bake.py; fluepipe_sim.STOPS['de_ped_oktave4'], Töpfer's
+    # construction): the radiated harmonics at the rank's own pitches
+    mode_gains_points = (
+        (65.41, (1.0,)),
+        (130.82, (1.0,)),
+        (261.64, (1.0,)),
+        (523.28, (1.0,)),
+        (1046.56, (1.0,)),
+        (2093.12, (1.0,)),
+    )
+    mode_gains = mode_gains_points[-1][1]
+    mode_gains_low = None
+    initial_gain = 0.05     # (organ_bake: the simulated pipe's level against the principal's)
+
+
+class GermanPosaune16Properties(OrganTrumpetProperties):
+    """posaune 16: Pedal Posaune 16: a beating reed, tongues § 483, resonator § 485 (inverted cone)"""
+    # SIMULATED (examples/organ_bake.py; reedpipe_sim.STOPS['de_ped_posaune16'], Töpfer's
+    # construction): the radiated harmonics at the rank's own pitches
+    mode_gains_points = (
+        (65.41, (1.0,)),
+        (130.82, (1.0,)),
+        (261.64, (1.0,)),
+        (523.28, (1.0,)),
+        (1046.56, (1.0,)),
+        (2093.12, (1.0,)),
+    )
+    mode_gains = mode_gains_points[-1][1]
+    mode_gains_low = None
+    initial_gain = 0.05     # (organ_bake: the simulated pipe's level against the principal's)
+
+
+class GermanPedalTrompete8Properties(OrganTrumpetProperties):
+    """pedal trompete 8: Pedal Trompete 8: a beating reed, tongues § 483, resonator § 485 (inverted cone)"""
+    # SIMULATED (examples/organ_bake.py; reedpipe_sim.STOPS['de_ped_trompete8'], Töpfer's
+    # construction): the radiated harmonics at the rank's own pitches
+    mode_gains_points = (
+        (65.41, (1.0,)),
+        (130.82, (1.0,)),
+        (261.64, (1.0,)),
+        (523.28, (1.0,)),
+        (1046.56, (1.0,)),
+        (2093.12, (1.0,)),
+    )
+    mode_gains = mode_gains_points[-1][1]
+    mode_gains_low = None
+    initial_gain = 0.05     # (organ_bake: the simulated pipe's level against the principal's)
+
+
+class GermanPedalClairon4Properties(OrganClarionProperties):
+    """pedal clairon 4: Pedal Clairon 4: a beating reed, tongues § 483, resonator § 485 to d2, § 484 above (his
+    own table stops at d2; § 485 takes its c2 from § 484) (inverted cone)"""
+    # SIMULATED (examples/organ_bake.py; reedpipe_sim.STOPS['de_ped_clairon4'], Töpfer's
+    # construction): the radiated harmonics at the rank's own pitches
+    mode_gains_points = (
+        (65.41, (1.0,)),
+        (130.82, (1.0,)),
+        (261.64, (1.0,)),
+        (523.28, (1.0,)),
+        (1046.56, (1.0,)),
+        (2093.12, (1.0,)),
+    )
+    mode_gains = mode_gains_points[-1][1]
+    mode_gains_low = None
+    initial_gain = 0.05     # (organ_bake: the simulated pipe's level against the principal's)
+
+
+class GermanCornettRohrfloteProperties(OrganGedaktProperties):
+    """cornett rohrflote: the Cornett's fundamental row, 'always' a Rohrflöte (Töpfer § 479) on § 469's scale:
+    chimneys half the pipe's length, cut up a third of the diameter"""
+    # SIMULATED (examples/organ_bake.py; fluepipe_sim.STOPS['de_hw_cornettvrohr'], Töpfer's
+    # construction): the radiated harmonics at the rank's own pitches
+    mode_gains_points = (
+        (65.41, (1.0,)),
+        (130.82, (1.0,)),
+        (261.64, (1.0,)),
+        (523.28, (1.0,)),
+        (1046.56, (1.0,)),
+        (2093.12, (1.0,)),
+    )
+    mode_gains = mode_gains_points[-1][1]
+    mode_gains_low = None
+    initial_gain = 0.05     # (organ_bake: the simulated pipe's level against the principal's)
+
+
+class GermanOrganProperties(FlueOrganProperties):
+    """Piteå's layout as a Töpfer organ (Lehrbuch der Orgelbaukunst II, Weimar 1855): its own
+    pipes the Hauptwerk's Principal 8 (tone 37 of § 455 at the 8-foot C (133.2 mm), doubling in 18 semitones;
+    mouth 1/4 of the circumference, cut up 1/4 of the diameter), the organ's reference stop; every other stop a
+    class of its own."""
+    # SIMULATED (examples/organ_bake.py; fluepipe_sim.STOPS['de_hw_principal8'], Töpfer's
+    # construction): the radiated harmonics at the rank's own pitches
+    mode_gains_points = (
+        (65.41, (1.0,)),
+        (130.82, (1.0,)),
+        (261.64, (1.0,)),
+        (523.28, (1.0,)),
+        (1046.56, (1.0,)),
+        (2093.12, (1.0,)),
+    )
+    mode_gains = mode_gains_points[-1][1]
+    mode_gains_low = None
+    initial_gain = 0.05     # (organ_bake: the simulated pipe's level against the principal's)
+    # THE STOPS: the Hauptwerk's eight, the Positiv's nine, the Schwellwerk's eleven, the Pedal's
+    # seven, the two tremulants, the ten couplers (a stop word of 7 CCs)
+    stop_word_ccs = (102, 103, 104, 105, 106, 107, 108)
+    default_stops = 1 << 0          # (the Principal 8)
+    divisions = ("Hauptwerk", "Positiv", "Schwellwerk", "Pedal")
+    # THE CONSOLE: a keyboard a division (the organ's own order is Pedal, Hauptwerk, Positiv,
+    # Schwellwerk: the Hauptwerk first here, the keyboard a file with one channel plays)
+    keyboards = (("Hauptwerk", (0,)), ("Positiv", (1,)), ("Schwellwerk", (2,)), ("Pedal", (3,)))
+    # its couplers, the organ's ten: three at the sub-octave, the Hauptwerk's octave on itself
+    couplers = (
+        ("pos to ped", (1,), 3, 0),
+        ("sw to ped", (2,), 3, 0),
+        ("hw to ped", (0,), 3, 0),
+        ("pos to hw", (1,), 0, 0),
+        ("sw to hw", (2,), 0, 0),
+        ("sw to hw 16", (2,), 0, -12),
+        ("hw 4", (0,), 0, 12),
+        ("sw to pos", (2,), 1, 0),
+        ("sw to pos 16", (2,), 1, -12),
+        ("sw 16", (2,), 2, -12),
+    )
+    rank_pipes = {}
+    # THE SCHWELLWERK IN ITS BOX (the church organ's box: named, no source), its pedal CC7
+    swell_divisions = (2,)
+    swell_box_of = (0,)
+    swell_box_ccs = (7,)
+    swellbox_more = ()
+    # THE TWO TREMULANTS, the Positiv's and the Schwellwerk's (the organ's): each the church
+    # organ's valve on its chest's wind. Töpfer gives no rate or depth, and the organ's own are
+    # not read: NAMED VALUES, the church organ's
+    tremulant_divisions = (1,)
+    tremulant_more = (("tremulant II", (2,)),)
+    # THE CORNETT IS TWO KINDS OF PIPE on one slider (Töpfer § 479): four open rows over a
+    # Rohrflöte; the Rohrflöte's row a rank of its own with no tab, brought on by the Cornett
+    stop_brings = {'cornett V': ('cornett rohrflote',)}
+    # softest to full: the stopped and the flutes, the strings, the Principals up their
+    # chorus, the mutations, the compound stops, the reeds; the couplers on the way
+    crescendo_order = [
+        "quintaton 16", "lieblich gedackt 8", "rohrflote 4", "bordun 16", "bordun 8", "subbass 16",
+        "gedacktbass 8", "doppelflote 8", "flauto amabile 8", "waldflote 2", "flute harmonique 8",
+        "flute octaviante 4", "piccolo 2", "gamba 8", "voix celeste 8", "pos to ped", "sw to ped", "hw to ped",
+        "pos to hw", "sw to hw", "sw to pos", "principal 8", "oktave 4", "oktave 2", "principal 4",
+        "oktavbass 8", "pedal oktave 4", "quinte 2-2/3", "terz 1-3/5", "mixtur IV", "cornett V", "scharf III",
+        "mixtur V", "trompete 8", "cromorne 8", "oboe 8", "trompette harmonique 8", "clairon 4", "posaune 16",
+        "pedal trompete 8", "pedal clairon 4",
+    ]
+    # THE COMPOUND STOPS, TOEPFER'S (§ 476, plate XC: the Mixtur's five ranks, the largest left
+    # out for four; § 477: the Acuta's three smallest for the Scharf, its Terz kept): each
+    # range's rows as multiples of the 8-foot pitch from the key it starts at
+    mixture_compositions = {
+        "mixtur IV": ((0.0, (6.0, 8.0, 12.0, 16.0)), (_KEY_HZ(53), (3.0, 4.0, 6.0, 8.0)), (_KEY_HZ(65), (1.5, 2.0, 3.0, 4.0))),
+        "scharf III": ((0.0, (12.0, 16.0, 20.0)), (_KEY_HZ(54), (6.0, 8.0, 10.0)), (_KEY_HZ(66), (3.0, 4.0, 5.0))),
+        "mixtur V": ((0.0, (4.0, 6.0, 8.0, 12.0, 16.0)), (_KEY_HZ(53), (2.0, 3.0, 4.0, 6.0, 8.0)), (_KEY_HZ(65), (1.0, 1.5, 2.0, 3.0, 4.0))),
+    }
+    stop_labels = {'quintaton 16': 'quintatön 16', 'doppelflote 8': 'doppelflöte 8',
+                   'cornett rohrflote': 'rohrflöte des cornetts', 'rohrflote 4': 'rohrflöte 4',
+                   'waldflote 2': 'waldflöte 2', 'flute harmonique 8': 'flûte harmonique 8',
+                   'voix celeste 8': 'voix céleste 8', 'flute octaviante 4': 'flûte octaviante 4',
+                   'pedal oktave 4': 'oktave 4', 'pedal trompete 8': 'trompete 8',
+                   'pedal clairon 4': 'clairon 4', 'pos to ped': 'pos/ped', 'sw to ped': 'sw/ped',
+                   'hw to ped': 'hw/ped', 'pos to hw': 'pos/hw', 'sw to hw': 'sw/hw',
+                   'sw to hw 16': 'sw/hw 16', 'hw 4': 'hw 4', 'sw to pos': 'sw/pos',
+                   'sw to pos 16': 'sw/pos 16', 'sw 16': 'sw 16', 'tremulant': 'tremulant positiv',
+                   'tremulant II': 'tremulant schwellwerk'}
+    rank_spatial = {}
+    rank_spatial_default = (0.0, 0.12)
+    stop_rows = [
+        ["principal 8", "quintaton 16", "doppelflote 8", "oktave 4", "oktave 2", "mixtur IV", "cornett V",
+         "trompete 8"],
+        ["lieblich gedackt 8", "flauto amabile 8", "rohrflote 4", "principal 4", "quinte 2-2/3", "waldflote 2",
+         "terz 1-3/5", "scharf III", "cromorne 8", "|", "tremulant"],
+        ["bordun 16", "bordun 8", "flute harmonique 8", "gamba 8", "voix celeste 8", "flute octaviante 4",
+         "piccolo 2", "mixtur V", "oboe 8", "trompette harmonique 8", "clairon 4", "|", "tremulant II"],
+        ["subbass 16", "oktavbass 8", "gedacktbass 8", "pedal oktave 4", "posaune 16", "pedal trompete 8",
+         "pedal clairon 4"],
+        ["pos to hw", "sw to hw", "sw to hw 16", "hw 4", "sw to pos", "sw to pos 16", "sw 16", "|",
+         "pos to ped", "sw to ped", "hw to ped"]
+    ]
+
+
+GermanOrganProperties.stop_ranks = [
+    ('principal 8', 1.0, 1.0),
+    ('quintaton 16', 0.5, 1.0, GermanQuintaton16Properties),
+    ('doppelflote 8', 1.0, 1.0, GermanDoppelflote8Properties),
+    ('oktave 4', 2.0, 1.0, GermanOktave4Properties),
+    ('oktave 2', 4.0, 1.0, GermanOktave2Properties),
+    ('mixtur IV', [6.0, 8.0, 12.0, 16.0], 1.0, GermanMixturIVProperties),
+    ('cornett V', [2.0, 3.0, 4.0, 5.0], 1.0, GermanCornettVProperties, False, None, (53, 96)),
+    ('trompete 8', 1.0, 1.0, GermanTrompete8Properties),
+    ('lieblich gedackt 8', 1.0, 1.0, GermanLieblichGedackt8Properties),
+    ('flauto amabile 8', 1.0, 1.0, GermanFlautoAmabile8Properties),
+    ('rohrflote 4', 2.0, 1.0, GermanRohrflote4Properties),
+    ('principal 4', 2.0, 1.0, GermanPrincipal4Properties),
+    ('quinte 2-2/3', 3.0, 1.0, GermanQuinte223Properties),
+    ('waldflote 2', 4.0, 1.0, GermanWaldflote2Properties),
+    ('terz 1-3/5', 5.0, 1.0, GermanTerz135Properties),
+    ('scharf III', [12.0, 16.0, 20.0], 1.0, GermanScharfIIIProperties),
+    ('cromorne 8', 1.0, 1.0, GermanCromorne8Properties),
+    ('bordun 16', 0.5, 1.0, GermanBordun16Properties),
+    ('bordun 8', 1.0, 1.0, GermanBordun8Properties),
+    ('flute harmonique 8', 1.0, 1.0, GermanFluteHarmonique8Properties),
+    ('gamba 8', 1.0, 1.0, GermanGamba8Properties),
+    ('voix celeste 8', 2.0 ** (CELESTE_CENTS / 1200.0), 1.0, GermanVoixCeleste8Properties, False, None, (48, 96)),
+    ('flute octaviante 4', 2.0, 1.0, GermanFluteOctaviante4Properties),
+    ('piccolo 2', 4.0, 1.0, GermanPiccolo2Properties),
+    ('mixtur V', [4.0, 6.0, 8.0, 12.0, 16.0], 1.0, GermanMixturVProperties),
+    ('oboe 8', 1.0, 1.0, GermanOboe8Properties),
+    ('trompette harmonique 8', 1.0, 1.0, GermanTrompetteHarmonique8Properties),
+    ('clairon 4', 2.0, 1.0, GermanClairon4Properties),
+    ('subbass 16', 0.5, 1.0, GermanSubbass16Properties, False, None, (36, 67)),
+    ('oktavbass 8', 1.0, 1.0, GermanOktavbass8Properties, False, None, (36, 67)),
+    ('gedacktbass 8', 1.0, 1.0, GermanGedacktbass8Properties, False, None, (36, 67)),
+    ('pedal oktave 4', 2.0, 1.0, GermanPedalOktave4Properties, False, None, (36, 67)),
+    ('posaune 16', 0.5, 1.0, GermanPosaune16Properties, False, None, (36, 67)),
+    ('pedal trompete 8', 1.0, 1.0, GermanPedalTrompete8Properties, False, None, (36, 67)),
+    ('pedal clairon 4', 2.0, 1.0, GermanPedalClairon4Properties, False, None, (36, 67)),
+    ("tremulant", None, 0.0),
+    ("tremulant II", None, 0.0),
+    ("pos to ped", None, 0.0),
+    ("sw to ped", None, 0.0),
+    ("hw to ped", None, 0.0),
+    ("pos to hw", None, 0.0),
+    ("sw to hw", None, 0.0),
+    ("sw to hw 16", None, 0.0),
+    ("hw 4", None, 0.0),
+    ("sw to pos", None, 0.0),
+    ("sw to pos 16", None, 0.0),
+    ("sw 16", None, 0.0),
+    # (the Cornett's Rohrflöte row: a rank of its own, no tab -- stop_brings)
+    ('cornett rohrflote', 1.0, 1.0, GermanCornettRohrfloteProperties, False, None, (53, 96)),
+]
+GermanOrganProperties.rank_divisions = {'principal 8': 0, 'quintaton 16': 0, 'doppelflote 8': 0, 'oktave 4': 0, 'oktave 2': 0, 'mixtur IV': 0, 'cornett V': 0, 'cornett rohrflote': 0, 'trompete 8': 0, 'lieblich gedackt 8': 1, 'flauto amabile 8': 1, 'rohrflote 4': 1, 'principal 4': 1, 'quinte 2-2/3': 1, 'waldflote 2': 1, 'terz 1-3/5': 1, 'scharf III': 1, 'cromorne 8': 1, 'bordun 16': 2, 'bordun 8': 2, 'flute harmonique 8': 2, 'gamba 8': 2, 'voix celeste 8': 2, 'flute octaviante 4': 2, 'piccolo 2': 2, 'mixtur V': 2, 'oboe 8': 2, 'trompette harmonique 8': 2, 'clairon 4': 2, 'subbass 16': 3, 'oktavbass 8': 3, 'gedacktbass 8': 3, 'pedal oktave 4': 3, 'posaune 16': 3, 'pedal trompete 8': 3, 'pedal clairon 4': 3}
+_de_spread = {0: (-1.5, 1.5), 1: (-0.7, 0.7), 2: (-1.0, 1.0), 3: (-2.4, 2.4)}
+for _d in range(4):
+    _rs = [r[0] for r in GermanOrganProperties.stop_ranks if r[1] is not None
+           and GermanOrganProperties.rank_divisions.get(r[0]) == _d]
+    _lo, _hi = _de_spread[_d]
+    for _i, _n in enumerate(_rs):
+        _x = _lo + (_hi - _lo) * ((_i * 0.618034) % 1.0)       # (golden-ratio spread: no two adjacent)
+        GermanOrganProperties.rank_spatial[_n] = (round(_x, 3), 0.12)
+# ==== (the German organ ends) ====
+
+
 # RENAMED RANKS, old -> new, so a preset, a session or a script written before
 # still draws them. Applied only where the NEW name is one of the voice's ranks:
 # the harpsichord still has an "8" and a "4", and they are its own.
