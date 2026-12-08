@@ -85,11 +85,25 @@ stopped pipes 1.4-2.5 (the Quintatön 2.4-3.2), the Gamba with its front plates 
 - Bake notes: the Principal 4's 130.8 and 261.6 Hz keys did not settle (left out of its table); the
   Oktave 2's top key's speech time is a fit artefact.
 
+## Checked, 2026-12-08
+- organ_layers_check 0 wrong (after the console's case and its single box were written to the device
+  description: an organ must set `case_spread`, `case_projection` itself, and `swell_box_of = None` for
+  one box); builder_check 0 wrong (the German pipes, ranks and four divisions listed); pipe_layers 0 wrong;
+  user_organ_check 28 ok against this build's own file export (a stale ~/nvx/file.nvx fails its three best
+  renders: give NV_FILE_EXPORT).
+- Live, silent, native against Python: 19.42 identical (peak 0.319), and 19.0, 19.40, 19.41 identical with
+  sound. (A stop word copied from an older check drew a stop of another keyboard on 19.40: "identical" at
+  peak 0 is no check. Words are composed by stop name now.)
+- Nothing else moved: every one of the 848 classes tonelib held before this organ has the same data;
+  tonelib, patch_map, the pipe models and organ_specs gained lines only.
+- `organ_build.py --check` FAILS, for this organ and for the French one alike: rerunning levels, regulation
+  and balance does not give back the committed tables (German: 0.17 dB mean, 1.26 max against the first
+  build; a rebuild against the next 0.012 mean, 0.23 max, the Cornett V only). The procedure's own property
+  (its regulate step re-levels first; full_chain.sh does not). The committed levels are those Ben heard.
+
 ## Open
-- Checks owed: builder_check and organ_layers_check with this organ added; pipe_layers, organ_construct,
-  organ_build --check; the silent live comparison 19.42 native against Python; 19.0, 19.40, 19.41 and the
-  piano byte-identical to before; the interface tour with a German state. (Done: toepfer_check 0 wrong;
-  the native engine compiles with the builder source; i18n 0 missing.)
+- The level build is not reproducible to the byte (above): a fix to the build tool, both organs.
+- Not yet run: pipesim_check --pieces and --bake; the interface tour with a German state.
 - Each rank's top keys heard or measured (the Cornett above 4 kHz).
-- For Ben's ear: the tour (`examples/german_organ_tour.py`), the 20 choices; whether the Hauptwerk
-  Principal wants § 464's half-tone wider option.
+- For Ben's ear: the 20 choices; whether the Hauptwerk Principal wants § 464's half-tone wider option.
+  (The tour, `examples/german_organ_tour.py`: "The organ sounds incredible.", Ben 2026-12-08.)
