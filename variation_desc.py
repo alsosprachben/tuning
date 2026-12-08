@@ -362,7 +362,7 @@ CAPITAL_DESC.update({
     16: "Hammond: 16 5-1/3 8, its own speaker",
     17: "Hammond: 888 8, perc 3rd, rotary slow",
     18: "Hammond: 16 5-1/3 8 1, rotary fast",
-    19: "Grönlund organ: principal 8'",
+    19: "church organ: principal 8'",
     20: "harmonium: an 8' and a sharp 4'",
     21: "Hohner on musette: wet reeds",
     22: "Hohner, cupped hands",
