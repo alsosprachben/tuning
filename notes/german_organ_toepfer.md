@@ -58,7 +58,7 @@ stop's `sheet_speed_m_s` and `mouth_pressure_pa`; the constructions take them an
 The Ising numbers this implies: Principals 2.1-2.8, narrow Principal and the compound stops 2.7-3.4,
 stopped pipes 1.4-2.5 (the Quintatön 2.4-3.2), the Gamba with its front plates 4.0-4.4.
 
-## Named, because the book does not give it (see "choices" in german_organ.json: 19)
+## Named, because the book does not give it (see "choices" in german_organ.json: 20)
 - Not in Töpfer: Koppelflöte (taken as his Rohrflöte), Cromorne (Dom Bédos' cylinder, whom he cites
   throughout), Oboe (a beating reed under his Fagott/Clarinette cone), harmonic Trumpet (his Trumpet,
   double length from middle c), Voix céleste (a second Gamba, sharp).
@@ -70,8 +70,26 @@ stopped pipes 1.4-2.5 (the Quintatön 2.4-3.2), the Gamba with its front plates 
 - Reeds: no shallot table and no lower resonator diameter (plates only); his Posaune he prefers as a free
   reed (§ 488): ours beat.
 
+## Built, 2026-12-08 (commit 1ba715c)
+- The whole chain ran (bake, wind, levels, regulation, balance): `ui/organs/german.json`,
+  `examples/german_bare_tables.json`, `examples/german_regulation.json`, the tables in tonelib.
+- Speech is judged by the bake's pitch sweep, not a cold steady solve (which called treble pipes silent
+  that the sweep holds). Two stops needed help to start: the Gamba and Voix céleste (front plates: a
+  bridge, and reached from the Principal's solution), the Mixtur V (§ 467's scale: reached likewise).
+- Reeds: the model has no shallot; on his wide treble resonators the Trumpet went dull from middle c and
+  silent from c3 at any foot. So: top and length his at each stop's lowest C, narrowing in 17 semitones
+  (his: 41 manual, 27 pedal), the church trumpet's foot, his tongue length as a scale, tongue tuned.
+  Cromorne and Oboe are the existing stops on his wind. A named choice; revisit with a shallot.
+- Levels are the physics' own (Principal 8 the reference, -34.6 dB). Quiet: Oboe -51.8, Cromorne -49.8,
+  Flauto amabile -47.3, Quintatön -44.3, Gamba -44.1. Loud: Oktavbass -30.7, Cornett -30.9.
+- Bake notes: the Principal 4's 130.8 and 261.6 Hz keys did not settle (left out of its table); the
+  Oktave 2's top key's speech time is a fit artefact.
+
 ## Open
-- The reeds' constructions (`de_*` in reedpipe_sim) from §§ 483-485, 493b.
-- Speech from cold, every flue stop (jet_probe/onset_scan): running 2026-12-08.
-- Host class, console, build, device, words: the plan's steps 4-7.
-- For Ben's ear: the 19 choices; whether the Hauptwerk Principal wants § 464's half-tone wider option.
+- Checks owed: builder_check and organ_layers_check with this organ added; pipe_layers, organ_construct,
+  organ_build --check; the silent live comparison 19.42 native against Python; 19.0, 19.40, 19.41 and the
+  piano byte-identical to before; the interface tour with a German state. (Done: toepfer_check 0 wrong;
+  the native engine compiles with the builder source; i18n 0 missing.)
+- Each rank's top keys heard or measured (the Cornett above 4 kHz).
+- For Ben's ear: the tour (`examples/german_organ_tour.py`), the 20 choices; whether the Hauptwerk
+  Principal wants § 464's half-tone wider option.
