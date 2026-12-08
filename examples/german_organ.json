@@ -1,0 +1,1879 @@
+{
+ "name": "A three-manual German organ, after Töpfer",
+ "label": "German Org.",
+ "sources": {
+  "pipes": "J. G. Töpfer, Lehrbuch der Orgelbaukunst, Zweiter Theil (Weimar: B. F. Voigt, 1855); public domain. Read from the Bayerische Staatsbibliothek's scan (bsb10599618); the figures are the book's",
+  "layout": "the stop list, compasses, couplers and tremulants of the Grönlund organ at Piteå (facts of the organ). No recording of it is read; nothing is fitted to it; its builder was not asked for anything"
+ },
+ "conventions": {
+  "unit": "Weimar line = 1.957 mm (§ 402: 42 Weimar = 27.4 Swiss lines; § 398: a Swiss line is 3 mm)",
+  "line_mm": 1.957,
+  "wind": {
+   "grad": 35,
+   "weimar_lines": 42,
+   "mm_water": 82.2,
+   "source": "§ 402, p. 504: 35 Grad in the bellows, 'nearest to common practice'"
+  },
+  "pitch_hz": 440.0,
+  "tuner": "equal",
+  "mouth_width": "1/4 of the circumference for metal pipes 'always supposed' (§ 464); a square wooden pipe's whole side",
+  "cutup": "Töpfer's fraction is of the DIAMETER (§ 180: with the mouth a quarter of the round, the cut-up's share of the diameter is its area's share of the cross-section): 1/4 for fullness, 2/9 for sharpness (§ 181), 1/3 stopped (§ 183), 1/5 wide mutations (§ 184)",
+  "windway": "each table's own column, lines, at every c; between by the table's own ratio",
+  "toe_holes": "§ 303 / § 397's bore numbers, each table's last column (not used by the construction: the toe is the voicer's)",
+  "scale": "a stop's table names its pipes by tone number in a normal series; twelve numbers an octave; the dimension doubles in 16 (§ 388), 17 (§ 420) or 18 (§ 455) numbers"
+ },
+ "divisions": [
+  "Pedal",
+  "Hauptwerk",
+  "Positiv",
+  "Schwellwerk"
+ ],
+ "keyboards": [
+  {
+   "name": "Pedal",
+   "keys": 32,
+   "lowest": "C (MIDI 36)"
+  },
+  {
+   "name": "Hauptwerk",
+   "keys": 61,
+   "lowest": "C (MIDI 36)"
+  },
+  {
+   "name": "Positiv",
+   "keys": 61,
+   "lowest": "C (MIDI 36)"
+  },
+  {
+   "name": "Schwellwerk",
+   "keys": 61,
+   "lowest": "C (MIDI 36)",
+   "enclosed": true
+  }
+ ],
+ "couplers": [
+  {
+   "name": "Pos/Ped",
+   "to": "Pedal",
+   "of": "Positiv",
+   "shift": 0
+  },
+  {
+   "name": "Sw/Ped",
+   "to": "Pedal",
+   "of": "Schwellwerk",
+   "shift": 0
+  },
+  {
+   "name": "Hw/Ped",
+   "to": "Pedal",
+   "of": "Hauptwerk",
+   "shift": 0
+  },
+  {
+   "name": "Pos/Hw",
+   "to": "Hauptwerk",
+   "of": "Positiv",
+   "shift": 0
+  },
+  {
+   "name": "Sw/Hw",
+   "to": "Hauptwerk",
+   "of": "Schwellwerk",
+   "shift": 0
+  },
+  {
+   "name": "Sw/Hw 16",
+   "to": "Hauptwerk",
+   "of": "Schwellwerk",
+   "shift": -12
+  },
+  {
+   "name": "Hw 4",
+   "to": "Hauptwerk",
+   "of": "Hauptwerk",
+   "shift": 12
+  },
+  {
+   "name": "Sw/Pos",
+   "to": "Positiv",
+   "of": "Schwellwerk",
+   "shift": 0
+  },
+  {
+   "name": "Sw/Pos 16",
+   "to": "Positiv",
+   "of": "Schwellwerk",
+   "shift": -12
+  },
+  {
+   "name": "Sw 16",
+   "to": "Schwellwerk",
+   "of": "Schwellwerk",
+   "shift": -12
+  }
+ ],
+ "tremulants": [
+  "Positiv",
+  "Schwellwerk"
+ ],
+ "stops": [
+  {
+   "name": "Subbass 16",
+   "layout_name": "SUBBAS 16'",
+   "division": "Pedal",
+   "kind": "flue",
+   "footage": 16,
+   "ranks": 1,
+   "pipe_form": "stopped, square",
+   "material": "wood",
+   "scale": {
+    "section": "§ 470",
+    "series": "§ 455",
+    "doubles_in_semitones": 18,
+    "tone_at_8ft_c": 35,
+    "lines_at_8ft_c": 73.48,
+    "mm_at_8ft_c": 143.81,
+    "windway_lines": {
+     "c0": "0.68",
+     "c-1": "0.75",
+     "c-2": "0.84",
+     "c-3": "0.93"
+    },
+    "table_notes": [
+     "c0",
+     "c-1",
+     "c-2",
+     "c-3"
+    ],
+    "dimension": "square side"
+   },
+   "mouth_width": "side",
+   "cutup": "1/3 of the square side",
+   "beards": "box beards, half to two thirds of the mouth's width (§ 470, p. 652)"
+  },
+  {
+   "name": "Oktavbass 8",
+   "layout_name": "OKTAVA 8'",
+   "division": "Pedal",
+   "kind": "flue",
+   "footage": 8,
+   "ranks": 1,
+   "pipe_form": "open cylindrical",
+   "material": "tin",
+   "scale": {
+    "section": "§ 465",
+    "series": "§ 455",
+    "doubles_in_semitones": 18,
+    "tone_at_8ft_c": 31,
+    "lines_at_8ft_c": 85.72,
+    "mm_at_8ft_c": 167.75,
+    "windway_lines": {
+     "c2": "0.66",
+     "c1": "0.74",
+     "c0": "0.82",
+     "c-1": "0.91",
+     "c-2": "1.02",
+     "c-3": "1.13"
+    },
+    "table_notes": [
+     "c2",
+     "c1",
+     "c0",
+     "c-1",
+     "c-2",
+     "c-3"
+    ]
+   },
+   "mouth_width": "1/4 of the circumference",
+   "cutup": "2/9 of the diameter",
+   "note": "§ 465's wide Principal basses, 'at most 2/9'"
+  },
+  {
+   "name": "Gedacktbass 8",
+   "layout_name": "GEDAKT 8'",
+   "division": "Pedal",
+   "kind": "flue",
+   "footage": 8,
+   "ranks": 1,
+   "pipe_form": "stopped, chimneys from the 4-foot c",
+   "material": "metal",
+   "scale": {
+    "section": "§ 469",
+    "series": "§ 455",
+    "doubles_in_semitones": 18,
+    "tone_at_8ft_c": 37,
+    "lines_at_8ft_c": 68.04,
+    "mm_at_8ft_c": 133.15,
+    "windway_lines": {
+     "c4": "0.40",
+     "c3": "0.44",
+     "c2": "0.49",
+     "c1": "0.54",
+     "c0": "0.60",
+     "c-1": "0.67"
+    },
+    "table_notes": [
+     "c4",
+     "c3",
+     "c2",
+     "c1",
+     "c0",
+     "c-1"
+    ]
+   },
+   "mouth_width": "1/4 of the circumference",
+   "cutup": "1/3 of the diameter",
+   "chimney": {
+    "length": "half the length of the pipe",
+    "width": "1/4 of the circumference of the pipe (as printed)",
+    "cross_section_ratio_printed": "1 : 16",
+    "from": "c0 (4-foot c) upward only"
+   },
+   "note": "§ 470, p. 654: 'a stopped 8 ft for the pedal can take the Rohrflöte's scale'"
+  },
+  {
+   "name": "Oktave 4",
+   "layout_name": "OKTAVA 4'",
+   "division": "Pedal",
+   "kind": "flue",
+   "footage": 4,
+   "ranks": 1,
+   "pipe_form": "open cylindrical",
+   "material": "tin",
+   "scale": {
+    "section": "§ 465",
+    "series": "§ 455",
+    "doubles_in_semitones": 18,
+    "tone_at_8ft_c": 31,
+    "lines_at_8ft_c": 85.72,
+    "mm_at_8ft_c": 167.75,
+    "windway_lines": {
+     "c2": "0.66",
+     "c1": "0.74",
+     "c0": "0.82",
+     "c-1": "0.91",
+     "c-2": "1.02",
+     "c-3": "1.13"
+    },
+    "table_notes": [
+     "c2",
+     "c1",
+     "c0",
+     "c-1",
+     "c-2",
+     "c-3"
+    ]
+   },
+   "mouth_width": "1/4 of the circumference",
+   "cutup": "2/9 of the diameter"
+  },
+  {
+   "name": "Posaune 16",
+   "layout_name": "BASUN 16'",
+   "division": "Pedal",
+   "kind": "reed",
+   "footage": 16,
+   "reed": "beating",
+   "tongues": "§ 483",
+   "resonator": "§ 485",
+   "resonator_form": "inverted cone",
+   "tongue_rows": {
+    "c-2": {
+     "tongue free length (Weimar lines)": "70.8",
+     "tongue width (Weimar lines)": "12.0",
+     "tongue thickness (Weimar lines)": "0.572",
+     "tongue thickness (Still micrometer number; 100 = 1,154 Weimar lines)": "49.6",
+     "Dom Bedos shallot number, Taf. LXXI (as printed beside this row; Taf. LXXII A, B for the 32-foot octave)": null,
+     "Haas head, figure on Taf. XCIX (as printed beside this row)": "Fig.895"
+    },
+    "c-1": {
+     "tongue free length (Weimar lines)": "42.1",
+     "tongue width (Weimar lines)": "8.50",
+     "tongue thickness (Weimar lines)": "0.404",
+     "tongue thickness (Still micrometer number; 100 = 1,154 Weimar lines)": "35.1",
+     "Dom Bedos shallot number, Taf. LXXI (as printed beside this row; Taf. LXXII A, B for the 32-foot octave)": "7",
+     "Haas head, figure on Taf. XCIX (as printed beside this row)": "Fig.896"
+    },
+    "c0": {
+     "tongue free length (Weimar lines)": "25.0",
+     "tongue width (Weimar lines)": "6.01",
+     "tongue thickness (Weimar lines)": "0.286",
+     "tongue thickness (Still micrometer number; 100 = 1,154 Weimar lines)": "24.8",
+     "Dom Bedos shallot number, Taf. LXXI (as printed beside this row; Taf. LXXII A, B for the 32-foot octave)": null,
+     "Haas head, figure on Taf. XCIX (as printed beside this row)": "Fig.897"
+    }
+   },
+   "resonator_rows": {
+    "c-2": {
+     "upper circumference of resonator (Weimar lines)": "423.0",
+     "length (Weimar Zoll)": "204.0",
+     "upper circumference (Swiss lines)": "276.0",
+     "length (Swiss lines, whole numbers as printed)": "1598"
+    },
+    "c-1": {
+     "upper circumference of resonator (Weimar lines)": "310.4",
+     "length (Weimar Zoll)": "102.1",
+     "upper circumference (Swiss lines)": "202.5",
+     "length (Swiss lines, whole numbers as printed)": "800"
+    },
+    "c0": {
+     "upper circumference of resonator (Weimar lines)": "227.6",
+     "length (Weimar Zoll)": "51.1",
+     "upper circumference (Swiss lines)": "148.6",
+     "length (Swiss lines, whole numbers as printed)": "399"
+    }
+   }
+  },
+  {
+   "name": "Trompete 8",
+   "layout_name": "TRUMPET 8'",
+   "division": "Pedal",
+   "kind": "reed",
+   "footage": 8,
+   "reed": "beating",
+   "tongues": "§ 483",
+   "resonator": "§ 485",
+   "resonator_form": "inverted cone",
+   "tongue_rows": {
+    "c-1": {
+     "tongue free length (Weimar lines)": "42.1",
+     "tongue width (Weimar lines)": "8.50",
+     "tongue thickness (Weimar lines)": "0.404",
+     "tongue thickness (Still micrometer number; 100 = 1,154 Weimar lines)": "35.1",
+     "Dom Bedos shallot number, Taf. LXXI (as printed beside this row; Taf. LXXII A, B for the 32-foot octave)": "7",
+     "Haas head, figure on Taf. XCIX (as printed beside this row)": "Fig.896"
+    },
+    "c0": {
+     "tongue free length (Weimar lines)": "25.0",
+     "tongue width (Weimar lines)": "6.01",
+     "tongue thickness (Weimar lines)": "0.286",
+     "tongue thickness (Still micrometer number; 100 = 1,154 Weimar lines)": "24.8",
+     "Dom Bedos shallot number, Taf. LXXI (as printed beside this row; Taf. LXXII A, B for the 32-foot octave)": null,
+     "Haas head, figure on Taf. XCIX (as printed beside this row)": "Fig.897"
+    },
+    "c1": {
+     "tongue free length (Weimar lines)": "14.9",
+     "tongue width (Weimar lines)": "4.25",
+     "tongue thickness (Weimar lines)": "0.202",
+     "tongue thickness (Still micrometer number; 100 = 1,154 Weimar lines)": "17.5",
+     "Dom Bedos shallot number, Taf. LXXI (as printed beside this row; Taf. LXXII A, B for the 32-foot octave)": "15",
+     "Haas head, figure on Taf. XCIX (as printed beside this row)": "Fig.898"
+    }
+   },
+   "resonator_rows": {
+    "c-1": {
+     "upper circumference of resonator (Weimar lines)": "310.4",
+     "length (Weimar Zoll)": "102.1",
+     "upper circumference (Swiss lines)": "202.5",
+     "length (Swiss lines, whole numbers as printed)": "800"
+    },
+    "c0": {
+     "upper circumference of resonator (Weimar lines)": "227.6",
+     "length (Weimar Zoll)": "51.1",
+     "upper circumference (Swiss lines)": "148.6",
+     "length (Swiss lines, whole numbers as printed)": "399"
+    },
+    "c1": {
+     "upper circumference of resonator (Weimar lines)": "167.0",
+     "length (Weimar Zoll)": "25.5",
+     "upper circumference (Swiss lines)": "109.0",
+     "length (Swiss lines, whole numbers as printed)": "200"
+    }
+   }
+  },
+  {
+   "name": "Clairon 4",
+   "layout_name": "CLAIRON 4'",
+   "division": "Pedal",
+   "kind": "reed",
+   "footage": 4,
+   "reed": "beating",
+   "tongues": "§ 483",
+   "resonator": "§ 485 to d2, § 484 above (his own table stops at d2; § 485 takes its c2 from § 484)",
+   "resonator_form": "inverted cone",
+   "tongue_rows": {
+    "c0": {
+     "tongue free length (Weimar lines)": "25.0",
+     "tongue width (Weimar lines)": "6.01",
+     "tongue thickness (Weimar lines)": "0.286",
+     "tongue thickness (Still micrometer number; 100 = 1,154 Weimar lines)": "24.8",
+     "Dom Bedos shallot number, Taf. LXXI (as printed beside this row; Taf. LXXII A, B for the 32-foot octave)": null,
+     "Haas head, figure on Taf. XCIX (as printed beside this row)": "Fig.897"
+    },
+    "c1": {
+     "tongue free length (Weimar lines)": "14.9",
+     "tongue width (Weimar lines)": "4.25",
+     "tongue thickness (Weimar lines)": "0.202",
+     "tongue thickness (Still micrometer number; 100 = 1,154 Weimar lines)": "17.5",
+     "Dom Bedos shallot number, Taf. LXXI (as printed beside this row; Taf. LXXII A, B for the 32-foot octave)": "15",
+     "Haas head, figure on Taf. XCIX (as printed beside this row)": "Fig.898"
+    },
+    "c2": {
+     "tongue free length (Weimar lines)": "8.85",
+     "tongue width (Weimar lines)": "3.00",
+     "tongue thickness (Weimar lines)": "0.143",
+     "tongue thickness (Still micrometer number; 100 = 1,154 Weimar lines)": "12.4",
+     "Dom Bedos shallot number, Taf. LXXI (as printed beside this row; Taf. LXXII A, B for the 32-foot octave)": "19",
+     "Haas head, figure on Taf. XCIX (as printed beside this row)": "Fig.899"
+    }
+   },
+   "resonator_rows": {
+    "c0": {
+     "upper circumference of resonator (Weimar lines)": "227.6",
+     "length (Weimar Zoll)": "51.1",
+     "upper circumference (Swiss lines)": "148.6",
+     "length (Swiss lines, whole numbers as printed)": "399"
+    },
+    "c1": {
+     "upper circumference of resonator (Weimar lines)": "167.0",
+     "length (Weimar Zoll)": "25.5",
+     "upper circumference (Swiss lines)": "109.0",
+     "length (Swiss lines, whole numbers as printed)": "200"
+    },
+    "c2": {
+     "upper circumference of resonator (Weimar lines)": "122.6",
+     "length (Weimar Zoll)": "12.8",
+     "upper circumference (Swiss lines)": "80.0",
+     "length (Swiss lines, whole numbers as printed)": "100"
+    }
+   }
+  },
+  {
+   "name": "Quintatön 16",
+   "layout_name": "G.POMMER 16'",
+   "division": "Hauptwerk",
+   "kind": "flue",
+   "footage": 16,
+   "ranks": 1,
+   "pipe_form": "stopped",
+   "material": "metal",
+   "scale": {
+    "section": "§ 472a",
+    "series": "§ 455",
+    "doubles_in_semitones": 18,
+    "tone_at_8ft_c": 49,
+    "lines_at_8ft_c": 42.86,
+    "mm_at_8ft_c": 83.88,
+    "windway_lines": {
+     "c3": "0.37",
+     "c2": "0.41",
+     "c1": "0.46",
+     "c0": "0.51",
+     "c-1": "0.56",
+     "c-2": "0.62"
+    },
+    "table_notes": [
+     "c3",
+     "c2",
+     "c1",
+     "c0",
+     "c-1",
+     "c-2"
+    ]
+   },
+   "mouth_width": "1/4 of the circumference",
+   "cutup": "1/3 of the diameter",
+   "beards": "angle beards, indispensable (§ 472b)"
+  },
+  {
+   "name": "Principal 8",
+   "layout_name": "PRINCIPAL 8'",
+   "division": "Hauptwerk",
+   "kind": "flue",
+   "footage": 8,
+   "ranks": 1,
+   "pipe_form": "open cylindrical",
+   "material": "tin",
+   "scale": {
+    "section": "§ 464",
+    "series": "§ 455",
+    "doubles_in_semitones": 18,
+    "tone_at_8ft_c": 37,
+    "lines_at_8ft_c": 68.04,
+    "mm_at_8ft_c": 133.15,
+    "windway_lines": {
+     "c4": "0.41",
+     "c3": "0.46",
+     "c2": "0.51",
+     "c1": "0.57",
+     "c0": "0.63",
+     "c-1": "0.70",
+     "c-2": "0.78"
+    },
+    "table_notes": [
+     "c5",
+     "c4",
+     "c3",
+     "c2",
+     "c1",
+     "c0",
+     "c-1",
+     "c-2"
+    ]
+   },
+   "mouth_width": "1/4 of the circumference",
+   "cutup": "1/4 of the diameter",
+   "note": "§ 464: a quarter for fullness, 2/9 for sharpness; the Hauptwerk's the quarter"
+  },
+  {
+   "name": "Doppelflöte 8",
+   "layout_name": "DBL.FLÖJT 8'",
+   "division": "Hauptwerk",
+   "kind": "flue",
+   "footage": 8,
+   "ranks": 1,
+   "pipe_form": "open, oblong, two mouths from the 4-foot c; the great octave square, one mouth",
+   "material": "wood",
+   "scale": {
+    "section": "§ 443",
+    "series": "§ 420",
+    "doubles_in_semitones": 17,
+    "tone_at_8ft_c": 41,
+    "lines_at_8ft_c": 61.03,
+    "mm_at_8ft_c": 119.43,
+    "windway_lines": {
+     "c1": "0.27",
+     "c0": "0.32",
+     "c-1": "0.37"
+    },
+    "table_notes": [
+     "c4",
+     "c3",
+     "c2",
+     "c1",
+     "c0",
+     "c-1"
+    ],
+    "dimension": "narrow side (the lip side); the depth twice it"
+   },
+   "mouth_width": "side",
+   "cutup": "arched: scant 1/4 of the side in making, to 1/3 in voicing (§ 441)",
+   "double_mouths_from": "c0"
+  },
+  {
+   "name": "Oktave 4",
+   "layout_name": "OKTAVA 4'",
+   "division": "Hauptwerk",
+   "kind": "flue",
+   "footage": 4,
+   "ranks": 1,
+   "pipe_form": "open cylindrical",
+   "material": "tin",
+   "scale": {
+    "section": "§ 464",
+    "series": "§ 455",
+    "doubles_in_semitones": 18,
+    "tone_at_8ft_c": 37,
+    "lines_at_8ft_c": 68.04,
+    "mm_at_8ft_c": 133.15,
+    "windway_lines": {
+     "c4": "0.41",
+     "c3": "0.46",
+     "c2": "0.51",
+     "c1": "0.57",
+     "c0": "0.63",
+     "c-1": "0.70",
+     "c-2": "0.78"
+    },
+    "table_notes": [
+     "c5",
+     "c4",
+     "c3",
+     "c2",
+     "c1",
+     "c0",
+     "c-1",
+     "c-2"
+    ]
+   },
+   "mouth_width": "1/4 of the circumference",
+   "cutup": "1/4 of the diameter"
+  },
+  {
+   "name": "Oktave 2",
+   "layout_name": "OKTAVA 2'",
+   "division": "Hauptwerk",
+   "kind": "flue",
+   "footage": 2,
+   "ranks": 1,
+   "pipe_form": "open cylindrical",
+   "material": "tin",
+   "scale": {
+    "section": "§ 464",
+    "series": "§ 455",
+    "doubles_in_semitones": 18,
+    "tone_at_8ft_c": 37,
+    "lines_at_8ft_c": 68.04,
+    "mm_at_8ft_c": 133.15,
+    "windway_lines": {
+     "c4": "0.41",
+     "c3": "0.46",
+     "c2": "0.51",
+     "c1": "0.57",
+     "c0": "0.63",
+     "c-1": "0.70",
+     "c-2": "0.78"
+    },
+    "table_notes": [
+     "c5",
+     "c4",
+     "c3",
+     "c2",
+     "c1",
+     "c0",
+     "c-1",
+     "c-2"
+    ]
+   },
+   "mouth_width": "1/4 of the circumference",
+   "cutup": "1/4 of the diameter"
+  },
+  {
+   "name": "Mixtur IV",
+   "layout_name": "MIXTUR IV",
+   "division": "Hauptwerk",
+   "kind": "mixture",
+   "ranks": 4,
+   "scale": {
+    "section": "§ 466",
+    "series": "§ 455",
+    "doubles_in_semitones": 18,
+    "tone_at_8ft_c": 40,
+    "lines_at_8ft_c": 60.61,
+    "mm_at_8ft_c": 118.62,
+    "windway_lines": {
+     "c4": "0.40",
+     "c3": "0.45",
+     "c2": "0.50",
+     "c1": "0.55",
+     "c0": "0.61",
+     "c-1": "0.68"
+    },
+    "table_notes": [
+     "c5",
+     "c4",
+     "c3",
+     "c2",
+     "c1",
+     "c0",
+     "c-1"
+    ]
+   },
+   "pipe_form": "open cylindrical",
+   "material": "tin",
+   "mouth_width": "1/4 of the circumference",
+   "cutup": "2/9 of the diameter",
+   "composition": [
+    {
+     "from_key": "c-1",
+     "tones": [
+      "g1",
+      "c2",
+      "g2",
+      "c3"
+     ],
+     "semitones_above_key": [
+      31,
+      36,
+      43,
+      48
+     ]
+    },
+    {
+     "from_key": "f0",
+     "tones": [
+      "c2",
+      "f2",
+      "c3",
+      "f3"
+     ],
+     "semitones_above_key": [
+      19,
+      24,
+      31,
+      36
+     ]
+    },
+    {
+     "from_key": "f1",
+     "tones": [
+      "c2",
+      "f2",
+      "c3",
+      "f3"
+     ],
+     "semitones_above_key": [
+      7,
+      12,
+      19,
+      24
+     ]
+    }
+   ],
+   "source": "§ 476, pp. 669-670: the five-rank Mixtur of plate XC less its largest rank; every rank from the narrow Principal's table (§ 466) by its sounding pitch"
+  },
+  {
+   "name": "Cornett V",
+   "layout_name": "CORNET V",
+   "division": "Hauptwerk",
+   "kind": "cornet",
+   "ranks": 5,
+   "compass": "from tenor f (key 18), 44 notes",
+   "scale": {
+    "section": "§ 479",
+    "series": "§ 455",
+    "doubles_in_semitones": 18,
+    "tone_at_8ft_c": 28,
+    "lines_at_8ft_c": 96.22,
+    "mm_at_8ft_c": 188.3,
+    "windway_lines": {
+     "g5": "0.36",
+     "g4": "0.40",
+     "g3": "0.44",
+     "g2": "0.49",
+     "g1": "0.54",
+     "g0": "0.60"
+    },
+    "table_notes": [
+     "g5",
+     "g4",
+     "g3",
+     "g2",
+     "g1",
+     "g0"
+    ]
+   },
+   "fundamental_scale": {
+    "section": "§ 469",
+    "series": "§ 455",
+    "doubles_in_semitones": 18,
+    "tone_at_8ft_c": 37,
+    "lines_at_8ft_c": 68.04,
+    "mm_at_8ft_c": 133.15,
+    "windway_lines": {
+     "c4": "0.40",
+     "c3": "0.44",
+     "c2": "0.49",
+     "c1": "0.54",
+     "c0": "0.60",
+     "c-1": "0.67"
+    },
+    "table_notes": [
+     "c4",
+     "c3",
+     "c2",
+     "c1",
+     "c0",
+     "c-1"
+    ]
+   },
+   "fundamental_form": "Rohrflöte (§ 469): 'always', not cut up very high",
+   "pipe_form": "open cylindrical",
+   "material": "metal",
+   "mouth_width": "1/4 of the circumference",
+   "cutup": "1/5 of the diameter",
+   "composition": [
+    {
+     "from_key": "f0",
+     "tones": [
+      "f0",
+      "f1",
+      "c2",
+      "f2",
+      "a2"
+     ],
+     "semitones_above_key": [
+      0,
+      12,
+      19,
+      24,
+      28
+     ]
+    }
+   ],
+   "source": "§ 479, pp. 677-681: complete (five ranks) from f0, without repetition -- where Piteå's begins"
+  },
+  {
+   "name": "Trompete 8",
+   "layout_name": "TRUMPET 8'",
+   "division": "Hauptwerk",
+   "kind": "reed",
+   "footage": 8,
+   "reed": "beating",
+   "tongues": "§ 483",
+   "resonator": "§ 484",
+   "resonator_form": "inverted cone",
+   "tongue_rows": {
+    "c-1": {
+     "tongue free length (Weimar lines)": "42.1",
+     "tongue width (Weimar lines)": "8.50",
+     "tongue thickness (Weimar lines)": "0.404",
+     "tongue thickness (Still micrometer number; 100 = 1,154 Weimar lines)": "35.1",
+     "Dom Bedos shallot number, Taf. LXXI (as printed beside this row; Taf. LXXII A, B for the 32-foot octave)": "7",
+     "Haas head, figure on Taf. XCIX (as printed beside this row)": "Fig.896"
+    },
+    "c0": {
+     "tongue free length (Weimar lines)": "25.0",
+     "tongue width (Weimar lines)": "6.01",
+     "tongue thickness (Weimar lines)": "0.286",
+     "tongue thickness (Still micrometer number; 100 = 1,154 Weimar lines)": "24.8",
+     "Dom Bedos shallot number, Taf. LXXI (as printed beside this row; Taf. LXXII A, B for the 32-foot octave)": null,
+     "Haas head, figure on Taf. XCIX (as printed beside this row)": "Fig.897"
+    },
+    "c1": {
+     "tongue free length (Weimar lines)": "14.9",
+     "tongue width (Weimar lines)": "4.25",
+     "tongue thickness (Weimar lines)": "0.202",
+     "tongue thickness (Still micrometer number; 100 = 1,154 Weimar lines)": "17.5",
+     "Dom Bedos shallot number, Taf. LXXI (as printed beside this row; Taf. LXXII A, B for the 32-foot octave)": "15",
+     "Haas head, figure on Taf. XCIX (as printed beside this row)": "Fig.898"
+    },
+    "c2": {
+     "tongue free length (Weimar lines)": "8.85",
+     "tongue width (Weimar lines)": "3.00",
+     "tongue thickness (Weimar lines)": "0.143",
+     "tongue thickness (Still micrometer number; 100 = 1,154 Weimar lines)": "12.4",
+     "Dom Bedos shallot number, Taf. LXXI (as printed beside this row; Taf. LXXII A, B for the 32-foot octave)": "19",
+     "Haas head, figure on Taf. XCIX (as printed beside this row)": "Fig.899"
+    },
+    "c3": {
+     "tongue free length (Weimar lines)": "5.26",
+     "tongue width (Weimar lines)": "2.12",
+     "tongue thickness (Weimar lines)": "0.101",
+     "tongue thickness (Still micrometer number; 100 = 1,154 Weimar lines)": "8.8",
+     "Dom Bedos shallot number, Taf. LXXI (as printed beside this row; Taf. LXXII A, B for the 32-foot octave)": null,
+     "Haas head, figure on Taf. XCIX (as printed beside this row)": "Fig.900"
+    }
+   },
+   "resonator_rows": {
+    "c-1": {
+     "upper circumference of resonator (Weimar lines)": "220.5",
+     "length, free end of tongue to top of resonator (Weimar Zoll = 12 lines)": "102.0",
+     "upper circumference (Swiss lines)": "144.0",
+     "length (Swiss lines)": "798.9"
+    },
+    "c0": {
+     "upper circumference of resonator (Weimar lines)": "180.1",
+     "length, free end of tongue to top of resonator (Weimar Zoll = 12 lines)": "51.1",
+     "upper circumference (Swiss lines)": "117.6",
+     "length (Swiss lines)": "400.4"
+    },
+    "c1": {
+     "upper circumference of resonator (Weimar lines)": "147.0",
+     "length, free end of tongue to top of resonator (Weimar Zoll = 12 lines)": "25.6",
+     "upper circumference (Swiss lines)": "96.0",
+     "length (Swiss lines)": "200.6"
+    },
+    "c2": {
+     "upper circumference of resonator (Weimar lines)": "120.1",
+     "length, free end of tongue to top of resonator (Weimar Zoll = 12 lines)": "12.8",
+     "upper circumference (Swiss lines)": "78.4",
+     "length (Swiss lines)": "100.5"
+    },
+    "c3": {
+     "upper circumference of resonator (Weimar lines)": "98.0",
+     "length, free end of tongue to top of resonator (Weimar Zoll = 12 lines)": "6.4",
+     "upper circumference (Swiss lines)": "64.0",
+     "length (Swiss lines)": "50.4"
+    }
+   }
+  },
+  {
+   "name": "Lieblich Gedackt 8",
+   "layout_name": "GEDACKT 8'",
+   "division": "Positiv",
+   "kind": "flue",
+   "footage": 8,
+   "ranks": 1,
+   "pipe_form": "stopped, square",
+   "material": "wood",
+   "scale": {
+    "section": "§ 471",
+    "series": "§ 455",
+    "doubles_in_semitones": 18,
+    "tone_at_8ft_c": 44,
+    "lines_at_8ft_c": 51.96,
+    "mm_at_8ft_c": 101.69,
+    "windway_lines": {
+     "c3": "0.33",
+     "c2": "0.37",
+     "c1": "0.41",
+     "c0": "0.46",
+     "c-1": "0.51",
+     "c-2": "0.57"
+    },
+    "table_notes": [
+     "c3",
+     "c2",
+     "c1",
+     "c0",
+     "c-1",
+     "c-2"
+    ],
+    "dimension": "square side"
+   },
+   "mouth_width": "side",
+   "cutup": "1/3 of the square side"
+  },
+  {
+   "name": "Flauto amabile 8",
+   "layout_name": "FL.D'AMORE 8'",
+   "division": "Positiv",
+   "kind": "flue",
+   "footage": 8,
+   "ranks": 1,
+   "pipe_form": "open, square",
+   "material": "wood",
+   "scale": {
+    "section": "§ 445",
+    "series": "§ 420",
+    "doubles_in_semitones": 17,
+    "tone_at_8ft_c": 47,
+    "lines_at_8ft_c": 47.78,
+    "mm_at_8ft_c": 93.51,
+    "windway_lines": {
+     "c3": "0.16",
+     "c2": "0.18",
+     "c1": "0.22",
+     "c0": "0.25",
+     "c-1": "0.29"
+    },
+    "table_notes": [
+     "c4",
+     "c3",
+     "c2",
+     "c1",
+     "c0",
+     "c-1"
+    ],
+    "dimension": "square side"
+   },
+   "mouth_width": "side",
+   "cutup": "arched: scant 1/4 of the side in making, to 1/3 in voicing (§ 441); 'height by ear'"
+  },
+  {
+   "name": "Rohrflöte 4",
+   "layout_name": "KOPPELFLÖJT 4'",
+   "division": "Positiv",
+   "kind": "flue",
+   "footage": 4,
+   "ranks": 1,
+   "pipe_form": "stopped, chimneys",
+   "material": "metal",
+   "scale": {
+    "section": "§ 469",
+    "series": "§ 455",
+    "doubles_in_semitones": 18,
+    "tone_at_8ft_c": 37,
+    "lines_at_8ft_c": 68.04,
+    "mm_at_8ft_c": 133.15,
+    "windway_lines": {
+     "c4": "0.40",
+     "c3": "0.44",
+     "c2": "0.49",
+     "c1": "0.54",
+     "c0": "0.60",
+     "c-1": "0.67"
+    },
+    "table_notes": [
+     "c4",
+     "c3",
+     "c2",
+     "c1",
+     "c0",
+     "c-1"
+    ]
+   },
+   "mouth_width": "1/4 of the circumference",
+   "cutup": "1/3 of the diameter",
+   "chimney": {
+    "length": "half the length of the pipe",
+    "width": "1/4 of the circumference of the pipe (as printed)",
+    "cross_section_ratio_printed": "1 : 16",
+    "from": "c0 (4-foot c) upward only"
+   }
+  },
+  {
+   "name": "Principal 4",
+   "layout_name": "PRINCIPAL 4'",
+   "division": "Positiv",
+   "kind": "flue",
+   "footage": 4,
+   "ranks": 1,
+   "pipe_form": "open cylindrical",
+   "material": "tin",
+   "scale": {
+    "section": "§ 466",
+    "series": "§ 455",
+    "doubles_in_semitones": 18,
+    "tone_at_8ft_c": 40,
+    "lines_at_8ft_c": 60.61,
+    "mm_at_8ft_c": 118.62,
+    "windway_lines": {
+     "c4": "0.40",
+     "c3": "0.45",
+     "c2": "0.50",
+     "c1": "0.55",
+     "c0": "0.61",
+     "c-1": "0.68"
+    },
+    "table_notes": [
+     "c5",
+     "c4",
+     "c3",
+     "c2",
+     "c1",
+     "c0",
+     "c-1"
+    ]
+   },
+   "mouth_width": "1/4 of the circumference",
+   "cutup": "2/9 of the diameter",
+   "note": "§ 466: the narrow Principal, 'fit only for the secondary manuals'"
+  },
+  {
+   "name": "Quinte 2 2/3",
+   "layout_name": "KVINTA 2 2/3",
+   "division": "Positiv",
+   "kind": "flue",
+   "footage": 2.6666666666666665,
+   "ranks": 1,
+   "pipe_form": "open cylindrical",
+   "material": "metal",
+   "scale": {
+    "section": "§ 475",
+    "series": "§ 455",
+    "doubles_in_semitones": 18,
+    "tone_at_8ft_c": 31,
+    "lines_at_8ft_c": 85.72,
+    "mm_at_8ft_c": 167.75,
+    "windway_lines": {
+     "g5": "0.31",
+     "g4": "0.35",
+     "g3": "0.39",
+     "g2": "0.43",
+     "g1": "0.48",
+     "g0": "0.54",
+     "g-1": "0.59"
+    },
+    "table_notes": [
+     "g5",
+     "g4",
+     "g3",
+     "g2",
+     "g1",
+     "g0",
+     "g-1"
+    ]
+   },
+   "mouth_width": "1/4 of the circumference",
+   "cutup": "1/5 of the diameter"
+  },
+  {
+   "name": "Waldflöte 2",
+   "layout_name": "WALDFLÖJT 2'",
+   "division": "Positiv",
+   "kind": "flue",
+   "footage": 2,
+   "ranks": 1,
+   "pipe_form": "open, conical: the top's round two thirds of the round at the lip",
+   "material": "metal",
+   "scale": {
+    "section": "§ 446",
+    "series": "§ 420",
+    "doubles_in_semitones": 17,
+    "tone_at_8ft_c": 33,
+    "lines_at_8ft_c": 84.56,
+    "mm_at_8ft_c": 165.49,
+    "windway_lines": {
+     "c5": "0.33",
+     "c4": "0.38",
+     "c3": "0.43",
+     "c2": "0.50",
+     "c1": "0.57",
+     "c0": "0.65"
+    },
+    "table_notes": [
+     "c5",
+     "c4",
+     "c3",
+     "c2",
+     "c1",
+     "c0"
+    ],
+    "dimension": "diameter at the lip"
+   },
+   "mouth_width": "1/4 of the circumference",
+   "cutup": "from the table: 11.2 lines of 51.8 at the 4-foot c, 'not yet 2/9 of the diameter'",
+   "taper": 0.6666666666666666
+  },
+  {
+   "name": "Terz 1 3/5",
+   "layout_name": "TERS 1 3/5'",
+   "division": "Positiv",
+   "kind": "flue",
+   "footage": 1.6,
+   "ranks": 1,
+   "pipe_form": "open cylindrical",
+   "material": "metal",
+   "scale": {
+    "section": "§ 475",
+    "series": "§ 455",
+    "doubles_in_semitones": 18,
+    "tone_at_8ft_c": 31,
+    "lines_at_8ft_c": 85.72,
+    "mm_at_8ft_c": 167.75,
+    "windway_lines": {
+     "g5": "0.31",
+     "g4": "0.35",
+     "g3": "0.39",
+     "g2": "0.43",
+     "g1": "0.48",
+     "g0": "0.54",
+     "g-1": "0.59"
+    },
+    "table_notes": [
+     "g5",
+     "g4",
+     "g3",
+     "g2",
+     "g1",
+     "g0",
+     "g-1"
+    ]
+   },
+   "mouth_width": "1/4 of the circumference",
+   "cutup": "1/5 of the diameter"
+  },
+  {
+   "name": "Scharf III",
+   "layout_name": "SCHARF III",
+   "division": "Positiv",
+   "kind": "mixture",
+   "ranks": 3,
+   "scale": {
+    "section": "§ 466",
+    "series": "§ 455",
+    "doubles_in_semitones": 18,
+    "tone_at_8ft_c": 40,
+    "lines_at_8ft_c": 60.61,
+    "mm_at_8ft_c": 118.62,
+    "windway_lines": {
+     "c4": "0.40",
+     "c3": "0.45",
+     "c2": "0.50",
+     "c1": "0.55",
+     "c0": "0.61",
+     "c-1": "0.68"
+    },
+    "table_notes": [
+     "c5",
+     "c4",
+     "c3",
+     "c2",
+     "c1",
+     "c0",
+     "c-1"
+    ]
+   },
+   "pipe_form": "open cylindrical",
+   "material": "tin",
+   "mouth_width": "1/4 of the circumference",
+   "cutup": "2/9 of the diameter",
+   "composition": [
+    {
+     "from_key": "c-1",
+     "tones": [
+      "g2",
+      "c3",
+      "e3"
+     ],
+     "semitones_above_key": [
+      43,
+      48,
+      52
+     ]
+    },
+    {
+     "from_key": "fs0",
+     "tones": [
+      "cs3",
+      "fs3",
+      "as3"
+     ],
+     "semitones_above_key": [
+      31,
+      36,
+      40
+     ]
+    },
+    {
+     "from_key": "fs1",
+     "tones": [
+      "cs3",
+      "fs3",
+      "as3"
+     ],
+     "semitones_above_key": [
+      19,
+      24,
+      28
+     ]
+    }
+   ],
+   "source": "§ 477: the Acuta ('gewöhnlich Scharff genannt') on the narrow Principal's scale (§ 466); the three smallest ranks of his five-rank composition"
+  },
+  {
+   "name": "Cromorne 8",
+   "layout_name": "CROMORNE 8'",
+   "division": "Positiv",
+   "kind": "reed",
+   "footage": 8,
+   "reed": "beating",
+   "tongues": "§ 483",
+   "resonator": "not in Töpfer",
+   "resonator_form": "cylinder, half length"
+  },
+  {
+   "name": "Bordun 16",
+   "layout_name": "BORDUNA 16'",
+   "division": "Schwellwerk",
+   "kind": "flue",
+   "footage": 16,
+   "ranks": 1,
+   "pipe_form": "stopped, square",
+   "material": "wood",
+   "scale": {
+    "section": "§ 468",
+    "series": "§ 455",
+    "doubles_in_semitones": 18,
+    "tone_at_8ft_c": 41,
+    "lines_at_8ft_c": 58.32,
+    "mm_at_8ft_c": 114.14,
+    "windway_lines": {
+     "c3": "0.32",
+     "c2": "0.37",
+     "c1": "0.42",
+     "c0": "0.47",
+     "c-1": "0.53",
+     "c-2": "0.58"
+    },
+    "table_notes": [
+     "c3",
+     "c2",
+     "c1",
+     "c0",
+     "c-1",
+     "c-2"
+    ],
+    "dimension": "square side"
+   },
+   "mouth_width": "side",
+   "cutup": "1/3 of the square side"
+  },
+  {
+   "name": "Bordun 8",
+   "layout_name": "BORDUNA 8'",
+   "division": "Schwellwerk",
+   "kind": "flue",
+   "footage": 8,
+   "ranks": 1,
+   "pipe_form": "stopped, square",
+   "material": "wood",
+   "scale": {
+    "section": "§ 468",
+    "series": "§ 455",
+    "doubles_in_semitones": 18,
+    "tone_at_8ft_c": 41,
+    "lines_at_8ft_c": 58.32,
+    "mm_at_8ft_c": 114.14,
+    "windway_lines": {
+     "c3": "0.32",
+     "c2": "0.37",
+     "c1": "0.42",
+     "c0": "0.47",
+     "c-1": "0.53",
+     "c-2": "0.58"
+    },
+    "table_notes": [
+     "c3",
+     "c2",
+     "c1",
+     "c0",
+     "c-1",
+     "c-2"
+    ],
+    "dimension": "square side"
+   },
+   "mouth_width": "side",
+   "cutup": "1/3 of the square side"
+  },
+  {
+   "name": "Flûte harmonique 8",
+   "layout_name": "FL.HARM. 8'",
+   "division": "Schwellwerk",
+   "kind": "flue",
+   "footage": 8,
+   "ranks": 1,
+   "pipe_form": "open cylindrical, of double length and overblowing from the f above middle c (sounding)",
+   "material": "metal",
+   "scale": {
+    "section": "§ 450b",
+    "series": "none: a table for every semitone, in millimetres",
+    "sounding": [
+     "c0 (4-foot c)",
+     "f4"
+    ],
+    "harmonic_from": "f1",
+    "side_holes": "a hole of half a line on each side (pp. 599-600)"
+   },
+   "mouth_width": "not given",
+   "cutup": "per pipe, in the table",
+   "great_octave": "§ 450b, p. 602: at 8 ft the great octave 'must be given other suitable pipes or be led into another 8-ft stop' -- the Bordun 8's"
+  },
+  {
+   "name": "Gamba 8",
+   "layout_name": "GAMBA 8'",
+   "division": "Schwellwerk",
+   "kind": "flue",
+   "footage": 8,
+   "ranks": 1,
+   "pipe_form": "open cylindrical, with Haas's slanting front plates",
+   "material": "tin",
+   "scale": {
+    "section": "§ 433",
+    "series": "§ 420",
+    "doubles_in_semitones": 17,
+    "tone_at_8ft_c": 49,
+    "lines_at_8ft_c": 44.04,
+    "mm_at_8ft_c": 86.19,
+    "windway_lines": {
+     "c4": "0.27",
+     "c3": "0.31",
+     "c2": "0.35",
+     "c1": "0.40",
+     "c0": "0.46",
+     "c-1": "0.53"
+    },
+    "table_notes": [
+     "c4",
+     "c3",
+     "c2",
+     "c1",
+     "c0",
+     "c-1"
+    ]
+   },
+   "mouth_width": "1/4 of the circumference",
+   "cutup": "from the table: about 1/4 of the diameter ('not a full third of the lip's width')",
+   "front_plates": true
+  },
+  {
+   "name": "Voix céleste 8",
+   "layout_name": "V.CELESTE 8'",
+   "division": "Schwellwerk",
+   "kind": "flue",
+   "footage": 8,
+   "ranks": 1,
+   "pipe_form": "open cylindrical, with front plates",
+   "material": "tin",
+   "scale": {
+    "section": "§ 433",
+    "series": "§ 420",
+    "doubles_in_semitones": 17,
+    "tone_at_8ft_c": 49,
+    "lines_at_8ft_c": 44.04,
+    "mm_at_8ft_c": 86.19,
+    "windway_lines": {
+     "c4": "0.27",
+     "c3": "0.31",
+     "c2": "0.35",
+     "c1": "0.40",
+     "c0": "0.46",
+     "c-1": "0.53"
+    },
+    "table_notes": [
+     "c4",
+     "c3",
+     "c2",
+     "c1",
+     "c0",
+     "c-1"
+    ]
+   },
+   "mouth_width": "1/4 of the circumference",
+   "cutup": "as the Gamba",
+   "compass": "from tenor c (key 13), 49 notes",
+   "front_plates": true,
+   "tuned": "sharp, to beat with the Gamba"
+  },
+  {
+   "name": "Flûte octaviante 4",
+   "layout_name": "FL.OCT. 4'",
+   "division": "Schwellwerk",
+   "kind": "flue",
+   "footage": 4,
+   "ranks": 1,
+   "pipe_form": "open cylindrical, of double length and overblowing from f1 (its 18th pipe)",
+   "material": "metal",
+   "scale": {
+    "section": "§ 450b",
+    "series": "none: a table for every semitone, in millimetres",
+    "sounding": [
+     "c0 (4-foot c)",
+     "f4"
+    ],
+    "harmonic_from": "f1",
+    "side_holes": "a hole of half a line on each side (pp. 599-600)"
+   },
+   "mouth_width": "not given",
+   "cutup": "per pipe, in the table"
+  },
+  {
+   "name": "Piccolo 2",
+   "layout_name": "PICCOLO 2'",
+   "division": "Schwellwerk",
+   "kind": "flue",
+   "footage": 2,
+   "ranks": 1,
+   "pipe_form": "open, bored and turned, narrowing upward; overblowing from c2 (§ 450a, pp. 598-599)",
+   "material": "pear wood",
+   "scale": {
+    "section": "§ 450a",
+    "series": "none: Haas's turned pipes at four c's, in Swiss lines (3 mm)",
+    "swiss_lines_at_lip_top_mouth": {
+     "c1": [
+      11.5,
+      8.2,
+      5.8
+     ],
+     "c2": [
+      8.8,
+      6.3,
+      4.7
+     ],
+     "c3": [
+      6.5,
+      4.8,
+      3.7
+     ],
+     "c4": [
+      4.6,
+      3.5,
+      2.4
+     ]
+    },
+    "harmonic_from": "c2"
+   },
+   "mouth_width": "a round mouth, its diameter in the table",
+   "cutup": "the round mouth"
+  },
+  {
+   "name": "Mixtur V",
+   "layout_name": "MIXTUR V",
+   "division": "Schwellwerk",
+   "kind": "mixture",
+   "ranks": 5,
+   "scale": {
+    "section": "§ 467",
+    "series": "§ 455",
+    "doubles_in_semitones": 18,
+    "tone_at_8ft_c": 43,
+    "lines_at_8ft_c": 54.0,
+    "mm_at_8ft_c": 105.68,
+    "windway_lines": {
+     "c4": "0.31",
+     "c3": "0.35",
+     "c2": "0.40",
+     "c1": "0.44",
+     "c0": "0.49",
+     "c-1": "0.55",
+     "c-2": "0.61"
+    },
+    "table_notes": [
+     "c4",
+     "c3",
+     "c2",
+     "c1",
+     "c0",
+     "c-1",
+     "c-2"
+    ]
+   },
+   "pipe_form": "open cylindrical",
+   "material": "tin",
+   "mouth_width": "1/4 of the circumference",
+   "cutup": "not quite 1/4 of the diameter (§ 467)",
+   "composition": [
+    {
+     "from_key": "c-1",
+     "tones": [
+      "c1",
+      "g1",
+      "c2",
+      "g2",
+      "c3"
+     ],
+     "semitones_above_key": [
+      24,
+      31,
+      36,
+      43,
+      48
+     ]
+    },
+    {
+     "from_key": "f0",
+     "tones": [
+      "f1",
+      "c2",
+      "f2",
+      "c3",
+      "f3"
+     ],
+     "semitones_above_key": [
+      12,
+      19,
+      24,
+      31,
+      36
+     ]
+    },
+    {
+     "from_key": "f1",
+     "tones": [
+      "f1",
+      "c2",
+      "f2",
+      "c3",
+      "f3"
+     ],
+     "semitones_above_key": [
+      0,
+      7,
+      12,
+      19,
+      24
+     ]
+    }
+   ],
+   "source": "§ 476, p. 669: the five-rank Mixtur of plate XC as printed, on the Geigenprincipal's scale (§ 467)"
+  },
+  {
+   "name": "Oboe 8",
+   "layout_name": "OBOE 8'",
+   "division": "Schwellwerk",
+   "kind": "reed",
+   "footage": 8,
+   "reed": "beating",
+   "tongues": "§ 493a",
+   "resonator": "not in Töpfer",
+   "resonator_form": "slender inverted cone",
+   "resonator_rows": {
+    "c-1": {
+     "largest circumference of resonator, at the lid or cone joint (Weimar lines)": "240",
+     "length (Weimar lines)": "623",
+     "circumference (Swiss lines)": "156",
+     "length (Swiss lines)": "407"
+    },
+    "c0": {
+     "largest circumference of resonator, at the lid or cone joint (Weimar lines)": "176",
+     "length (Weimar lines)": "316",
+     "circumference (Swiss lines)": "115",
+     "length (Swiss lines)": "206"
+    },
+    "c1": {
+     "largest circumference of resonator, at the lid or cone joint (Weimar lines)": "129",
+     "length (Weimar lines)": "419",
+     "circumference (Swiss lines)": "84",
+     "length (Swiss lines)": "274"
+    },
+    "c2": {
+     "largest circumference of resonator, at the lid or cone joint (Weimar lines)": "94",
+     "length (Weimar lines)": "213",
+     "circumference (Swiss lines)": "62",
+     "length (Swiss lines)": "139"
+    },
+    "c3": {
+     "largest circumference of resonator, at the lid or cone joint (Weimar lines)": "70",
+     "length (Weimar lines)": "108",
+     "circumference (Swiss lines)": "45",
+     "length (Swiss lines)": "71"
+    }
+   }
+  },
+  {
+   "name": "Trompette harmonique 8",
+   "layout_name": "TR.HARM. 8'",
+   "division": "Schwellwerk",
+   "kind": "reed",
+   "footage": 8,
+   "reed": "beating",
+   "tongues": "§ 483",
+   "resonator": "§ 484, of double length in the treble (not in Töpfer)",
+   "resonator_form": "inverted cone",
+   "tongue_rows": {
+    "c-1": {
+     "tongue free length (Weimar lines)": "42.1",
+     "tongue width (Weimar lines)": "8.50",
+     "tongue thickness (Weimar lines)": "0.404",
+     "tongue thickness (Still micrometer number; 100 = 1,154 Weimar lines)": "35.1",
+     "Dom Bedos shallot number, Taf. LXXI (as printed beside this row; Taf. LXXII A, B for the 32-foot octave)": "7",
+     "Haas head, figure on Taf. XCIX (as printed beside this row)": "Fig.896"
+    },
+    "c0": {
+     "tongue free length (Weimar lines)": "25.0",
+     "tongue width (Weimar lines)": "6.01",
+     "tongue thickness (Weimar lines)": "0.286",
+     "tongue thickness (Still micrometer number; 100 = 1,154 Weimar lines)": "24.8",
+     "Dom Bedos shallot number, Taf. LXXI (as printed beside this row; Taf. LXXII A, B for the 32-foot octave)": null,
+     "Haas head, figure on Taf. XCIX (as printed beside this row)": "Fig.897"
+    },
+    "c1": {
+     "tongue free length (Weimar lines)": "14.9",
+     "tongue width (Weimar lines)": "4.25",
+     "tongue thickness (Weimar lines)": "0.202",
+     "tongue thickness (Still micrometer number; 100 = 1,154 Weimar lines)": "17.5",
+     "Dom Bedos shallot number, Taf. LXXI (as printed beside this row; Taf. LXXII A, B for the 32-foot octave)": "15",
+     "Haas head, figure on Taf. XCIX (as printed beside this row)": "Fig.898"
+    },
+    "c2": {
+     "tongue free length (Weimar lines)": "8.85",
+     "tongue width (Weimar lines)": "3.00",
+     "tongue thickness (Weimar lines)": "0.143",
+     "tongue thickness (Still micrometer number; 100 = 1,154 Weimar lines)": "12.4",
+     "Dom Bedos shallot number, Taf. LXXI (as printed beside this row; Taf. LXXII A, B for the 32-foot octave)": "19",
+     "Haas head, figure on Taf. XCIX (as printed beside this row)": "Fig.899"
+    },
+    "c3": {
+     "tongue free length (Weimar lines)": "5.26",
+     "tongue width (Weimar lines)": "2.12",
+     "tongue thickness (Weimar lines)": "0.101",
+     "tongue thickness (Still micrometer number; 100 = 1,154 Weimar lines)": "8.8",
+     "Dom Bedos shallot number, Taf. LXXI (as printed beside this row; Taf. LXXII A, B for the 32-foot octave)": null,
+     "Haas head, figure on Taf. XCIX (as printed beside this row)": "Fig.900"
+    }
+   },
+   "resonator_rows": {
+    "c-1": {
+     "upper circumference of resonator (Weimar lines)": "220.5",
+     "length, free end of tongue to top of resonator (Weimar Zoll = 12 lines)": "102.0",
+     "upper circumference (Swiss lines)": "144.0",
+     "length (Swiss lines)": "798.9"
+    },
+    "c0": {
+     "upper circumference of resonator (Weimar lines)": "180.1",
+     "length, free end of tongue to top of resonator (Weimar Zoll = 12 lines)": "51.1",
+     "upper circumference (Swiss lines)": "117.6",
+     "length (Swiss lines)": "400.4"
+    },
+    "c1": {
+     "upper circumference of resonator (Weimar lines)": "147.0",
+     "length, free end of tongue to top of resonator (Weimar Zoll = 12 lines)": "25.6",
+     "upper circumference (Swiss lines)": "96.0",
+     "length (Swiss lines)": "200.6"
+    },
+    "c2": {
+     "upper circumference of resonator (Weimar lines)": "120.1",
+     "length, free end of tongue to top of resonator (Weimar Zoll = 12 lines)": "12.8",
+     "upper circumference (Swiss lines)": "78.4",
+     "length (Swiss lines)": "100.5"
+    },
+    "c3": {
+     "upper circumference of resonator (Weimar lines)": "98.0",
+     "length, free end of tongue to top of resonator (Weimar Zoll = 12 lines)": "6.4",
+     "upper circumference (Swiss lines)": "64.0",
+     "length (Swiss lines)": "50.4"
+    }
+   }
+  },
+  {
+   "name": "Clairon 4",
+   "layout_name": "CLAIRON 4'",
+   "division": "Schwellwerk",
+   "kind": "reed",
+   "footage": 4,
+   "reed": "beating",
+   "tongues": "§ 483",
+   "resonator": "§ 484",
+   "resonator_form": "inverted cone",
+   "tongue_rows": {
+    "c0": {
+     "tongue free length (Weimar lines)": "25.0",
+     "tongue width (Weimar lines)": "6.01",
+     "tongue thickness (Weimar lines)": "0.286",
+     "tongue thickness (Still micrometer number; 100 = 1,154 Weimar lines)": "24.8",
+     "Dom Bedos shallot number, Taf. LXXI (as printed beside this row; Taf. LXXII A, B for the 32-foot octave)": null,
+     "Haas head, figure on Taf. XCIX (as printed beside this row)": "Fig.897"
+    },
+    "c1": {
+     "tongue free length (Weimar lines)": "14.9",
+     "tongue width (Weimar lines)": "4.25",
+     "tongue thickness (Weimar lines)": "0.202",
+     "tongue thickness (Still micrometer number; 100 = 1,154 Weimar lines)": "17.5",
+     "Dom Bedos shallot number, Taf. LXXI (as printed beside this row; Taf. LXXII A, B for the 32-foot octave)": "15",
+     "Haas head, figure on Taf. XCIX (as printed beside this row)": "Fig.898"
+    },
+    "c2": {
+     "tongue free length (Weimar lines)": "8.85",
+     "tongue width (Weimar lines)": "3.00",
+     "tongue thickness (Weimar lines)": "0.143",
+     "tongue thickness (Still micrometer number; 100 = 1,154 Weimar lines)": "12.4",
+     "Dom Bedos shallot number, Taf. LXXI (as printed beside this row; Taf. LXXII A, B for the 32-foot octave)": "19",
+     "Haas head, figure on Taf. XCIX (as printed beside this row)": "Fig.899"
+    },
+    "c3": {
+     "tongue free length (Weimar lines)": "5.26",
+     "tongue width (Weimar lines)": "2.12",
+     "tongue thickness (Weimar lines)": "0.101",
+     "tongue thickness (Still micrometer number; 100 = 1,154 Weimar lines)": "8.8",
+     "Dom Bedos shallot number, Taf. LXXI (as printed beside this row; Taf. LXXII A, B for the 32-foot octave)": null,
+     "Haas head, figure on Taf. XCIX (as printed beside this row)": "Fig.900"
+    }
+   },
+   "resonator_rows": {
+    "c0": {
+     "upper circumference of resonator (Weimar lines)": "180.1",
+     "length, free end of tongue to top of resonator (Weimar Zoll = 12 lines)": "51.1",
+     "upper circumference (Swiss lines)": "117.6",
+     "length (Swiss lines)": "400.4"
+    },
+    "c1": {
+     "upper circumference of resonator (Weimar lines)": "147.0",
+     "length, free end of tongue to top of resonator (Weimar Zoll = 12 lines)": "25.6",
+     "upper circumference (Swiss lines)": "96.0",
+     "length (Swiss lines)": "200.6"
+    },
+    "c2": {
+     "upper circumference of resonator (Weimar lines)": "120.1",
+     "length, free end of tongue to top of resonator (Weimar Zoll = 12 lines)": "12.8",
+     "upper circumference (Swiss lines)": "78.4",
+     "length (Swiss lines)": "100.5"
+    },
+    "c3": {
+     "upper circumference of resonator (Weimar lines)": "98.0",
+     "length, free end of tongue to top of resonator (Weimar Zoll = 12 lines)": "6.4",
+     "upper circumference (Swiss lines)": "64.0",
+     "length (Swiss lines)": "50.4"
+    }
+   }
+  }
+ ],
+ "choices": [
+  {
+   "stop": "the whole organ",
+   "choice": "Töpfer's plan for a middle organ: Principals, Octaves and compound stops on 1 : 2,5 (§§ 464-467), not on 1 : sqrt(8) (§ 404) or Haas's 1 : 2 2/3 (§§ 428-430)",
+   "why": "§ 473 (p. 661) prefers § 464 'for small and middle organs of one or two manuals'; § 476 puts the mixtures on it; § 418: Principals, Octaves and Mixtures of one organ must share one ratio",
+   "other": "§ 404 (the 1855 normal scale itself, a semitone narrower at c1) or § 473 (Haas's wider Principal, large churches)"
+  },
+  {
+   "stop": "Gamba 8, Voix céleste 8",
+   "choice": "§ 433's table, which is on 1 : 2 2/3",
+   "why": "§ 418 wants the Gamba on the Principal's ratio, but his only Gamba tables are on 1 : sqrt(8) (§ 413) and 1 : 2 2/3 (§ 433)",
+   "other": "§ 413"
+  },
+  {
+   "stop": "Voix céleste 8",
+   "choice": "a second Gamba rank from tenor c, tuned sharp",
+   "why": "no celeste in Töpfer",
+   "other": "the Salicional's scale (§ 435), two tones narrower"
+  },
+  {
+   "stop": "Quintatön 16 (Piteå: G.POMMER 16')",
+   "choice": "the wide Quintatön (§ 472a)",
+   "why": "a Gedacktpommer is a stopped stop voiced to its twelfth; Töpfer's stop of that kind",
+   "other": "the narrow Quintatön (§ 472b); the Bordun (§ 468)"
+  },
+  {
+   "stop": "Rohrflöte 4 (Piteå: KOPPELFLÖJT 4')",
+   "choice": "the Rohrflöte (§ 469)",
+   "why": "no Koppelflöte in Töpfer (a 20th-century stop: a cylinder under a cone); his half-stopped flute is the Rohrflöte",
+   "other": "the Spitzflöte (§ 449), open and conical"
+  },
+  {
+   "stop": "Lieblich Gedackt 8 (Positiv), Bordun 16 and 8 (Swell)",
+   "choice": "the Positiv's on the gentle scale (§ 471), the Swell's on the wide Bordun's (§ 468)",
+   "why": "§ 468's table 'serves Bordun and Gedackt at 16 and 8 ft'; § 471 is its counterpart from the narrow Principal",
+   "other": "all three on § 468"
+  },
+  {
+   "stop": "Doppelflöte 8",
+   "choice": "his own oblong scale (first table), double mouths from the 4-foot c",
+   "why": "§ 443, p. 577",
+   "other": "Haas's square scale (second table), double mouths from g0"
+  },
+  {
+   "stop": "Mixtur IV (Hauptwerk), Mixtur V (Swell)",
+   "choice": "the Hauptwerk's on the narrow Principal (§ 466), the Swell's on the Geigenprincipal (§ 467)",
+   "why": "§ 476, p. 668: for organs with § 464 Principals these two scales, three semitones apart, one for the Mixtur and one for the Cymbel -- 'which stop takes which is not said'",
+   "other": "the two exchanged"
+  },
+  {
+   "stop": "Scharf III",
+   "choice": "the three smallest ranks of his five-rank Acuta: a Scharf with a Terz",
+   "why": "§ 477 prints Acuta compositions of five, six and seven ranks only, each with a Terz",
+   "other": "a quint-octave Scharf (not in § 477)"
+  },
+  {
+   "stop": "compound stops above f3",
+   "choice": "each composition's last row carried on to c4",
+   "why": "his compass ends at f3 (54 notes); Piteå's manuals run to c4 (61)",
+   "other": "none"
+  },
+  {
+   "stop": "Piccolo 2",
+   "choice": "his 'Flauto piccolo': the 2-ft Flauto traverso of turned pipes, overblowing from c2 (§ 450a)",
+   "why": "the one Piccolo in the book (Weimar Schlossorgel, 1845-46)",
+   "other": "the Flûte harmonique's table (§ 450b) an octave up"
+  },
+  {
+   "stop": "Flûte harmonique 8",
+   "choice": "§ 450b's 4-ft table from the 4-foot c up; the great octave from the Bordun 8",
+   "why": "§ 450b, p. 602",
+   "other": "stopped basses of its own"
+  },
+  {
+   "stop": "Cromorne 8",
+   "choice": "Dom Bédos' Cromorne (the French organ's: a cylinder of half length), on Töpfer's wind and tongues",
+   "why": "no Cromorne or Krummhorn in Töpfer; his only cylindrical reed is the Vox humana, without a table; he cites Bédos throughout",
+   "other": "his Clarinette (§ 493: a free reed under a lidded cone, from middle c, a Fagott below)"
+  },
+  {
+   "stop": "Oboe 8",
+   "choice": "a beating reed under the slender cone of his Fagott/Clarinette resonators (§ 493b)",
+   "why": "no Oboe in Töpfer; § 493b is his 8-ft orchestral reed's body. His own is a FREE reed: ours beats (the reed model's)",
+   "other": "the church organ's oboe"
+  },
+  {
+   "stop": "Trompette harmonique 8",
+   "choice": "his manual Trumpet (§§ 483-484), its resonators of double length from middle c",
+   "why": "no harmonic trumpet in Töpfer",
+   "other": "doubling from tenor c, or from the f sharp above middle c"
+  },
+  {
+   "stop": "Clairon 4 (Pedal), notes above d2",
+   "choice": "the manual series (§ 484)",
+   "why": "§ 485's table ends at d2; it takes its own c2 from § 484",
+   "other": "none"
+  },
+  {
+   "stop": "pitch and temperament",
+   "choice": "a1 = 440 Hz, equal temperament",
+   "why": "not read in Töpfer",
+   "other": "the organ's own choice on the TUNING card"
+  },
+  {
+   "stop": "tremulants",
+   "choice": "the engine's bellows tremulants on the Positiv and the Swell",
+   "why": "Töpfer's tremulant not read; the definition file's rates are its author's settings, not the organ's, and are not used",
+   "other": "none"
+  },
+  {
+   "stop": "reeds",
+   "choice": "beating reeds throughout",
+   "why": "§ 483's tongues serve both; he prefers free reeds for the Posaune (§ 488) -- the reed model is a beating reed's",
+   "other": "a free-reed model, later"
+  }
+ ]
+}
