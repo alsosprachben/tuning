@@ -140,6 +140,59 @@ STOPS.update({
 })
 
 
+# ---- THE GERMAN ORGAN (Piteå's stop list as a Töpfer organ; examples/german_organ.json, german_organ_spec.py):
+# its reeds on the bellows' wind (42 Weimar lines, 806 Pa: a reed's boot has no windway to lose it in).
+def toepfer_reeds(path=None):
+    """Töpfer's beating reeds (Lehrbuch der Orgelbaukunst II, 1855) as stops here, "de_<division>_<name>":
+    - the resonator an inverted cone: its TOP's round and its length from his tables at the c's (§ 484 the
+      manual Trumpet and Clarine, § 485 the Posaune 16, pedal Trumpet and Clarine: one series each) -- the top's
+      radius at the 8-foot C and the semitones it halves in (a least-squares line through his c's in log), the
+      length its share of an open pipe's at the 8-foot C (the voicer then cuts it to the note: resonator())
+    - the tongue's free length his (§ 483: 42.1 lines at the 8-foot C, halving in 16 semitones as the model's
+      does): the model's tongue scaled to it; its thickness what rings there
+    Not in his text (plates only): the cone's foot (the church Trumpet's kept) and the shallot.
+    Not in Töpfer at all, named in german_organ.json: the Cromorne (Dom Bédos' cylinder, the French
+    Positif's), the Oboe (the church organ's slender cone), the harmonic Trumpet's doubling (from middle c)."""
+    import json
+    path = path or os.path.join(os.path.dirname(os.path.abspath(__file__)), "german_organ.json")
+    d = json.load(open(path, encoding="utf-8"))
+    line = d["conventions"]["line_mm"] * 1e-3
+    p = d["conventions"]["wind"]["mm_water"] * 9.80665
+    octave = lambda note: int(note[1:]) + 1          # (octaves above the 8-foot C: every row used is a c)
+
+    def cone(rows):
+        xs = [12.0 * octave(n) for n in rows]
+        ys = [math.log2(float(next(v for k, v in r.items() if k.startswith("upper circumference") and "Weimar" in k)) * line / (2 * math.pi))
+              for r in rows.values()]
+        n = len(xs)
+        mx, my = sum(xs) / n, sum(ys) / n
+        m = sum((x - mx) * (y - my) for x, y in zip(xs, ys)) / sum((x - mx) ** 2 for x in xs)
+        r8 = rows.get("c-1") or rows[min(rows, key=octave)]
+        o8 = octave("c-1" if "c-1" in rows else min(rows, key=octave))
+        L = float(next(v for k, v in r8.items() if k.startswith("length") and "Zoll" in k)) * 12 * line
+        return dict(a_top_c=2 ** (my - m * mx), halve=-1.0 / m, length=L / (C / (2 * 65.406 * 2 ** o8)))
+
+    tl = lambda rows: float(next(v for k, v in rows["c-1"].items() if k.startswith("tongue free length"))) * line if "c-1" in rows else None
+    scale = next(tl(st["tongue_rows"]) for st in d["stops"] if st["kind"] == "reed" and "c-1" in st.get("tongue_rows", {})) / TONGUE_L_CC
+    out = {}
+    for st in d["stops"]:
+        if st["kind"] != "reed":
+            continue
+        key = FS.toepfer_key(st)
+        if "Cromorne" in st["name"]:
+            out[key] = dict(STOPS["sg_pos_cromorne8"], pressure=p, tongue_scale=scale)
+        elif "Oboe" in st["name"]:
+            out[key] = dict(STOPS["oboe"], pressure=p)
+        else:
+            out[key] = dict(STOPS["trumpet"], pressure=p, tongue_scale=scale, **cone(st["resonator_rows"]))
+            if "harmonique" in st["name"]:
+                out[key]["harmonic_from"] = 261.63 * 2 ** (-0.5 / 12)
+    return out
+
+
+STOPS.update(toepfer_reeds())
+
+
 def tongue(f0, scale=1.0, tune=None):
     """(length, width, thickness, mass per area) of the tongue at note f0;
     scale lengthens it (a tongue tuned to the same note then thicker as the
