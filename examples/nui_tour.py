@@ -37,6 +37,7 @@ STATES = [
     ("drawbar", dict(program=16, variation=0), ["stops", "amp", "piano"]),
     ("church", dict(program=19, variation=0), ["stops"]),
     ("audsley", dict(program=19, variation=40), ["stops", "parts"]),     # (a console organ: the card its part's keyboard's)
+    ("french", dict(program=19, variation=41), ["stops", "builder", "tuning"]),   # (the French organ: its jamb, its layers listed, Bédos' temperament)
     ("myorgan", dict(pick=0x10000), ["library", "parts", "stops"]),   # (a user organ: organs.json's first, MY ORGANS)
     ("harmonium", dict(program=20, variation=0), ["stops"]),
     ("piano", dict(program=0, variation=0), ["piano", "voice", "amp", "library"]),
@@ -83,6 +84,7 @@ EXTRA = {
     ("laptop", "tuning", "fortepiano"): [("part", [(560, 456)]),       # (THIS PART: the fortepiano's own)
                                          ("key", [(1290, 366)]), ("keyg", [(1594, 524)])],   # (CLAVITONE, then G on it)
     ("ipad", "tuning", "fortepiano"): [("part", [(465, 328)]), ("key", [(591, 238)]), ("keyg", [(697, 377)])],
+    ("ipad", "tuning", "french"): [("key", [(591, 238)]), ("keyb", [(72, 327)]), ("keybg", [(697, 377)])],   # (the French organ's own temperament on the key page)
     ("ipad", "voice", "lead"): [("page2", [(617, 235)])],      # (a synth with no natural voice: its PANEL)
     ("laptop", "voice", "moogbass"): [("panel", [(368, 364)])],   # (NATURAL VOICE, then PANEL)
     ("ipad", "voice", "moogbass"): [("panel", [(227, 238)])],

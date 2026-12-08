@@ -120,12 +120,13 @@ Primary: Music. Secondary: none (or Entertainment).
 4+ (no objectionable content, no web access, no user-generated sharing).
 Answer "None" to every questionnaire item.
 
-## URLs (TO DECIDE, Ben)
+## URLs (the site is built, not yet live: ~/repos/clavitone.com, a static DataVec site)
 
-- Support URL: required.
-- Marketing URL: optional.
-- Privacy Policy URL: REQUIRED for every app -- host app/store/privacy-policy.md
-  at a public address (a plain page is enough).
+- Support URL: https://clavitone.com/support.html
+- Marketing URL: https://clavitone.com/
+- Privacy Policy URL: https://clavitone.com/privacy.html
+- TO DECIDE, Ben: the contact address the Support page shows (site.conf), and
+  the deploy. Apple needs the Support page to give a way to reach us.
 
 ## Price (TO DECIDE, Ben)
 
@@ -139,5 +140,5 @@ captions without makers' names:
 2. A piano's VOICE card -- "Turn the hammer, not a filter"
 3. The Stops card on the French organ -- "Organs with wind"
 4. The Builder card, a pipe's page -- "Build your own organ, pipe by pipe"
-5. The Tuning card's YOUR KEY page -- "Choose your key and its thirds"
+5. The Tuning card's CLAVITONE page -- "Choose your key and its thirds"
 6. The Files card rendering -- "Every MIDI file you own"

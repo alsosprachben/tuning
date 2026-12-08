@@ -4,7 +4,7 @@
     synthesized on the device from physical models. It needs no account,
     network or purchase inside the app.
 
-    To hear it: open the app, choose the KEYS card along the top and play
+    To hear it: open the app, choose the PLAY card along the top and play
     the on-screen keyboard. Choose another instrument with the PART arrows
     or the LIBRARY card; the VOICE card changes the instrument's physical
     properties. A USB MIDI keyboard works too (any class-compliant one),
@@ -14,7 +14,7 @@
     (program 19: the church organ, or its variations 40 and 41), open the
     BUILDER card, press NEW ORGAN and name it, add a division on DIVISIONS,
     choose a rank on RANKS and press ADD STOP. The organ is built on the
-    device; nothing is downloaded. The TUNING card's YOUR KEY page shows
+    device; nothing is downloaded. The TUNING card's CLAVITONE page shows
     the app's own family of tunings.
 
     Bluetooth: the Setup card's BLUETOOTH MIDI button opens the system's
