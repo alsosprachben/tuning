@@ -434,6 +434,22 @@ store build.
   on tremulant simulation in particular (the tremblant doux is our own model
   from Bédos' art. 397).
 
+- **THE GERMAN ORGAN (GM 19 bank 42), 2026-12-08, in progress:** every pipe
+  from J. G. Töpfer's *Lehrbuch der Orgelbaukunst*, Zweiter Theil (Weimar
+  1855; Töpfer d. 1870: public domain), simulated like the others; no
+  recording compared. Read from the Bayerische Staatsbibliothek's scan
+  (bsb10599618), which the library marks NoC-NC (no copyright; its scan for
+  non-commercial use): nothing of the scan is in the repository or the app,
+  only the book's printed figures, each re-read on the page and held to the
+  book's own arithmetic (examples/toepfer_check.py;
+  notes/german_organ_toepfer.md). The stop list, compasses, couplers and
+  tremulants are those of the Grönlund organ at Piteå: facts of the organ,
+  credited as its layout. The Piteå sample set (CC BY-SA) is NOT used: no
+  sample read, nothing fitted, its tremulant settings left out; only the
+  stop list in its definition file was read. The builder was not asked for
+  anything (Ben's rule). Preset name "German Org."; the makers' and the
+  place's names only describe.
+
 ### L13. Trademarks: other makers' names in ours
 
 Not a licence question but a naming one (Ben, 2026-11-22: "the labels of a

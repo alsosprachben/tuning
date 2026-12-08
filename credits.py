@@ -2833,6 +2833,11 @@ for _r in [
     ('Organs and harmoniums', "L'art du facteur d'orgues (4 parts)", 'Dom François Bédos de Celles (Paris, 1766-1778)',
      "the whole French organ: every pipe's scale, mouth and cut-up, its reeds, its mixtures and cornets, its "
      "bellows and two tremblants, its registrations and its temperament"),
+    ('Organs and harmoniums', 'Lehrbuch der Orgelbaukunst, Zweiter Theil', 'Johann Gottlob Töpfer (Weimar: B. F. Voigt, 1855)',
+     "the whole German organ: every pipe's scale by his numbered normal series, its mouth, cut-up and windway, the "
+     "wind, the mixtures' and the Cornett's compositions, the reeds' tongues and resonators"),
+    ('Organs and harmoniums', 'The Grönlund organ at Piteå', 'Grönlunds Orgelbyggeri',
+     "the German organ's layout: its stop list, compasses, couplers and tremulants (no recording of it is used)"),
     ('Organs and harmoniums', "Nouveau manuel complet du facteur d'orgues", 'Marie-Pierre Hamel (Paris: Roret, 1849; new edition 1903)',
      "the French organ's mouth widths; Dom Bédos' tuning as later printed"),
     ('Organs and harmoniums', "Recherches sur quelques maîtres de l'ancienne facture d'orgues française", 'Félix Raugel (Paris, c. 1917)',
