@@ -1,0 +1,3683 @@
+{
+ "source": "J. G. Töpfer, Lehrbuch der Orgelbaukunst, Zweiter Theil (Weimar: B. F. Voigt, 1855); Bayerische Staatsbibliothek bsb10599618, image = printed page + 52",
+ "sections": {
+  "s452": {
+   "title": "§. 452. Construction und Mensur des Bordun und Gedackt (pp. 605-607)",
+   "images": [
+    657,
+    658,
+    659
+   ],
+   "ratio": "the second ratio system: its numbered normal series is § 420 (images 581-586, transcribed elsewhere); p. 620 names the two wider-treble ratios as 1 : 2 2/3 and 1 : 2,5. Every 'Ton der Normalreihe' below is a number in the § 420 series, NOT in § 455's.",
+   "read": "every figure and the one fraction on the page images",
+   "what_it_says": "All after the organ builder Haas, who gives Swiss lines; Töpfer adds the Weimar value and the nearest tone of the normal series [605]. For the Hauptwerk Haas scales these stops very wide, because from the 4-foot tone upward the pipes get double mouths ('doppelte Labien'), which adds fullness and strength [605]. Bordun 16 ft: square side of C1 (c-2) 76,3 Swiss lines, 'very near the 22nd tone of the normal series', = 117,8 Weimar lines [605]. Starkgedackt or Bordun 8 ft: the same scale; square side of C0 (c-1) 72,1 Weimar or 47 Swiss lines; from c0 (4 ft) up, double mouths as well [605]. Ordinary Gedackt 8 and 4 ft: square side of C0 very near the 38th tone: 39,9 Swiss, 61,2 Weimar lines [605]. Kleingedackt 4 ft: the same scale, i.e. tone 50 is the width of c0; but as it is usually of metal it is set by circumference or diameter: circumference 86,7 Swiss, 132,8 Weimar lines [605]. Cut-up for Gedackte of wide or middle scale: 'reichlich 1/3 der Labienbreite' (a full third of the mouth width) [605]. Making, after Haas: the large pipes 16 ft to 8 ft of fine red fir ('rothtannen'), with languids (Kerne), feet, caps (Vorschläge) and stoppers (Spünde) of oak; smaller pipes from 8 ft to 4 or 3 ft also get inserted lips of pear wood; higher up the pipes are wholly maple or pear; the smaller pipes are cut up 'etwas gewölbt' (somewhat arched), for the softer tone that form gives; stoppers of the larger pipes lined double with soft sheepskin; pipes sized inside twice with good glue; knots avoided, or knocked out and plugged, the plug covered inside with leather or parchment and outside with a plate; the tuning lids (Stimmdeckel) set at tuning so that half of them stands out above the pipe; the tone to have, with the needed distinctness, as much fullness, softness and strength as possible, since the gravity of the organ's tone rests on it [606]. Subbass 16 ft: Haas gives 83,8 Swiss lines for the square side of C1, an unusually wide scale that adds much to the pedal's fullness; Töpfer returns to it (§ 470) [606-607].",
+   "columns": [
+    "stop",
+    "note",
+    "dimension",
+    "swiss_lines",
+    "weimar_lines",
+    "tone_number_in_s420_series_as_printed"
+   ],
+   "rows": [
+    [
+     "Bordun 16 Fußton",
+     "c-2",
+     "square_side",
+     "76.3",
+     "117.8",
+     22
+    ],
+    [
+     "Starkgedackt oder Bordun 8 Fußton",
+     "c-1",
+     "square_side",
+     "47",
+     "72.1",
+     null
+    ],
+    [
+     "Gedackt 8 und 4 Fußton",
+     "c-1",
+     "square_side",
+     "39.9",
+     "61.2",
+     38
+    ],
+    [
+     "Kleingedackt 4 Fußton (metal)",
+     "c0",
+     "circumference",
+     "86.7",
+     "132.8",
+     50
+    ],
+    [
+     "Subbass 16 Fußton",
+     "c-2",
+     "square_side",
+     "83.8",
+     null,
+     null
+    ]
+   ],
+   "cutup_fractions": [
+    "1/3 of the mouth width, 'reichlich'"
+   ],
+   "misprints": [],
+   "unread": [],
+   "not_printed": [
+    "no tone number is printed for the Starkgedackt's C0 (same scale as the Bordun 16: 12 numbers on from 22 would be 34, not stated)",
+    "no Weimar value and no tone number for the Subbass's 83,8 Swiss lines"
+   ]
+  },
+  "s455": {
+   "title": "Vierter Abschnitt. Anwendung des Mensurverhältnisses 1 : 2,5, wenn keine gleiche Klangfarbe bedingt ist. §. 455 (pp. 620-624): Normalreihe für die Circumferenzen, Diameter und Quadratseiten der Pfeifen in weimarischen Linien",
+   "images": [
+    672,
+    673,
+    674,
+    675,
+    676
+   ],
+   "ratio": "printed '1 : 2,5' (heading and text, p. 620; again p. 625: '1 : 2,5, d. h., wenn der Querschnitt bis zur Unteroctave um das 2 1/2 fache anwächst, fallen die doppelten Dimensionen der Pfeifen auf die verminderte Duodecime' - the dimensions double in 18 semitones, 17 geometric means between)",
+   "read": "every figure on the page images (two crops per page)",
+   "what_it_says": "§ 253's Principal scale on this ratio, widened in the bass, is given as the normal scale and numbered like the earlier normal series; the normal tone is number 61 and 'has the same dimensions as in the earlier normal series, i.e. the 61st tone has the same width in all the normal tables' [620]. The table is in normal_series.s455. A larger number is a narrower pipe; the series has no note names: each stop's table says which number its C takes, and 12 numbers on is the octave above. The square side printed for number n is the diameter printed for n+3 (so the misprint at diameter 47 recurs at square side 44) [621-624, 625].",
+   "see": "normal_series.s455"
+  },
+  "s456": {
+   "title": "§. 456. Uebertragung der vorigen Normalreihen in Schweizerlinien (pp. 625-629)",
+   "images": [
+    677,
+    678,
+    679,
+    680,
+    681
+   ],
+   "what_it_says": "NOT transcribed: the same series in Swiss lines (number 61: circumference 55,4, diameter 17,6, square side 15,7; number 1: 558,0 / 177,6 / 158,3 by the text layer). The diameter of 61 is 17,624 Swiss lines (§ 399), doubled at the 'verminderte Duodecime' (18 semitones) [625, read on the image]. The Swiss values quoted in the stop sections below come from this table."
+  },
+  "s457": {
+   "title": "§. 457. Normalreihe für die Luftquantitäten, wenn die Stimmen nach dem Verhältnisse 1 : 2,5 mensurirt werden und die schwingenden Luftsäulen durchgängig eine gleiche Intensität behalten sollen (p. 630)",
+   "images": [
+    682
+   ],
+   "read": "every figure on the page image",
+   "what_it_says": "Air used per second in Weimar cubic inches (Cubikzoll); 12 columns headed '1. Octave' .. '12. Octave', 12 rows headed 'Halbe Töne' 1..12; no note names [630]. How the stop tables use it (found from the tables, not stated in one sentence by the book): the entry of column k, row s belongs to number 12*(k-2)+s of the § 455 series ON THE NORMAL SCALE, where number 13 is the 32-foot C (§ 461: C2 of § 253 has 14,29 Zoll diameter and 962 Cubikzoll = column 3 row 1), 25 the 16-foot C (548 = § 464's C1), 61 the 2-foot c (101). A stop's table computes the air of ONE pipe from its own cut-up and coefficient, and the other octaves then follow this series twelve entries apart (e.g. § 468: C1 is computed as 396, and 214, 122, 69, 40, 22 for the octaves above are row 9 of columns 5 to 9; the table's own entry in column 4 row 9 is 376, row 8 is 394). So the air column of a stop table is this series read at an offset, not at the stop's own tone number.",
+   "columns": [
+    "halbe_Töne",
+    "1. Octave",
+    "2. Octave",
+    "3. Octave",
+    "4. Octave",
+    "5. Octave",
+    "6. Octave",
+    "7. Octave",
+    "8. Octave",
+    "9. Octave",
+    "10. Octave",
+    "11. Octave",
+    "12. Octave"
+   ],
+   "rows": [
+    [
+     1,
+     "2969",
+     "1690",
+     "962",
+     "548",
+     "312",
+     "178",
+     "101",
+     "57",
+     "33",
+     "19",
+     "10",
+     "6"
+    ],
+    [
+     2,
+     "2833",
+     "1613",
+     "920",
+     "523",
+     "297",
+     "169",
+     "96",
+     "55",
+     "31",
+     "18",
+     "10",
+     "5"
+    ],
+    [
+     3,
+     "2703",
+     "1539",
+     "876",
+     "499",
+     "284",
+     "162",
+     "92",
+     "52",
+     "30",
+     "17",
+     "9",
+     "5"
+    ],
+    [
+     4,
+     "2579",
+     "1468",
+     "836",
+     "476",
+     "271",
+     "154",
+     "88",
+     "50",
+     "28",
+     "16",
+     "9",
+     "5"
+    ],
+    [
+     5,
+     "2461",
+     "1401",
+     "798",
+     "454",
+     "258",
+     "147",
+     "84",
+     "48",
+     "27",
+     "15",
+     "8",
+     "5"
+    ],
+    [
+     6,
+     "2348",
+     "1337",
+     "761",
+     "433",
+     "247",
+     "140",
+     "80",
+     "45",
+     "26",
+     "15",
+     "8",
+     "4"
+    ],
+    [
+     7,
+     "2240",
+     "1275",
+     "728",
+     "413",
+     "235",
+     "134",
+     "76",
+     "43",
+     "25",
+     "14",
+     "8",
+     "4"
+    ],
+    [
+     8,
+     "2138",
+     "1217",
+     "693",
+     "394",
+     "225",
+     "128",
+     "73",
+     "41",
+     "24",
+     "13",
+     "7",
+     "4"
+    ],
+    [
+     9,
+     "2039",
+     "1161",
+     "661",
+     "376",
+     "214",
+     "122",
+     "69",
+     "40",
+     "22",
+     "13",
+     "7",
+     "4"
+    ],
+    [
+     10,
+     "1946",
+     "1108",
+     "631",
+     "359",
+     "204",
+     "116",
+     "66",
+     "38",
+     "21",
+     "12",
+     "7",
+     "4"
+    ],
+    [
+     11,
+     "1857",
+     "1057",
+     "602",
+     "343",
+     "195",
+     "111",
+     "63",
+     "36",
+     "20",
+     "11",
+     "6",
+     "3"
+    ],
+    [
+     12,
+     "1772",
+     "1009",
+     "574",
+     "327",
+     "186",
+     "106",
+     "60",
+     "34",
+     "19",
+     "11",
+     "6",
+     "3"
+    ]
+   ],
+   "misprints": [],
+   "unread": []
+  },
+  "s458": {
+   "title": "§. 458 (pp. 630-631)",
+   "images": [
+    682,
+    683
+   ],
+   "read": "text layer only",
+   "what_it_says": "The languid distances of § 280 supposed that the air loses only 3 Grad of density from the bellows to the foot of the C2 pipe. Pipes from 16 ft that share a channel with others, on slider chests especially, do not get the supposed wind; with weaker wind in the foot the windway is too small. So the windway cannot be fixed for all cases: test with the wind gauge at a pipe foot on the chest and alter the windways, or, where less wind is to be feared (small pallets, a crowded chest), keep the cut-ups somewhat lower, so that the weaker tone does not also get a dull speech. This holds for all the normal tables of windways, these and the earlier ones [630-631]."
+  },
+  "s459": {
+   "title": "§. 459. Tabelle über die Abstände der Kerne von den Unterlabien, wenn die Pfeifen nach der Normaltabelle §. 457 Luftzufluß erhalten, in weimarischen Linien (p. 632)",
+   "images": [
+    684
+   ],
+   "read": "every figure on the page image (table printed sideways; rotated)",
+   "what_it_says": "Distance of the languid from the lower lip (the windway's width) in Weimar lines, 15 columns '1. Octave'..'15. Octave' by 12 rows 'Halbe Töne'; indexed like § 457 (column k row s = number 12*(k-2)+s on the normal scale: column 4 row 1 = 0,78 = § 464's C1, number 25). § 465 adds that the first six tones are missing from §§ 459 and 460 and gives them: 1,13 1,12 1,11 1,10 1,09 1,08 lines, micrometer 97 96 95 94 93 92 [639]. A stop table finds the windway of one pipe by proportion to the air (e.g. § 469: 312 : 300 = 0,70 : x) and the other octaves follow this series twelve entries apart.",
+   "columns": [
+    "halbe_Töne",
+    "1. Octave",
+    "2. Octave",
+    "3. Octave",
+    "4. Octave",
+    "5. Octave",
+    "6. Octave",
+    "7. Octave",
+    "8. Octave",
+    "9. Octave",
+    "10. Octave",
+    "11. Octave",
+    "12. Octave",
+    "13. Octave",
+    "14. Octave",
+    "15. Octave"
+   ],
+   "rows": [
+    [
+     1,
+     "1.07",
+     "0.96",
+     "0.87",
+     "0.78",
+     "0.70",
+     "0.63",
+     "0.57",
+     "0.51",
+     "0.46",
+     "0.41",
+     "0.37",
+     "0.34",
+     "0.30",
+     "0.27",
+     "0.24"
+    ],
+    [
+     2,
+     "1.06",
+     "0.95",
+     "0.86",
+     "0.77",
+     "0.69",
+     "0.62",
+     "0.56",
+     "0.51",
+     "0.46",
+     "0.41",
+     "0.37",
+     "0.33",
+     "0.30",
+     "0.27",
+     "0.24"
+    ],
+    [
+     3,
+     "1.05",
+     "0.95",
+     "0.85",
+     "0.77",
+     "0.69",
+     "0.62",
+     "0.56",
+     "0.50",
+     "0.45",
+     "0.41",
+     "0.37",
+     "0.33",
+     "0.30",
+     "0.27",
+     "0.24"
+    ],
+    [
+     4,
+     "1.04",
+     "0.94",
+     "0.84",
+     "0.76",
+     "0.68",
+     "0.61",
+     "0.55",
+     "0.50",
+     "0.45",
+     "0.40",
+     "0.36",
+     "0.33",
+     "0.29",
+     "0.26",
+     "0.24"
+    ],
+    [
+     5,
+     "1.03",
+     "0.93",
+     "0.84",
+     "0.75",
+     "0.68",
+     "0.61",
+     "0.55",
+     "0.49",
+     "0.44",
+     "0.40",
+     "0.36",
+     "0.32",
+     "0.29",
+     "0.26",
+     "0.24"
+    ],
+    [
+     6,
+     "1.02",
+     "0.92",
+     "0.83",
+     "0.75",
+     "0.67",
+     "0.60",
+     "0.54",
+     "0.49",
+     "0.44",
+     "0.40",
+     "0.36",
+     "0.32",
+     "0.29",
+     "0.26",
+     "0.24"
+    ],
+    [
+     7,
+     "1.02",
+     "0.91",
+     "0.82",
+     "0.74",
+     "0.66",
+     "0.60",
+     "0.54",
+     "0.49",
+     "0.44",
+     "0.39",
+     "0.35",
+     "0.32",
+     "0.29",
+     "0.26",
+     "0.23"
+    ],
+    [
+     8,
+     "1.01",
+     "0.91",
+     "0.81",
+     "0.73",
+     "0.66",
+     "0.59",
+     "0.54",
+     "0.48",
+     "0.43",
+     "0.39",
+     "0.35",
+     "0.31",
+     "0.28",
+     "0.26",
+     "0.23"
+    ],
+    [
+     9,
+     "1.00",
+     "0.90",
+     "0.81",
+     "0.73",
+     "0.65",
+     "0.59",
+     "0.53",
+     "0.48",
+     "0.43",
+     "0.39",
+     "0.35",
+     "0.31",
+     "0.28",
+     "0.25",
+     "0.23"
+    ],
+    [
+     10,
+     "0.99",
+     "0.89",
+     "0.80",
+     "0.72",
+     "0.65",
+     "0.48",
+     "0.53",
+     "0.47",
+     "0.42",
+     "0.38",
+     "0.34",
+     "0.31",
+     "0.28",
+     "0.25",
+     "0.23"
+    ],
+    [
+     11,
+     "0.98",
+     "0.88",
+     "0.79",
+     "0.71",
+     "0.64",
+     "0.58",
+     "0.52",
+     "0.47",
+     "0.42",
+     "0.38",
+     "0.34",
+     "0.31",
+     "0.28",
+     "0.25",
+     "0.23"
+    ],
+    [
+     12,
+     "0.97",
+     "0.87",
+     "0.79",
+     "0.71",
+     "0.64",
+     "0.57",
+     "0.52",
+     "0.46",
+     "0.42",
+     "0.38",
+     "0.34",
+     "0.30",
+     "0.27",
+     "0.25",
+     "0.23"
+    ]
+   ],
+   "before_the_table_per_s465": {
+    "lines": [
+     "1.13",
+     "1.12",
+     "1.11",
+     "1.10",
+     "1.09",
+     "1.08"
+    ],
+    "micrometer": [
+     97,
+     96,
+     95,
+     94,
+     93,
+     92
+    ]
+   },
+   "misprints": [
+    {
+     "entry": "6. Octave, half tone 10",
+     "printed": "0.48",
+     "the_series_gives": "0.58",
+     "by": "its neighbours 0,59 and 0,58; read on the page image, printed so"
+    }
+   ],
+   "unread": []
+  },
+  "s460": {
+   "title": "§. 460. Größe der Kernlücken nach dem Still'schen Mikrometer bestimmt (pp. 633-634)",
+   "images": [
+    685,
+    686
+   ],
+   "read": "every figure on the page image (table printed sideways; rotated)",
+   "what_it_says": "The same windways as numbers of Still's micrometer, same 15 x 12 layout and indexing as § 459; given only approximately 'because I wanted to give whole numbers only' [634].",
+   "columns": [
+    "halbe_Töne",
+    "1. Octave",
+    "2. Octave",
+    "3. Octave",
+    "4. Octave",
+    "5. Octave",
+    "6. Octave",
+    "7. Octave",
+    "8. Octave",
+    "9. Octave",
+    "10. Octave",
+    "11. Octave",
+    "12. Octave",
+    "13. Octave",
+    "14. Octave",
+    "15. Octave"
+   ],
+   "rows": [
+    [
+     1,
+     92,
+     82,
+     74,
+     67,
+     60,
+     54,
+     49,
+     44,
+     40,
+     35,
+     32,
+     29,
+     26,
+     23,
+     21
+    ],
+    [
+     2,
+     91,
+     81,
+     73,
+     66,
+     59,
+     53,
+     48,
+     44,
+     39,
+     35,
+     32,
+     28,
+     25,
+     23,
+     21
+    ],
+    [
+     3,
+     90,
+     81,
+     73,
+     66,
+     59,
+     53,
+     48,
+     43,
+     39,
+     35,
+     31,
+     28,
+     25,
+     22,
+     21
+    ],
+    [
+     4,
+     89,
+     80,
+     72,
+     65,
+     58,
+     52,
+     47,
+     43,
+     39,
+     34,
+     31,
+     28,
+     25,
+     22,
+     21
+    ],
+    [
+     5,
+     88,
+     80,
+     72,
+     64,
+     58,
+     52,
+     47,
+     42,
+     38,
+     34,
+     31,
+     27,
+     25,
+     22,
+     20
+    ],
+    [
+     6,
+     87,
+     79,
+     71,
+     64,
+     57,
+     51,
+     46,
+     42,
+     38,
+     34,
+     31,
+     27,
+     24,
+     22,
+     20
+    ],
+    [
+     7,
+     87,
+     78,
+     70,
+     63,
+     57,
+     51,
+     46,
+     42,
+     38,
+     33,
+     30,
+     27,
+     24,
+     22,
+     20
+    ],
+    [
+     8,
+     86,
+     78,
+     69,
+     63,
+     57,
+     51,
+     46,
+     41,
+     37,
+     33,
+     30,
+     27,
+     24,
+     22,
+     20
+    ],
+    [
+     9,
+     86,
+     77,
+     69,
+     62,
+     56,
+     50,
+     45,
+     41,
+     37,
+     33,
+     30,
+     26,
+     24,
+     21,
+     20
+    ],
+    [
+     10,
+     85,
+     76,
+     68,
+     62,
+     56,
+     50,
+     45,
+     41,
+     36,
+     33,
+     29,
+     26,
+     23,
+     21,
+     20
+    ],
+    [
+     11,
+     84,
+     75,
+     68,
+     61,
+     55,
+     50,
+     45,
+     40,
+     36,
+     32,
+     29,
+     26,
+     23,
+     21,
+     20
+    ],
+    [
+     12,
+     83,
+     74,
+     67,
+     61,
+     55,
+     49,
+     44,
+     40,
+     36,
+     32,
+     29,
+     26,
+     23,
+     21,
+     20
+    ]
+   ],
+   "misprints": [],
+   "unread": []
+  },
+  "s461": {
+   "title": "§. 461 (pp. 634-635): Größe der Pfeifenlöcher",
+   "images": [
+    686,
+    687
+   ],
+   "read": "text layer only (figures not checked on the image)",
+   "what_it_says": "For the holes in the chest § 303's table (made for 1 : sqrt 8) is kept, since no builder would buy a separate set of bits for each ratio; the stop tables therefore give a 'Bohrnummer' (bore number) of that set, a larger number being a smaller hole, 6 numbers to the octave in every table here. Check of the density: C2 of § 253, diameter 14,29 Zoll, air column 434 Zoll, n = 98,175, air 962; hole 24,93 lines: about 2 Grad lost at the hole; c5, diameter 4,25 lines, hole 2,66 lines: not quite 2 Grad; so the density in the feet hardly changes from C2 to c5 [634-635]."
+  },
+  "s462_463": {
+   "title": "§. 462. Erklärung der Mensurtafel XCVII; §. 463 (pp. 635-637)",
+   "images": [
+    687,
+    688,
+    689
+   ],
+   "read": "text layer only",
+   "what_it_says": "§ 462: plate XCVII draws the circumferences, diameters and square sides of the §§ 455-456 series (the text layer reads 'von Nummer 13'); it is like the two earlier scale plates [635]. § 463: the ratio 1 : 2,5 had, to Töpfer's knowledge, not yet been used for Principal stops; narrow octave stops, 2 ft above all, sound most unpleasant, which leads to this or a like ratio, the fullness growing upward (Wilke's advice to Schulze for St. Marien, Wismar; Dom Bédos's Doublette 2 ft) [635-636]. The caution: if, with moderately wide large Principals, the Octaves become very wide and the Mixtures take the Principals' scale as usual, the full organ loses freshness, clarity and brilliance and nears a Cornet tone, unless several strong reeds supply the brilliance; hence great masters (Dom Bédos already) scale Mixtur and Cymbel narrower than the wide Principal octaves: his Octave 2 ft c3 has 11,26 lines diameter (tone 81 of the § 388 series), his Mixtur c3 not quite 9 lines (between tones 86 and 87 there): at least 5 semitones apart [636-637]."
+  },
+  "s464": {
+   "title": "§. 464. Weite Principalmensur für das Manual (pp. 637-638)",
+   "images": [
+    689,
+    690
+   ],
+   "ratio": "1 : 2,5 (§ 455 series)",
+   "read": "table and fractions from the page image",
+   "what_it_says": "On this ratio one scale cannot serve manual and pedal alike (the manual would outdo the pedal in fullness; the ratio is meant to avoid over-wide manual basses and leave them to the pedal), so this wide Principal scale is given only from the 16-foot tone: C1 (c-2) takes the 25th tone, diameter exactly 9 Zoll (Swiss: circumference 221,5, diameter 70,5, square side 62,8). C1 is so moderate that it could pass for a middle Principal scale, but the width grows upward so that c5, about 1 1/3 Zoll long, has 4 1/4 lines diameter [637-638]. For a strong, vigorous speech the table gives every c. Cut-up heights are not tabulated: take 1/4 of the diameter for fullness, 2/9 of the diameter for sharpness (C1: 2 Zoll 3 Linien, or 2 Zoll). The mouth width of Principal stops is always supposed 1/4 of the circumference [638]. Weights in §§ 505-508. § 468 (p. 648) adds: this and the wide Bordun are the NARROWEST scales allowed for the Hauptmanual; where a full tone is wanted one may go half a tone wider (Dom Bédos's c1 2 ft: Principal 16 ft 27,96, Principal 8 ft 29,49, Prestant 4 ft 28,42, Doublette 2 ft 29,38 lines, all wider than this c1 of 27). § 473 (p. 661): the scale to prefer for small and middle organs of one or two manuals.",
+   "columns": [
+    "note",
+    "number",
+    "circumference",
+    "diameter",
+    "square_side",
+    "air",
+    "micrometer",
+    "windway",
+    "bore_number"
+   ],
+   "rows": [
+    [
+     "c5",
+     109,
+     "13.4",
+     "4.2",
+     "3.8",
+     "10",
+     32,
+     null,
+     61
+    ],
+    [
+     "c4",
+     97,
+     "21.2",
+     "6.7",
+     "6.0",
+     "19",
+     35,
+     "0.41",
+     55
+    ],
+    [
+     "c3",
+     85,
+     "33.7",
+     "10.7",
+     "9.6",
+     "33",
+     40,
+     "0.46",
+     49
+    ],
+    [
+     "c2",
+     73,
+     "53.4",
+     "17.0",
+     "15.0",
+     "57",
+     44,
+     "0.51",
+     43
+    ],
+    [
+     "c1",
+     61,
+     "84.8",
+     "27.0",
+     "24.0",
+     "101",
+     49,
+     "0.57",
+     37
+    ],
+    [
+     "c0",
+     49,
+     "134.6",
+     "42.9",
+     "38.2",
+     "178",
+     54,
+     "0.63",
+     31
+    ],
+    [
+     "c-1",
+     37,
+     "213.7",
+     "68.0",
+     "60.6",
+     "312",
+     60,
+     "0.70",
+     25
+    ],
+    [
+     "c-2",
+     25,
+     "339.3",
+     "108.0",
+     "96.2",
+     "548",
+     67,
+     "0.78",
+     19
+    ]
+   ],
+   "cutup_fractions": [
+    "1/4",
+    "2/9"
+   ],
+   "mouth_width": "1/4 of the circumference",
+   "misprints": [],
+   "unread": [],
+   "not_printed": [
+    "c5 windway in lines: only '0,' is printed, the decimals are missing on the page (micrometer 32 is printed; § 459 column 11 row 1 gives 0,37 for number 109)"
+   ]
+  },
+  "s465": {
+   "title": "§. 465. Mensur zu weiten Principalbässen (pp. 638-640)",
+   "images": [
+    690,
+    691,
+    692
+   ],
+   "ratio": "1 : 2,5 (§ 455 series)",
+   "read": "tables and fractions from the page image",
+   "what_it_says": "If the pedal is not to fall behind the manual in fullness, C2 32 ft (c-3) must have no less than 18 Zoll diameter: the 7th tone (Swiss: circumference 442,9, diameter 141, square side 125,6). It is the width for which § 204 found 1536 Cubikzoll; windway 1,13 line (§ 208) = micrometer 97; bore number 8, hole 31,4 lines. Cut-up at most 2/9 of the diameter (4 Zoll for C2); if the 32 ft does not stand alone on a chest, at first somewhat lower than 2/9 [639]. The six windways missing before §§ 459/460 are given here (see s459) [639]. Walls must be strong: wood thickness after Haas (table); tin thickness follows later; weights §§ 510-513 [640].",
+   "columns": [
+    "note",
+    "number",
+    "circumference",
+    "diameter",
+    "square_side",
+    "air",
+    "micrometer",
+    "windway",
+    "bore_number",
+    "hole_diameter"
+   ],
+   "rows": [
+    [
+     "c2",
+     67,
+     "67.3",
+     "21.4",
+     "19.1",
+     "92",
+     57,
+     "0.66",
+     38,
+     "7.8"
+    ],
+    [
+     "c1",
+     55,
+     "106.9",
+     "34.0",
+     "30.3",
+     "162",
+     63,
+     "0.74",
+     32,
+     "10.3"
+    ],
+    [
+     "c0",
+     43,
+     "169.6",
+     "54.0",
+     "48.1",
+     "284",
+     70,
+     "0.82",
+     26,
+     "13.6"
+    ],
+    [
+     "c-1",
+     31,
+     "269.3",
+     "85.7",
+     "76.4",
+     "499",
+     78,
+     "0.91",
+     20,
+     "18.0"
+    ],
+    [
+     "c-2",
+     19,
+     "427.5",
+     "136.1",
+     "121.2",
+     "876",
+     87,
+     "1.02",
+     14,
+     "23.8"
+    ],
+    [
+     "c-3",
+     7,
+     "678.6",
+     "216",
+     "192.4",
+     "1536",
+     97,
+     "1.13",
+     8,
+     "31.4"
+    ]
+   ],
+   "cutup_fractions": [
+    "2/9 (maximum)"
+   ],
+   "wood_thickness_after_Haas": {
+    "columns": [
+     "note",
+     "swiss_lines",
+     "weimar_lines"
+    ],
+    "rows": [
+     [
+      "c-3",
+      "24.5",
+      "37.5"
+     ],
+     [
+      "c-2",
+      "16.4",
+      "25.0"
+     ],
+     [
+      "c-1",
+      "11.4",
+      "17.0"
+     ],
+     [
+      "c0",
+      "9.0",
+      "13.8"
+     ],
+     [
+      "c1",
+      "6.0",
+      "9.2"
+     ],
+     [
+      "c2",
+      "4.1",
+      "6.2"
+     ],
+     [
+      "c3",
+      "3.0",
+      "4.6"
+     ]
+    ],
+    "as_a_geometric_series_printed": [
+     "37.5",
+     "26.5",
+     "18.7",
+     "13.2",
+     "9.3",
+     "6.5",
+     "4.6"
+    ],
+    "note": "'if the first and last are taken as ends of a geometric series the thicknesses between come out somewhat more exactly' [640]"
+   },
+   "misprints": [],
+   "unread": [],
+   "note": "C2's diameter is printed '216' without a decimal (series: 216,0)."
+  },
+  "s466": {
+   "title": "§. 466. Enge Principalmensur für das Manual (pp. 640-642)",
+   "images": [
+    692,
+    693,
+    694
+   ],
+   "ratio": "1 : 2,5 (§ 455 series)",
+   "read": "table and fractions from the page image",
+   "what_it_says": "A narrow Principal should speak lightly and promptly, singing and somewhat stringy ('etwas streichend'): c2 1 ft takes tone 76. Fit only for the secondary manuals, so given from the 8-foot tone only: C0 (c-1) = tone 40: circumference 190,4, diameter 60,6, square side 54 Weimar (Swiss 124,3 / 39,6 / 35,2) [640-641]. The table is for a vigorous voicing: n = 98 as usual for Principals, but the cut-up only 2/9 of the diameter, a higher one hindering the singing, stringy tone. If pleasantness matters more than strength, make the mouth only 1/4,5 of the circumference (C0: 190,4/4,5 = 42,3 lines), the cut-up height unchanged; the pipes then use less air as the windways are shorter [641-642]. Weights §§ 518-519. Recommended scale for the Acuta/Scharf (§ 477) and one of the Mixtur/Cymbel scales (§ 476).",
+   "columns": [
+    "note",
+    "number",
+    "circumference",
+    "diameter",
+    "square_side",
+    "cutup_height",
+    "air",
+    "micrometer",
+    "windway",
+    "bore_number"
+   ],
+   "rows": [
+    [
+     "c5",
+     112,
+     "11.9",
+     "3.8",
+     "3.4",
+     "0.8",
+     "8",
+     null,
+     null,
+     64
+    ],
+    [
+     "c4",
+     100,
+     "18.9",
+     "6.0",
+     "5.4",
+     "1.3",
+     "15",
+     34,
+     "0.40",
+     58
+    ],
+    [
+     "c3",
+     88,
+     "30.0",
+     "9.6",
+     "8.5",
+     "2.1",
+     "26",
+     38,
+     "0.45",
+     52
+    ],
+    [
+     "c2",
+     76,
+     "47.6",
+     "15.1",
+     "13.5",
+     "3.3",
+     "45",
+     42,
+     "0.50",
+     46
+    ],
+    [
+     "c1",
+     64,
+     "75.6",
+     "24.0",
+     "21.4",
+     "5.4",
+     "80",
+     47,
+     "0.55",
+     40
+    ],
+    [
+     "c0",
+     52,
+     "120.0",
+     "38.2",
+     "34.0",
+     "8.5",
+     "140",
+     52,
+     "0.61",
+     34
+    ],
+    [
+     "c-1",
+     40,
+     "190.4",
+     "60.6",
+     "54.0",
+     "13.5",
+     "247",
+     58,
+     "0.68",
+     28
+    ]
+   ],
+   "cutup_fractions": [
+    "2/9"
+   ],
+   "mouth_width": "1/4 of the circumference (1/4,5 for a gentler tone)",
+   "misprints": [],
+   "unread": [],
+   "not_printed": [
+    "c5: micrometer and windway cells are empty on the page"
+   ]
+  },
+  "s467": {
+   "title": "§. 467. Mensur des Geigenprincipals (pp. 642-643) -- not asked for, added because § 476 scales Mixtur and Cymbel by it",
+   "images": [
+    694,
+    695
+   ],
+   "ratio": "1 : 2,5 (§ 455 series)",
+   "read": "table and fractions from the page image",
+   "what_it_says": "Given again on 1 : 2,5, half a tone narrower than before, so that the three Principals (wide § 464, narrow § 466, Geigenprincipal) step by 3 semitones each: the c1 of the wide, the a1 of the narrow and the fis1 of the Geigenprincipal have the same circumference. From C1 16 ft (it can be made as Gambe or Fugara 16 ft for the Hauptwerk): C1 (c-2) = tone 31: circumference 22 Zoll 5,3 Linien, diameter 7 Zoll 1,7 Linie, square side 6 Zoll 4,4 Linien (Swiss 175,8 / 56,0 / 49,8). For a strong, sharp tone: air 343, windway 0,61, bore number 24. Mouth 1/4 of the circumference, cut-up 'nicht völlig 1/4 des Diameters' (not quite a quarter) [642]. Other narrow stops (Fugara, Viola di Gamba ...), usually 8 ft only, may be scaled by this or the earlier ratio indifferently [643]. Weights §§ 520-521.",
+   "columns": [
+    "note",
+    "number",
+    "circumference",
+    "diameter",
+    "square_side",
+    "air",
+    "micrometer",
+    "windway",
+    "bore_number"
+   ],
+   "rows": [
+    [
+     "c4",
+     103,
+     "16.8",
+     "5.4",
+     "4.8",
+     "11",
+     27,
+     "0.31",
+     60
+    ],
+    [
+     "c3",
+     91,
+     "26.7",
+     "8.5",
+     "7.6",
+     "20",
+     30,
+     "0.35",
+     54
+    ],
+    [
+     "c2",
+     79,
+     "42.4",
+     "13.5",
+     "12.0",
+     "36",
+     34,
+     "0.40",
+     48
+    ],
+    [
+     "c1",
+     67,
+     "67.3",
+     "21.4",
+     "19.1",
+     "63",
+     38,
+     "0.44",
+     42
+    ],
+    [
+     "c0",
+     55,
+     "106.9",
+     "34.0",
+     "30.3",
+     "111",
+     42,
+     "0.49",
+     36
+    ],
+    [
+     "c-1",
+     43,
+     "169.6",
+     "54.0",
+     "48.1",
+     "195",
+     47,
+     "0.55",
+     30
+    ],
+    [
+     "c-2",
+     31,
+     "269.3",
+     "85.7",
+     "76.4",
+     "343",
+     52,
+     "0.61",
+     24
+    ]
+   ],
+   "cutup_fractions": [
+    "not quite 1/4"
+   ],
+   "mouth_width": "1/4 of the circumference",
+   "misprints": [],
+   "unread": []
+  },
+  "s468": {
+   "title": "Von den gedeckten Stimmen. §. 468; Entwickelung der Mensur des weiten Bordun aus der Mensur des weiten Principals (pp. 643-648)",
+   "images": [
+    695,
+    696,
+    697,
+    698,
+    699,
+    700
+   ],
+   "ratio": "1 : 2,5 (§ 455 series)",
+   "read": "table and fractions from the page image",
+   "what_it_says": "Stopped stops are as a rule scaled narrower than open ones of equal fullness, but their cut-up is a larger part of the cross-section: open pipes seldom get more than 1/4 of the diameter as cut-up height, stopped ones (narrow ones above all) are cut up to nearly half the diameter. The advantage has been overused, so that stopped stops have fallen behind the open in strength; Töpfer derives the stopped scale from the open one of like character [643-644]. Principals give the greatest fullness with a singing tone when the cut-up's area is 1/4 of the cross-section; a stopped pipe's cut-up may be taken at least 1/3 of the cross-section, with narrow Gedackte even up to 2/5 [644]. Derivation: wide Principal C1 (§ 464): mouth 85,8 lines x height 27 = 2289,6 square lines; a square stopped pipe with mouth width B = its side and cut-up B/3 gives B*B = 6868,8, the side not quite 83 lines: so the wide Bordun is two whole tones narrower than the wide Principal: C1 (c-2) takes tone 29 (square side 82,5) [645]. Air: r = 366 (mean of § 145's trials on stopped pipes), air column 216 Zoll, cut-up 15,9 square Zoll: M = 396 Cubikzoll; n comes to 95,8 (§ 145's 102 is from stops with too much wind) [645-646]. Wood being supposed, the windway by double proportion: 82,5 : 290,9/4 = 0,75 : x and 454 : 396 = x : y, y = 0,576 line = micrometer 50; bore number 23, hole 15,6 lines [646]. The table serves Bordun and Gedackt in the 16 and 8 foot tone [646-647]. Kleingedackt 4 ft is as a rule of metal: take circumference and diameter from the series at the table's numbers (c0: tone 53, circumference 115,4, diameter 36,7); but the cut-ups must be somewhat higher and the windways somewhat wider than for wooden pipes of the same pitch, the mouths being narrower: c0 wood 32,7/3 = 10,9 high, area 356; divided by the round pipe's mouth 115,4/4 = 28,8 gives 12,8 lines, about 1 1/2 line higher. In general: stopped WOODEN pipes are cut up 1/3 of the square side, stopped METAL pipes 1/3 of the diameter [647]. These scales (wide Principal and wide Bordun) are the narrowest allowed for the Hauptmanual; half a tone wider is safe where a full tone is wanted. Dom Bédos gives the stopped c1 27,57 lines (wide) and 24,18 (narrow); this scale's metal c1 has only 23,1, half a tone narrower still [648]. No ears or beards are mentioned in this section (§ 469 says in passing that Gedackt pipes have side beards, 'Seitenbärte').",
+   "columns": [
+    "note",
+    "number",
+    "square_side",
+    "air",
+    "micrometer",
+    "windway",
+    "bore_number",
+    "hole_diameter"
+   ],
+   "rows": [
+    [
+     "c3",
+     89,
+     "8.2",
+     "22",
+     28,
+     "0.32",
+     53,
+     "3.9"
+    ],
+    [
+     "c2",
+     77,
+     "13.0",
+     "40",
+     32,
+     "0.37",
+     47,
+     "5.1"
+    ],
+    [
+     "c1",
+     65,
+     "20.6",
+     "69",
+     36,
+     "0.42",
+     41,
+     "6.8"
+    ],
+    [
+     "c0",
+     53,
+     "32.7",
+     "122",
+     41,
+     "0.47",
+     35,
+     "8.9"
+    ],
+    [
+     "c-1",
+     41,
+     "52.0",
+     "214",
+     45,
+     "0.53",
+     29,
+     "11.8"
+    ],
+    [
+     "c-2",
+     29,
+     "82.5",
+     "396",
+     50,
+     "0.58",
+     23,
+     "15.6"
+    ]
+   ],
+   "cutup_fractions": [
+    "1/3 of the square side (wood)",
+    "1/3 of the diameter (metal)"
+   ],
+   "mouth_width": "wood: the full square side; metal: 1/4 of the circumference",
+   "misprints": [],
+   "unread": []
+  },
+  "s469": {
+   "title": "§. 469. Mensur der Rohrflöte (pp. 648-651)",
+   "images": [
+    700,
+    701,
+    702,
+    703
+   ],
+   "ratio": "1 : 2,5 (§ 455 series)",
+   "read": "table and fractions from the page image",
+   "what_it_says": "A very good filling stop if scaled wide enough; excellent with narrow stops and reeds. The chimneys ('Röhrchen') can be used only from c0 (4-foot tone) upward; for lower notes they are useless. The pipes get side beards ('Seitenbärte') like Gedackt pipes; they may have single or double mouths (a double-mouthed trial pipe from Marcussen & Sohn, Apenrade, has a very good tone and a tuning ring) [648-649]. Scale: Dom Bédos's wide one, c1 2 ft near 27 lines = tone 61; so C0 (c-1) = tone 37: circumference 213,7, diameter 68. Cut-up 68/3 = 22,7 lines (1/3 of the diameter), mouth 213,7/4 (1/4 of the circumference), area 1213 square lines = 8,42 square Zoll [649]. Tone as the Gedackt's, only somewhat brighter for the chimneys, the more so the wider they are relative to the pipe; very narrow chimneys are hardly worth fitting. CHIMNEY after Dom Bédos: LENGTH half the length of the pipe; WIDTH 1/4 of the pipe's circumference ('zur Weite 1/4 des Umfanges der Pfeife'), so that the chimney's cross-section is to the pipe's as 1 : 16 [649]. r = 366 as for the Gedackte; air column for C0 106 Zoll: M = 300 Cubikzoll; windway 312 : 300 = 0,70 : x, x = 0,671 = micrometer 57; bore number 26, hole 13,6 lines [649-650]. The table serves the Rohrflöte 8 and 4 ft. At 16 ft half of it must be ordinary Gedackt pipes on this scale: C1 square side by tone 25 = 96 lines (8 Zoll), going on as Gedackt or Bordun up to H0 (square side 39,7); the other quantities by going one octave further back in the normal tables; so wide that it is seldom usable at 16 ft, but much to be recommended at 8 and 4 ft for the Hauptmanual, above all when the Principals 8 and 16 ft are not very wide [650-651]. § 470: this scale also serves a stopped 8 ft for the pedal beside the Subbass. § 479: the Cornett's largest rank is always a Rohrflöte on this section, not cut up very high, for a penetrating, horn-like tone.",
+   "columns": [
+    "note",
+    "number",
+    "circumference",
+    "diameter",
+    "cutup_height",
+    "air",
+    "micrometer",
+    "windway",
+    "bore_number"
+   ],
+   "rows": [
+    [
+     "c4",
+     97,
+     "21.2",
+     "6.7",
+     "2.2",
+     "18",
+     34,
+     "0.40",
+     56
+    ],
+    [
+     "c3",
+     85,
+     "33.7",
+     "10.7",
+     "3.6",
+     "31",
+     38,
+     "0.44",
+     50
+    ],
+    [
+     "c2",
+     73,
+     "53.4",
+     "17.0",
+     "5.7",
+     "55",
+     42,
+     "0.49",
+     44
+    ],
+    [
+     "c1",
+     61,
+     "84.8",
+     "27.0",
+     "9.0",
+     "96",
+     46,
+     "0.54",
+     38
+    ],
+    [
+     "c0",
+     49,
+     "134.6",
+     "42.9",
+     "14.3",
+     "169",
+     51,
+     "0.60",
+     32
+    ],
+    [
+     "c-1",
+     27,
+     "213.7",
+     "68.0",
+     "22.7",
+     "300",
+     57,
+     "0.67",
+     26
+    ]
+   ],
+   "cutup_fractions": [
+    "1/3 of the diameter"
+   ],
+   "mouth_width": "1/4 of the circumference",
+   "chimney": {
+    "length": "half the length of the pipe",
+    "width": "1/4 of the circumference of the pipe (as printed)",
+    "cross_section_ratio_printed": "1 : 16",
+    "from": "c0 (4-foot c) upward only"
+   },
+   "misprints": [
+    {
+     "row": "C0 (c-1)",
+     "column": "number",
+     "printed": 27,
+     "the_series_gives": 37,
+     "by": "the text ('der 37ste Ton'), the 12-step column and the row's own circumference 213,7 and diameter 68,0; read on the page image, printed 27"
+    }
+   ],
+   "unread": []
+  },
+  "s470": {
+   "title": "§. 470. Mensur des gedeckten Untersatzes und Subbasses (pp. 651-654)",
+   "images": [
+    703,
+    704,
+    705,
+    706
+   ],
+   "ratio": "1 : 2,5 (§ 455 series)",
+   "read": "tables and fractions from the page image; the wind reasoning from the text layer",
+   "what_it_says": "The Subbass is in every organ; the stopped 32 ft (Untersatz) is rare and rarely succeeds: Töpfer has met none that gave its true fundamental down to C2. After Haas the causes are (1) too thin wood and (2) the vibrating air stream not being held together enough at the lip, so that the pipe gives only its next partial, the twelfth [651]. Against (1): wood thickness after Haas (table). Against (2), the tone flying to the twelfth: box beards ('Kastenbärte') of a size suited to the cut-up, '1/2 bis 2/3 der Labienbreite' (half to two thirds of the mouth width); as such a stop is voiced from the high notes downward, the best size and form of the beards is easily found [652]. Scale: the NARROWEST still sufficient for a strong, full tone: C2 (c-3) = tone 11, square side 165 Weimar (107,7 Swiss). Cut-up 165/3 = 55 lines (1/3 of the square side), area 9075 square lines = 63 square Zoll; r = 366, double length of the air column 432 Zoll: M = 1110 Cubikzoll [652]. Windway: 2 Grad lost at the hole (§ 461), a third from bellows to wind chest; the Subbass 16 ft shares a channel with two to four other stops, so at least 4 Grad more: 7 Grad lost, 28 of the bellows' 35 Grad left on the chest; theoretical velocity 1389, with resistance factor 0,75 (rough wood) 1042 Zoll per second; windway area 1110/1042 = 1,0652 square Zoll = 153 square lines, over the mouth 165 lines = 0,93 line = micrometer 80; bore number 11, hole 27,4 lines [652-654]. Many organs have a narrower Subbass; only want of room justifies that, the cost being hardly higher [654]. A stopped 8 ft for the pedal can take the Rohrflöte's scale (§ 469); it gives the Subbass's deep tones the distinctness they need [654]. § 475: the Quinte 10 2/3 ft is always stopped and can use this scale.",
+   "columns": [
+    "note",
+    "number",
+    "square_side",
+    "cutup_height",
+    "air",
+    "micrometer",
+    "windway",
+    "bore_number",
+    "hole_diameter"
+   ],
+   "rows": [
+    [
+     "c0",
+     47,
+     "41.2",
+     "13.7",
+     "204",
+     58,
+     "0.68",
+     29,
+     "11.8"
+    ],
+    [
+     "c-1",
+     35,
+     "65.5",
+     "21.8",
+     "359",
+     64,
+     "0.75",
+     23,
+     "15.6"
+    ],
+    [
+     "c-2",
+     23,
+     "103.9",
+     "34.6",
+     "631",
+     72,
+     "0.84",
+     17,
+     "20.7"
+    ],
+    [
+     "c-3",
+     11,
+     "165.0",
+     "55.0",
+     "1110",
+     80,
+     "0.93",
+     11,
+     "27.4"
+    ]
+   ],
+   "cutup_fractions": [
+    "1/3 of the square side"
+   ],
+   "beards": "Kastenbärte (box beards), 1/2 to 2/3 of the mouth width",
+   "wood_thickness_after_Haas": {
+    "columns": [
+     "note",
+     "foot",
+     "swiss_lines",
+     "weimar_lines"
+    ],
+    "rows": [
+     [
+      "c-3",
+      "32",
+      "20.6",
+      "31.5"
+     ],
+     [
+      "c-2",
+      "16",
+      "15.6",
+      "24.0"
+     ],
+     [
+      "c-1",
+      "8",
+      "12.4",
+      "19.0"
+     ],
+     [
+      "c0",
+      "4",
+      "7.25",
+      "11.0"
+     ],
+     [
+      "c1",
+      "2",
+      "5.0",
+      "7.7"
+     ],
+     [
+      "c2",
+      "1",
+      "3.6",
+      "5.6"
+     ]
+    ]
+   },
+   "misprints": [],
+   "unread": []
+  },
+  "s471": {
+   "title": "§. 471. Mensur des sanften oder Stillgedackten, auch Lieblichgedackt genannt (pp. 655-656)",
+   "images": [
+    707,
+    708
+   ],
+   "ratio": "1 : 2,5 (§ 455 series)",
+   "read": "table and fraction from the page image",
+   "what_it_says": "Derived from the narrow Principal (§ 466) as § 468 derived the wide Bordun from the wide Principal: C1 16 ft (c-2) = tone 32, square side 73,5 lines. For so narrow a Gedackt the cut-up could well be somewhat higher than 1/3 of the square side, as most builders do; Töpfer prefers a weak, delicate tone and keeps the 1/3: height 24,5, area 1801 square lines = 12,5 square Zoll. r as before (366), double air column 218 Zoll: M = 310 Cubikzoll. Windway, ignoring the loss in the channel: 394 : 310 = 0,73 : x, x = 0,574 = micrometer 49; bore number 25, hole 14,3 lines. Table for the Stillgedackt 16 and 8 ft [655-656].",
+   "columns": [
+    "note",
+    "number",
+    "square_side",
+    "cutup_height",
+    "air",
+    "micrometer",
+    "windway",
+    "bore_number"
+   ],
+   "rows": [
+    [
+     "c3",
+     92,
+     "7.3",
+     "2.4",
+     "18",
+     28,
+     "0.33",
+     55
+    ],
+    [
+     "c2",
+     80,
+     "11.6",
+     "3.9",
+     "33",
+     31,
+     "0.37",
+     49
+    ],
+    [
+     "c1",
+     68,
+     "18.4",
+     "6.1",
+     "57",
+     35,
+     "0.41",
+     43
+    ],
+    [
+     "c0",
+     56,
+     "29.2",
+     "9.7",
+     "101",
+     40,
+     "0.46",
+     37
+    ],
+    [
+     "c-1",
+     44,
+     "47.3",
+     "15.8",
+     "178",
+     44,
+     "0.51",
+     31
+    ],
+    [
+     "c-2",
+     32,
+     "73.5",
+     "24.5",
+     "310",
+     49,
+     "0.57",
+     25
+    ]
+   ],
+   "cutup_fractions": [
+    "1/3 of the square side"
+   ],
+   "misprints": [],
+   "unread": [],
+   "note": "C0's square side 47,3 is the series' own (misprinted) value at number 44: see normal_series.s455.misprints."
+  },
+  "s472a": {
+   "title": "§. 472a. Mensur der Quintatön; Mensur der weiten Quintatön (pp. 656-660)",
+   "images": [
+    708,
+    709,
+    710,
+    711,
+    712
+   ],
+   "ratio": "1 : 2,5 (§ 455 series)",
+   "read": "table and fractions from the page image",
+   "what_it_says": "Scales differ widely among builders: some narrow, some as wide as the Bordun; Kützing only a whole tone narrower than the Principal (C1 106,58 lines = 118,67 Weimar, tone 22 or 23) [656]. Character: a sharp, lean tone in which the first partial, the twelfth, is clearly heard (hence the name). Sharpness can come from cross-section and cut-up or from the cut-up alone: builders who give Bordun and Quintatön one scale get the twelfth only by a LOW cut-up; but wide scale with low cut-up gives a strong, hard, unpleasant tone; a sharp, lean tone with a little of the twelfth wants a very narrow scale to sound well [657]. By § 468's reasoning the Quintatön can be 3 to 4 semitones narrower than Fugara or Viola di Gamba; since it also serves as a foundation stop, two scales are given [657-658]. Material: properly good metal or proof tin; of poor metal or wood the tone is softer, less piercing, but blends better; so circumference, diameter and square side are all given [658]. WIDE Quintatön: C1 (c-2) = tone 37: circumference 213,7, diameter 68,0, square side 60,6 (Swiss 139,5 / 44,4 / 39,6). § 146's trials give cut-up to cross-section as 1 : 0,33 (printed so), 'as with the Bordun pipes', r = 485, n = 124. Double air column 219 Zoll; cut-up area 213,7/4 x 68/3 = 1212 square lines = 8,42 square Zoll (mouth 1/4 of the circumference, height 1/3 of the diameter): M = 276 Cubikzoll; n = 127, higher than for Principals: that is why the stop is so piercing; for a weaker voicing keep the cut-up lower. Windway 312 : 276 = 0,70 : x, x = 0,619; bore number 26, hole 13,6 lines [658-659]. Use: on the Hauptwerk beside a wide Principal, or as the only foundation stop of a secondary division; as a solo stop or with soft stops prefer the narrow scale (§ 472b) [660]. Beards: § 472b says Quintatön pipes cannot be voiced at all without 'Winkelbärte' (angle beards).",
+   "columns": [
+    "note",
+    "number",
+    "circumference",
+    "diameter",
+    "square_side",
+    "air",
+    "micrometer",
+    "windway",
+    "bore_number"
+   ],
+   "rows": [
+    [
+     "c3",
+     97,
+     "21.2",
+     "6.7",
+     "6.0",
+     "16",
+     32,
+     "0.37",
+     56
+    ],
+    [
+     "c2",
+     85,
+     "33.7",
+     "10.7",
+     "9.6",
+     "28",
+     35,
+     "0.41",
+     50
+    ],
+    [
+     "c1",
+     73,
+     "53.4",
+     "17.0",
+     "15.0",
+     "50",
+     39,
+     "0.46",
+     44
+    ],
+    [
+     "c0",
+     61,
+     "84.8",
+     "27.0",
+     "24.0",
+     "88",
+     44,
+     "0.51",
+     null
+    ],
+    [
+     "c-1",
+     49,
+     "134.6",
+     "42.9",
+     "38.2",
+     "154",
+     48,
+     "0.56",
+     32
+    ],
+    [
+     "c-2",
+     37,
+     "213.7",
+     "68.0",
+     "60.6",
+     "276",
+     53,
+     "0.62",
+     26
+    ]
+   ],
+   "cutup_fractions": [
+    "1/3 of the diameter"
+   ],
+   "mouth_width": "1/4 of the circumference",
+   "beards": "Winkelbärte, indispensable (stated in § 472b for Quintatön pipes in general); no size given",
+   "misprints": [],
+   "unread": [
+    {
+     "row": "c0",
+     "column": "bore_number",
+     "note": "the first digit did not print (a faint trace), the second is 8: '?8'; the column's step of 6 (56 50 44 . 32 26) implies 38"
+    }
+   ]
+  },
+  "s472b": {
+   "title": "Enge Mensur zur Quintatön. §. 472b (pp. 660-661)",
+   "images": [
+    712,
+    713
+   ],
+   "ratio": "1 : 2,5 (§ 455 series)",
+   "read": "table and fractions from the page image",
+   "what_it_says": "Quintatön pipes cannot be voiced at all without angle beards ('Winkelbärte'), so the scale can be very narrow without the speech into the fundamental becoming unsure: C1 (c-2) = tone 41: circumference 183,2 Weimar (119,6 Swiss), diameter 58,3 (38,1). No square side: at this narrow scale the stop may be made of tin only. Cut-up area 183,2/4 x 58,3/3 = 888 square lines = 6,17 square Zoll (mouth 1/4 of the circumference, height 1/3 of the diameter); double air column 220 Zoll, r = 485: M = 202 Cubikzoll. Windway 258 : 202 = 0,68 : x, x = 0,532 line = 45 1/2 of the micrometer; bore number 30, hole 11,3 lines [660-661].",
+   "columns": [
+    "note",
+    "number",
+    "circumference",
+    "diameter",
+    "cutup_height",
+    "air",
+    "micrometer",
+    "windway",
+    "bore_number"
+   ],
+   "rows": [
+    [
+     "c3",
+     101,
+     "18.2",
+     "5.8",
+     "1.9",
+     "12",
+     26,
+     "0.31",
+     60
+    ],
+    [
+     "c2",
+     89,
+     "28.9",
+     "9.2",
+     "3.1",
+     "21",
+     30,
+     "0.35",
+     54
+    ],
+    [
+     "c1",
+     77,
+     "45.8",
+     "14.6",
+     "4.9",
+     "38",
+     33,
+     "0.39",
+     48
+    ],
+    [
+     "c0",
+     65,
+     "72.7",
+     "23.1",
+     "7.7",
+     "66",
+     37,
+     "0.43",
+     42
+    ],
+    [
+     "c-1",
+     53,
+     "115.4",
+     "36.7",
+     "12.2",
+     "116",
+     41,
+     "0.48",
+     36
+    ],
+    [
+     "c-2",
+     41,
+     "183.2",
+     "58.3",
+     "19.4",
+     "202",
+     45,
+     "0.53",
+     30
+    ]
+   ],
+   "cutup_fractions": [
+    "1/3 of the diameter"
+   ],
+   "mouth_width": "1/4 of the circumference",
+   "beards": "Winkelbärte (angle beards), indispensable; no size given",
+   "misprints": [],
+   "unread": []
+  },
+  "s473": {
+   "title": "§. 473 (pp. 661-663): weitere Principalmensur nach Haas -- not asked for, added because § 476 refers to it",
+   "images": [
+    713,
+    714,
+    715
+   ],
+   "ratio": "1 : 2,5 (§ 455 series)",
+   "read": "table and fractions from the page image",
+   "what_it_says": "The 1 : 2,5 scales so far depend on one another; if one is widened or narrowed, change all alike (e.g. by half a tone) [661]. For large organs and churches wanting a very full, imposing tone, a wider Principal after Haas: he gives C1's circumference 283,1 Swiss lines (nearest tone 19) but scales on 1 : 2 2/3; taking tone 22 for C1 (c-2) the two scales meet in the one-foot octave: circumference 380,8 Weimar (248,6 Swiss), diameter 121,2 (79,1), square side 108,0 (70,5). Cut-up area to cross-section as 2 : 9: height 2 x 121,2 / 9 = 26,93; mouth 380,8/4 = 95,2; r = 500, air column 213 Zoll: M = 610; windway 631 : 610 = 0,80 : x = 0,773; bore number 18, hole 19,8; n = 87, a moderate strength [662-663]. Weights §§ 514-517; matching pedal Principals in § 429 or § 465.",
+   "columns": [
+    "note",
+    "number",
+    "circumference",
+    "diameter",
+    "square_side",
+    "cutup_height",
+    "air",
+    "micrometer",
+    "windway",
+    "bore_number"
+   ],
+   "rows": [
+    [
+     "c5",
+     106,
+     "15.0",
+     "4.8",
+     "4.2",
+     "0.9",
+     "11",
+     32,
+     "0.37",
+     60
+    ],
+    [
+     "c4",
+     94,
+     "23.8",
+     "7.6",
+     "6.7",
+     "1.7",
+     "20",
+     35,
+     "0.41",
+     54
+    ],
+    [
+     "c3",
+     82,
+     "37.8",
+     "12.0",
+     "10.7",
+     "2.7",
+     "36",
+     39,
+     "0.46",
+     48
+    ],
+    [
+     "c2",
+     70,
+     "60.0",
+     "19.1",
+     "17.0",
+     "4.2",
+     "63",
+     44,
+     "0.51",
+     42
+    ],
+    [
+     "c1",
+     58,
+     "95.2",
+     "30.3",
+     "27.0",
+     "6.7",
+     "111",
+     48,
+     "0.56",
+     36
+    ],
+    [
+     "c0",
+     46,
+     "151",
+     "48.1",
+     "42.9",
+     "10.7",
+     "195",
+     53,
+     "0.62",
+     30
+    ],
+    [
+     "c-1",
+     34,
+     "240",
+     "76.4",
+     "68.0",
+     "17.0",
+     "343",
+     59,
+     "0.69",
+     24
+    ],
+    [
+     "c-2",
+     22,
+     "381",
+     "121",
+     "108",
+     "26.9",
+     "610",
+     66,
+     "0.77",
+     18
+    ]
+   ],
+   "cutup_fractions": [
+    "2/9"
+   ],
+   "mouth_width": "1/4 of the circumference",
+   "misprints": [],
+   "unread": [],
+   "note": "The three lowest rows are printed rounded (151, 240, 381, 121, 108) where the series has 151,1 239,9 380,8 121,2 108,0; c0's windway is printed 'C,62' (a C for the 0)."
+  },
+  "s475": {
+   "title": "§. 474; §. 475. Quinten und Terzenstimmen (pp. 663-666)",
+   "images": [
+    715,
+    716,
+    717,
+    718
+   ],
+   "ratio": "1 : 2,5 (§ 455 series)",
+   "read": "table and fractions from the page image",
+   "what_it_says": "§ 474: the ratio suits flutes too; they have a small compass, so follow §§ 441, 443, 444, 445; rule for carrying a scale to another ratio: keep the width (nearly) unchanged in the region where melody is played [663-664]. § 475: the wide scale these stops need makes them hard to place in the bass, so 1 : 2,5 suits them: moderate in the bass, yet wide in the treble as the fifth-tone's fullness wants. Quint stops are made from 10 2/3 foot to 1 1/3 foot; the first always STOPPED (use the Subbass's scale, § 470); the Quinte 5 1/3 ft is often made as Gedackt or Flute too, very suitably (its scale in § 441); the open Quints are given from G0 5 1/3 ft (g-1) so the builder may choose among the three ways [664]. Width of G0: the TEXT says 'den 26ten Ton der Normalreihe', circumference 326,5 Weimar (213,1 Swiss), diameter 103,9 (67,8) -- but the calculation and the TABLE use number 38 (see misprints). Mouth 1/4 of the circumference. Air column 69 Zoll; for a moderate strength n = 70, for the fullness r = 443. Cut-up, because of the wide scale, only 1/5 of the diameter. M = 70 x 5,5 squared / sqrt 69 = 255 Cubikzoll (5,5 Zoll diameter). Windway 297 : 255 = 0,69 : x = 0,59; bore number 27, hole 12,9 lines [664-665]. Compared with the 1 : sqrt 8 Principal of § 173: its G0 has 4 Zoll 8,4 Linien diameter, 'a good 3 semitones narrower' than the G0 of the Quinte 5 1/3 ft; its g5 has 2,5 lines, 11 semitones narrower than the g5 of the Quinte or Terz: so these stops must sound very different from the Principals in fullness [665-666]. The table serves 'Quinte oder Terz' alike (p. 666) and, by § 478, the Sesquialter, Tertian and Rauschquinte; a rank's pipes are found by their sounding pitch (number = 38 + semitones above G0).",
+   "columns": [
+    "note",
+    "number",
+    "circumference",
+    "diameter",
+    "cutup_height",
+    "air",
+    "micrometer",
+    "windway",
+    "bore_number"
+   ],
+   "rows": [
+    [
+     "g5",
+     110,
+     "12.8",
+     "4.1",
+     "0.8",
+     "8",
+     27,
+     "0.31",
+     63
+    ],
+    [
+     "g4",
+     98,
+     "20.4",
+     "6.5",
+     "1.3",
+     "15",
+     30,
+     "0.35",
+     57
+    ],
+    [
+     "g3",
+     86,
+     "32.4",
+     "10.3",
+     "2.1",
+     "27",
+     33,
+     "0.39",
+     51
+    ],
+    [
+     "g2",
+     74,
+     "51.4",
+     "16.4",
+     "3.3",
+     "48",
+     37,
+     "0.43",
+     45
+    ],
+    [
+     "g1",
+     62,
+     "81.6",
+     "26.0",
+     "5.2",
+     "84",
+     41,
+     "0.48",
+     39
+    ],
+    [
+     "g0",
+     50,
+     "129.6",
+     "41.2",
+     "8.2",
+     "147",
+     46,
+     "0.54",
+     33
+    ],
+    [
+     "g-1",
+     38,
+     "205.7",
+     "65.5",
+     "13.1",
+     "255",
+     51,
+     "0.59",
+     27
+    ]
+   ],
+   "cutup_fractions": [
+    "1/5 of the diameter"
+   ],
+   "mouth_width": "1/4 of the circumference",
+   "misprints": [
+    {
+     "where": "text p. 664",
+     "printed": "G0 takes 'den 26ten Ton', circumference 326,5 (Swiss 213,1), diameter 103,9 (Swiss 67,8)",
+     "the_table_gives": "G0 = number 38, circumference 205,7, diameter 65,5",
+     "by": "the calculation on p. 665 (diameter 5,5 Zoll = 66 lines, cut-up 13,1 = 65,5/5), the comparison on p. 666 (Principal's G0 of 56,4 lines 'a good 3 semitones narrower'), and § 479 p. 678 ('das c1 der Quinten und Terzenstimmen nach dem 55ten Ton' = 38 + 17). Number 26 is exactly an octave wider (the 10 2/3-foot G); both readings are on the page images. Not resolved here: the table is taken as the scale."
+    }
+   ],
+   "unread": []
+  },
+  "s476": {
+   "title": "Gemischte Stimmen. §. 476 (pp. 666-671): Mixtur und Cymbel",
+   "images": [
+    718,
+    719,
+    720,
+    721,
+    722,
+    723
+   ],
+   "ratio": "1 : 2,5 (§ 455 series), each rank taken from a Principal table by its sounding pitch",
+   "read": "the compositions from the page image (enlarged); the reasoning and hole sizes from the text layer, the sums checked",
+   "what_it_says": "Mixed stops are several small stops gathered into one; they give the organ brilliance and piercing strength. Pitch has its limit (the top notes of the 2-ft Octave), so ranks that have become too small stop and larger ones enter: the 'Repetiren'; Dom Bédos shows it rightly on his plate XC, to which Töpfer refers [666]. Mixtures give brilliance only if of moderately wide scale; giving them the Principal scale is right only if the Principals are moderate and do not grow fuller upward. He would scale them on 1 : sqrt 8 but for the room on the toe board: several pipes per note stand together, so 1 : 2,5 is the fittest ratio, the largest pipes being narrower [666-667]. After Dom Bédos Mixtur and Cymbel could be 3 1/2 to 4 whole tones narrower than the wide Principal; Töpfer prefers to give EACH its own scale, 3 semitones apart, so that unisons standing side by side differ in scale: unisons of unlike timbre support each other; like-scaled unisons 'schwirren' and cannot be tuned clean, on slider chests above all [667-668]. Hence no single scale; three are offered: (1) the ordinary wide Principal (§ 464), (2) the narrow Principal (§ 466), (3) the Geigenprincipal (§ 467). Proposals: very large organs whose Hauptwerk Principals and Octaves follow § 473: Mixtur and Cymbel on the wide (§ 464) and narrow (§ 466) Principal scales. Middle and small organs with Principals on § 464: the narrow Principal (§ 466) and the Geigenprincipal (§ 467) scales; no fear of shrillness, since the Geigenprincipal widens so on 1 : 2,5 that its top pipes come near § 174's wide Principal (§ 467's c4 has 16,8 lines circumference, § 174's c4 17,8: only a whole tone apart) [668]. Mixed stops should not go beyond 2-foot pipe length, so the scale is given from that pitch only; then by plate XC the Mixtur is at most five ranks and the Cymbel seven [669]. Fewer ranks: a four-rank Mixtur drops the largest rank; a three-rank one drops the first and second, leaving c2 g2 c3 on key C0, 'u. s. w.' A Cymbel of six, five or four ranks drops the first, the first and second, or the first three of the largest ranks [669-670]. All pipe quantities are in the earlier tables; only the holes for the choirs remain: Cymbel on § 464, key C0: 101+73+57+41+33+24+19 = 348 Cubikzoll; bore number 24 (14,9 lines) loses at least 2 Grad, harmful to tuning: better two sliders side by side, each bored with that number. Key c0: 73+57+41+33+24+19+13 = 260: bore number 27 (12,9 lines). On the narrow Principal (§ 466), key C0: 80+57+45+33+26+19+15 = 275: number 26 (13,6 lines). Likewise for the Geigenprincipal scale [670-671]. (The air of the fifth ranks in these sums, 73, 41, 24 ..., is the Principal table's series read at g.)",
+   "key_names": "keys and tones as printed, in this file's octave numbers: C0 -> c-1 (8-foot C, lowest key), c0 = 4-foot c, c1 = 2-foot c ...; the tones are SOUNDING pitches of the ranks (c1 = the 2-foot pipe), so on key C0 the rank c1 is a 2-foot rank",
+   "compositions": {
+    "Mixtur_5fach": {
+     "source": "'Zusammensetzung der fünffachen Mixtur nach den auf Tafel XC enthaltenen Reihen' [669]",
+     "rows": [
+      {
+       "from_key": "c-1",
+       "printed_key": "C0",
+       "tones": [
+        "c1",
+        "g1",
+        "c2",
+        "g2",
+        "c3"
+       ],
+       "runs_to": "e0",
+       "printed": "geht in dieser Mischung fort bis e0"
+      },
+      {
+       "from_key": "f0",
+       "printed_key": "f0",
+       "tones": [
+        "f1",
+        "c2",
+        "f2",
+        "c3",
+        "f3"
+       ],
+       "runs_to": "e1",
+       "printed": "geht bis e1"
+      },
+      {
+       "from_key": "f1",
+       "printed_key": "f1",
+       "tones": [
+        "f1",
+        "c2",
+        "f2",
+        "c3",
+        "f3"
+       ],
+       "runs_to": "f3",
+       "printed": "geht durch bis f3"
+      }
+     ],
+     "breaks": "at f0 and at f1 every rank falls back an octave (relative to the key: 2, 1 1/3, 1, 2/3, 1/2 ft on C0-e0; 4, 2 2/3, 2, 1 1/3, 1 ft on f0-e1; 8, 5 1/3, 4, 2 2/3, 2 ft from f1) -- the foot lengths are my reading of the printed tones, not printed",
+     "compass_printed": "C0 to f3"
+    },
+    "Cymbel_7fach": {
+     "source": "'Zusammensetzung der siebenfachen Cymbel nach den auf Tafel XC enthaltenen Reihen' [669]",
+     "rows": [
+      {
+       "from_key": "c-1",
+       "printed_key": "C0",
+       "tones": [
+        "c1",
+        "g1",
+        "c2",
+        "g2",
+        "c3",
+        "g3",
+        "c4"
+       ],
+       "runs_to": "h-1",
+       "printed": "geht bis H0"
+      },
+      {
+       "from_key": "c0",
+       "tones": [
+        "g1",
+        "c2",
+        "g2",
+        "c3",
+        "g3",
+        "c4",
+        "g4"
+       ],
+       "runs_to": "e0"
+      },
+      {
+       "from_key": "f0",
+       "tones": [
+        "f1",
+        "c2",
+        "f2",
+        "c3",
+        "f3",
+        "c4",
+        "f4"
+       ],
+       "runs_to": "h0"
+      },
+      {
+       "from_key": "c1",
+       "tones": [
+        "g1",
+        "c2",
+        "g2",
+        "c3",
+        "g3",
+        "c4",
+        "g4"
+       ],
+       "runs_to": "e1"
+      },
+      {
+       "from_key": "f1",
+       "tones": [
+        "f1",
+        "c2",
+        "f2",
+        "c3",
+        "f3",
+        "c4",
+        "f4"
+       ],
+       "runs_to": "h1"
+      },
+      {
+       "from_key": "c2",
+       "tones": [
+        "g1",
+        "c2",
+        "g2",
+        "c3",
+        "g3",
+        "c4",
+        "g4"
+       ],
+       "runs_to": "e2"
+      },
+      {
+       "from_key": "f2",
+       "tones": [
+        "f1",
+        "c2",
+        "f2",
+        "c3",
+        "f3",
+        "c4",
+        "f4"
+       ],
+       "runs_to": "f3"
+      }
+     ],
+     "breaks": "a break at every c and every f from c0: the ranks fall back by a fourth at c0, c1, c2 and by a fifth at f0, f1, f2, so that each half octave sounds the same seven pipes g1..g4 or f1..f4",
+     "compass_printed": "C0 to f3"
+    }
+   },
+   "scales": {
+    "each_rank": "takes its pipe from the chosen Principal table/series by sounding pitch: number = the table's number for c1 plus the semitones the pipe sounds above c1 (c1 = 61 on § 464, 64 on § 466, 67 on § 467; an octave higher is 12 numbers more, i.e. narrower). All ranks of one stop share one scale; Mixtur and Cymbel take different scales, 3 semitones apart.",
+    "large_organs_with_s473_principals": {
+     "Mixtur and Cymbel": "§ 464 (wide Principal) and § 466 (narrow Principal) -- which stop takes which is not said"
+    },
+    "middle_and_small_organs_with_s464_principals": {
+     "Mixtur and Cymbel": "§ 466 (narrow Principal) and § 467 (Geigenprincipal) -- which stop takes which is not said"
+    }
+   },
+   "hole_sizes_for_the_choirs": [
+    {
+     "stop": "Cymbel 7fach on § 464",
+     "key": "c-1",
+     "air_sum": "101+73+57+41+33+24+19 = 348",
+     "bore_number": 24,
+     "hole_diameter": "14.9",
+     "note": "better two sliders, each bored 24"
+    },
+    {
+     "stop": "Cymbel 7fach on § 464",
+     "key": "c0",
+     "air_sum": "73+57+41+33+24+19+13 = 260",
+     "bore_number": 27,
+     "hole_diameter": "12.9"
+    },
+    {
+     "stop": "Cymbel 7fach on § 466",
+     "key": "c-1",
+     "air_sum": "80+57+45+33+26+19+15 = 275",
+     "bore_number": 26,
+     "hole_diameter": "13.6"
+    }
+   ],
+   "misprints": [
+    {
+     "where": "Mixtur, key C0, fifth tone, and Cymbel, key c2, fifth tone",
+     "printed": "the superscript 3 is a battered sort that looks like an 8 ('c8', 'g8')",
+     "read_as": "c3, g3",
+     "by": "the sequence, and the text's own 'c2 g2 und c3' for the three-rank Mixtur"
+    }
+   ],
+   "unread": [],
+   "not_checked_on_image": [
+    "the hole-size sums and bore numbers on pp. 670-671 (text layer; the three sums add up)"
+   ]
+  },
+  "s477": {
+   "title": "§. 477. Zusammensetzung und Mensur der Acuta (Scharf) (pp. 671-673)",
+   "images": [
+    723,
+    724,
+    725
+   ],
+   "ratio": "1 : 2,5 (§ 455 series): the narrow Principal scale, § 466",
+   "read": "the compositions from the page image (enlarged); the rest from the text layer",
+   "what_it_says": "Always placed on the secondary divisions, being of narrow scale. Some builders give it a tierce rank to set it off from Mixtur and Cymbel. If a Cornett stands on the same chest, the two tierce ranks must stay an octave apart; easy, since the tierce rank need not keep one foot-pitch throughout. The size of the tierce rank depends on the Cornett's, so two mixings are given [671]. (1) Cornett at 16 ft: the Acuta's tierce rank may be 1 3/5 foot throughout, or at least from the second octave [671-672]. (2) Cornett at 8 ft beginning at c1 [672]. A five-rank Acuta is given too. Scale: 'Als eine passende Mensur ist die enge Principalmensur zu empfehlen' (§ 466); the holes for the choirs as before [673].",
+   "compositions": {
+    "Acuta_6fach_with_Cornett_16ft": {
+     "rows": [
+      {
+       "from_key": "c-1",
+       "printed_key": "C0",
+       "tones": [
+        "c1",
+        "g1",
+        "c2",
+        "e2",
+        "g2",
+        "c3"
+       ],
+       "runs_to": "e0"
+      },
+      {
+       "from_key": "f0",
+       "tones": [
+        "f1",
+        "c2",
+        "f2",
+        "a2",
+        "c3",
+        "f3"
+       ],
+       "runs_to": "e1"
+      },
+      {
+       "from_key": "f1",
+       "tones": [
+        "f1",
+        "c2",
+        "f2",
+        "c3",
+        "f3",
+        "a3"
+       ],
+       "runs_to": "f3"
+      }
+     ],
+     "note": "as printed the tierce is e2 on key C0 (1 3/5 ft), a2 on f0 (3 1/5 ft relative to the key), a3 on f1 (3 1/5 ft): the other ranks break back an octave at f0 and again at f1 while the tierce breaks only at f0 -- foot lengths are my reading"
+    },
+    "Acuta_7fach_with_Cornett_8ft_from_c1": {
+     "rows": [
+      {
+       "from_key": "c-1",
+       "printed_key": "C0",
+       "tones": [
+        "g1",
+        "c2",
+        "e2",
+        "g2",
+        "c3",
+        "g3",
+        "c4"
+       ],
+       "runs_to": "f-1",
+       "printed": "geht bis F0"
+      },
+      {
+       "from_key": "fs-1",
+       "printed_key": "Fis0",
+       "tones": [
+        "fs1",
+        "cs2",
+        "fs2",
+        "as2",
+        "cs3",
+        "fs3",
+        "cs4"
+       ],
+       "runs_to": "h-1",
+       "printed": "geht bis H0"
+      },
+      {
+       "from_key": "c0",
+       "tones": [
+        "g1",
+        "c2",
+        "e2",
+        "g2",
+        "c3",
+        "g3",
+        "c4"
+       ],
+       "runs_to": "f0"
+      },
+      {
+       "from_key": "fs0",
+       "tones": [
+        "fs1",
+        "cs2",
+        "fs2",
+        "as2",
+        "cs3",
+        "fs3",
+        "cs4"
+       ],
+       "runs_to": "h0"
+      },
+      {
+       "from_key": "c1",
+       "tones": [
+        "g1",
+        "c2",
+        "e2",
+        "g2",
+        "c3",
+        "g3",
+        "c4"
+       ],
+       "runs_to": "f1"
+      },
+      {
+       "from_key": "fs1",
+       "tones": [
+        "fs1",
+        "cs2",
+        "fs2",
+        "as2",
+        "cs3",
+        "fs3",
+        "cs4"
+       ],
+       "runs_to": "h1"
+      },
+      {
+       "from_key": "c2",
+       "tones": [
+        "c2",
+        "g2",
+        "c3",
+        "e3",
+        "g3",
+        "c4",
+        "g4"
+       ],
+       "runs_to": null,
+       "printed": "geht durch, jedoch ohne die kleinste Reihe, welche früher aufhören kann (runs through, but without the smallest rank, which may stop earlier)"
+      }
+     ],
+     "note": "'as' = the printed 'ais' (A sharp), 'fs' = fis, 'cs' = cis. The same seven pipes serve c-f and fis-h of each of the three lower octaves."
+    },
+    "Acuta_5fach": {
+     "rows": [
+      {
+       "from_key": "c-1",
+       "printed_key": "C0",
+       "tones": [
+        "g1",
+        "c2",
+        "g2",
+        "c3",
+        "e3"
+       ],
+       "runs_to": null
+      },
+      {
+       "from_key": "fs0",
+       "tones": [
+        "cs2",
+        "fs2",
+        "cs3",
+        "fs3",
+        "as3"
+       ],
+       "runs_to": null
+      },
+      {
+       "from_key": "fs1",
+       "tones": [
+        "cs2",
+        "fs2",
+        "cs3",
+        "fs3",
+        "as3"
+       ],
+       "runs_to": null,
+       "printed": "cs2 fs cs3 fs ais3 geht durch"
+      }
+     ],
+     "note": "no 'runs to' is printed for the first two rows: each holds until the next row's key"
+    }
+   },
+   "scales": {
+    "all_ranks": "§ 466, narrow Principal, by sounding pitch"
+   },
+   "misprints": [
+    {
+     "where": "7-rank Acuta, key fis1",
+     "printed": "ois2",
+     "read_as": "ais2",
+     "by": "the identical rows on Fis0 and fis0"
+    },
+    {
+     "where": "5-rank Acuta, key fis1",
+     "printed": "'fs' twice without octave marks",
+     "read_as": "fs2 and fs3",
+     "by": "the row above; an assumption"
+    }
+   ],
+   "unread": []
+  },
+  "s478": {
+   "title": "§. 478. Zusammensetzungen und Mensuren des Sesquialter, Tertian und der Quarte oder Rauschquinte (pp. 673-674) -- not asked for, added as compound stops",
+   "images": [
+    725,
+    726
+   ],
+   "ratio": "1 : 2,5: the Quint and Terz scale of § 475",
+   "read": "foot lengths from the page image; air sums from the text layer",
+   "what_it_says": "These three are only two single stops drawn together; none repeats like Mixtur or Cymbel; only the Tertian is hard to carry through and may repeat from f2, in the same composition [673]. SESQUIALTER: two ranks, the lower 2 2/3 ft, the higher 1 3/5 ft (Quinte and Terz reinforcing the 8-foot tone); scale wide, that of § 475; if two such wide pipes cannot stand in the lowest notes, or the tierce would stand out, let the tierce rank begin at the second octave; with the tierce from C0 both pipes use 243 Cubikzoll: smallest hole number 28, 12,4 lines [673]. TERTIAN: a Quint and a Terz rank in the reverse order, forming a minor third on every note; same scale as the Sesquialter; printed: 'Die größere Reihe hat den 1 1/3 Fußton und die kleinere den 1 ?/? Fußton' (see unread); both pipes on C0 use 180 Cubikzoll, bored with number 31 [673-674]. QUARTE or RAUSCHQUINTE: two ranks, 2 2/3 ft and 2 ft (Quinte 2 2/3 and Octave 2); Dom Bédos has two very different 2-ft scales, the Doublette for the Principals and Mixtures and a wider one for the Quint and Terz stops (jeu de tierce); on that principle BOTH ranks take the wide scale of § 475; on C0 147 + 116 = 263 Cubikzoll, bored with number 27 [674].",
+   "compositions": {
+    "Sesquialter": {
+     "ranks_ft": [
+      "2 2/3",
+      "1 3/5"
+     ],
+     "repeats": "none"
+    },
+    "Tertian": {
+     "ranks_ft": [
+      "1 1/3 (printed as the LARGER rank)",
+      null
+     ],
+     "repeats": "may repeat from f2 in the same composition"
+    },
+    "Rauschquinte": {
+     "ranks_ft": [
+      "2 2/3",
+      "2"
+     ],
+     "repeats": "none"
+    }
+   },
+   "misprints": [
+    {
+     "where": "Tertian, p. 674",
+     "printed": "the larger rank '1 1/3 Fußton'",
+     "note": "a minor third between a tierce and a quint rank, tierce below, needs 1 3/5 ft as the larger and 1 1/3 ft as the smaller; the page seems to have the two swapped or the smaller misprinted"
+    }
+   ],
+   "unread": [
+    {
+     "where": "Tertian, p. 674, the smaller rank's foot length",
+     "note": "'1' followed by a damaged fraction, overwritten in pencil in this copy (a pencilled 3 and 5 beside it); not readable"
+    }
+   ]
+  },
+  "s479": {
+   "title": "§. 479. Mensur und Zusammensetzungen des Cornett (pp. 674-681)",
+   "images": [
+    726,
+    727,
+    728,
+    729,
+    730,
+    731,
+    732,
+    733
+   ],
+   "ratio": "1 : 2,5 (§ 455 series)",
+   "read": "compositions, table and fractions from the page image; the long prose from the text layer",
+   "what_it_says": "Unlike the other mixed stops the Cornett, if no rank is missing, can stand as an independent stop. Developed in France: Grand Cornet on the Hauptwerk, Cornet de Récit on its own keyboard, Echo Cornet in a muffling part of the organ. The size is always 8-foot tone; only in Germany of late 16-foot. Composition on the natural scale, from C0: 'C0 c0 g0 c1 e1' (8, 4, 2 2/3, 2, 1 3/5 ft). Some add g1 and b1 (the doubled fifth and the seventh): rare, of doubtful gain, and at 8 ft not practicable in the treble, the tierce at 1 3/5 ft being already hard to carry through; Töpfer admits none [674-675]. The tone is fine only when all tones of a choir melt into one; if the quint and tierce pipes separate it is repulsive and useless alone: hence it usually begins in the middle of the keyboard, at c1, the lower tones separating more. In France the Grand Cornet begins at c1, the Cornet de Récit at f0, the Echo Cornet at c0 (the text layer reads 'cu'), carried through WITHOUT repetition. In Germany Cornetts sometimes begin at C0 with a few ranks, more being added until the stop is complete toward the middle of the keyboard, so that its entry is little noticed [675-676]. Haas's mixing (with his scale) is the table 'Cornett_8ft_after_Haas'; at 16 ft all its tones are taken an octave lower [676]. At 16 ft that takes very much room, so a lighter composition is given, though the Cornett's independence is lost; the missing deep ranks are supplied by Principal stops ('Cornett_16ft_reduced') [676-677]. SCALE: the widest used in the organ, old and new masters agree. In the French way every rank has its own ratio (Dom Bédos, § 157), to help the pipes melt into one tone; here all ranks are on 1 : 2,5, which is very near what Dom Bédos uses for the Cornet de Récit and makes the pipe-making easier [677]. The LARGEST rank, the fundamental, is ALWAYS made as a ROHRFLÖTE (§ 469), not cut up very high, for a somewhat penetrating, horn-like tone; a soft tone would be wrong here [678]. Dom Bédos's diameters of Quinte, Quarte and Terz at c3 1/2 ft: 16,04, 16,87 and 16,934 Weimar lines, very near tone 74: the Cornett's c3 is 11 semitones wider than the wide Principal's c3; on that scale g0 2 2/3 ft would have 157 lines circumference; Haas gives 156,4. That would be tone 45 for g0; Töpfer takes tone 47, wide enough and regular: c1 of the middle Principal (§ 464) = tone 61, c1 of the wide Principal (§ 473) = 58, c1 of the Quint and Terz stops = 55, so the Cornett's c1 = 52, a whole tone narrower than Dom Bédos and Haas; with c1 = 52, g0 = 47 [678-679]. g0: circumference 145,4 Weimar (94,9 Swiss), diameter 47,3 (30,2). Air column 34 Zoll; n = 69 (§ 152's trials); r could not be found safely; air from the cross-section: M = 69 x 3,94 squared / sqrt 34 = 184 Cubikzoll. Windway 195 : 184 = 0,64 : x = 0,604 = micrometer 52; bore number 31, hole 10,8 lines. The CUT-UP must be found by trial; from the small n its area will hardly exceed 1/5 of the cross-section (r then = 463, a very moderate sharpness): for g0 47,3/5 = 9,48 lines [679-680]. The table gives the open ranks (all but the Rohrflöte fundamental), by sounding pitch. Holes for the choirs: g0 c1 e1: 184+147+122 = 453, number 20; g0 d1 g1 h1: 184+134+106+88 = 512, number 20 too; f0 f1 c2 f2 a2: 134+116+84+66+55 = 455, number 21. So a Cornett 8 ft beginning on C0 with g0 c1 e1 and complete (five ranks) at f0 is bored with number 20 up to e0 and from f0 on regularly, two notes to a number, as with single stops [680-681].",
+   "key_names": "as in s476: printed C0 -> c-1 (8-foot C); the tones are sounding pitches",
+   "compositions": {
+    "Cornett_natural_composition": {
+     "printed": "von C0 angefangen, C0 c0 g0 c1 e1",
+     "tones_on_key_c-1": [
+      "c-1",
+      "c0",
+      "g0",
+      "c1",
+      "e1"
+     ],
+     "ranks_ft_my_reading": [
+      "8",
+      "4",
+      "2 2/3",
+      "2",
+      "1 3/5"
+     ],
+     "compass": "France: Grand Cornet from c1, Cornet de Récit from f0, Echo Cornet from c0, without repetition"
+    },
+    "Cornett_8ft_after_Haas": {
+     "rows": [
+      {
+       "from_key": "c-1",
+       "printed_key": "C0",
+       "tones": [
+        "g0",
+        "c1",
+        "e1"
+       ],
+       "runs_to": "fs-1",
+       "printed": "geht bis Fis0"
+      },
+      {
+       "from_key": "g-1",
+       "printed_key": "G (no octave mark printed)",
+       "tones": [
+        "g0",
+        "d1",
+        "g1",
+        "h1"
+       ],
+       "runs_to": "e0"
+      },
+      {
+       "from_key": "f0",
+       "tones": [
+        "f0",
+        "f1",
+        "c2",
+        "f2",
+        "a2"
+       ],
+       "runs_to": "f3",
+       "printed": "In dieser Zusammensetzung geht der Cornett bis f3"
+      }
+     ],
+     "note": "three ranks (2 2/3, 2, 1 3/5 ft) on C0-Fis0; four (4, 2 2/3, 2, 1 3/5) on G0-e0; all five (8, 4, 2 2/3, 2, 1 3/5) from f0 to f3, no repetition -- foot lengths are my reading of the printed tones"
+    },
+    "Cornett_16ft_after_Haas": {
+     "printed": "all tones of the 8-ft mixing an octave lower"
+    },
+    "Cornett_16ft_reduced": {
+     "rows": [
+      {
+       "from_key": "c1",
+       "tones": [
+        "g1",
+        "c2",
+        "e2",
+        "c3"
+       ],
+       "runs_to": "f3",
+       "printed": "das c1 besetzt mit g1 c2 e2 c3 ... bis f3 durchgeführt"
+      },
+      {
+       "octave": "kleine Octave (c0-h0)",
+       "printed": "die Terz kann wegbleiben und die Quintenreihe gedeckt werden (the tierce may be left out and the quint rank made stopped)"
+      },
+      {
+       "octave": "große Octave (C0-H0)",
+       "printed": "only the two octave ranks at 4 and 2 foot remain"
+      }
+     ],
+     "note": "four ranks at c1, three and two toward the bass; the two largest ranks are missing, so Principal 8 and 16 ft (or Bordun or Quintatön 16 ft for the latter) must be drawn with it [677]. As printed the tones on c1 are g1 c2 e2 c3: relative to the key 2 2/3, 2, 1 3/5 and 1 ft, which does not agree with 'octave ranks at 4 and 2 foot' in the great octave; kept as printed."
+    }
+   },
+   "columns": [
+    "note",
+    "number",
+    "circumference",
+    "diameter",
+    "air",
+    "micrometer",
+    "windway",
+    "bore_number"
+   ],
+   "rows": [
+    [
+     "g5",
+     107,
+     "14.4",
+     "4.6",
+     "11",
+     31,
+     "0.36",
+     61
+    ],
+    [
+     "g4",
+     95,
+     "22.9",
+     "7.3",
+     "19",
+     34,
+     "0.40",
+     55
+    ],
+    [
+     "g3",
+     83,
+     "36.7",
+     "11.6",
+     "34",
+     38,
+     "0.44",
+     49
+    ],
+    [
+     "g2",
+     71,
+     "57.7",
+     "18.4",
+     "60",
+     42,
+     "0.49",
+     43
+    ],
+    [
+     "g1",
+     59,
+     "91.6",
+     "29.2",
+     "106",
+     46,
+     "0.54",
+     37
+    ],
+    [
+     "g0",
+     47,
+     "145.4",
+     "47.3",
+     "184",
+     52,
+     "0.60",
+     31
+    ]
+   ],
+   "cutup_fractions": [
+    "1/5 of the diameter at most (by trial)"
+   ],
+   "scales": {
+    "fundamental_rank": "Rohrflöte, § 469 (c1 = number 61), cut up not very high",
+    "all_other_ranks": "this table: g0 = number 47 (c1 = 52), by sounding pitch"
+   },
+   "hole_sizes_for_the_choirs": [
+    {
+     "tones": "g0 c1 e1",
+     "air_sum": "184+147+122 = 453",
+     "bore_number": 20
+    },
+    {
+     "tones": "g0 d1 g1 h1",
+     "air_sum": "184+134+106+88 = 512",
+     "bore_number": 20
+    },
+    {
+     "tones": "f0 f1 c2 f2 a2",
+     "air_sum": "134+116+84+66+55 = 455",
+     "bore_number": 21
+    }
+   ],
+   "misprints": [
+    {
+     "where": "p. 680, first sum",
+     "printed": "184 + 147 + 122 + 453",
+     "read_as": "= 453",
+     "by": "the sum"
+    }
+   ],
+   "unread": [],
+   "note": "g0's diameter 47,3 is the series' own (misprinted) value at number 47, and the text computes the cut-up from it (47,3/5 = 9,48). The air of the fundamental in the third sum (134 for f0) is not the Rohrflöte table's."
+  }
+ },
+ "normal_series": {
+  "s455": {
+   "title": "§. 455, pp. 621-624: Normalreihe für die Circumferenzen, Diameter und Quadratseiten der Pfeifen in weimarischen Linien",
+   "ratio": "1 : 2,5 as printed (cross-section per octave; all dimensions double in 18 semitones)",
+   "images": [
+    673,
+    674,
+    675,
+    676
+   ],
+   "read": "all 121 rows x 3 figures on the page images",
+   "numbering": "121 (narrowest) down to 1 (widest), no note names; 61 is the normal tone, diameter 27,0 as in the other normal series (but its circumference is printed 84,8 here); 12 numbers = an octave of pitch within one stop",
+   "columns": [
+    "number",
+    "circumference",
+    "diameter",
+    "square_side"
+   ],
+   "rows": [
+    [
+     121,
+     "8.4",
+     "2.7",
+     "2.4"
+    ],
+    [
+     120,
+     "8.7",
+     "2.8",
+     "2.5"
+    ],
+    [
+     119,
+     "9.1",
+     "2.9",
+     "2.6"
+    ],
+    [
+     118,
+     "9.4",
+     "3.0",
+     "2.7"
+    ],
+    [
+     117,
+     "9.8",
+     "3.1",
+     "2.8"
+    ],
+    [
+     116,
+     "10.2",
+     "3.2",
+     "2.9"
+    ],
+    [
+     115,
+     "10.6",
+     "3.4",
+     "3.0"
+    ],
+    [
+     114,
+     "11.0",
+     "3.5",
+     "3.1"
+    ],
+    [
+     113,
+     "11.4",
+     "3.6",
+     "3.2"
+    ],
+    [
+     112,
+     "11.9",
+     "3.8",
+     "3.4"
+    ],
+    [
+     111,
+     "12.4",
+     "3.9",
+     "3.5"
+    ],
+    [
+     110,
+     "12.8",
+     "4.1",
+     "3.6"
+    ],
+    [
+     109,
+     "13.4",
+     "4.2",
+     "3.8"
+    ],
+    [
+     108,
+     "13.9",
+     "4.4",
+     "3.9"
+    ],
+    [
+     107,
+     "14.4",
+     "4.6",
+     "4.1"
+    ],
+    [
+     106,
+     "15.0",
+     "4.8",
+     "4.2"
+    ],
+    [
+     105,
+     "15.6",
+     "5.0",
+     "4.4"
+    ],
+    [
+     104,
+     "16.5",
+     "5.2",
+     "4.6"
+    ],
+    [
+     103,
+     "16.8",
+     "5.4",
+     "4.8"
+    ],
+    [
+     102,
+     "17.5",
+     "5.6",
+     "5.0"
+    ],
+    [
+     101,
+     "18.2",
+     "5.8",
+     "5.1"
+    ],
+    [
+     100,
+     "18.9",
+     "6.0",
+     "5.4"
+    ],
+    [
+     99,
+     "19.6",
+     "6.2",
+     "5.6"
+    ],
+    [
+     98,
+     "20.4",
+     "6.5",
+     "5.8"
+    ],
+    [
+     97,
+     "21.2",
+     "6.7",
+     "6.0"
+    ],
+    [
+     96,
+     "22.0",
+     "7.0",
+     "6.2"
+    ],
+    [
+     95,
+     "22.9",
+     "7.3",
+     "6.5"
+    ],
+    [
+     94,
+     "23.8",
+     "7.6",
+     "6.7"
+    ],
+    [
+     93,
+     "24.7",
+     "7.9",
+     "7.0"
+    ],
+    [
+     92,
+     "25.7",
+     "8.2",
+     "7.3"
+    ],
+    [
+     91,
+     "26.7",
+     "8.5",
+     "7.6"
+    ],
+    [
+     90,
+     "27.8",
+     "8.8",
+     "7.9"
+    ],
+    [
+     89,
+     "28.9",
+     "9.2",
+     "8.2"
+    ],
+    [
+     88,
+     "30.0",
+     "9.6",
+     "8.5"
+    ],
+    [
+     87,
+     "31.2",
+     "9.9",
+     "8.8"
+    ],
+    [
+     86,
+     "32.4",
+     "10.3",
+     "9.2"
+    ],
+    [
+     85,
+     "33.7",
+     "10.7",
+     "9.6"
+    ],
+    [
+     84,
+     "35.0",
+     "11.1",
+     "9.9"
+    ],
+    [
+     83,
+     "36.7",
+     "11.6",
+     "10.3"
+    ],
+    [
+     82,
+     "37.8",
+     "12.0",
+     "10.7"
+    ],
+    [
+     81,
+     "39.3",
+     "12.5",
+     "11.1"
+    ],
+    [
+     80,
+     "40.8",
+     "13.0",
+     "11.6"
+    ],
+    [
+     79,
+     "42.4",
+     "13.5",
+     "12.0"
+    ],
+    [
+     78,
+     "44.1",
+     "14.0",
+     "12.5"
+    ],
+    [
+     77,
+     "45.8",
+     "14.6",
+     "13.0"
+    ],
+    [
+     76,
+     "47.6",
+     "15.1",
+     "13.5"
+    ],
+    [
+     75,
+     "49.5",
+     "15.7",
+     "14.0"
+    ],
+    [
+     74,
+     "51.4",
+     "16.4",
+     "14.6"
+    ],
+    [
+     73,
+     "53.4",
+     "17.0",
+     "15.0"
+    ],
+    [
+     72,
+     "55.5",
+     "17.7",
+     "15.7"
+    ],
+    [
+     71,
+     "57.7",
+     "18.4",
+     "16.4"
+    ],
+    [
+     70,
+     "60.0",
+     "19.1",
+     "17.0"
+    ],
+    [
+     69,
+     "62.3",
+     "19.8",
+     "17.7"
+    ],
+    [
+     68,
+     "64.8",
+     "20.6",
+     "18.4"
+    ],
+    [
+     67,
+     "67.3",
+     "21.4",
+     "19.1"
+    ],
+    [
+     66,
+     "70.0",
+     "22.3",
+     "19.8"
+    ],
+    [
+     65,
+     "72.7",
+     "23.1",
+     "20.6"
+    ],
+    [
+     64,
+     "75.6",
+     "24.0",
+     "21.4"
+    ],
+    [
+     63,
+     "78.6",
+     "25.0",
+     "22.3"
+    ],
+    [
+     62,
+     "81.6",
+     "26.0",
+     "23.1"
+    ],
+    [
+     61,
+     "84.8",
+     "27.0",
+     "24.0"
+    ],
+    [
+     60,
+     "88.1",
+     "28.1",
+     "25.0"
+    ],
+    [
+     59,
+     "91.6",
+     "29.2",
+     "26.0"
+    ],
+    [
+     58,
+     "95.2",
+     "30.3",
+     "27.0"
+    ],
+    [
+     57,
+     "99.0",
+     "31.5",
+     "28.1"
+    ],
+    [
+     56,
+     "102.8",
+     "32.7",
+     "29.2"
+    ],
+    [
+     55,
+     "106.9",
+     "34.0",
+     "30.3"
+    ],
+    [
+     54,
+     "111.1",
+     "35.3",
+     "31.5"
+    ],
+    [
+     53,
+     "115.4",
+     "36.7",
+     "32.7"
+    ],
+    [
+     52,
+     "120.0",
+     "38.2",
+     "34.0"
+    ],
+    [
+     51,
+     "124.7",
+     "39.7",
+     "35.3"
+    ],
+    [
+     50,
+     "129.6",
+     "41.2",
+     "36.7"
+    ],
+    [
+     49,
+     "134.6",
+     "42.9",
+     "38.2"
+    ],
+    [
+     48,
+     "139.9",
+     "44.5",
+     "39.7"
+    ],
+    [
+     47,
+     "145.4",
+     "47.3",
+     "41.2"
+    ],
+    [
+     46,
+     "151.1",
+     "48.1",
+     "42.9"
+    ],
+    [
+     45,
+     "157.1",
+     "50.0",
+     "44.5"
+    ],
+    [
+     44,
+     "163.2",
+     "52.0",
+     "47.3"
+    ],
+    [
+     43,
+     "169.6",
+     "54.0",
+     "48.1"
+    ],
+    [
+     42,
+     "176.3",
+     "56.0",
+     "50.0"
+    ],
+    [
+     41,
+     "183.2",
+     "58.3",
+     "52.0"
+    ],
+    [
+     40,
+     "190.4",
+     "60.6",
+     "54.0"
+    ],
+    [
+     39,
+     "197.9",
+     "63.0",
+     "56.0"
+    ],
+    [
+     38,
+     "205.7",
+     "65.5",
+     "58.3"
+    ],
+    [
+     37,
+     "213.7",
+     "68.0",
+     "60.6"
+    ],
+    [
+     36,
+     "222.1",
+     "70.7",
+     "63.0"
+    ],
+    [
+     35,
+     "230.9",
+     "73.5",
+     "65.5"
+    ],
+    [
+     34,
+     "239.9",
+     "76.4",
+     "68.0"
+    ],
+    [
+     33,
+     "249.3",
+     "79.4",
+     "70.7"
+    ],
+    [
+     32,
+     "259.1",
+     "82.5",
+     "73.5"
+    ],
+    [
+     31,
+     "269.3",
+     "85.7",
+     "76.4"
+    ],
+    [
+     30,
+     "279.9",
+     "89.1",
+     "79.4"
+    ],
+    [
+     29,
+     "290.9",
+     "92.6",
+     "82.5"
+    ],
+    [
+     28,
+     "302.3",
+     "96.2",
+     "85.7"
+    ],
+    [
+     27,
+     "314.1",
+     "100.0",
+     "89.1"
+    ],
+    [
+     26,
+     "326.5",
+     "103.9",
+     "92.6"
+    ],
+    [
+     25,
+     "339.3",
+     "108.0",
+     "96.2"
+    ],
+    [
+     24,
+     "352.6",
+     "112.2",
+     "100.0"
+    ],
+    [
+     23,
+     "366.4",
+     "116.6",
+     "103.9"
+    ],
+    [
+     22,
+     "380.8",
+     "121.2",
+     "108.0"
+    ],
+    [
+     21,
+     "395.8",
+     "126.0",
+     "112.2"
+    ],
+    [
+     20,
+     "411.3",
+     "130.9",
+     "116.6"
+    ],
+    [
+     19,
+     "427.5",
+     "136.1",
+     "121.2"
+    ],
+    [
+     18,
+     "444.3",
+     "141.4",
+     "126.0"
+    ],
+    [
+     17,
+     "461.7",
+     "147.0",
+     "130.9"
+    ],
+    [
+     16,
+     "479.8",
+     "152.7",
+     "136.1"
+    ],
+    [
+     15,
+     "498.7",
+     "158.7",
+     "141.4"
+    ],
+    [
+     14,
+     "518.2",
+     "165.0",
+     "147.0"
+    ],
+    [
+     13,
+     "538.6",
+     "171.4",
+     "152.7"
+    ],
+    [
+     12,
+     "559.6",
+     "178.2",
+     "158.7"
+    ],
+    [
+     11,
+     "581.7",
+     "185.2",
+     "165.0"
+    ],
+    [
+     10,
+     "604.6",
+     "192.4",
+     "171.4"
+    ],
+    [
+     9,
+     "628.3",
+     "200.0",
+     "178.2"
+    ],
+    [
+     8,
+     "653.0",
+     "207.8",
+     "185.2"
+    ],
+    [
+     7,
+     "678.6",
+     "216.0",
+     "192.4"
+    ],
+    [
+     6,
+     "705.2",
+     "224.5",
+     "200.0"
+    ],
+    [
+     5,
+     "732.9",
+     "233.3",
+     "207.8"
+    ],
+    [
+     4,
+     "761.7",
+     "242.4",
+     "216.0"
+    ],
+    [
+     3,
+     "791.6",
+     "251.8",
+     "224.5"
+    ],
+    [
+     2,
+     "822.6",
+     "261.9",
+     "233.3"
+    ],
+    [
+     1,
+     "855.0",
+     "272.1",
+     "242.4"
+    ]
+   ],
+   "misprints": [
+    {
+     "number": 104,
+     "column": "circumference",
+     "printed": "16.5",
+     "the_series_gives": "16.2",
+     "by": "its neighbours 15,6 and 16,8 (steps of about 1,039)"
+    },
+    {
+     "number": 83,
+     "column": "circumference",
+     "printed": "36.7",
+     "the_series_gives": "36.4",
+     "by": "its neighbours 35,0 and 37,8; NOTE § 479's table repeats 36,7 for g3"
+    },
+    {
+     "number": 47,
+     "column": "diameter",
+     "printed": "47.3",
+     "the_series_gives": "46.3",
+     "by": "its neighbours 44,5 and 48,1; repeated at square side 44 and used so in §§ 471 and 479"
+    },
+    {
+     "number": 44,
+     "column": "square_side",
+     "printed": "47.3",
+     "the_series_gives": "46.3",
+     "by": "the square side of n being the diameter of n+3"
+    },
+    {
+     "number": 101,
+     "column": "square_side",
+     "printed": "5.1",
+     "the_series_gives": "5.2",
+     "by": "the diameter of 104"
+    },
+    {
+     "number": 73,
+     "column": "square_side",
+     "printed": "15.0",
+     "the_series_gives": "15.1",
+     "by": "the diameter of 76; the stop tables repeat 15,0"
+    }
+   ],
+   "unread": []
+  }
+ },
+ "notes": "Octave numbers as the brief: Töpfer's C2 C1 C0 c0 c1 are written c-3 c-2 c-1 c0 c1. Lengths in Weimar lines as strings with the printed digits; integers (number, micrometer, bore number) as numbers; air as strings. A null in a row is a cell empty or illegible on the page: see that section's 'unread' or 'not_printed'. CONTRADICTS THE BRIEF'S CONVENTIONS: (1) the special tables of the 1 : 2,5 system have no fixed column set: none has two cut-up columns; §§ 464, 465, 467 have no cut-up column, §§ 466, 469-473, 475 have one, §§ 465, 468, 470 add the hole's diameter, and stopped wooden stops give the square side only. (2) The air, windway and micrometer columns of a stop are NOT looked up at the stop's own tone number: §§ 457, 459, 460 are indexed by the normal scale (column k, row s = number 12(k-2)+s, number 13 = 32-foot C) and each stop reads them at an offset fixed by one computed pipe. (3) § 452's tone numbers are in the § 420 series (second system), every other section here in § 455's. (4) In § 455 number 61 has diameter 27,0 but circumference 84,8 (the § 404 table has 62 = 81,2 / 25,8 on 1 : sqrt 8). Sections 456, 458, 461-463 are summaries from the text layer; 467, 473, 478 were added unasked because the mixtures' scales refer to them. The scan's tables were all read on enlarged crops of the page images (work_b); build script work_b/build.py checks every stop row against the series by number (the only disagreements are listed as misprints)."
+}
