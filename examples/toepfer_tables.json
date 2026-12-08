@@ -1468,5 +1468,168 @@
    "swiss_lines": 27.4
   },
   "note": "nearest to common practice; some degrees less or more as the tone is to be weaker and gentler or stronger and sharper"
+ },
+ "s388": {
+  "title": "§ 388, pp. 479 ff.: the normal series on 1 : sqrt(8) again, to a tenth of a line, its tones NUMBERED: the special tables (§ 403 ff.) name a pipe's width by this number",
+  "images": [
+   531
+  ],
+  "read": "the numbering from the text layer and from §§ 404 and 407, which name tone 62 (circumference 81.2, diameter 25.8) and tone 58 (circumference 96.6)",
+  "numbering": "number = 61 + semitones above c1 of the § 173 table: 121 is its c6 (circumference 6.3), 61 its c1 (diameter 27 lines); a larger number is a narrower pipe",
+  "not_transcribed": "the series itself: it is § 173's, rounded"
+ },
+ "special_tables": {
+  "about": "§ 403, pp. 507-509: each table gives, for every c of a stop, the tone's number in the normal series, circumference, diameter, square side, the cut-up's height at two fractions of the diameter, the air quantity (Weimar cubic inches), the languid's distance by Still's micrometer and in lines, and the bore number of the chest hole",
+  "columns": [
+   "note",
+   "number",
+   "circumference",
+   "diameter",
+   "square_side",
+   "cutup_a",
+   "cutup_b",
+   "air",
+   "micrometer",
+   "windway",
+   "bore_number"
+  ],
+  "tables": {
+   "s404": {
+    "title": "§ 404, pp. 509-510: Erste Principalmensur, mittlere Weite: c1 (2 foot) takes tone 62",
+    "ratio": "1:sqrt(8)",
+    "images": [
+     561,
+     562
+    ],
+    "read": "from the page image",
+    "cutup_fractions": [
+     "1/4",
+     "2/9"
+    ],
+    "use_printed": "§ 405: Principal and Octav stops of small 8-foot organs, Hauptwerk and Pedal; half a tone may be added for a fuller tone, no more if it is to stay singing",
+    "rows": [
+     [
+      "c5",
+      110,
+      "10.1",
+      "3.2",
+      "2.9",
+      "0.8",
+      "0.7",
+      "5.7",
+      23,
+      "0.27",
+      62
+     ],
+     [
+      "c4",
+      98,
+      "17.1",
+      "5.4",
+      "4.8",
+      "1.3",
+      "1.2",
+      "11",
+      28,
+      "0.32",
+      56
+     ],
+     [
+      "c3",
+      86,
+      "28.7",
+      "9.1",
+      "8.1",
+      "2.3",
+      "2.0",
+      "23",
+      33,
+      "0.38",
+      50
+     ],
+     [
+      "c2",
+      74,
+      "48.3",
+      "15.4",
+      "13.6",
+      "3.8",
+      "3.4",
+      "45",
+      39,
+      "0.45",
+      44
+     ],
+     [
+      "c1",
+      62,
+      "81.2",
+      "25.8",
+      "22.7",
+      "6.4",
+      "5.8",
+      "88",
+      46,
+      "0.53",
+      38
+     ],
+     [
+      "c0",
+      50,
+      "136.6",
+      "43.5",
+      "38.5",
+      "11.0",
+      "9.6",
+      "176",
+      55,
+      "0.64",
+      32
+     ],
+     [
+      "c-1",
+      38,
+      "229.7",
+      "73.1",
+      "64.8",
+      "18.3",
+      "16.2",
+      "349",
+      66,
+      "0.76",
+      26
+     ],
+     [
+      "c-2",
+      26,
+      "386.4",
+      "123.0",
+      "109.0",
+      "30.7",
+      "27.4",
+      "691",
+      78,
+      "0.90",
+      20
+     ]
+    ],
+    "misprints": [
+     {
+      "note": "c1",
+      "column": "square_side",
+      "printed": "22.7",
+      "the_tone_gives": "22.9",
+      "by": "tone 62 of the normal series; printed 22,7 in the text above the table as well"
+     },
+     {
+      "note": "c0",
+      "column": "cutup_a",
+      "printed": "11.0",
+      "the_tone_gives": "10.9",
+      "by": "a quarter of tone 50's diameter 43.5"
+     }
+    ]
+   }
+  }
  }
 }

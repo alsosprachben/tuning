@@ -105,12 +105,38 @@ def check_s402(t):
     return [] if abs(mm[0] - mm[1]) < 0.2 else ["§402: %.1f mm by Weimar lines, %.1f by Swiss" % mm]
 
 
+def normal(number):
+    """§ 388's numbered tone: its diameter in lines."""
+    return 27.0 * 8.0 ** ((61 - number) / 48.0)
+
+
+def check_special(key, t):
+    """A special table on 1 : sqrt(8): circumference, diameter and square side are the numbered tone's, the
+    cut-ups its fractions of the diameter, to the printed tenth (two tenths: the book rounds rounded figures)."""
+    wrong = []
+    if t["ratio"] != "1:sqrt(8)":
+        return ["%s: no check written for the ratio %s" % (key, t["ratio"])]
+    listed = {(m["note"], m["column"]) for m in t["misprints"]}
+    fa, fb = (float(f.split("/")[0]) / float(f.split("/")[1]) for f in t["cutup_fractions"])
+    for note, number, circ, diam, square, cut_a, cut_b, _air, _mic, _way, _bore in t["rows"]:
+        d = normal(number)
+        for column, text, want in (("circumference", circ, math.pi * d), ("diameter", diam, d),
+                                   ("square_side", square, d * math.sqrt(math.pi) / 2.0),
+                                   ("cutup_a", cut_a, fa * d), ("cutup_b", cut_b, fb * d)):
+            if abs(float(text) - want) > 0.11 + 1e-3 * want and (note, column) not in listed:
+                wrong.append("%s %s %s: %s, tone %d gives %.2f" % (key, note, column, text, number, want))
+    return wrong
+
+
 def main():
     doc = json.load(open(os.path.join(HERE, "toepfer_tables.json"), encoding="utf-8"))
     wrong = check_s173(doc["s173"]) + check_s181(doc["s181_185"]) + check_s186(doc["s186"]) + check_s211(doc["s211"]) + check_s303(doc["s303"]) + check_s402(doc["s402"])
+    for key, t in sorted(doc["special_tables"]["tables"].items()):
+        wrong += check_special(key, t)
     print("§173: %d rows, %d misprints of the book's listed" % (len(doc["s173"]["rows"]), len(doc["s173"]["misprints"])))
     print("§§181-185: %d rules; §186: %d heights" % (len(doc["s181_185"]["rules"]), sum(len(r) for r in doc["s186"]["heights"])))
     print("§211: %d windways; §303: %d holes" % (sum(len(r) for r in doc["s211"]["distances"]), sum(len(r) for r in doc["s303"]["diameters"])))
+    print("special tables: %s" % ", ".join(sorted(doc["special_tables"]["tables"])))
     for w in wrong:
         print("WRONG", w)
     print("%d wrong" % len(wrong))
