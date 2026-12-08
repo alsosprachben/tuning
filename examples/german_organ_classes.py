@@ -224,7 +224,12 @@ def build():
     rank_pipes = {}
     # THE SCHWELLWERK IN ITS BOX (the church organ's box: named, no source), its pedal CC7
     swell_divisions = (2,)
-    swell_box_of = (0,)
+    # one box: no map needed (as the church organ's)
+    swell_box_of = None
+    # THE CASE: the church organ's, the same four divisions in the same order. Set here because
+    # the device's description carries only what an organ sets itself
+    case_spread = FlueOrganProperties.case_spread
+    case_projection = FlueOrganProperties.case_projection
     swell_box_ccs = (7,)
     swellbox_more = ()
     # THE TWO TREMULANTS, the Positiv's and the Schwellwerk's (the organ's): each the church

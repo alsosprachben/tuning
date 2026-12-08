@@ -1338,7 +1338,7 @@ VAR_RATED = {
                   "Grönlund organ at Piteå (three manuals and pedal, 35 stops, ten couplers, two tremulants, the "
                   "Schwellwerk enclosed), every pipe from J. G. Töpfer's Lehrbuch der Orgelbaukunst (1855) -- his "
                   "numbered scales, mouths, cut-ups, windways and his wind at the mouth; no recording compared. "
-                  "Not yet heard by Ben"),
+                  "Heard by Ben 2026-12-08 (the tour): \"sounds incredible\""),
     (19, 8): (4, "the church organ's principal chorus to the fourth harmonic -- 8', 4', the principal quint 2 2/3', 2' -- every rank its simulated pipe (the stops table); clear and bright, short of the mixture (Ben's registration). GeneralUser's 19.8 is its organ an octave up, MuseScore's its organ coupled at 16': neither a plenum"),
     (38, 8): (3, "the ACID bass on the Moog (tonelib.MoogSynthBass3): one saw into a resonant ladder nearly shut, the contour snapping open to a low sustain, RES BASS on -- GeneralUser names it Acid Bass; a starting panel, the model checked against Ben's Messenger (re-measured on its new firmware: the cutoff law moved 4.5 octaves, convert_v5), at its capital's level. Ben: 'The synths sound great'"),
     (39, 8): (3, "the talking bass on the Moog (MoogSynthBass4): both GS sets' takes hold a peak h17-23 10-16 dB over its neighbours -- a square and the SUB through a resonant ladder left open, the cutoff tracking the key. Ben: 'great'"),

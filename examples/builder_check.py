@@ -101,15 +101,17 @@ def main_host(nvx, d):
 
     # THE LISTS
     L = H.call({"call": "layers"})["layers"]
-    desc = {f: json.load(open(os.path.join(HERE, "ui", "organs", f + ".json"))) for f in ("audsley", "baroque", "saintguilhem")}
+    desc = {f: json.load(open(os.path.join(HERE, "ui", "organs", f + ".json"))) for f in ("audsley", "baroque", "saintguilhem", "german")}
     py = {}
-    for src, f in (("audsley", "audsley"), ("church", "baroque"), ("french", "saintguilhem")):
+    for src, f in (("audsley", "audsley"), ("church", "baroque"), ("french", "saintguilhem"), ("german", "german")):
         for k, rk in PT.ranks_of(desc[f]).items():
             py[src + ":" + k] = PT.type_of(rk["build"])
     agree = sum(1 for p in L["pipes"] if py.get(p["id"]) == p["type"])
     n_fr = sum(1 for k in py if k.startswith("french:"))
-    want(len(L["pipes"]) == 63 + n_fr and len(L["ranks"]) == 63 + n_fr and len(L["divisions"]) == 15 and agree == len(py) and n_fr > 20,
-         "listed: %d pipes, %d ranks, %d divisions (Audsley's, the church's, the French organ's); %d of %d pipe types as pipe_types.py's"
+    n_de = sum(1 for k in py if k.startswith("german:"))
+    n_all = 63 + n_fr + n_de
+    want(len(L["pipes"]) == n_all and len(L["ranks"]) == n_all and len(L["divisions"]) == 19 and agree == len(py) and n_fr > 20 and n_de > 30,
+         "listed: %d pipes, %d ranks, %d divisions (Audsley's, the church's, the French and the German organ's); %d of %d pipe types as pipe_types.py's"
          % (len(L["pipes"]), len(L["ranks"]), len(L["divisions"]), agree, len(py)))
 
     # 32': A PIPE, ITS RANK, A NEW ORGAN, A DIVISION, A STOP
