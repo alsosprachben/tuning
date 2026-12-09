@@ -654,7 +654,7 @@ inline float heading(App &a, float x, float y, const std::string &t, const std::
     tap_yields(a);
     const bool held = ImGui::IsItemActive();
     ImGui::PopID();
-    look::help_mark(a, qx + r, y + 7, held ? LCD : SILK_DIM);
+    look::help_key(a, qx + r, y + 7, held);
     return qx + 2 * r + 12;
 }
 

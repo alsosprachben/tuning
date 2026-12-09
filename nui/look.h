@@ -191,38 +191,6 @@ inline void star(App &a, float cx, float cy, float r, ImU32 col, bool filled)
         dl()->AddPolyline(pt, 10, col, ImDrawFlags_Closed, std::max(1.0f, 1.25f * a.k));
 }
 
-// THE HELP MARK drawn, not a glyph in a circle: a ring with its question mark, on code7's pixel (a 14 text's:
-// 2 units), 11 pixels each way -- the font's seven rows cannot hold a ring around a mark. Centred at (cx, cy)
-inline void help_mark(App &a, float cx, float cy, ImU32 col)
-{
-    static const char *const rows[11] = {
-        "...xxxxx...",
-        "..x.....x..",
-        ".x..xxx..x.",
-        "x..x...x..x",
-        "x......x..x",
-        "x.....x...x",
-        "x....x....x",
-        "x.........x",
-        ".x...x...x.",
-        "..x.....x..",
-        "...xxxxx...",
-    };
-    const float u = 2.0f;
-    const ImVec2 o = P(a, cx - 5.5f * u, cy - 5.5f * u);
-    const float x0 = std::floor(o.x), y0 = std::floor(o.y), s = std::max(1.0f, std::round(u * a.k));
-    for (int r = 0; r < 11; r++)
-        for (int c = 0; c < 11; c++) {
-            if (rows[r][c] != 'x')
-                continue;
-            int e = c;
-            while (e + 1 < 11 && rows[r][e + 1] == 'x')
-                e++;
-            dl()->AddRectFilled(ImVec2(x0 + c * s, y0 + r * s), ImVec2(x0 + (e + 1) * s, y0 + (r + 1) * s), col);
-            c = e;
-        }
-}
-
 inline void led(App &a, float cx, float cy, float w, float h, bool on, ImU32 col = LCD)
 {
     ImDrawList *d = dl();
@@ -242,10 +210,10 @@ inline void led(App &a, float cx, float cy, float w, float h, bool on, ImU32 col
 // (a cap's measures by its height: a small chip's shadow and skirt are small)
 inline float cap_r(float h) { return std::min(7.0f, std::max(3.0f, h * 0.18f)); }
 inline float cap_sink(float h) { return h >= 30 ? 2.0f : 1.0f; }
-inline void key_cap(App &a, float x, float y, float w, float h, bool held, bool enabled)
+inline void key_cap(App &a, float x, float y, float w, float h, bool held, bool enabled, float round = -1)
 {
     ImDrawList *d = dl();
-    const float r = cap_r(h), sink = held ? cap_sink(h) : 0.0f, sk = h >= 30 ? 3.0f : 2.0f;
+    const float r = round >= 0 ? round : cap_r(h), sink = held ? cap_sink(h) : 0.0f, sk = h >= 30 ? 3.0f : 2.0f;
     const float sp = std::min(6.0f, h * 0.16f);
     if (!held)
         shadow(a, x, y, w, h, r, sp, sp * 0.5f, 0.55f);
@@ -262,6 +230,28 @@ inline void key_cap(App &a, float x, float y, float w, float h, bool held, bool 
     // its face's top edge catching the light
     d->AddLine(P(a, x + r * 0.8f, y + 1), P(a, x + w - r * 0.8f, y + 1), grey(1, held ? 0.06f : 0.16f), 1.2f * a.k);
     d->AddRect(P(a, x, y), P(a, x + w, y + h), grey(0, 0.75f), r * a.k, 0, 1.0f * a.k);
+}
+// THE HELP KEY: a small round cap with the question mark on it -- wherever help can be asked for, this key and
+// no other (a heading's, a region's). The mark is drawn on code7's pixel (a 14 text's: 2 units), not the
+// font's glyph: seven rows of its own, centred on the cap; lit while the key is held. Centred at (cx, cy), D across
+constexpr float HELP_D = 22;
+inline void help_key(App &a, float cx, float cy, bool held)
+{
+    static const char *const rows[7] = {".xxx.", "x...x", "....x", "...x.", "..x..", ".....", "..x.."};
+    key_cap(a, cx - HELP_D / 2, cy - HELP_D / 2, HELP_D, HELP_D, held, true, HELP_D / 2);
+    const float u = 2.0f, sink = held ? cap_sink(HELP_D) : 0.0f;
+    const ImVec2 o = P(a, cx - 2.5f * u, cy - 3.5f * u - 1 + sink);
+    const float x0 = std::floor(o.x), y0 = std::floor(o.y), s = std::max(1.0f, std::round(u * a.k));
+    for (int r = 0; r < 7; r++)
+        for (int c = 0; c < 5; c++) {
+            if (rows[r][c] != 'x')
+                continue;
+            int e = c;
+            while (e + 1 < 5 && rows[r][e + 1] == 'x')
+                e++;
+            dl()->AddRectFilled(ImVec2(x0 + c * s, y0 + r * s), ImVec2(x0 + (e + 1) * s, y0 + (r + 1) * s), held ? LCD : SILK);
+            c = e;
+        }
 }
 // A LIT CAP: a translucent amber cap with its light behind it (a button that
 // is on); glowing on the plate around it
