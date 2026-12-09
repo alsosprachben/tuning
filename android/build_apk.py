@@ -26,7 +26,29 @@ javac, d8, aapt2, zipalign, apksigner) -- for one ABI or several.
 The UI's files (fonts, help, about) and the GPU kernel's sources ride in assets/ui and
 assets/kernels, unpacked on the first start.
 --install: adb install -r (and push ui/ beside the data, for a test before a rebuild).
-Out: android/build/clavitone.apk. ANDROID_HOME the SDK (~/Android/Sdk)."""
+Out: android/build/clavitone.apk. ANDROID_HOME the SDK (~/Android/Sdk).
+
+FOR GOOGLE PLAY: --bundle makes android/build/clavitone.aab instead (Play takes no
+APK from a new app). The same dex, libraries and assets as one "base" module, the
+manifest linked in aapt2's proto form, put together by Google's bundletool and
+signed with the UPLOAD key (Play App Signing holds the release key):
+
+    python3 android/build_apk.py arm64-v8a x86_64 --bundle --version-code=2 [--version-name=0.2]
+
+  BUNDLETOOL     bundletool-all-*.jar (default: the newest in ~/Android/bundletool)
+  UPLOAD_KS      the upload keystore (default ~/.android/clavitone-upload.jks), made once:
+                     keytool -genkeypair -keystore ~/.android/clavitone-upload.jks -alias upload \
+                         -keyalg RSA -keysize 2048 -validity 10000
+  UPLOAD_KS_PASS_FILE   a file holding its password (default ~/.android/clavitone-upload.pass;
+                        the key's password the same). Neither is ever in the repository.
+
+The exports stay STORED in the APKs Play makes of the bundle (BundleConfig's
+uncompressedGlob), as main.cpp's apk_asset needs to map them where they lie; the
+libraries uncompressed on 16 KB pages. --version-code must rise with every upload.
+To try a bundle before it is uploaded (bundletool makes the APKs a device would get):
+
+    java -jar $BUNDLETOOL build-apks --bundle=android/build/clavitone.aab --output=/tmp/c.apks --local-testing
+    java -jar $BUNDLETOOL install-apks --apks=/tmp/c.apks"""
 import glob
 import os
 import shutil
@@ -40,7 +62,11 @@ sys.path[:0] = [ROOT, os.path.join(ROOT, "examples")]
 import native as N          # noqa: E402
 
 SDK = os.environ.get("ANDROID_HOME") or os.path.expanduser("~/Android/Sdk")
-API = 35
+# the platform compiled and linked against: the newest installed (the manifest's
+# targetSdkVersion is 36, Play's floor for a new app since 2026-08-31; 35's android.jar
+# still builds it -- the target is the manifest's, the jar only names the attributes)
+API = max([int(os.path.basename(d).split("-")[1]) for d in glob.glob(os.path.join(SDK, "platforms", "android-*"))
+           if os.path.basename(d).split("-")[1].isdigit()] or [35])
 PKG = "com.clavitone.app"
 OUT = os.path.join(HERE, "build")
 
@@ -103,30 +129,33 @@ def keystore():
     return ks
 
 
-def apk(abis, exports):
-    """the APK; exports: {asset name: path} stored in assets/"""
-    os.makedirs(OUT, exist_ok=True)
-    # (the last APK out of the way first: with the exports in, it and the
-    #  build's two copies are 7.8 GB -- the disk filled once)
-    for f in ("clavitone.apk", "unaligned.apk", "aligned.apk"):
-        if os.path.exists(os.path.join(OUT, f)):
-            os.remove(os.path.join(OUT, f))
+def link_manifest(out, version, proto=False):
+    """aapt2 link: the manifest (and no resources) as OUT, an APK's beginning;
+    proto: in the proto form a bundle's module holds. version: (code, name) or Nones."""
+    jar = os.path.join(SDK, "platforms", "android-%d" % API, "android.jar")
+    cmd = [tool("aapt2"), "link", "-o", out, "--manifest", os.path.join(HERE, "AndroidManifest.xml"),
+           "-I", jar, "--min-sdk-version", "29", "--target-sdk-version", "36"]
+    if proto:
+        cmd.append("--proto-format")
+    if version[0] or version[1]:
+        cmd += ["--replace-version"]
+        cmd += ["--version-code", str(version[0])] if version[0] else []
+        cmd += ["--version-name", str(version[1])] if version[1] else []
+    subprocess.check_call(cmd)
+
+
+def staged(abis, exports):
+    """the libraries built, the Java dexed, and the package's tree laid out in
+    build/stage: classes.dex, lib/ABI/, assets/ (the exports linked, not copied)."""
     for abi in abis:
         libmain(abi)
     dx = dex()
-    jar = os.path.join(SDK, "platforms", "android-%d" % API, "android.jar")
-    unaligned = os.path.join(OUT, "unaligned.apk")
-    subprocess.check_call([tool("aapt2"), "link", "-o", unaligned, "--manifest", os.path.join(HERE, "AndroidManifest.xml"),
-                           "-I", jar, "--min-sdk-version", "29", "--target-sdk-version", str(API)])
-    # the dex, the libraries and the exports in (zip -0: all stored -- libraries as
-    # extractNativeLibs is not relied on, the exports to be mapped; the exports linked, not copied)
     stage = os.path.join(OUT, "stage")
     shutil.rmtree(stage, ignore_errors=True)
     os.makedirs(stage)
     shutil.copy(dx, stage)
     for abi in abis:
         shutil.copytree(os.path.join(OUT, "lib", abi), os.path.join(stage, "lib", abi))
-    names = ["classes.dex", "lib", "assets"]
     # THE UI's files (fonts, help, about) and the GPU kernel's sources (gpukernel.cl,
     # voicedesc.h: OpenCL compiles them on the phone) as assets, and their list --
     # its first line a stamp of them -- unpacked by main.cpp on the first start after an update
@@ -149,7 +178,23 @@ def apk(abis, exports):
     if exports:
         for name, path in exports.items():
             os.symlink(os.path.abspath(path), os.path.join(stage, "assets", name))
-    subprocess.check_call(["zip", "-q", "-r", "-0", unaligned] + names, cwd=stage)
+    return stage
+
+
+def apk(abis, exports, version=(None, None)):
+    """the APK; exports: {asset name: path} stored in assets/"""
+    os.makedirs(OUT, exist_ok=True)
+    # (the last APK out of the way first: with the exports in, it and the
+    #  build's two copies are 7.8 GB -- the disk filled once)
+    for f in ("clavitone.apk", "unaligned.apk", "aligned.apk"):
+        if os.path.exists(os.path.join(OUT, f)):
+            os.remove(os.path.join(OUT, f))
+    stage = staged(abis, exports)
+    unaligned = os.path.join(OUT, "unaligned.apk")
+    link_manifest(unaligned, version)
+    # the dex, the libraries and the exports in (zip -0: all stored -- libraries as
+    # extractNativeLibs is not relied on, the exports to be mapped)
+    subprocess.check_call(["zip", "-q", "-r", "-0", unaligned, "classes.dex", "lib", "assets"], cwd=stage)
     # (every stored entry on a 16 KB page: the libraries for Android 15's pages,
     #  the exports so their maps start on one -- exportfile.h maps any start, but
     #  a NoteClass wants its alignment)
@@ -160,6 +205,64 @@ def apk(abis, exports):
     subprocess.check_call([tool("apksigner"), "sign", "--ks", keystore(), "--ks-pass", "pass:android",
                            "--key-pass", "pass:android", "--out", out, aligned])
     os.remove(aligned)
+    shutil.rmtree(stage, ignore_errors=True)
+    print(out)
+    return out
+
+
+def bundletool():
+    jars = sorted(glob.glob(os.path.expanduser("~/Android/bundletool/bundletool-all-*.jar")))
+    jar = os.environ.get("BUNDLETOOL") or (jars[-1] if jars else "")
+    if not os.path.exists(jar):
+        sys.exit("no bundletool: put Google's bundletool-all-*.jar in ~/Android/bundletool "
+                 "(github.com/google/bundletool/releases), or BUNDLETOOL=PATH")
+    return jar
+
+
+def upload_key():
+    """(keystore, password file) of the upload key; never made here: it is the publisher's."""
+    ks = os.path.expanduser(os.environ.get("UPLOAD_KS", "~/.android/clavitone-upload.jks"))
+    pw = os.path.expanduser(os.environ.get("UPLOAD_KS_PASS_FILE", "~/.android/clavitone-upload.pass"))
+    for f, what in ((ks, "upload keystore"), (pw, "its password file")):
+        if not os.path.exists(f):
+            sys.exit("no %s at %s (see this script's head: FOR GOOGLE PLAY)" % (what, f))
+    return ks, pw
+
+
+def bundle(abis, exports, version):
+    """the app bundle for Google Play: build/clavitone.aab, signed with the upload key."""
+    import json
+    if not version[0]:
+        sys.exit("--bundle wants --version-code=N (higher than every bundle uploaded before)")
+    jar, (ks, pw) = bundletool(), upload_key()
+    os.makedirs(OUT, exist_ok=True)
+    out, base, linked = (os.path.join(OUT, f) for f in ("clavitone.aab", "base.zip", "linked.apk"))
+    for f in (out, base, linked):
+        if os.path.exists(f):
+            os.remove(f)
+    stage = staged(abis, exports)
+    # the module's layout: manifest/AndroidManifest.xml and resources.pb (proto), dex/, lib/, assets/
+    link_manifest(linked, version, proto=True)
+    os.makedirs(os.path.join(stage, "manifest"))
+    os.makedirs(os.path.join(stage, "dex"))
+    subprocess.check_call(["unzip", "-q", "-o", linked, "AndroidManifest.xml", "-d", os.path.join(stage, "manifest")])
+    subprocess.call(["unzip", "-q", "-o", linked, "resources.pb", "-d", stage])        # (absent with no resources)
+    os.rename(os.path.join(stage, "classes.dex"), os.path.join(stage, "dex", "classes.dex"))
+    names = [n for n in ("manifest", "dex", "lib", "assets", "resources.pb") if os.path.exists(os.path.join(stage, n))]
+    subprocess.check_call(["zip", "-q", "-r", "-0", base] + names, cwd=stage)
+    # the exports STORED in the APKs made of it (apk_asset maps them: a compressed asset
+    # has no file descriptor); the libraries uncompressed, on 16 KB pages (Android 15)
+    cfg = os.path.join(OUT, "BundleConfig.json")
+    with open(cfg, "w") as f:
+        json.dump({"compression": {"uncompressedGlob": ["assets/*.nvx", "assets/*.nvz"]},
+                   "optimizations": {"uncompressNativeLibraries": {"enabled": True, "alignment": "PAGE_ALIGNMENT_16K"}}}, f)
+    subprocess.check_call(["java", "-jar", jar, "build-bundle", "--modules=" + base, "--output=" + out, "--config=" + cfg])
+    subprocess.check_call(["jarsigner", "-keystore", ks, "-storepass:file", pw, "-keypass:file", pw,
+                           "-sigalg", "SHA256withRSA", "-digestalg", "SHA-256", out, "upload"],
+                          stdout=subprocess.DEVNULL)
+    subprocess.check_call(["java", "-jar", jar, "validate", "--bundle=" + out], stdout=subprocess.DEVNULL)
+    for f in (base, linked, cfg):
+        os.remove(f)
     shutil.rmtree(stage, ignore_errors=True)
     print(out)
     return out
@@ -186,7 +289,11 @@ def main(argv):
             if not os.path.exists(p):
                 sys.exit("no %s at %s (--%s=PATH, or --no-exports)" % (name, p, key))
             exports[name] = p
-    out = apk(abis, exports)
+    version = (opt.get("version-code"), opt.get("version-name"))
+    if "--bundle" in argv:
+        bundle(abis, exports, version)
+        return 0
+    out = apk(abis, exports, version)
     if "--install" in argv:
         install(out)
     return 0

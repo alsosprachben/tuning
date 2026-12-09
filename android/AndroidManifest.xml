@@ -9,7 +9,7 @@
     package="com.clavitone.app"
     android:versionCode="1"
     android:versionName="0.1">
-    <uses-sdk android:minSdkVersion="29" android:targetSdkVersion="35" />
+    <uses-sdk android:minSdkVersion="29" android:targetSdkVersion="36" />
     <uses-feature android:glEsVersion="0x00030000" android:required="true" />
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
     <uses-feature android:name="android.software.midi" android:required="false" />
@@ -27,6 +27,9 @@
         <!-- (a phone's own OpenCL, where its maker ships one: Android 12 lets an app
              load a vendor library only where it asks; not required: the CPU otherwise) -->
         <uses-native-library android:name="libOpenCL.so" android:required="false" />
+        <!-- (targeting Android 16, a tablet's system ignores an app's fixed orientation
+             unless it asks to keep it: the panel is laid out for landscape only) -->
+        <property android:name="android.window.PROPERTY_COMPAT_ALLOW_RESTRICTED_RESIZABILITY" android:value="true" />
         <activity
             android:name="com.clavitone.app.ClavitoneActivity"
             android:exported="true"
