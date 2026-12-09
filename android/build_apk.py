@@ -131,11 +131,14 @@ def keystore():
 
 
 def link_manifest(out, version, proto=False):
-    """aapt2 link: the manifest (and no resources) as OUT, an APK's beginning;
-    proto: in the proto form a bundle's module holds. version: (code, name) or Nones."""
+    """aapt2 link: the manifest and the resources (android/res: the launcher icon,
+    android/make_icon.py's) as OUT, an APK's beginning; proto: in the proto form a
+    bundle's module holds. version: (code, name) or Nones."""
     jar = os.path.join(SDK, "platforms", "android-%d" % API, "android.jar")
+    res = os.path.join(OUT, "res.zip")
+    subprocess.check_call([tool("aapt2"), "compile", "--dir", os.path.join(HERE, "res"), "-o", res])
     cmd = [tool("aapt2"), "link", "-o", out, "--manifest", os.path.join(HERE, "AndroidManifest.xml"),
-           "-I", jar, "--min-sdk-version", "29", "--target-sdk-version", "36"]
+           "-I", jar, "--min-sdk-version", "29", "--target-sdk-version", "36", res]
     if proto:
         cmd.append("--proto-format")
     if version[0] or version[1]:
@@ -242,14 +245,14 @@ def bundle(abis, exports, version):
         if os.path.exists(f):
             os.remove(f)
     stage = staged(abis, exports)
-    # the module's layout: manifest/AndroidManifest.xml and resources.pb (proto), dex/, lib/, assets/
+    # the module's layout: manifest/AndroidManifest.xml, resources.pb and res/ (proto), dex/, lib/, assets/
     link_manifest(linked, version, proto=True)
     os.makedirs(os.path.join(stage, "manifest"))
     os.makedirs(os.path.join(stage, "dex"))
-    subprocess.check_call(["unzip", "-q", "-o", linked, "AndroidManifest.xml", "-d", os.path.join(stage, "manifest")])
-    subprocess.call(["unzip", "-q", "-o", linked, "resources.pb", "-d", stage])        # (absent with no resources)
+    subprocess.check_call(["unzip", "-q", "-o", linked, "-d", stage])
+    os.rename(os.path.join(stage, "AndroidManifest.xml"), os.path.join(stage, "manifest", "AndroidManifest.xml"))
     os.rename(os.path.join(stage, "classes.dex"), os.path.join(stage, "dex", "classes.dex"))
-    names = [n for n in ("manifest", "dex", "lib", "assets", "resources.pb") if os.path.exists(os.path.join(stage, n))]
+    names = [n for n in ("manifest", "dex", "lib", "assets", "res", "resources.pb") if os.path.exists(os.path.join(stage, n))]
     subprocess.check_call(["zip", "-q", "-r", "-0", base] + names, cwd=stage)
     # the exports STORED in the APKs made of it (apk_asset maps them: a compressed asset
     # has no file descriptor); the libraries uncompressed, on 16 KB pages (Android 15)
