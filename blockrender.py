@@ -7802,7 +7802,9 @@ def _note_native_begin(em, props, nt, stops, onsets, seats, mls, _als, _sir, st,
     for _b in range(len(n.organ_sbox)):
         n.organ_sbox[_b] = _sbo[_b] if _b < len(_sbo) and _sbo[_b] is not None else 1.0
     _gv = getattr(nt, 'groove', (1.0,))                 # (its key's grooves at its onset, a chest each)
-    for _d in range(4):
+    # (every division the note has room for: four left Audsley's Third Organ and Pedal, divisions 4-6,
+    #  without their groove -- the native tone a cent sharp and 0.1 dB up on them, beating in chords)
+    for _d in range(len(n.organ_groove)):
         n.organ_groove[_d] = _gv[_d] if _d < len(_gv) else 1.0
     n.has_nx, n.nx = int(nx is not None), (nx if nx is not None else 0.0)
     n.mcut, n.slurred, n.slur_out = int(bool(mcut)), int(bool(slurred)), int(bool(slur_out))

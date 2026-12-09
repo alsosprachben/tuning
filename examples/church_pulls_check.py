@@ -29,11 +29,7 @@ FILE_DB = 0.3
 LIVE_DB = 6.0
 APART_DB = 3.0
 ENV = dict(TUNING_REFLECT="0", TUNING_REGISTER="0")
-# KNOWN, and not this organ's: the Python renderer's NATIVE TONE differs from its own tone on Audsley's
-# Flauto d'Amore 8 with his Orchestral Flute 4 -- 1.67 dB in a band on 19.40 itself, from its Third
-# Organ's keyboard, the Tremolant drawn or not (2026-12-09). The two pulls that draw them are reported,
-# not counted, until that is found; nvrender agrees with the Python renderer's own tone on both.
-PYNATIVE_KNOWN = ("19.32", "19.33")
+PYNATIVE_KNOWN = ()
 
 
 def score(path, prog, bank):
