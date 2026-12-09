@@ -62,11 +62,25 @@ struct Audio {
 
     // THE QUEUE's LEAST: what a callback may ask at once and a burst over -- not low-latency
     // (the emulator's, or a phone refusing it), AAudio falls back to a legacy track whose
-    // callback asks ~1000 frames: a 10 ms ring gave it a sliver and silence (19136 underruns)
+    // callback asks ~1000 frames: a 10 ms ring gave it a sliver and silence (19136 underruns).
+    // (WHAT A CALLBACK MAY ASK: on the low-latency path a burst, and the most one HAS asked
+    //  (the queue's max_n) -- not the device's whole buffer, which made 2 bursts' least 16 ms
+    //  where 1 burst's was 10.7 on a tablet whose burst is 256 (Ben, 2026-12-09: "the minimum
+    //  buffer is 48ms. This is quite laggy"). Off that path, the whole buffer as before.
+    //  A callback that asks more later raises it: floor_moved, the writer's to take up)
     size_t floor_frames() const
     {
-        return std::max({2 * frames_min, 2 * (size_t)burst, (size_t)bufsz + (size_t)burst});
+        const size_t asked = (size_t)std::max(0, q.max_n.load(std::memory_order_relaxed));
+        const size_t need = low_latency ? std::max((size_t)burst, asked) : std::max((size_t)bufsz, asked);
+        return std::max({2 * frames_min, 2 * (size_t)burst, need + (size_t)burst});
     }
+    size_t floor_used = 0;                              // (the least the queue's target was last set by)
+    bool floor_moved() const { return stream && floor_frames() > floor_used; }
+
+    // THE DEVICE's OWN BUFFER, UNASKED (the card's AUTO): on the low-latency path TWO BURSTS --
+    // Android opens it at its most-cautious (8 bursts, 42.7 ms, on Ben's tablet: 91 ms with the
+    // queue it forced), and two is the usual depth of that path. Off it, as the device opened
+    static constexpr int AUTO_BURSTS = 2;
 
     // snd_pcm_set_params: float, interleaved, stereo, the rate asked (the
     // device's own if it will not); the queue the latency asked (microseconds),
@@ -92,12 +106,20 @@ struct Audio {
         bufsz = bufsz0 = std::max(0, AAudioStream_getBufferSizeInFrames(stream));
         capacity = std::max(0, AAudioStream_getBufferCapacityInFrames(stream));
         low_latency = AAudioStream_getPerformanceMode(stream) == AAUDIO_PERFORMANCE_MODE_LOW_LATENCY;
+        const int opened = bufsz;
+        if (low_latency && burst > 0 && bufsz > AUTO_BURSTS * burst) {
+            const aaudio_result_t rb = AAudioStream_setBufferSizeInFrames(stream, AUTO_BURSTS * burst);
+            if (rb > 0)
+                bufsz = bufsz0 = rb;
+        }
         frames_min = frames;
         asked_us = latency_us;
-        const size_t tgt = std::max((size_t)rate * latency_us / 1000000, floor_frames());
+        q.max_n = 0;                                    // (a stream opened again: what its callbacks ask is not yet known)
+        floor_used = floor_frames();
+        const size_t tgt = std::max((size_t)rate * latency_us / 1000000, floor_used);
         q.open(std::max(tgt, (size_t)rate / 2), tgt, rate);
-        fprintf(stderr, "nvlive: AAudio %u Hz, %s, burst %d, buffer %d frames: the ring %zu frames (%.1f ms)\n", rate,
-                low_latency ? "low latency" : "not low latency", burst, bufsz, tgt, 1000.0 * tgt / rate);
+        fprintf(stderr, "nvlive: AAudio %u Hz, %s, burst %d, buffer %d frames (opened at %d): the ring %zu frames (%.1f ms)\n", rate,
+                low_latency ? "low latency" : "not low latency", burst, bufsz, opened, tgt, 1000.0 * tgt / rate);
         if (AAudioStream_requestStart(stream) != AAUDIO_OK)
             return -EIO;
         return 0;
@@ -108,7 +130,8 @@ struct Audio {
     unsigned set_fill(unsigned latency_us)
     {
         asked_us = latency_us;
-        const size_t f = q.set_fill(std::max((size_t)rate * latency_us / 1000000, floor_frames()));
+        floor_used = floor_frames();
+        const size_t f = q.set_fill(std::max((size_t)rate * latency_us / 1000000, floor_used));
         return (unsigned)(1000000.0 * f / rate);
     }
 

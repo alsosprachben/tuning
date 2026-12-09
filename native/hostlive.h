@@ -555,6 +555,15 @@ struct Alsa {
         return false;
 #endif
     }
+    // (a callback asked more than the queue's least allowed for -- Android's: set_fill again)
+    bool floor_moved()
+    {
+#ifdef __ANDROID__
+        return !null_dev && au.floor_moved();
+#else
+        return false;
+#endif
+    }
     bool set_bursts(int n, int *frames_now)
     {
 #ifdef __ANDROID__
@@ -618,6 +627,7 @@ struct Alsa {
     int reset(void *p) { return recover(p, -32 /* EPIPE */, 1); }
     // (the card's device settings while playing: ALSA's buffer is set at the open -- from the next start)
     bool set_fill(unsigned, unsigned *) { return false; }
+    bool floor_moved() { return false; }
     bool set_bursts(int, int *) { return false; }
     bool stats(OutStats &) { return false; }
 };
@@ -1596,8 +1606,8 @@ struct nv_host {
         int cores = -1;                 // (-1 auto, 0 any core, 1 the fast cores only)
         long voices = -1;               // (-1 auto, 0 no limit, else the voices -- slots -- that may sound at once)
         int cull = -1;                  // (-1 auto (drop), 0 keep every slot, 1 drop a Moog note's silent ones)
-        int math = -1;                  // (-1 auto (exact), 0 exact, 1 fast: the GPU's 32-bit draws and native trig)
-        int spl = -1;                   // (-1 auto (1), else 1, 2, 4 or 8: the samples each GPU work-item makes)
+        int math = -1;                  // (-1 auto (the platform's: exact, a phone's fast), 0 exact, 1 fast: the GPU's 32-bit draws and native trig)
+        int spl = -1;                   // (-1 auto (the platform's: 1, a phone's 4), else 1, 2, 4 or 8: the samples each GPU work-item makes)
         double drop = -1.0;             // (-1 auto (60), else dB under the loudest partial: dropped at the voice cap)
         int threads = -1;               // (-1 auto, else 1 to 16: the threads the processor's partials are made on)
         int trip = -1;                  // (-1 auto (1), else 1, 2, 4 or 8: blocks per GPU trip)
@@ -1641,6 +1651,8 @@ struct nv_host {
     std::atomic<bool> cull_now{true};           // (SILENT PARTIALS in force)
     bool math_fast = false;                     // (GPU MATH as the GPU was opened: fast or exact -- a restart's to change)
     int spl_now = 1;
+    bool auto_math_fast = false;                // (GPU MATH, SAMPLES AT ONCE: what AUTO is here -- --auto-gpu-math, --auto-gpu-spl)
+    int auto_spl = 1;
     int auto_threads = 1;                       // (CPU THREADS: what AUTO is here -- --auto-cpu-threads -- and in force)
     std::atomic<int> threads_now{1};
     std::atomic<double> drop_now{60.0};         // (DROP PARTIALS BELOW in force)                            // (GPU SAMPLES PER THREAD as the GPU was opened)       // (MOST VOICES: what AUTO is here -- --auto-voice-max, 0 no limit -- and in force)

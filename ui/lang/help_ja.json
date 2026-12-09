@@ -3516,16 +3516,16 @@
   "t": "オーディオバッファ"
  },
  "su:device/terms/0/1": {
-  "en": "How much sound is kept ready ahead of the device. Smaller: the keys answer sooner. Larger: fewer dropouts. If Underruns counts up, choose the next larger. Where it cannot change while playing, it says it will from the next start. On Android it is never less than the device buffer and one burst more: for less, lower the device buffer first.",
-  "t": "デバイスより先に用意しておく音の量です。小さくすると鍵盤の反応が速くなり、大きくすると音切れが減ります。音切れの数が増えるなら、ひとつ大きい値を選んでください。演奏中に変えられない場合は、次回起動から有効になると表示されます。Androidでは、デバイスのバッファにバースト1つ分を足した量より小さくはなりません。もっと小さくするには、先にデバイスのバッファを減らしてください。"
+  "en": "How much sound is kept ready ahead of the device. Smaller: the keys answer sooner. Larger: fewer dropouts. If Underruns counts up, choose the next larger. Where it cannot change while playing, it says it will from the next start. On Android it is never less than two bursts, or the most the device asks for at once and one burst more.",
+  "t": "デバイスより先に用意しておく音の量です。小さくすると鍵盤の反応が速くなり、大きくすると音切れが減ります。音切れの数が増えるなら、ひとつ大きい値を選んでください。演奏中に変えられない場合は、次回起動から有効になると表示されます。Androidでは、バースト2つ分、またはデバイスが一度に要求する最大量にバースト1つ分を足した量より小さくはなりません。"
  },
  "su:device/terms/1/0": {
   "en": "DEVICE BUFFER, IN BURSTS",
   "t": "デバイスのバッファ(バースト数)"
  },
  "su:device/terms/1/1": {
-  "en": "Android only. The device's own buffer, between the app and the speaker, counted in the bursts it plays at a time. Fewer: less delay. If the device's own underruns count up, choose more.",
-  "t": "Androidのみ。アプリとスピーカーの間にあるデバイス自身のバッファで、一度に再生するバーストの数で数えます。少ないほど遅れが減ります。デバイス側の音切れが増えるなら、多くしてください。"
+  "en": "Android only. The device's own buffer, between the app and the speaker, counted in the bursts it plays at a time. Fewer: less delay. If the device's own underruns count up, choose more. AUTO: 2 where the device grants its low-latency path, else as the device opens it.",
+  "t": "Androidのみ。アプリとスピーカーの間にあるデバイス自身のバッファで、一度に再生するバーストの数で数えます。少ないほど遅れが減ります。デバイス側の音切れが増えるなら、多くしてください。AUTO: デバイスが低遅延の経路を許可する場合は2、それ以外はデバイスが開いたままの値です。"
  },
  "su:device/terms/2/0": {
   "en": "MEMORY FOR SOUNDS",
@@ -3544,16 +3544,16 @@
   "t": "GPU"
  },
  "su:device/terms/4/1": {
-  "en": "From how many voices the graphics chip helps render the sound; the display counts the voices sounding. A few voices are quicker on the processor, many on the graphics chip, and where the two cross differs from device to device. OFF: never. 1: from the first note. To find it, hold many notes and try the numbers: keep the one where CPU on the display reads lowest. On Android AUTO is OFF: a phone's graphics chip, asked every few milliseconds, often manages far fewer voices than its processor.",
-  "t": "グラフィックチップが何ボイスから音の計算を手伝うかです。ディスプレイには鳴っているボイス数が表示されます。少ないボイスはプロセッサのほうが速く、多いボイスはグラフィックチップのほうが速く、その境目はデバイスごとに違います。オフ: 使いません。1: 最初の音から。探し方: たくさんの音を押さえたまま数値を試し、ディスプレイのCPUがいちばん低くなる値を選んでください。AndroidではAUTOはオフです。数ミリ秒ごとに呼び出されるスマートフォンのグラフィックチップは、プロセッサよりはるかに少ないボイスしか扱えないことが多いためです。"
+  "en": "From how many voices the graphics chip helps render the sound; the display counts the voices sounding. A few voices are quicker on the processor, many on the graphics chip, and where the two cross differs from device to device. OFF: never. 1: from the first note. To find it, hold many notes and try the numbers: keep the one where CPU on the display reads lowest. On phones and tablets AUTO is 1. If a phone's graphics chip manages fewer voices than its processor, choose OFF.",
+  "t": "グラフィックチップが何ボイスから音の計算を手伝うかです。ディスプレイには鳴っているボイス数が表示されます。少ないボイスはプロセッサのほうが速く、多いボイスはグラフィックチップのほうが速く、その境目はデバイスごとに違います。オフ: 使いません。1: 最初の音から。探し方: たくさんの音を押さえたまま数値を試し、ディスプレイのCPUがいちばん低くなる値を選んでください。スマートフォンとタブレットではAUTOは1です。スマートフォンのグラフィックチップがプロセッサより少ないボイスしか扱えない場合は、オフを選んでください。"
  },
  "su:device/terms/5/1": {
-  "en": "EXACT: the graphics chip computes exactly what the processor would, noise and all. FAST: its noise and a pipe's chiff drawn from a 32-bit hash instead of a 64-bit one, and its sines from the chip's own quick functions; phones' graphics chips (Adreno, Mali, Samsung's) do 64-bit sums slowly. The noise is as random but not the same draw, and a pure tone may carry a faint error. From the next start.",
-  "t": "正確: グラフィックチップがノイズも含めてプロセッサと全く同じ計算をします。高速: ノイズとパイプのチフを64ビットではなく32ビットのハッシュから作り、正弦波をチップの高速関数で計算します。スマートフォンのグラフィックチップ(Adreno、Mali、Samsung)は64ビットの計算が遅いためです。ノイズのランダムさは同じですが同じ値ではなく、純音にわずかな誤差が乗ることがあります。次回起動から有効です。"
+  "en": "EXACT: the graphics chip computes exactly what the processor would, noise and all. FAST: its noise and a pipe's chiff drawn from a 32-bit hash instead of a 64-bit one, and its sines from the chip's own quick functions; phones' graphics chips (Adreno, Mali, Samsung's) do 64-bit sums slowly. The noise is as random but not the same draw, and a pure tone may carry a faint error. AUTO: FAST on phones and tablets, EXACT on computers. From the next start.",
+  "t": "正確: グラフィックチップがノイズも含めてプロセッサと全く同じ計算をします。高速: ノイズとパイプのチフを64ビットではなく32ビットのハッシュから作り、正弦波をチップの高速関数で計算します。スマートフォンのグラフィックチップ(Adreno、Mali、Samsung)は64ビットの計算が遅いためです。ノイズのランダムさは同じですが同じ値ではなく、純音にわずかな誤差が乗ることがあります。AUTO: スマートフォンとタブレットでは高速、コンピュータでは正確。次回起動から有効です。"
  },
  "su:device/terms/6/1": {
-  "en": "OpenCL only (Android, Linux). How many samples each of the graphics chip's threads makes: more turns each partial's wave by a multiply from one sample to the next instead of a sine each time, and reads its description once for them. 1 is as before. From the next start.",
-  "t": "OpenCLのみ(Android、Linux)。グラフィックチップの各スレッドが計算するサンプル数です。多くすると、各倍音の波を毎回正弦を計算する代わりに掛け算で次のサンプルへ回し、その記述も一度だけ読みます。1はこれまで通りです。次回起動から有効です。"
+  "en": "OpenCL only (Android, Linux). How many samples each of the graphics chip's threads makes: more turns each partial's wave by a multiply from one sample to the next instead of a sine each time, and reads its description once for them. AUTO: 4 on phones and tablets, 1 on computers. From the next start.",
+  "t": "OpenCLのみ(Android、Linux)。グラフィックチップの各スレッドが計算するサンプル数です。多くすると、各倍音の波を毎回正弦を計算する代わりに掛け算で次のサンプルへ回し、その記述も一度だけ読みます。AUTO: スマートフォンとタブレットでは4、コンピュータでは1。次回起動から有効です。"
  },
  "su:device/terms/7/1": {
   "en": "How many blocks of sound the graphics chip makes at a time. Each trip to the chip costs the same however much it makes, and on phones that cost, not the sound itself, is what limits the voices: 4 makes four blocks (11 ms) for one trip's cost. Notes and knob moves then take effect at the next trip, up to that much later, which a larger AUDIO BUFFER hides; moving sounds such as a synth's LFO step in larger steps. Needs BORROW TIME WHEN LATE. From the next start.",

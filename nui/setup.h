@@ -68,6 +68,10 @@ inline void draw_setup(App &a)
     //  need BORROW TIME beside it). TOUCH is the PLAY card's VEL. The pages of buttons alone scroll under their keys where they must)
     const bool IP = a.tab, PH = a.ph;
     static int page = 0, ppage = 0;     // (the iPad's page, the phone's)
+    if (a.goto_device) {                // (the underruns' notice: its key opens THIS DEVICE)
+        page = 2, ppage = 4;
+        a.goto_device = false;
+    }
     const float X0 = PH ? 14 : IP ? 20 : 34, X1 = IP ? (PH ? 818 : 1113) : 1886, Y0 = PH ? 160 : IP ? 266 : 394, Y1 = card_y1(a),
                 HY = PH ? 120 : IP ? 224 : 356;
     const float LH = a.lh(14) + (IP ? 3 : 4);
@@ -356,10 +360,11 @@ inline void draw_setup(App &a)
         }
         if (flag(dv, "gpu_have")) {             // GPU MATH: exact (the CPU's own draws, precise trig) or fast (a phone's GPU)
             const std::string sv = set ? str(set, "gpu_math") : std::string(), nw = str(now, "gpu_math");
-            const std::string want = sv == "fast" || sv == "exact" ? sv : std::string("exact");
+            const std::string am = str(au, "gpu_math") == "fast" ? "fast" : "exact";     // (what AUTO is here: a phone's FAST)
+            const std::string want = sv == "fast" || sv == "exact" ? sv : am;
             auto word = [&](const std::string &m) { return std::string(m == "fast" ? T("FAST") : T("EXACT")); };
             const std::string fig = want != nw ? TF("{0} now, {1} on restart", {word(nw), word(want)}) : word(nw);
-            const int h = row(T("GPU MATH"), fig, false, "sudmath", {TF("AUTO: {0}", {T("EXACT")}), T("EXACT"), T("FAST")},
+            const int h = row(T("GPU MATH"), fig, false, "sudmath", {TF("AUTO: {0}", {word(am)}), T("EXACT"), T("FAST")},
                               {sv.empty() || sv == "auto", sv == "exact", sv == "fast"});
             if (h >= 0)
                 do_key = "gpu_math", do_val = h == 0 ? "\"auto\"" : h == 1 ? "\"exact\"" : "\"fast\"";
@@ -368,10 +373,11 @@ inline void draw_setup(App &a)
             static const int SP[4] = {1, 2, 4, 8};
             const J *sv = set ? set->get("gpu_spl") : nullptr;
             const bool s_auto = is_auto("gpu_spl");
-            const int setn = s_auto ? 0 : (int)num(set, "gpu_spl"), nown = (int)num(now, "gpu_spl"), want = s_auto ? 1 : setn;
+            const int autn = std::max(1, (int)num(au, "gpu_spl"));     // (what AUTO is here: a phone's 4)
+            const int setn = s_auto ? 0 : (int)num(set, "gpu_spl"), nown = (int)num(now, "gpu_spl"), want = s_auto ? autn : setn;
             (void)sv;
             const std::string fig = want != nown ? TF("{0} now, {1} on restart", {std::to_string(nown), std::to_string(want)}) : std::to_string(nown);
-            std::vector<std::string> words = {TF("AUTO: {0}", {"1"})};   // i18n-skip
+            std::vector<std::string> words = {TF("AUTO: {0}", {std::to_string(autn)})};   // i18n-skip
             std::vector<bool> lit = {s_auto};
             for (int n : SP) {
                 words.push_back(std::to_string(n));

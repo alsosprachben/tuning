@@ -1018,7 +1018,9 @@ int nv_host::run(int argc, char **argv)
             {
                 const unsigned lw = lat_want.exchange(0, std::memory_order_acq_rel);
                 const int bw = bursts_want.exchange(-1, std::memory_order_acq_rel);
-                if (lw || bw >= 0) {
+                // (...and where a callback has asked more than the queue's least allowed: the least raised)
+                const bool fm = (stat_tick & 63) == 0 && A.floor_moved();
+                if (lw || bw >= 0 || fm) {
                     int fr = 0;
                     if (bw >= 0 && A.set_bursts(bw, &fr))
                         device_frames_now = fr;

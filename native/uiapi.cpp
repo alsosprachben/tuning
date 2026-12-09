@@ -2935,6 +2935,11 @@ extern "C" char *nv_ui_poll(nv_host *h, nv_ui_watch *w)
         m.o["gpu"] = sess::boolean(s.eng[4] > 0.5);
         m.o["over"] = sess::integer((long)s.over);
         m.o["underruns"] = sess::integer((long)s.underruns);
+        {                               // (the device's own underruns, where it tells them -- Android's: the notice's count)
+            std::lock_guard<std::mutex> lk(h->out_mu);
+            if (h->out_has && h->out_stats.xruns >= 0)
+                m.o["xruns"] = sess::integer(h->out_stats.xruns);
+        }
         m.o["rt"] = sess::boolean(s.rt != 0);
         m.o["rt_dropped"] = sess::boolean(s.rt_dropped != 0);
         r.o["meters"] = m;

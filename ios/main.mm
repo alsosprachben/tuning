@@ -338,6 +338,10 @@ int main(int argc, char *argv[])
     //  GPU than a laptop's, where 100 busy slots was the threshold -- Mars
     //  had the governor shedding partials)
     a.push_back("--auto-gpu-min=1");
+    // (...its maths FAST, and 4 samples a work-item where the GPU is OpenCL's -- Metal makes
+    //  one: the phones' and tablets' AUTO, Ben 2026-12-09)
+    a.push_back("--auto-gpu-math=fast");
+    a.push_back("--auto-gpu-spl=4");
     a.push_back("--cold-start=1");                  // (a phrase after a rest: the core warmed for its first note)
     std::vector<char *> av;
     for (auto &s : a)

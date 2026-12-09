@@ -817,11 +817,12 @@ HELP = {
       'terms': [['AUDIO BUFFER',
                  'How much sound is kept ready ahead of the device. Smaller: the keys answer sooner. Larger: fewer '
                  'dropouts. If Underruns counts up, choose the next larger. Where it cannot change while playing, it says '
-                 'it will from the next start. On Android it is never less than the device buffer and one burst more: for '
-                 'less, lower the device buffer first.'],
+                 'it will from the next start. On Android it is never less than two bursts, or the most the device asks for '
+                 'at once and one burst more.'],
                 ['DEVICE BUFFER, IN BURSTS',
                  "Android only. The device's own buffer, between the app and the speaker, counted in the bursts it plays "
-                 "at a time. Fewer: less delay. If the device's own underruns count up, choose more."],
+                 "at a time. Fewer: less delay. If the device's own underruns count up, choose more. AUTO: 2 where the "
+                 "device grants its low-latency path, else as the device opens it."],
                 ['MEMORY FOR SOUNDS',
                  'The most memory the sounds may take. AUTO: half of what the system had free at the start. Larger: big '
                  'sounds are built whole. Smaller: safer where the system closes the app. A sound too big is built from '
@@ -837,17 +838,18 @@ HELP = {
                  'From how many voices the graphics chip helps render the sound; the display counts the voices sounding. '
                  'A few voices are quicker on the processor, many on the graphics chip, and where the two cross differs '
                  'from device to device. OFF: never. 1: from the first note. To find it, hold many notes and try the '
-                 "numbers: keep the one where CPU on the display reads lowest. On Android AUTO is OFF: a phone's graphics "
-                 'chip, asked every few milliseconds, often manages far fewer voices than its processor.'],
+                 "numbers: keep the one where CPU on the display reads lowest. On phones and tablets AUTO is 1. If a phone's "
+                 'graphics chip manages fewer voices than its processor, choose OFF.'],
                 ['GPU MATH',
                  'EXACT: the graphics chip computes exactly what the processor would, noise and all. FAST: its noise and '
                  "a pipe's chiff drawn from a 32-bit hash instead of a 64-bit one, and its sines from the chip's own "
                  "quick functions; phones' graphics chips (Adreno, Mali, Samsung's) do 64-bit sums slowly. The noise is "
-                 'as random but not the same draw, and a pure tone may carry a faint error. From the next start.'],
+                 'as random but not the same draw, and a pure tone may carry a faint error. AUTO: FAST on phones and tablets, EXACT on '
+                 'computers. From the next start.'],
                 ['SAMPLES PER GPU THREAD',
                  "OpenCL only (Android, Linux). How many samples each of the graphics chip's threads makes: more turns "
                  "each partial's wave by a multiply from one sample to the next instead of a sine each time, and reads "
-                 'its description once for them. 1 is as before. From the next start.'],
+                 'its description once for them. AUTO: 4 on phones and tablets, 1 on computers. From the next start.'],
                 ['BLOCKS PER GPU TRIP',
                  "How many blocks of sound the graphics chip makes at a time. Each trip to the chip costs the same "
                  "however much it makes, and on phones that cost, not the sound itself, is what limits the voices: "

@@ -103,6 +103,81 @@ static const char *CARDS[][2] = {{"parts", N_("PARTS")}, {"scenes", N_("SCENES")
 
 extern "C" int nui_pick_wants_files(void);
 
+// THE UNDERRUNS' NOTICE (Ben, 2026-12-09: the devices start on the settings that play fastest,
+// "and we can pull back if the playing warrants" -- "when an underrun is reported, check the
+// statistics for how often, and if a reasonable threshold is reached, give a non-interfering
+// notice (like on the bottom-left), that goes away after, like 3 seconds, with a button to go
+// to the device setup card, to fix it"). HOW OFTEN: the app's own underruns and the device's
+// counted together; a DROPOUT is a rise of that count, rises within half a second one dropout
+// (a single stall is several short callbacks); THREE DROPOUTS IN FIFTEEN SECONDS and the
+// notice shows -- one at a start or a change of sound says nothing. Three seconds, at the
+// bottom left over the card; then none for a minute, so it never nags. Its key is given to
+// ImGui BEFORE the cards (the first item under a finger takes it) and drawn after them.
+struct UrBox {
+    bool on = false, hit = false;
+    float x = 0, y = 0, w = 0, h = 0, bx = 0, bw = 0, tx = 0;
+};
+static UrBox underrun_notice(App &a)
+{
+    static constexpr double EVERY = 0.5, SPAN = 15.0, SHOW = 3.0, QUIET = 60.0;
+    static constexpr int MANY = 3;
+    UrBox b;
+    const double now = ImGui::GetTime();
+    if (a.meters.is(J::OBJ)) {
+        const double tot = num(&a.meters, "underruns") + std::max(0.0, num(&a.meters, "xruns"));
+        if (a.ur_seen >= 0.0 && tot > a.ur_seen && (a.ur_at.empty() || now - a.ur_at.back() >= EVERY))
+            a.ur_at.push_back(now);
+        a.ur_seen = tot;                // (a count that fell -- PANIC's reset, the output opened again -- begins again)
+    }
+    while (!a.ur_at.empty() && now - a.ur_at.front() > SPAN)
+        a.ur_at.erase(a.ur_at.begin());
+    if ((int)a.ur_at.size() >= MANY && now >= a.ur_quiet_until) {
+        a.ur_show_until = now + SHOW;
+        a.ur_quiet_until = now + QUIET;
+        a.ur_at.clear();
+    }
+    if (now >= a.ur_show_until && !a.ur_held)
+        return b;
+    a.animate = true;                   // (frames until it is gone)
+    const std::string word = T("UNDERRUNS"), key = T("DEVICE SETUP");
+    b.on = true;
+    const float sz = 21;                // (a key's letters, as the cards')
+    b.h = 56;
+    b.tx = 12;
+    b.bw = text_w(a, a.bold, sz, key) + 28;
+    b.w = b.tx + text_w(a, a.bold, sz, word) + 12 + b.bw + 6;
+    b.x = 6;
+    b.y = a.H - 6 - b.h;
+    b.bx = b.x + b.w - 6 - b.bw;
+    ImGui::SetCursorScreenPos(P(a, b.bx, b.y + 6));
+    b.hit = ImGui::InvisibleButton("urkey", ImVec2(b.bw * a.k, (b.h - 12) * a.k));
+    a.ur_held = ImGui::IsItemActive();
+    ImGui::SetCursorScreenPos(P(a, b.x, b.y));          // (the rest of it: a touch there goes to nothing under it)
+    ImGui::InvisibleButton("urbox", ImVec2(b.w * a.k, b.h * a.k));
+    if (b.hit) {
+        a.card = "setup";
+        a.cards_open = false;
+        a.goto_device = true;
+        a.ur_show_until = 0.0;
+        a.ur_held = false;
+    }
+    return b;
+}
+static void underrun_notice_draw(App &a, const UrBox &b)
+{
+    if (!b.on || b.hit)
+        return;
+    const float sz = 21;
+    rect(a, b.x - 1, b.y - 1, b.w + 2, b.h + 2, BAD, 7.0f);
+    rect(a, b.x, b.y, b.w, b.h, PAGE, 6.0f);
+    audit_box(a, b.x, b.y, b.w - b.bw - 6, b.h);
+    text(a, a.bold, sz, b.x + b.tx, b.y + (b.h - a.lh(sz)) / 2 - 1, BAD, T("UNDERRUNS"));
+    audit_box(a, b.bx, b.y + 6, b.bw, b.h - 12);
+    look::key_cap(a, b.bx, b.y + 6, b.bw, b.h - 12, a.ur_held, true);
+    text_c(a, a.bold, sz, b.bx + b.bw / 2, b.y + 6 + (a.ur_held ? look::cap_sink(b.h - 12) : 0.0f) + (b.h - 12 - a.lh(sz)) / 2 - 1, SILK,
+           T("DEVICE SETUP"));
+}
+
 static void draw(App &a)
 {
     const ImGuiIO &io = ImGui::GetIO();
@@ -190,6 +265,7 @@ static void draw(App &a)
         ImGui::PopStyleVar(2);
         return;
     }
+    const UrBox ub = underrun_notice(a);            // (its key first: what is under it does not take the touch)
     const int nc = (int)(sizeof CARDS / sizeof CARDS[0]);
     if (a.ph) {                         // THE PHONE's: two rows, then the card (or the cards' menu over it)
         draw_display_phone(a);
@@ -426,6 +502,7 @@ static void draw(App &a)
             rect(a, 821, top + (h - th) * vscroll / vmax, 3, th, SILK_DIM, 1.5f);
         }
     }
+    underrun_notice_draw(a, ub);
     ImGui::End();
     ImGui::PopStyleColor();
     ImGui::PopStyleVar(2);

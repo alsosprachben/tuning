@@ -3516,16 +3516,16 @@
   "t": "BÚFER DE AUDIO"
  },
  "su:device/terms/0/1": {
-  "en": "How much sound is kept ready ahead of the device. Smaller: the keys answer sooner. Larger: fewer dropouts. If Underruns counts up, choose the next larger. Where it cannot change while playing, it says it will from the next start. On Android it is never less than the device buffer and one burst more: for less, lower the device buffer first.",
-  "t": "Cuánto sonido se mantiene listo por delante del aparato. Menor: las teclas responden antes. Mayor: menos cortes. Si Cortes sube, elija el siguiente valor mayor. Donde no puede cambiar mientras se toca, indica que valdrá desde el próximo arranque. En Android nunca es menor que el búfer del aparato más una ráfaga: para menos, reduzca primero el búfer del aparato."
+  "en": "How much sound is kept ready ahead of the device. Smaller: the keys answer sooner. Larger: fewer dropouts. If Underruns counts up, choose the next larger. Where it cannot change while playing, it says it will from the next start. On Android it is never less than two bursts, or the most the device asks for at once and one burst more.",
+  "t": "Cuánto sonido se mantiene listo por delante del aparato. Menor: las teclas responden antes. Mayor: menos cortes. Si Cortes sube, elija el siguiente valor mayor. Donde no puede cambiar mientras se toca, indica que valdrá desde el próximo arranque. En Android nunca es menor que dos ráfagas, o que lo máximo que el aparato pide de una vez más una ráfaga."
  },
  "su:device/terms/1/0": {
   "en": "DEVICE BUFFER, IN BURSTS",
   "t": "BÚFER DEL APARATO, EN RÁFAGAS"
  },
  "su:device/terms/1/1": {
-  "en": "Android only. The device's own buffer, between the app and the speaker, counted in the bursts it plays at a time. Fewer: less delay. If the device's own underruns count up, choose more.",
-  "t": "Solo Android. El búfer propio del aparato, entre la app y el altavoz, contado en las ráfagas que reproduce de una vez. Menos: menos retardo. Si suben los cortes del propio aparato, elija más."
+  "en": "Android only. The device's own buffer, between the app and the speaker, counted in the bursts it plays at a time. Fewer: less delay. If the device's own underruns count up, choose more. AUTO: 2 where the device grants its low-latency path, else as the device opens it.",
+  "t": "Solo Android. El búfer propio del aparato, entre la app y el altavoz, contado en las ráfagas que reproduce de una vez. Menos: menos retardo. Si suben los cortes del propio aparato, elija más. AUTO: 2 donde el aparato concede su vía de baja latencia; si no, como el aparato lo abre."
  },
  "su:device/terms/2/0": {
   "en": "MEMORY FOR SOUNDS",
@@ -3544,16 +3544,16 @@
   "t": "LA GPU"
  },
  "su:device/terms/4/1": {
-  "en": "From how many voices the graphics chip helps render the sound; the display counts the voices sounding. A few voices are quicker on the processor, many on the graphics chip, and where the two cross differs from device to device. OFF: never. 1: from the first note. To find it, hold many notes and try the numbers: keep the one where CPU on the display reads lowest. On Android AUTO is OFF: a phone's graphics chip, asked every few milliseconds, often manages far fewer voices than its processor.",
-  "t": "A partir de cuántas voces ayuda el chip gráfico a calcular el sonido; la pantalla cuenta las voces que suenan. Pocas voces van más rápido en el procesador, muchas en el chip gráfico, y el punto donde se cruzan cambia de un aparato a otro. OFF: nunca. 1: desde la primera nota. Para encontrarlo: mantenga muchas notas y pruebe los números; quédese con el que deje más baja la CPU de la pantalla. En Android AUTO es OFF: el chip gráfico de un teléfono, consultado cada pocos milisegundos, suele manejar muchas menos voces que su procesador."
+  "en": "From how many voices the graphics chip helps render the sound; the display counts the voices sounding. A few voices are quicker on the processor, many on the graphics chip, and where the two cross differs from device to device. OFF: never. 1: from the first note. To find it, hold many notes and try the numbers: keep the one where CPU on the display reads lowest. On phones and tablets AUTO is 1. If a phone's graphics chip manages fewer voices than its processor, choose OFF.",
+  "t": "A partir de cuántas voces ayuda el chip gráfico a calcular el sonido; la pantalla cuenta las voces que suenan. Pocas voces van más rápido en el procesador, muchas en el chip gráfico, y el punto donde se cruzan cambia de un aparato a otro. OFF: nunca. 1: desde la primera nota. Para encontrarlo: mantenga muchas notas y pruebe los números; quédese con el que deje más baja la CPU de la pantalla. En teléfonos y tabletas AUTO es 1. Si el chip gráfico de un teléfono maneja menos voces que su procesador, elija OFF."
  },
  "su:device/terms/5/1": {
-  "en": "EXACT: the graphics chip computes exactly what the processor would, noise and all. FAST: its noise and a pipe's chiff drawn from a 32-bit hash instead of a 64-bit one, and its sines from the chip's own quick functions; phones' graphics chips (Adreno, Mali, Samsung's) do 64-bit sums slowly. The noise is as random but not the same draw, and a pure tone may carry a faint error. From the next start.",
-  "t": "EXACTO: el chip gráfico calcula exactamente lo que calcularía el procesador, ruido incluido. RÁPIDO: su ruido y el chiff de un tubo salen de un hash de 32 bits en lugar de uno de 64, y sus senos de las funciones rápidas del chip; los chips gráficos de los teléfonos (Adreno, Mali, Samsung) hacen despacio las sumas de 64 bits. El ruido es igual de aleatorio pero no la misma tirada, y un tono puro puede llevar un error leve. Desde el próximo arranque."
+  "en": "EXACT: the graphics chip computes exactly what the processor would, noise and all. FAST: its noise and a pipe's chiff drawn from a 32-bit hash instead of a 64-bit one, and its sines from the chip's own quick functions; phones' graphics chips (Adreno, Mali, Samsung's) do 64-bit sums slowly. The noise is as random but not the same draw, and a pure tone may carry a faint error. AUTO: FAST on phones and tablets, EXACT on computers. From the next start.",
+  "t": "EXACTO: el chip gráfico calcula exactamente lo que calcularía el procesador, ruido incluido. RÁPIDO: su ruido y el chiff de un tubo salen de un hash de 32 bits en lugar de uno de 64, y sus senos de las funciones rápidas del chip; los chips gráficos de los teléfonos (Adreno, Mali, Samsung) hacen despacio las sumas de 64 bits. El ruido es igual de aleatorio pero no la misma tirada, y un tono puro puede llevar un error leve. AUTO: RÁPIDO en teléfonos y tabletas, EXACTO en ordenadores. Desde el próximo arranque."
  },
  "su:device/terms/6/1": {
-  "en": "OpenCL only (Android, Linux). How many samples each of the graphics chip's threads makes: more turns each partial's wave by a multiply from one sample to the next instead of a sine each time, and reads its description once for them. 1 is as before. From the next start.",
-  "t": "Solo OpenCL (Android, Linux). Cuántas muestras calcula cada hilo del chip gráfico: más gira la onda de cada parcial de una muestra a la siguiente con una multiplicación en lugar de un seno cada vez, y lee su descripción una sola vez para todas. 1 es como antes. Desde el próximo arranque."
+  "en": "OpenCL only (Android, Linux). How many samples each of the graphics chip's threads makes: more turns each partial's wave by a multiply from one sample to the next instead of a sine each time, and reads its description once for them. AUTO: 4 on phones and tablets, 1 on computers. From the next start.",
+  "t": "Solo OpenCL (Android, Linux). Cuántas muestras calcula cada hilo del chip gráfico: más gira la onda de cada parcial de una muestra a la siguiente con una multiplicación en lugar de un seno cada vez, y lee su descripción una sola vez para todas. AUTO: 4 en teléfonos y tabletas, 1 en ordenadores. Desde el próximo arranque."
  },
  "su:device/terms/7/1": {
   "en": "How many blocks of sound the graphics chip makes at a time. Each trip to the chip costs the same however much it makes, and on phones that cost, not the sound itself, is what limits the voices: 4 makes four blocks (11 ms) for one trip's cost. Notes and knob moves then take effect at the next trip, up to that much later, which a larger AUDIO BUFFER hides; moving sounds such as a synth's LFO step in larger steps. Needs BORROW TIME WHEN LATE. From the next start.",

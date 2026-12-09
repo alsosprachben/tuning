@@ -1351,7 +1351,14 @@ int nv_host::open(int argc, char **argv)
         void *vbd = gd ? nv::klib_sym(gd, "voice_block") : nullptr, *vds = gd ? nv::klib_sym(gd, "voice_damp_set") : nullptr;
         void *cl = nullptr;
         // (GPU MATH: --gpu-math=fast -- device.json's through nvlive.cpp -- before the kernel is built)
-        math_fast = opt(argc, argv, "gpu-math", "exact") == "fast";
+        // (--auto-gpu-math, --auto-gpu-spl: what AUTO is on this platform -- the phones' and tablets'
+        //  FAST and 4, Ben 2026-12-09; unasked this build's exact and 1, what the checks compare)
+        auto_math_fast = opt(argc, argv, "auto-gpu-math", "exact") == "fast";
+        {
+            const int n = atoi(opt(argc, argv, "auto-gpu-spl", "1").c_str());
+            auto_spl = n == 2 || n == 4 || n == 8 ? n : 1;
+        }
+        math_fast = opt(argc, argv, "gpu-math", auto_math_fast ? "fast" : "exact") == "fast";
         nv_gpu_fast(math_fast ? 1 : 0);
         {                                       // (BLOCKS PER GPU TRIP: --gpu-trip, device.json's through nvlive.cpp)
             const int t = atoi(opt(argc, argv, "gpu-trip", "1").c_str());
@@ -1366,7 +1373,7 @@ int nv_host::open(int argc, char **argv)
             }
             trip_buf.assign(2 * (size_t)(gpu_trip * BLK), 0.0f);
         }
-        spl_now = atoi(opt(argc, argv, "gpu-spl", "1").c_str());
+        spl_now = atoi(opt(argc, argv, "gpu-spl", std::to_string(auto_spl).c_str()).c_str());
         spl_now = spl_now == 2 || spl_now == 4 || spl_now == 8 ? spl_now : 1;
         nv_gpu_spl(spl_now);
         if (!E.gpu)
@@ -4288,10 +4295,10 @@ sess::J nv_host::device_state()
     au.o["cull"] = sess::str("drop");
     now.o["cull"] = sess::str(cull_now.load() ? "drop" : "keep");
     set.o["gpu_math"] = sess::str(d.math < 0 ? "auto" : d.math ? "fast" : "exact");
-    au.o["gpu_math"] = sess::str("exact");
+    au.o["gpu_math"] = sess::str(auto_math_fast ? "fast" : "exact");
     now.o["gpu_math"] = sess::str(math_fast ? "fast" : "exact");
     set.o["gpu_spl"] = d.spl < 0 ? sess::str("auto") : sess::integer(d.spl);
-    au.o["gpu_spl"] = sess::integer(1);
+    au.o["gpu_spl"] = sess::integer(auto_spl);
     now.o["gpu_spl"] = sess::integer(spl_now);
     set.o["drop_db"] = d.drop < 0.0 ? sess::str("auto") : sess::real(d.drop);
     au.o["drop_db"] = sess::real(60.0);
