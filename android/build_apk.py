@@ -41,6 +41,7 @@ signed with the UPLOAD key (Play App Signing holds the release key):
                          -keyalg RSA -keysize 2048 -validity 10000
   UPLOAD_KS_PASS_FILE   a file holding its password (default ~/.android/clavitone-upload.pass;
                         the key's password the same). Neither is ever in the repository.
+  UPLOAD_KS_ALIAS       the key's alias (default upload)
 
 The exports stay STORED in the APKs Play makes of the bundle (BundleConfig's
 uncompressedGlob), as main.cpp's apk_asset needs to map them where they lie; the
@@ -258,7 +259,8 @@ def bundle(abis, exports, version):
                    "optimizations": {"uncompressNativeLibraries": {"enabled": True, "alignment": "PAGE_ALIGNMENT_16K"}}}, f)
     subprocess.check_call(["java", "-jar", jar, "build-bundle", "--modules=" + base, "--output=" + out, "--config=" + cfg])
     subprocess.check_call(["jarsigner", "-keystore", ks, "-storepass:file", pw, "-keypass:file", pw,
-                           "-sigalg", "SHA256withRSA", "-digestalg", "SHA-256", out, "upload"],
+                           "-sigalg", "SHA256withRSA", "-digestalg", "SHA-256", out,
+                           os.environ.get("UPLOAD_KS_ALIAS", "upload")],
                           stdout=subprocess.DEVNULL)
     subprocess.check_call(["java", "-jar", jar, "validate", "--bundle=" + out], stdout=subprocess.DEVNULL)
     for f in (base, linked, cfg):
