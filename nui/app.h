@@ -646,16 +646,18 @@ inline int take_sheet(App &a, const std::string &key, double &v)
 inline float heading(App &a, float x, float y, const std::string &t, const std::string &key)
 {
     text(a, a.bold, 14, x, y, SILK, t);
-    const float qx = x + text_w(a, a.bold, 14, t) + 8, r = 10;
-    ImGui::SetCursorScreenPos(P(a, qx - 6, y - 8));
+    // (the help key in the line: centred on the text's own middle, the same space before it as after it --
+    // the heading's width ends with its last letter's blank column, 2 units: counted in the space before)
+    const float gap = 8, D = look::HELP_D, qx = x + text_w(a, a.bold, 14, t) + gap - 2, cy = y + a.lh(14) / 2;
+    ImGui::SetCursorScreenPos(P(a, qx - 5, cy - D / 2 - 5));
     ImGui::PushID(("q" + key).c_str());
-    if (ImGui::InvisibleButton("q", ImVec2((2 * r + 12) * a.k, (2 * r + 12) * a.k)))
+    if (ImGui::InvisibleButton("q", ImVec2((D + 10) * a.k, (D + 10) * a.k)))
         a.help = "@" + key;             // (opened by the frame: help_open)
     tap_yields(a);
     const bool held = ImGui::IsItemActive();
     ImGui::PopID();
-    look::help_key(a, qx + r, y + 7, held);
-    return qx + 2 * r + 12;
+    look::help_key(a, qx + D / 2, cy, held);
+    return qx + D + gap;
 }
 
 // THE PHONE's PAGE KEYS, in a card's heading row (y 112, 40 tall, from TX): each as wide as its
