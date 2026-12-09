@@ -863,6 +863,8 @@ int nv_host::open(int argc, char **argv)
         if (!k || !natural_on || !k->ntuner[0] || (k->indian && (raga_sa >= 0 || !east.empty())))
             return k && !(k->indian && (raga_sa >= 0 || !east.empty())) ? rig_own() : std::string();
         const std::string nt(k->ntuner, strnlen(k->ntuner, sizeof k->ntuner));
+        if (nt.find('~') != std::string::npos)
+            return nt;                          // (a natural tuner at its own pitch: the bagpipe's)
         if (tl_.substr(0, tl_.find_first_of("~:@")) == nt)
             return rig_own();                   // (the rig's tuner is its own already)
         return nt + a4;

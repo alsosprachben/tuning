@@ -36818,6 +36818,17 @@ class BagpipeProperties(ConicalReedProperties):
     # The JI reading holds for B, C# and F#; the rest are where pipers cut
     # them, and one chanter is what was measured -- so these are its numbers,
     # not a law. The tonic is still the render's A.
+    # ITS OWN PITCH, BY DEFAULT (Ben, 2026-12-08: "fix our default tuning for Bag Pipe now that we have
+    # per-program default tunings"). The paragraph above kept the tonic at the render's A so the pipe could play
+    # with anything; a part's tuning is now its own choice (natural_tuner; "rig" on the part puts it back at the
+    # rig's A), so the default is the instrument's: Low A well above concert A. A natural tuner that names its
+    # pitch (name~Hz) keeps it -- the others sit at the rig's A. BAGPIPE_A_HZ is a NAMED VALUE: the middle of
+    # the 470-480 Hz that measurements of modern chanters give for Low A (E. Macpherson, "The Pitch and Scale
+    # of the Great Highland Bagpipe", 1998); the chanter measured for this class stood at 487.2, pipes of the
+    # 1950s near 459, and chanters cut to play with band instruments are at B flat, 466.16. The scale is still
+    # scale_cents on that tonic (the equal table under it only places the tonic)
+    BAGPIPE_A_HZ = 475.0
+    natural_tuner = "even~%r" % BAGPIPE_A_HZ
     scale_tonic_note = 69                       # Low A
     scale_cents = {-2: -228.4, 0: 0.0, 2: 203.5, 4: 392.4,
                    5: 516.5, 7: 717.1, 9: 886.1, 10: 1015.7,
@@ -36958,6 +36969,8 @@ class BagpipeDroneProperties(CylindricalReedProperties):
     one mean, not a law. (A first split, by assuming the tenors clean and the
     bass's evens weak, missed both takes' mixtures by 5-9 dB.)
     """
+    # tuned to the chanter: its pitch is the chanter's (BagpipeProperties.natural_tuner)
+    natural_tuner = BagpipeProperties.natural_tuner
     registerable = False
     touch_sensitive = False
     pitch_bendable = False
@@ -37066,6 +37079,8 @@ class UilleannPipeProperties(BagpipeProperties):
     The drones are the Highland drones' voices retuned to D (no drone-alone
     stretch in the take; its bass drone's h1-h3 and h7, where the chanter
     never plays, read the Highland bass drone's shape)."""
+    # (in D at concert pitch, not the Highland pipe's own: the rig's tuner)
+    natural_tuner = None
     scale_tonic_note = 62                       # the chanter's bottom D
     scale_cents = {0: 0.0, 2: 203.9, 4: 386.3, 5: 505.9, 7: 696.6, 9: 888.1, 10: 968.9,
                    12: 1200.0, 14: 1403.9, 16: 1586.3, 17: 1705.9, 19: 1896.6, 21: 2088.1, 22: 2168.9,
@@ -37112,6 +37127,8 @@ class UilleannPipeProperties(BagpipeProperties):
 class UilleannDroneProperties(BagpipeTenorDroneProperties):
     """An uilleann drone: the Highland tenor drone's voice in D -- its pitch a
     placeholder note mapped to its ratio of the chanter's D (scale_cents)."""
+    # (in D at concert pitch, not the Highland pipe's own: the rig's tuner)
+    natural_tuner = None
     scale_tonic_note = 62
     # 4 dB under the Highland's against its chanter: the take's bass drone
     # 17 dB under the chanter's D5, ours 13 (the bellows-blown set is quiet)
@@ -37127,6 +37144,7 @@ class UilleannBaritoneDroneProperties(UilleannDroneProperties):
 
 
 class UilleannBassDroneProperties(BagpipeBassDroneProperties):
+    natural_tuner = None            # (concert pitch: the rig's tuner)
     scale_tonic_note = 62
     initial_gain = BagpipeBassDroneProperties.initial_gain * 10 ** (-4.0 / 20.0)
     scale_cents = {-36: -2398.8000}

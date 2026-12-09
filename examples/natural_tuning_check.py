@@ -57,7 +57,11 @@ def main(argv):
                         bad += 1
                     continue
                 t = B.natural_table(pc, R, rig, on=True)
-                if abs(t[69] / R[69] - 1.0) > 1e-12:      # (the rescale's last bit: a table times a ratio)
+                if "~" in name:                           # (a natural tuner at its own pitch: A4 as it names)
+                    if spec != name or abs(t[69] / float(name.split("~")[1]) - 1.0) > 1e-12:
+                        print("%s under %s %s: %r, A4 %r" % (name, rig, ref, spec, t[69]))
+                        bad += 1
+                elif abs(t[69] / R[69] - 1.0) > 1e-12:    # (the rescale's last bit: a table times a ratio)
                     print("%s under %s %s: A4 %r, the rig's %r" % (name, rig, ref, t[69], R[69]))
                     bad += 1
                 nv = N.tuning_table(spec)

@@ -540,6 +540,8 @@ def natural_spec(pc, rig, rig_name=None, on=None):
     name = getattr(pc, 'natural_tuner', None)
     if not rig or 69 not in rig:
         return None
+    if (NATURAL if on is None else on) and name and '~' in name:
+        return name                     # (a natural tuner at its OWN pitch -- the bagpipe's: not the rig's A)
     if (NATURAL if on is None else on) and name and not (
             rig_name is not None and re.split(r'[~:@]', str(rig_name).lower())[0] == name):
         return "%s~%r" % (name, float(rig[69]))

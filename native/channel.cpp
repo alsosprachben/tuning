@@ -4413,7 +4413,10 @@ void nv_song_natural(void *s, int on, const char *rig, const char *names)
         if (nm.empty() || nm == r || S->nat_ix.count(nm))
             continue;
         char spec[96];
-        snprintf(spec, sizeof spec, "%s~%.17g", nm.c_str(), S->freq[69]);
+        if (nm.find('~') != std::string::npos)      // (a natural tuner at its own pitch: the bagpipe's)
+            snprintf(spec, sizeof spec, "%s", nm.c_str());
+        else
+            snprintf(spec, sizeof spec, "%s~%.17g", nm.c_str(), S->freq[69]);
         double F[128];
         int have[128];
         if (nv_tuning_table(spec, -1, 0.0, F, have) != 0)
