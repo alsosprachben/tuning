@@ -103,25 +103,33 @@ def at_raw(t):
     return max(0.0, lib.release_seam(_SPANS, t))
 
 
+# THE STOPS ARE AUDSLEY'S (2026-12-09: GM 19 is his organ from one keyboard, a channel an organ of its
+# own, a key every drawn stop; the old church organ's pipes are retired). The design is the one above,
+# stop for stop on his organ: the stopped flute his Lieblichgedeckt 8, the principal chorus his Major
+# Principal 8, Major Octave 4, Octave Quint and Super-Octave; the return adds his Double Principal 16,
+# his Grand Principal 8 and the Grand Cornet V -- his organ has no Quint 5 1/3 and no Mixtur on the
+# manuals, and the Cornet (with its tierce) is his own compound stop there. The pedal's stopped pair
+# his Bourdon 16 and Lieblichgedeckt 8, then his Grand Principal 16 and Contra-Basso 16; its reeds
+# his Trombone 16 and Trumpet 8 over the Double Principal 32 (a flue: he has no 32' reed).
 RAW = {
     # manual flue
-    0: [(0.0,           ['flute 8']),                              # Positiv
-        (KEY['F'],  ['principal 8']),                                  # first brightening
-        (KEY['A'],  ['principal 8', 'octave 4', 'super octave 2', 'quint 2-2/3']),
+    0: [(0.0,           ['lieblichgedeckt 8']),                    # the stopped flute
+        (KEY['F'],  ['major principal 8']),                            # first brightening
+        (KEY['A'],  ['major principal 8', 'major octave 4', 'super-octave 2', 'octave quint 2-2/3']),
         # the return's full registration arrives WITH the encore's chords, on
         # beat 4 (Ben), not at the double bar: the chord section is the
         # approach, and it is played on everything
-        (ENCORE,    ['principal 8', 'octave 4', 'super octave 2', 'quint 2-2/3', 'principal 16', 'quint 5-1/3', 'mixture III'])],
+        (ENCORE,    ['major principal 8', 'major octave 4', 'super-octave 2', 'octave quint 2-2/3', 'double principal 16', 'grand principal 8', 'grand cornet V'])],
     # pedal flue
-    1: [(0.0,           ['subbass 16', 'flute 8']),               # stopped, not open
-        (KEY['F'],  ['subbass 16', 'principal 8']),                    # principal, with the manual
-        (KEY['A'],  ['subbass 16', 'principal 16', 'principal 8', 'octave 4']),
-        (KEY['D2'], ['subbass 16', 'principal 16', 'principal 8', 'octave 4', 'quint 5-1/3'])],
+    1: [(0.0,           ['bourdon 16', 'lieblichgedeckt 8']),     # stopped, not open
+        (KEY['F'],  ['bourdon 16', 'major principal 8']),              # principal, with the manual
+        (KEY['A'],  ['bourdon 16', 'grand principal 16', 'major principal 8', 'major octave 4']),
+        (KEY['D2'], ['bourdon 16', 'grand principal 16', 'major principal 8', 'major octave 4', 'contra-basso 16'])],
     # pedal reed: the weight of the return. The pedal rests from the end of
     # the whole note to the return, so a 16' drawn at the wall was never heard
     # alone -- and drawn there it swelled the held whole note.
     2: [(0.0,           []),
-        (KEY['D2'], ['reed 16', 'reed 8', 'contrabassoon 32'])],   # + the 32' reed under the return
+        (KEY['D2'], ['trombone 16', 'trumpet 8', 'double principal 32'])],   # + the 32' under the return
     # manual reed: the last statement only
     3: [(0.0,           []),
         (LAST,      ['trumpet 8'])],
@@ -138,10 +146,11 @@ RAW = {
 # reeds, the encore and the tempo are the crescendo's.
 RAW_COLOURS = dict(RAW)
 RAW_COLOURS[0] = [
-    (0.0,       ['flute 8']),
-    (KEY['F'],  ['flute 8', 'koppelflute 4', 'waldflute 2']),
-    (KEY['A'],  ['flute 8', 'nazard 2-2/3', 'tierce 1-3/5']),
-    (ENCORE,    ['principal 8', 'octave 4', 'super octave 2', 'quint 2-2/3', 'principal 16', 'quint 5-1/3', 'mixture III'])]
+    (0.0,       ['lieblichgedeckt 8']),
+    (KEY['F'],  ['lieblichgedeckt 8', 'lieblichflote 4', 'orchestral piccolo 2']),
+    # (the Sesquialtera's place: his Dolce Cornet V over the stopped 8' -- he has no single Nazard or Tierce)
+    (KEY['A'],  ['lieblichgedeckt 8', 'dolce cornet V']),
+    (ENCORE,    ['major principal 8', 'major octave 4', 'super-octave 2', 'octave quint 2-2/3', 'double principal 16', 'grand principal 8', 'grand cornet V'])]
 
 
 def with_full_organ(raw):
@@ -155,21 +164,21 @@ def with_full_organ(raw):
     and the 16' reeds last. Every change on a statement's first note. The
     manual reeds go on the manual's own channel (the reed channel 3 stays
     silent, so nothing doubles); the pedal's reeds stay on channel 2."""
-    plenum = ['principal 8', 'octave 4', 'super octave 2', 'quint 2-2/3',
-              'principal 16', 'quint 5-1/3', 'mixture III']
-    adds = [['flute 8', 'bourdon 16'],      # 23
-            ['reed 8'],                     # 24
+    plenum = ['major principal 8', 'major octave 4', 'super-octave 2', 'octave quint 2-2/3',
+              'double principal 16', 'grand principal 8', 'grand cornet V']
+    adds = [['major flute 8', 'lieblichgedeckt 16'],    # 23
+            ['minor flute 4'],              # 24
             ['trumpet 8'],                  # 25
-            ['reed 4'],                     # 26
-            ['trompette 8'],                # 27
-            ['reed 16']]                    # 28: full organ
+            ['clarion 4'],                  # 26
+            ['grand viol 8'],               # 27
+            ['double trumpet 16']]          # 28: full organ
     out = {ch: [(t, ns) for t, ns in spec if t < KEY['D2'] + STATEMENT / 2]
            for ch, spec in raw.items()}
     ns = list(plenum)
     for k, more in enumerate(adds, 1):
         ns = ns + more
         out[0].append((KEY['D2'] + k * STATEMENT, ns))
-    out[2].append((LAST, ['reed 16', 'reed 8', 'contrabassoon 32', 'reed 4']))
+    out[2].append((LAST, ['trombone 16', 'trumpet 8', 'double principal 32', 'clarion 4']))
     out[3] = [(0.0, [])]
     return out
 
