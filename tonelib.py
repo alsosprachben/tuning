@@ -15673,6 +15673,72 @@ for _d in range(7):
 
 
 # ============================================================================
+# THE CHURCH ORGAN (GM 19 and its variations): AUDSLEY'S ORGAN from one keyboard
+# (Ben 2026-12-09: "make program 19 a configuration of the American organ's
+# first division with a medium pull"; "a similar thing for all variations that
+# aren't full organs"). No pipes of its own: Audsley's stop ranks, tables,
+# chests and boxes (the same organ family). NOT a console: a channel is an organ
+# of its own registration, a key every drawn rank, as GM 19 always was -- so two
+# channels of a plain file both sound, and a variation's pull may draw a stop
+# of another division (the Tremolants stand on the Second and Third Organs:
+# the First has none). Its card the First Organ's two subdivisions; a
+# variation that draws further stops shows them in a row of their own.
+# ============================================================================
+_CHURCH_FIRST = [
+    ["double principal 16", "grand principal 8", "major principal 8", "grand viol 8", "major octave 4"],
+    ["major flute 8", "minor flute 4", "octave quint 2-2/3", "super-octave 2", "grand cornet V",
+     "double trumpet 16", "trumpet 8", "clarion 4"],
+]
+
+
+def church_pull(*names):
+    """A registration of the church organ as a variation's settings: the stops
+    drawn by NAME (Audsley's), and its card -- the First Organ's rows, then a row
+    of the drawn stops that stand elsewhere, in his order. {default_stops,
+    stop_rows} for patch_map's ("set", 19, ...)."""
+    keys = [r[0] for r in AudsleyOrganProperties.stop_ranks]
+    bits = 0
+    for n in names:
+        bits |= 1 << keys.index(n)
+    first = {k for row in _CHURCH_FIRST for k in row}
+    more = [k for k in keys if k in names and k not in first]
+    return dict(default_stops=bits, stop_rows=[list(r) for r in _CHURCH_FIRST] + ([more] if more else []))
+
+
+class ChurchOrganProperties(AudsleyOrganProperties):
+    """GM 19, "Church Organ": Audsley's organ from one keyboard, his First
+    Organ at a medium pull -- the Major Principal 8, the Major Flute 8 and the
+    Major Octave 4 (where his crescendo lever stands before the quint and the
+    2' come on)."""
+    keyboards = None
+    couplers = ()
+    rank_pipes = {}
+    # (his crescendo lever's order, the First Organ's stops of it)
+    crescendo_order = [
+        "major principal 8", "major flute 8", "grand principal 8", "major octave 4", "minor flute 4",
+        "octave quint 2-2/3", "super-octave 2", "double principal 16", "grand viol 8", "grand cornet V",
+        "trumpet 8", "clarion 4", "double trumpet 16",
+    ]
+
+
+for _k, _v in church_pull("major principal 8", "major flute 8", "major octave 4").items():
+    setattr(ChurchOrganProperties, _k, _v)
+
+
+class ChurchOrgan2Properties(ChurchOrganProperties):
+    """GS 19.8, "Church Org. 2": the same organ, its principal chorus drawn to
+    the fourth harmonic -- 8', 4', the quint 2 2/3', 2' -- and no further: the
+    harmonic series on principals, clear and bright and short of the compound
+    stop's edge (Ben's registration). Neither GM set's reading is a plenum
+    either: GeneralUser's 19.8 is its organ an octave up, MuseScore's its organ
+    coupled at 16'; this is the organ's own next step up."""
+
+
+for _k, _v in church_pull("major principal 8", "major octave 4", "octave quint 2-2/3", "super-octave 2").items():
+    setattr(ChurchOrgan2Properties, _k, _v)
+
+
+# ============================================================================
 # THE FRENCH ORGAN (GM 19, bank 41): Jean-Pierre Cavaillé's organ at Saint-
 # Guilhem-le-Désert (1782-89; its Positif built in 1984 in his empty case) as a
 # DOM BEDOS organ -- its 27 stops, compasses, couplers and tremblant from the
@@ -40523,16 +40589,6 @@ class DetunedOrgan1Properties(DrawbarOrganProperties):
 class DetunedOrgan2Properties(PercussiveOrganProperties):
     """GS 17.8, "Detuned Or. 2": the percussive organ on its scanner chorus, C3."""
     scanner = "C3"
-
-
-class ChurchOrgan2Properties(FlueOrganProperties):
-    """GS 19.8, "Church Org. 2": the same organ, its principal chorus drawn to
-    the fourth harmonic -- 8', 4', the principal quint 2 2/3', 2' -- and no
-    further: the harmonic series on principals, clear and bright and short of
-    the mixture's edge (Ben's registration). Neither GM set's reading is a
-    plenum either: GeneralUser's 19.8 is its organ an octave up, MuseScore's
-    its organ coupled at 16'; this is the organ's own next step up."""
-    default_stops = 0b1111
 
 
 class SirenRowProperties(SfxSirenProperties):
