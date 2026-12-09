@@ -2552,6 +2552,12 @@ enum { NV_VK_HAMMER, NV_VK_WEAR, NV_VK_STRIKE, NV_VK_UNISON, NV_VK_LID, NV_VK_BO
           variation has them (nv_host::layer_knobs) */
        NV_VK_LAYER1, NV_VK_LAYER2, NV_VK_LAYER3, NV_VK_LAYER4,
        NV_VK_LAYER1_ON, NV_VK_LAYER2_ON, NV_VK_LAYER3_ON, NV_VK_LAYER4_ON,
+       /* THE PIPE BENCH (GS 16.29, tonelib.DigiChurchProperties: one pipe as an instrument): its
+          construction as the BUILDER's pipe has it -- the diameter at its 8-foot C (m), the mouth's
+          share of the circumference, the cut-up over the mouth's width, the windway over the
+          diameter -- and its chest's pressure (Pa). No class's: the host's (nv_host::bench_knobs),
+          each setting a pipe simulated again and an organ of its own (the setting's id carries it) */
+       NV_VK_PIPE_SCALE, NV_VK_PIPE_MOUTH, NV_VK_PIPE_CUTUP, NV_VK_PIPE_WINDWAY, NV_VK_PIPE_PRESSURE,
        NV_VK_N };
 #define NV_VK_NSEC 7
 #define NV_VK_NLAYER 4

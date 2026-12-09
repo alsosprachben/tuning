@@ -350,6 +350,52 @@ bool rank_tables(const sess::J &f, NvBakedStop &t, NvRankVoice &v, const std::st
 
 }  // namespace
 
+// ONE STOP OF AN ORGAN VOICED AGAIN (the pipe bench, hostsession.cpp: GS 16.29): frame's copy, every
+// table its own, with the stop's pipe the rank rank_json describes (a rank's fields: its tables, gain,
+// speech, wind) -- its pipe's body, release, seed and attack as they were, so a rank given back as it
+// is, is the organ as it is. Null and why where it cannot be (no such stop, the organ's own rank --
+// its pipe is its note's class, not the organ's)
+extern "C" OrganSpec *nv_uorgan_revoice(const OrganSpec *frame, const char *stop, const char *rank_json, char *err, int errlen)
+{
+    sess::J f;
+    if (!frame || !stop || !rank_json || !sess::parse(rank_json, f) || !f.is(sess::J::OBJ)) {
+        say(err, errlen, "no organ, or no rank");
+        return nullptr;
+    }
+    int i = -1;
+    for (int r = 0; r < frame->n_rank; r++)
+        if (!strcmp(frame->rank[r].key, stop))
+            i = r;
+    const int k = i >= 0 ? frame->rank[i].spec : -1;
+    if (k < 0 || k >= frame->n_pipe) {
+        say(err, errlen, std::string(stop) + ": no such stop, or the organ's own rank");
+        return nullptr;
+    }
+    NvBakedStop t;
+    NvRankVoice v;
+    std::string why;
+    if (!rank_tables(f, t, v, stop, why)) {
+        say(err, errlen, why);
+        return nullptr;
+    }
+    OrganSpec *o = new OrganSpec(*frame);
+    nv::own::own_all(o);
+    OrganPipe &q = o->pipe[k];
+    const long long salt = q.tmpl.section_salt;
+    const int aset = q.attack_set;
+    const double atime = q.attack_time;
+    nv_uorgan_voice_pipe(o, k, &t, &v);
+    q.tmpl.section_salt = salt;
+    q.attack_set = aset;
+    q.attack_time = atime;
+    NV_OWN(*o, OrganSpec, fam_a)[i] = num(f.get("wind_pitch_exp"));
+    NV_OWN(*o, OrganSpec, fam_b)[i] = num(f.get("wind_level_exp"));
+    NV_OWN(*o, OrganSpec, draw_u)[i] = num(f.get("wind_draw_units"), 1.0);
+    NV_OWN(*o, OrganSpec, draw_e)[i] = num(f.get("wind_draw_exp"), frame->draw_e[i]);
+    NV_OWN(*o, OrganSpec, touch_cyc)[i] = num(f.get("speech_cycles"));
+    return o;
+}
+
 // A TREMULANT TAB's OWN NUMBERS (organ_construct.describe_stops "tremulant": its kind, the sine's, the valve's,
 // the flap's -- native.py's export of wind.Wind's sets): the k-th tremulant of the organ being built is the one
 // placed in it, not its frame's. The first's live in v_* / f_* (the VOICE knobs'), its sets only the ramp; a

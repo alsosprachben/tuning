@@ -15739,6 +15739,19 @@ for _k, _v in church_pull("major principal 8", "major octave 4", "octave quint 2
     setattr(ChurchOrgan2Properties, _k, _v)
 
 
+class DigiChurchProperties(ChurchOrganProperties):
+    """GS 16.29, "Digi Church": ONE PIPE across the keyboard (Ben 2026-12-09: "a pipe builder
+    synth") -- Audsley's Grand Principal 8 alone on its chest (his First Organ's great open metal). Its
+    VOICE card is the voicer's bench: the pipe's SCALE, MOUTH, CUT-UP and WINDWAY and the chest's
+    WIND, each turn the pipe simulated again (the device's: native/userorgan.cpp's
+    nv_uorgan_rank_voice; no stops to draw, no divisions). The name is the map's; the sound is a
+    pipe's."""
+    default_stops = 1 << [r[0] for r in AudsleyOrganProperties.stop_ranks].index("grand principal 8")
+    stop_rows = [["grand principal 8"]]
+    crescendo_order = ["grand principal 8"]
+    pipe_bench = "grand principal 8"     # (the rank its VOICE card voices: piano_knobs._pipe_bench)
+
+
 # ============================================================================
 # THE FRENCH ORGAN (GM 19, bank 41): Jean-Pierre Cavaillé's organ at Saint-
 # Guilhem-le-Désert (1782-89; its Positif built in 1984 in his empty case) as a

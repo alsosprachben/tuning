@@ -3352,6 +3352,22 @@ int nv_voicing_range(int i, nv_vkmask have, const double *cap, const double *v0,
     case NV_VK_LAYER1_ON: case NV_VK_LAYER2_ON: case NV_VK_LAYER3_ON: case NV_VK_LAYER4_ON:
         lo = 0.0, hi = 1.0;             // (a switch: off, on)
         break;
+    // (the pipe bench: the BUILDER's pipe's ranges -- nui/builder.h's PIPES and DIVISIONS pages)
+    case NV_VK_PIPE_SCALE:
+        lo = cap[i] / 2.5, hi = cap[i] * 2.5, lg = true;
+        break;
+    case NV_VK_PIPE_MOUTH:
+        lo = 0.15, hi = 0.35;
+        break;
+    case NV_VK_PIPE_CUTUP:
+        lo = 0.12, hi = 0.8, lg = true;
+        break;
+    case NV_VK_PIPE_WINDWAY:
+        lo = 0.005, hi = 0.04, lg = true;
+        break;
+    case NV_VK_PIPE_PRESSURE:
+        lo = 400.0, hi = 2500.0, lg = true;
+        break;
     default:            // (the soundboard's top, the piezo's corner, Hz: an octave either way)
         lo = cap[i] * 0.5, hi = cap[i] * 2.0, lg = true;
         break;

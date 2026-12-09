@@ -246,7 +246,14 @@ TIMP, CYMBAL, TIMP_ON, CYMBAL_ON = 71, 72, 73, 74
 # Song::bank) -- the host's, by the part's variation, not a class's
 LAYER1, LAYER2, LAYER3, LAYER4 = range(75, 79)
 LAYER1_ON, LAYER2_ON, LAYER3_ON, LAYER4_ON = range(79, 83)
-N_KNOBS = 83                    # (= NV_VK_N; the engine's mask holds up to 128: nv.h NV_VKMASK_BITS)
+# THE PIPE BENCH (GS 16.29, tonelib.DigiChurchProperties: one pipe as an instrument): the pipe's
+# construction as the BUILDER's has it -- its diameter at the 8-foot C (m), the mouth's share of the
+# circumference, the cut-up over the mouth, the windway over the diameter -- and its chest's pressure
+# (Pa). THE DEVICE's: each setting the pipe simulated again there (native/hostsession.cpp's bench;
+# nv_uorgan_rank_voice). This renderer has no pipe simulator of that speed and plays the pipe as built:
+# the names are here so a session's knobs keep their places (NAMES is the engine's VK_NAMES)
+PIPE_SCALE, PIPE_MOUTH, PIPE_CUTUP, PIPE_WINDWAY, PIPE_PRESSURE = range(83, 88)
+N_KNOBS = 88                    # (= NV_VK_N; the engine's mask holds up to 128: nv.h NV_VKMASK_BITS)
 # (their names in a session -- nv_host::VK_NAMES -- and on the VOICE card:
 # FELT the felt's stiffness, log10 of its K; FELT LEFT the soft felt over a
 # worn hammer's hard layer, mm at the worn keys -- thin, a soft felt bottoms
@@ -259,7 +266,8 @@ NAMES = ('felt', 'felt_left', 'strike', 'unison', 'lid', 'board', 'pickup',
          'pin', 'tooth', 'thumb', 'reservoir', 'tremolo', 'metaphone', 'vowel', 'cane', 'holes', 'wind', 'groove',
          'section1', 'section2', 'section3', 'section4', 'section5', 'section6', 'section7',
          'timpani', 'cymbal', 'timpani_on', 'cymbal_on',
-         'layer1', 'layer2', 'layer3', 'layer4', 'layer1_on', 'layer2_on', 'layer3_on', 'layer4_on')
+         'layer1', 'layer2', 'layer3', 'layer4', 'layer1_on', 'layer2_on', 'layer3_on', 'layer4_on',
+         'pipe_scale', 'pipe_mouth', 'pipe_cutup', 'pipe_windway', 'pipe_pressure')
 # (how a knob's value moves the class: an offset, or a ratio)
 OFFSET = frozenset((HAMMER, LID, TINE, REED, BOW, SPREAD, BUZZ, SHAPE, BAFFLE, JET, AIR, STICK, WIRES, TIP,
                     RESONATOR, OCTAVE, PHONATION, FORMANT, SYMPATHETIC, ACTION, PIN, TOOTH, THUMB, VOWEL, CANE)

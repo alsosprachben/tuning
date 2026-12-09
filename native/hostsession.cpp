@@ -168,6 +168,7 @@ static std::string beside(const std::string &path, const char *name)
 // THE ORGAN a program plays under a GS variation (live._organ_class): the
 // variation's entry's where it has one, else the program's; null none
 extern "C" OrganSpec *nv_uorgan_build(const OrganSpec *console, const OrganSpec *kinds, const char *json, char *err, int errlen);
+extern "C" OrganSpec *nv_uorgan_revoice(const OrganSpec *frame, const char *stop, const char *rank_json, char *err, int errlen);
 extern "C" int nv_uorgan_same(const OrganSpec *a, const OrganSpec *b, char *why, int whylen);
 
 const OrganSpec *nv_host::organ_of(int prog, int var) const
@@ -3212,7 +3213,7 @@ int nv_host_voicing(nv_host *h, int row, double *v, double *v0, double *cap, uin
     const NoteClass *k = dr ? nullptr : h->cls60(p & 127, var & 4095), *kc = dr ? nullptr : h->cls60(p & 127, 0);
     nv_vkmask have = dr ? h->kit_knobs(p, v0) : k ? nv_voicing_knobs(k, v0) : 0;
     if (!dr)
-        have |= h->layer_knobs(p, var, v0);
+        have |= h->layer_knobs(p, var, v0) | h->bench_knobs(p, var, v0);
     double c0[NV_VK_N];
     const nv_vkmask hc = kc ? nv_voicing_knobs(kc, c0) : 0;
     for (int j = 0; j < NV_VK_N; j++) {
@@ -4032,6 +4033,18 @@ void nv_host::draft_close()
     draft.cancel = 0;
 }
 
+// (the pipe bench's thread stopped: at shutdown)
+void nv_host::bench_close()
+{
+    {
+        std::lock_guard<std::mutex> lk(bench.mu);
+        bench.cancel = 1;
+        bench.want.clear();
+    }
+    if (bench.th.joinable())
+        bench.th.join();
+}
+
 bool nv_host::draft_install(std::string &err)
 {
     auto u = std::make_unique<UOrgan>();
@@ -4700,6 +4713,245 @@ sess::J nv_host::draft_state(bool full)
         if (const sess::J *dv = c->get("divisions"))
             o.o["divisions"] = *dv;
     return o;
+}
+
+// ---- THE PIPE BENCH (hostlive.h: GS 16.29, one pipe as an instrument) ----
+namespace {
+const char *const BENCH_KEYS[4] = {"d", "mouth", "cutup", "flue"};       // (the pipe's, in NV_VK_PIPE_SCALE.. order)
+// (the bench's pipe: his Grand Principal 8 -- a rank with a pipe of its own in the organ; the Major Principal, the
+//  organ's own rank, is its note's class and cannot be voiced again in place. tonelib.DigiChurchProperties' stop)
+const char *const BENCH_RANK = "AudsleyGrandPrincipalProperties", *const BENCH_STOP = "grand principal 8";
+
+std::string bench_key(const double *v)
+{
+    char t[160];
+    snprintf(t, sizeof t, "%.6g/%.4f/%.4f/%.5f/%.1f", v[0], v[1], v[2], v[3], v[4]);
+    return t;
+}
+}  // namespace
+
+// (his organ's description and its own rank's pipe as built: read once)
+void nv_host::bench_read() const
+{
+    std::lock_guard<std::mutex> lk(bench.mu);
+    if (bench.read)
+        return;
+    bench.read = true;
+    sess::J d;
+    if (!sess::load(ui_file("organs/audsley.json"), d) || !d.is(sess::J::OBJ))
+        return;
+    const sess::J *rs = d.get("ranks"), *hr = rs ? rs->get(BENCH_RANK) : nullptr, *b = hr ? hr->get("build") : nullptr,
+                  *pp = b ? b->get("pipe") : nullptr;
+    if (!pp || !d.get("voicing"))
+        return;
+    for (int i = 0; i < 4; i++)
+        bench.v0[i] = jnum(pp->get(BENCH_KEYS[i]));
+    bench.v0[4] = jnum(b->get("pressure"), 996.36);
+    if (!(bench.v0[0] > 0.0 && bench.v0[1] > 0.0 && bench.v0[2] > 0.0 && bench.v0[3] > 0.0 && bench.v0[4] > 0.0))
+        return;
+    bench.desc = d;
+}
+
+nv_vkmask nv_host::bench_knobs(int prog, int var, double *v0) const
+{
+    if (!bench_is(prog, var))
+        return 0;
+    bench_read();
+    std::lock_guard<std::mutex> lk(bench.mu);
+    if (!bench.desc.is(sess::J::OBJ))
+        return 0;                               // (no description: the pipe as built, no bench)
+    nv_vkmask m = 0;
+    for (int i = 0; i < 5; i++) {
+        v0[NV_VK_PIPE_SCALE + i] = bench.v0[i];
+        m |= NV_VK_BIT(NV_VK_PIPE_SCALE + i);
+    }
+    return m;
+}
+
+// the setting's organ: 0 the pipe as built; a built setting's; otherwise `now` (what the part
+// plays), the setting asked of the bench's thread -- the newest asked wins, and when it is built
+// every bench part's setting is applied again (bench_job)
+int nv_host::bench_oid(const std::array<double, NV_VK_N> &vk, nv_vkmask vmask, int now) const
+{
+    bench_read();
+    double v[5];
+    bool any = false;
+    std::lock_guard<std::mutex> lk(bench.mu);
+    if (!bench.desc.is(sess::J::OBJ))
+        return now;
+    for (int i = 0; i < 5; i++) {
+        const bool set = vmask >> (NV_VK_PIPE_SCALE + i) & 1;
+        v[i] = set ? vk[(size_t)(NV_VK_PIPE_SCALE + i)] : bench.v0[i];
+        any = any || (set && std::fabs(v[i] / bench.v0[i] - 1.0) > 1e-6);
+    }
+    if (!any)
+        return 0;
+    const std::string key = bench_key(v);
+    auto it = bench.oid.find(key);
+    if (it != bench.oid.end())
+        return it->second > 0 ? it->second : now;       // (a setting that could not be built: as it plays)
+    bench.want = key;
+    std::copy(v, v + 5, bench.want_v);
+    if (!bench.busy) {
+        bench.busy = true;
+        nv_host *self = const_cast<nv_host *>(this);
+        if (bench.th.joinable())
+            bench.th.join();
+        bench.th = std::thread([self] { self->bench_job(); });
+    }
+    return now;
+}
+
+void nv_host::bench_job()
+{
+    for (;;) {
+        std::string key;
+        double v[5];
+        {
+            std::lock_guard<std::mutex> lk(bench.mu);
+            if (bench.want.empty() || bench.cancel) {
+                bench.busy = false;
+                return;
+            }
+            key = bench.want;
+            std::copy(bench.want_v, bench.want_v + 5, v);
+            bench.want.clear();
+        }
+        int oid = 0;
+        std::string err;
+        const auto t0 = std::chrono::steady_clock::now();
+        const bool ok = bench_build(v, oid, err);
+        {
+            std::lock_guard<std::mutex> lk(bench.mu);
+            if (bench.cancel) {
+                bench.busy = false;
+                return;
+            }
+            bench.oid[key] = ok ? oid : -1;
+            bench.err = ok ? "" : key + ": " + err;
+        }
+        fprintf(stderr, "nvlive: the pipe bench: %s %s (%.1f s)\n", key.c_str(), ok ? "voiced" : ("not built -- " + err).c_str(),
+                std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count());
+        // (every part on the bench: its setting applied again -- the one just built heard)
+        post([this](long long) {
+            for (size_t r = 0; r < pats.size(); r++) {
+                const PartAt &pa = pats[r];
+                const bool w = pa.want >= 0;
+                if (pa.gone || (w ? pa.want_dr : pa.drums) || !bench_is(w ? pa.want : pa.program, w ? pa.want_var : pa.var))
+                    continue;
+                voicing_apply(r, pa.vk, pa.vmask);
+            }
+        });
+    }
+}
+
+// THE PIPE AT v (d, mouth, cutup, flue; the chest's pressure) VOICED, and his organ built with it:
+// as the BUILDER voices a changed rank (draft_job) -- the pipe as built and the pipe now both
+// simulated the same way (speech from the reference's modes), the tables the pipe's now, its
+// speech and wind moved as the construction moved them, its gain by the gain rule (its balance
+// level's move less its tables' power: a wider mouth is louder, as the reference's is)
+bool nv_host::bench_build(const double *v, int &oid, std::string &err)
+{
+    sess::J d, base;
+    bool have_base;
+    {
+        std::lock_guard<std::mutex> lk(bench.mu);
+        d = bench.desc;
+        have_base = bench.have_base;
+        base = bench.base;
+    }
+    sess::J &hr = d.o["ranks"].o[BENCH_RANK];
+    const std::string vj = sess::dump(d.o["voicing"]);
+    sess::J b0 = hr.o["build"];
+    b0.o["place"].o["speech"] = sess::str("modes");
+    sess::J nb = b0;
+    for (int i = 0; i < 4; i++)
+        nb.o["pipe"].o[BENCH_KEYS[i]] = sess::real(v[i]);
+    nb.o["pressure"] = sess::real(v[4]);
+    std::vector<char> buf(1 << 20);
+    auto run = [&](const sess::J &bj, sess::J &out) {
+        const int ok = nv_uorgan_rank_voice(sess::dump(bj).c_str(), vj.c_str(), buf.data(), (int)buf.size(), nullptr, nullptr,
+                                            &bench.cancel);
+        sess::parse(buf.data(), out);
+        if (!ok) {
+            const sess::J *e = out.get("error");
+            err = e && e->is(sess::J::STR) ? e->s : "not voiced";
+        }
+        return ok != 0;
+    };
+    if (!have_base) {
+        if (!run(b0, base))
+            return false;
+        std::lock_guard<std::mutex> lk(bench.mu);
+        bench.base = base;
+        bench.have_base = true;
+    }
+    sess::J now;
+    if (!run(nb, now))
+        return false;
+    const sess::J *pts = now.get("points");
+    if (!pts || !pts->is(sess::J::ARR) || pts->a.empty()) {
+        err = "no tables";
+        return false;
+    }
+    const sess::J f = hr;                       // (the rank as built: the moves are from it)
+    // ITS TABLES MOVED, not replaced: the rank's own, each harmonic by the pipe's move on the bench
+    // (now against the pipe as built, both simulated here) -- as its speech and wind are below. The
+    // device's simulation of the pipe as built is not the rank's tables to the decibel (his Grand
+    // Principal's: 2 dB on most harmonics, 13.6 dB on one, 2026-12-09), so its tables outright would
+    // be another pipe at the first hair's turn. A harmonic the simulation has next to none of moves
+    // with the floor (1e-4 of the table's largest); no move past 40 dB.
+    const sess::J *bpts = base.get("points"), *fpts = f.get("mode_gains_points");
+    if (!bpts || !fpts || bpts->a.size() != pts->a.size() || fpts->a.size() != pts->a.size()) {
+        err = "its tables are not the simulation's anchors";
+        return false;
+    }
+    sess::J mp = *fpts;
+    for (size_t i = 0; i < mp.a.size(); i++) {
+        const sess::J &ng = pts->a[i].a[1], &bg = bpts->a[i].a[1];
+        sess::J &fg = mp.a[i].a[1];
+        double top = 0.0;
+        for (size_t h = 0; h < bg.a.size(); h++)
+            top = std::max(top, std::max(bg.a[h].d(), ng.a[h].d()));
+        const double eps = 1e-4 * top;
+        for (size_t h = 0; h < fg.a.size() && h < ng.a.size() && h < bg.a.size(); h++) {
+            const double m = eps > 0.0 ? (ng.a[h].d() + eps) / (bg.a[h].d() + eps) : 1.0;
+            fg.a[h] = sess::real(fg.a[h].d() * std::max(0.01, std::min(100.0, m)));
+        }
+    }
+    hr.o["mode_gains_points"] = mp;
+    hr.o["mode_gains"] = mp.a.back().a[1];
+    auto moved = [&](const char *field, const char *k, bool ratio) {
+        const sess::J *fv = f.get(field), *a = now.get(k), *b = base.get(k);
+        if (!fv || !fv->is(sess::J::NUM) || !a || !b || !a->is(sess::J::NUM) || !b->is(sess::J::NUM))
+            return;
+        hr.o[field] = sess::real(ratio ? (b->d() != 0.0 ? fv->d() * a->d() / b->d() : fv->d()) : fv->d() + a->d() - b->d());
+    };
+    moved("speech_cycles", "speech_cycles", true);
+    moved("speech_harmonic_exp", "speech_exp", false);
+    moved("wind_pitch_exp", "wind_a", false);
+    moved("wind_level_exp", "wind_b", false);
+    moved("wind_draw_units", "draw_at_unit", true);
+    moved("wind_draw_exp", "draw_exp", false);
+    const double own = jnum(now.get("balance_db")) - jnum(base.get("balance_db"));
+    // (the gain rule on the tables it plays: the rank's, moved)
+    const double dp = table_power_db(&mp, nb) - table_power_db(fpts, nb);
+    hr.o["initial_gain"] = sess::real(jnum(f.get("initial_gain")) * std::pow(10.0, (own - dp) / 20.0));
+    hr.o["build"] = nb;
+    // (the part's own organ with this pipe in the stop's place: every other rank, the console, the wind as they are)
+    const OrganSpec *frame = organ_of(BENCH_PROG, BENCH_VAR);
+    char e[512] = {};
+    OrganSpec *og = frame ? nv_uorgan_revoice(frame, BENCH_STOP, sess::dump(hr).c_str(), e, sizeof e) : nullptr;
+    if (!og) {
+        err = e[0] ? e : "no organ under the bench's program";
+        return false;
+    }
+    oid = nv_uorgan_register(og);
+    if (oid <= 0) {
+        err = "too many organs built this run";
+        return false;
+    }
+    return true;
 }
 
 #include "builderhost.inc"

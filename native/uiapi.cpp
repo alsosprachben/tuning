@@ -696,6 +696,19 @@ J voicing_of(nv_host *h, int row)
         case NV_VK_LAYER1_ON: case NV_VK_LAYER2_ON: case NV_VK_LAYER3_ON: case NV_VK_LAYER4_ON:
             snprintf(t, sizeof t, "%s", v[i] >= 0.5 ? "on" : "off");
             break;
+        // (the pipe bench: as the BUILDER's pipe says them -- mm at the 8-foot C, shares, mm of water)
+        case NV_VK_PIPE_SCALE:
+            snprintf(t, sizeof t, "%.0f mm", v[i] * 1000.0);
+            break;
+        case NV_VK_PIPE_MOUTH: case NV_VK_PIPE_CUTUP:
+            snprintf(t, sizeof t, "%.0f%%", v[i] * 100.0);
+            break;
+        case NV_VK_PIPE_WINDWAY:
+            snprintf(t, sizeof t, "%.1f%%", v[i] * 100.0);
+            break;
+        case NV_VK_PIPE_PRESSURE:
+            snprintf(t, sizeof t, "%.0f mm", v[i] / 9.80665);
+            break;
         default:            // (the soundboard's top, the piezo's corner, Hz: an octave either way)
             snprintf(t, sizeof t, "%.1f kHz", v[i] / 1000.0);
             break;

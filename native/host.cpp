@@ -4994,7 +4994,9 @@ int nv_host::voicing_vid(int p, int v, const std::array<double, NV_VK_N> &vk, nv
     const NoteClass *k = dr || !cls60 ? nullptr : cls60(p & 127, v & 4095);
     nv_vkmask have = dr ? kit_knobs(p, v0) : k ? nv_voicing_knobs(k, v0) : 0;
     if (!dr)
-        have |= layer_knobs(p, v, v0);
+        have |= layer_knobs(p, v, v0) | bench_knobs(p, v, v0);
+    if (!dr && bench_is(p, v))                  // (the pipe bench: the setting's own organ)
+        oid = bench_oid(vk, vmask & have, oid);
     nv_vkmask m = 0;
     for (int i = 0; i < NV_VK_N; i++) {
         if (!((vmask & have) >> i & 1))
@@ -5077,7 +5079,7 @@ void nv_host::voice_settle()
                 double v0[NV_VK_N] = {0}, c0[NV_VK_N] = {0}, cap[NV_VK_N] = {0};
                 nv_vkmask have = dr ? kit_knobs(pr, v0) : kc ? nv_voicing_knobs(kc, v0) : 0;
                 if (!dr)
-                    have |= layer_knobs(pr, var, v0);
+                    have |= layer_knobs(pr, var, v0) | bench_knobs(pr, var, v0);
                 if (!(have >> k & 1))
                     continue;
                 const nv_vkmask hc = k0 ? nv_voicing_knobs(k0, c0) : 0;
@@ -5977,6 +5979,7 @@ bool nv_host::part_delete(size_t row, std::string &why)
 void nv_host::teardown()
 {
     draft_close();                          // (a voicing under way stopped, its thread joined)
+    bench_close();
     if (builder.joinable()) {               // (an in-process run starts none: as a guard)
         *quit = true;
         bcv.notify_all();
@@ -6156,6 +6159,7 @@ void nv_host_close(nv_host *h)
     *h->quit = true;
     h->bcv.notify_one();
     h->draft_close();                           // (a voicing under way stopped, its thread joined)
+    h->bench_close();
     if (h->builder.joinable())
         h->builder.join();
     nv_host_set_rubato(h, 0, h->rub_frac);   // (its render thread stopped first: it renders through the part)

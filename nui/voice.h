@@ -71,6 +71,14 @@ inline std::string voice_words(const std::string &name, double v, double cap, bo
         snprintf(t, sizeof t, "%.2f s", v);
     else if (name == "vibrato" && pipe)          // (a pipe organ's Tremulant: the pressure's swing -- uiapi's voicing_of)
         snprintf(t, sizeof t, "%.0f%%", v);
+    else if (name == "pipe_scale")          // (the pipe bench: uiapi's voicing_of)
+        snprintf(t, sizeof t, "%.0f mm", v * 1000.0);
+    else if (name == "pipe_mouth" || name == "pipe_cutup")
+        snprintf(t, sizeof t, "%.0f%%", v * 100.0);
+    else if (name == "pipe_windway")
+        snprintf(t, sizeof t, "%.1f%%", v * 100.0);
+    else if (name == "pipe_pressure")
+        snprintf(t, sizeof t, "%.0f mm", v / 9.80665);
     else if (name == "wind")
         snprintf(t, sizeof t, "x%.2f", v);
     else if (name == "groove")
@@ -169,6 +177,11 @@ inline const char *voice_label(const std::string &name, bool sung = false, bool 
     if (name == "tremolo" && pipe) return N_("TREMULANT SPEED");
     if (name == "wind") return N_("WIND");
     if (name == "groove") return N_("GROOVE");
+    if (name == "pipe_scale") return N_("SCALE");
+    if (name == "pipe_mouth") return N_("MOUTH");
+    if (name == "pipe_cutup") return N_("CUT-UP");
+    if (name == "pipe_windway") return N_("WINDWAY");
+    if (name == "pipe_pressure") return N_("PRESSURE");
     if (name == "players" && sung) return N_("SINGERS");
     if (name == "phonation") return N_("PHONATION");
     if (name == "formant") return N_("SINGER'S FORMANT");
@@ -252,6 +265,11 @@ inline const char *voice_about(const std::string &name, bool guitar = false, boo
     if (wheel && name == "cane") return N_("The tone generator's filters over the wheels. Down, fresh filters and pure sine wheels; up, aged capacitors letting the wheels' own harmonics through.");
     if (wheel && name == "ring") return N_("How long the percussion tap rings: the console's fast setting, or longer toward its slow one.");
     if (name == "wind") return N_("How the organ's wind gives under the music. Down, a steady modern regulator; up, an old wedge bellows that breathes, chords pulling the held notes flat.");
+    if (name == "pipe_scale") return N_("The pipe's width, as its diameter at the 8-foot C. Wide, a rounder, fuller fundamental; narrow, keener, toward a string. The pipe is simulated again when you let go.");
+    if (name == "pipe_mouth") return N_("The mouth's width as a share of the pipe's circumference. Wider, louder and brighter.");
+    if (name == "pipe_cutup") return N_("How high the mouth is cut, against its width. Low, bright and quick with more chiff; high, duller, breathier and slower to speak.");
+    if (name == "pipe_windway") return N_("The slot the wind leaves by, against the pipe's diameter. Wider, more wind: louder and fuller, until the pipe overblows.");
+    if (name == "pipe_pressure") return N_("The wind pressure in the pipe's chest, in millimetres of water. Higher, louder, brighter and a little sharp.");
     if (name == "groove") return N_("The size of each key's wind channel against the full organ's draw. Small, a big registration starves on one key: flatter and softer as it speaks.");
     if (name == "vibrato" && pipe) return N_("How deeply the Tremulant beats the Swell and Positive wind, as the pressure's swing. Heard with the Tremulant drawn.");
     if (name == "tremolo" && pipe) return N_("How fast the Tremulant's valve beats. Heard with the Tremulant drawn.");

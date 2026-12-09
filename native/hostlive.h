@@ -1972,7 +1972,8 @@ struct nv_host {
                                                             "reservoir", "tremolo", "metaphone", "vowel", "cane", "holes", "wind", "groove",
                                                             "section1", "section2", "section3", "section4", "section5", "section6", "section7",
                                                             "timpani", "cymbal", "timpani_on", "cymbal_on",
-                                                            "layer1", "layer2", "layer3", "layer4", "layer1_on", "layer2_on", "layer3_on", "layer4_on"};
+                                                            "layer1", "layer2", "layer3", "layer4", "layer1_on", "layer2_on", "layer3_on", "layer4_on",
+                                                            "pipe_scale", "pipe_mouth", "pipe_cutup", "pipe_windway", "pipe_pressure"};
     // (variation key v of program p through knob values vk, vmask: the setting's
     //  id against its key-60 class -- 0 none, -1 no more ids)
     int voicing_vid(int p, int v, const std::array<double, NV_VK_N> &vk, nv_vkmask vmask, const std::string &own = "",
@@ -2438,6 +2439,37 @@ struct nv_host {
     // THE PIPE KINDS (patch_map.PIPE_KINDS_BANK): the organ whose ranks are the kinds a built organ's pipes
     // are made of -- an open principal, a stopped flute, a string, the reeds. No picker names it.
     static constexpr int PIPE_KINDS_BANK = 99;
+    // THE PIPE BENCH (GS 16.29 "Digi Church", tonelib.DigiChurchProperties; Ben 2026-12-09: "a pipe
+    // builder synth"): ONE PIPE across the keyboard -- Audsley's Grand Principal 8 -- its VOICE card the voicer's bench: SCALE, MOUTH, CUT-UP, WINDWAY, PRESSURE (NV_VK_PIPE_*,
+    // the BUILDER's pipe's own values and ranges). A setting is the pipe SIMULATED AGAIN
+    // (nv_uorgan_rank_voice, its speech scaled from the reference's modes: ~2 s on a laptop) and
+    // the part's organ copied with that pipe's tables in the stop's place (nv_uorgan_revoice): the same
+    // ranks in the same places, so the part's stop word draws it as before; the setting's id carries
+    // that organ (voicing_vid). Heard when it is ready: until then the part plays as it did.
+    static constexpr int BENCH_PROG = 16, BENCH_VAR = 29;       // (patch_map.PIPE_BENCH)
+    struct Bench {
+        std::mutex mu;
+        bool read = false;                  // (audsley.json read)
+        sess::J desc;                       // (his organ's description: null where it could not be read)
+        double v0[5] = {0, 0, 0, 0, 0};     // (the pipe as built: d, mouth, cutup, flue, pressure)
+        bool have_base = false;
+        sess::J base;                       // (the pipe as built, voiced the bench's way: the moves are against it)
+        std::map<std::string, int> oid;     // (a setting's organ, by its values)
+        std::string want;                   // (the setting asked for and not yet built: the newest wins)
+        double want_v[5] = {0, 0, 0, 0, 0};
+        bool busy = false;
+        std::string err;                    // (the last setting that could not be built, and why)
+        std::thread th;
+        volatile int cancel = 0;
+    };
+    mutable Bench bench;
+    static bool bench_is(int prog, int var) { return (prog & 127) == BENCH_PROG && (var & 4095) == BENCH_VAR; }
+    void bench_read() const;
+    nv_vkmask bench_knobs(int prog, int var, double *v0) const;         // (its five knobs, their values as built)
+    int bench_oid(const std::array<double, NV_VK_N> &vk, nv_vkmask vmask, int now) const;    // (the setting's organ; `now` until it is built)
+    void bench_job();
+    void bench_close();
+    bool bench_build(const double *v, int &oid, std::string &err);
     std::string layers_path() const;                    // (layers.json beside the session: the player's pipes, ranks, divisions)
     void mine_load();
     bool mine_church = false;               // (layers.json named the retired church organ's pipes: converted, to write)
