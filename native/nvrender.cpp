@@ -877,6 +877,11 @@ static bool read_export(const char *path, Export &E)
                     E.cabt.resize(ok ? 36 * (size_t)nc : 0);
                     ok = ok && fread(E.cabt.data(), 8, E.cabt.size(), f) == E.cabt.size();
                 }
+                // (what the chunk holds after them -- each entry's layers' names, the interface's -- passed
+                // over by the chunk's own length: the drones' and the maps' drum sets' chunks follow it, and
+                // read from where the speakers ended they were not found: a bagpipe's drone had no class)
+                if (ok)
+                    fseek(f, vp + 8 + vl, SEEK_SET);
                 E.nslot = ns;
             } else {
                 fseek(f, vp, SEEK_SET);
