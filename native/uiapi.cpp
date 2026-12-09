@@ -2873,7 +2873,7 @@ extern "C" char *nv_ui_call(nv_host *h, nv_ui_watch *w, const char *req)
         g_render.halt();
         r.o["files"] = files_state();
     } else if (call == "panic") {
-        nv_host_panic(h);
+        nv_host_reset(h);                       // (the key is the rendering's reset: hostlive.h)
     } else if (call == "cabinet_set") {        // (a part's cabinet: a CAB_CHOICES index, -1 none -- its own)
         nv_host_set_cabinet(h, row, (int)arg_i(q, "choice", -1));
     } else if (call == "pickup_set") {         // (a part's pickup: a PICKUP_CHOICES index, -1 none -- its own)

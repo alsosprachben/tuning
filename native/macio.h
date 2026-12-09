@@ -532,6 +532,17 @@ struct Audio {
         return (long)n;
     }
 
+    // PANIC's (the writer's thread): the unit stopped, what is queued let go, started again
+    int restart()
+    {
+        if (!unit)
+            return -ENODEV;
+        AudioOutputUnitStop(unit);
+        rd.store(wr.load());                            // (no callback between the stop and the start)
+        xrun = false;
+        return AudioOutputUnitStart(unit) == noErr ? 0 : -EIO;
+    }
+
     void close()
     {
         if (unit) {

@@ -1482,7 +1482,7 @@ struct Panel {
             line("   U                 the user drum sets (GS's programs 65, 66): each key another set's sound -- its");
             line("                       set and key, play note, level, pan, received; a part plays one as its drum set");
             line("   I                 the MIDI inputs (or tap the port's name): enter turns each on or off -- several, merged");
-            line("   P                 panic: every note off, now");
+            line("   P                 panic: all sound off, the rendering reset");
             line("   Z, then Z again   a GS Reset, as a sequencer sends it: every part to program 0,");
             line("                     the controllers, system effects and receive settings to power-on");
             line("   q                 quit (routes added here are kept beside the export)");
@@ -4071,7 +4071,7 @@ struct Panel {
                     presets_key(c);
                 } else if (c == 'P') {
                     H.panic();
-                    say("all notes off");
+                    say("all sound off, the rendering reset");
                 } else if (c == 'Z' && H.gs_reset) {      // A GS RESET, asked twice (livetui's Z)
                     const double now_s = std::chrono::duration<double>(
                                              std::chrono::steady_clock::now().time_since_epoch()).count();

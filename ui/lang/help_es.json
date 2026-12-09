@@ -364,8 +364,8 @@
   "t": "PÁNICO"
  },
  "panel/terms/3/1": {
-  "en": "All notes off: every sounding note on every part is let go and fades as if its key were lifted, and notes left stuck with no key are cleared. Use it when a note hangs. Sounds and settings are not changed.",
-  "t": "Todas las notas apagadas: cada nota que suena en cada parte se suelta y se desvanece como si se levantara su tecla, y se borran las notas que quedaron colgadas sin tecla. Úsalo cuando una nota se quede colgada. Los sonidos y ajustes no cambian."
+  "en": "Stops everything and starts the engine afresh: every sounding note on every part is cut off, the reverb with it, the pedals and wheels are let go, and the engine's timing and audio output are begun again. Use it when a note hangs, or when the instrument answers late after it has been overloaded. Sounds and settings are not changed.",
+  "t": "Detiene todo y reinicia el motor de sonido: cada nota que suena en cada parte se corta, y la reverberación con ella, los pedales y las ruedas se sueltan, y la temporización y la salida de audio empiezan de nuevo. Úsalo cuando una nota se quede colgada o cuando el instrumento responda con retraso tras una sobrecarga. Los sonidos y ajustes no cambian."
  },
  "panel/terms/4/0": {
   "en": "The dial",

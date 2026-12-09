@@ -323,6 +323,8 @@ void nv_part_swap(void *h, int pi, void *cache, int program, int drums, int nbuc
 void nv_part_set(void *h, int what, double v);
 void nv_part_stats(void *h, double *out);
 void nv_part_panic(void *h, long long n0);
+void nv_part_reset(void *h, long long n0);
+void nv_part_conv_reset(void *fn);
 void nv_rt_del(void *h, int i);
 long nv_part_govern(void *h, double ms, double budget_ms, long long n);
 long nv_part_partials_shed(void *h);
@@ -516,6 +518,19 @@ struct Alsa {
         return au.writei((const float *)buf, n);
     }
     int recover(void *, int, int) { return 0; }
+    // PANIC's (the player thread's): the output begun again with nothing queued -- the device's
+    // stream itself where it can be (Android's closed and opened; CoreAudio's stopped and
+    // started); the silent device's clock from now, so a writer that fell behind does not run
+    // to catch it up
+    int reset(void *)
+    {
+        if (null_dev) {
+            null_frames = 0;
+            null_t0 = std::chrono::steady_clock::now();
+            return 0;
+        }
+        return au.restart();
+    }
     int close(void *)
     {
         if (!null_dev)
@@ -599,6 +614,8 @@ struct Alsa {
         strerror = (const char *(*)(int))dlsym(h, "snd_strerror");
         return open && set_params && writei && recover && close && strerror;
     }
+    // PANIC's (the player thread's): the device prepared again, what it had queued let go
+    int reset(void *p) { return recover(p, -32 /* EPIPE */, 1); }
     // (the card's device settings while playing: ALSA's buffer is set at the open -- from the next start)
     bool set_fill(unsigned, unsigned *) { return false; }
     bool set_bursts(int, int *) { return false; }
@@ -687,6 +704,29 @@ inline std::string promote(int)
     return "";
 }
 
+// PANIC's: THE GUARDED THREAD REAL-TIME AGAIN, where the guard took it away (a block that ran
+// past STUCK_MS cost it for the rest of the session: every block after it late beside whatever
+// else the machine was doing). Called on that thread; true if it was given back
+inline bool repromote()
+{
+    if (promoted.load() || !dropped.load())
+        return false;
+    mach_timebase_info_data_t tb;
+    mach_timebase_info(&tb);
+    const double ticks_per_ms = 1e6 * tb.denom / tb.numer;
+    thread_time_constraint_policy_data_t pol;
+    pol.period = (uint32_t)(period_ms * ticks_per_ms);
+    pol.computation = (uint32_t)(period_ms * 0.75 * ticks_per_ms);
+    pol.constraint = (uint32_t)(period_ms * ticks_per_ms);
+    pol.preemptible = 1;
+    if (thread_policy_set(mach_thread_self(), THREAD_TIME_CONSTRAINT_POLICY, (thread_policy_t)&pol,
+                          THREAD_TIME_CONSTRAINT_POLICY_COUNT) != KERN_SUCCESS)
+        return false;
+    dropped = 0;
+    promoted = true;
+    return true;
+}
+
 // another thread on the time-constraint policy beside the guarded one (the Linux one's)
 inline std::string promote_aux(int)
 {
@@ -766,9 +806,11 @@ inline std::string promote_aux(int prio)
 }
 
 // the calling thread real-time; "" or why not
+inline std::atomic<int> prio_asked(0);
 inline std::string promote(int prio)
 {
     tid = (long)syscall(SYS_gettid);
+    prio_asked = prio;
     rlimit rl{(rlim_t)RTTIME_SOFT_US, (rlim_t)RTTIME_HARD_US};
     setrlimit(RLIMIT_RTTIME, &rl);
     signal(SIGXCPU, on_xcpu);
@@ -790,6 +832,23 @@ inline std::string promote(int prio)
         }
     }).detach();
     return "";
+}
+
+// PANIC's: THE GUARDED THREAD REAL-TIME AGAIN, where the guard (or SIGXCPU) took it away -- a
+// block that ran past STUCK_MS cost it for the rest of the session: every block after it made
+// beside whatever else the machine was doing. Called on that thread; true if it was given back
+inline bool repromote()
+{
+    if (promoted.load() || !dropped.load())
+        return false;
+    sched_param p{};
+    p.sched_priority = prio_asked.load();
+    if (sched_setscheduler(0, SCHED_RR | RESET_ON_FORK, &p) != 0
+        && !rtkit((long)getpid(), tid.load(), prio_asked.load()).empty())
+        return false;
+    dropped = 0;
+    promoted = true;
+    return true;
 }
 #endif
 }  // namespace rt
@@ -2164,6 +2223,21 @@ struct nv_host {
     void patches_init();
     void pick(int sp);                      // sp: a program, 128 + a set, 256 + a variation (vpv's)
     void panic();
+    // PANIC IS A RESET OF THE RENDERING (Ben, 2026-12-08: "whenever we have a bug, we need the
+    // panic button to reset the whole engine state ... Not the config, just the rendering
+    // state"): the panel's key lets go of more than the keys -- everything sounding stopped and
+    // the effects' memories emptied (nv_part_reset), the two timelines of borrowed time begun
+    // again with nothing owed, the stamped MIDI still waiting dropped, a cold phrase forgotten,
+    // the output begun again with nothing queued, the audio thread's real-time given back where
+    // the guard took it. The session (programs, knobs, levels, routes, the device's settings) is
+    // not touched. What it found is written to the log, so a stuck state says what it was.
+    // (panic() itself stays the keys let go: a file stopped or sought, the module mode)
+    void reset();
+    std::atomic<bool> reset_time{false};    // (asked: the pulling thread's, between pulls -- render_reset)
+    std::atomic<bool> reset_dev{false};     // (asked: the player thread's, which owns the output)
+    std::atomic<long> resets{0};
+    bool drop_notes = false;                // (the block the reset lands in: the notes queued before it not struck)
+    void render_reset();
     // A HOST LET GO (an in-process --test run's, nv_live_render_test): its part
     // and its workers, its patches, the export's map -- the rest with the object
     void teardown();

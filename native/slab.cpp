@@ -2459,6 +2459,9 @@ struct Slab {
 typedef void *(*conv_new_fn)(const float *ir, int len, int B, int M);
 typedef void (*conv_proc_fn)(void *c, const float *x, float *out);
 typedef void (*conv_free_fn)(void *c);
+typedef void (*conv_reset_fn)(void *c);
+// (the convolver's own reset, where its library has one: nv_part_conv_reset, the host's at the start)
+static std::atomic<conv_reset_fn> g_conv_reset{nullptr};
 
 // THE ROOM's BODY ON THE AUDIO THREAD (nv_room_inline: an app's real time):
 // its worker woke slowly from sleep with the machine busy, and the block
@@ -2541,6 +2544,25 @@ struct Room {
             lk.lock();
             done = true;
             cv.notify_all();
+        }
+    }
+
+    // PANIC's (the block's thread, between two blocks): THE TAIL EMPTIED -- every convolver's
+    // memory zeroed (conv_reset, where the library gave it), the body's block in hand with it.
+    // The worker's last block is waited for, as process waits
+    void reset()
+    {
+        conv_reset_fn cr = g_conv_reset.load(std::memory_order_relaxed);
+        if (!cr)
+            return;
+        std::unique_lock<std::mutex> lk(mu);
+        cv.wait(lk, [&] { return done; });
+        for (int i = 0; i < nconv; i++) {
+            if (head[i]) cr(head[i]);
+            if (body[i]) cr(body[i]);
+            std::fill(inp[i].begin(), inp[i].end(), 0.0f);
+            std::fill(res[i].begin(), res[i].end(), 0.0f);
+            std::fill(out[i].begin(), out[i].end(), 0.0f);
         }
     }
 
@@ -10807,6 +10829,108 @@ struct Part {
             amp_touch((int)pi);                 // (each part's valve: its chord let go -- live's _amp_touch)
     }
 
+    // THE RENDERING RESET (the panel's PANIC; hostlive.h, Ben 2026-12-08: "reset the whole
+    // engine state ... Not the config, just the rendering state"). Where panic lets every key
+    // go over its own release, this STOPS: every channel as CC120 stops it (its register's
+    // strings closed and damped), then whatever still sounds -- a long one-shot, a tail not yet
+    // begun, a Moog row -- ended over the governor's fade, 5 ms. And what a stuck state can
+    // live in is put back as a start has it: the pedals up, the wheels centred, pressure off
+    // (CC121's, less the expression pedal, which is a level); notes waiting for a template,
+    // held textures, glides and legato's memory forgotten; the governor's thinning undone; the
+    // chests' wind at rest; the bus effects built again and the room's tail emptied (a memory
+    // gone to NaN rings for ever otherwise: nothing downstream of it guards). Programs, knobs,
+    // levels, registrations, effect settings and the sequencer are not touched
+    void reset_render(long long n0)
+    {
+        std::set<int> chs;
+        for (auto &kv : S.live)
+            chs.insert((int)std::get<1>(kv.first));
+        for (RegSt &st : reg)
+            chs.insert(st.ch);
+        for (int ch : chs)
+            all_sound_off(ch, n0);
+        panic(n0);
+        {
+            const float fade = (float)(SHED_FADE * rate);
+            std::vector<long> qm;
+            for (long q = 0; q < S.cap; q++) {
+                if (!S.busy[q] || S.i8[0][q] == IDLE)
+                    continue;
+                if (S.i4[I4_fx][q] >= 0) {
+                    qm.push_back(q);
+                    continue;
+                }
+                if (S.i8[1][q] == IDLE || S.i8[1][q] > n0) {
+                    S.i8[1][q] = n0;
+                    S.f4[F4_re][q] = std::min(S.f4[F4_re][q], fade);
+                }
+            }
+            if (!qm.empty()) {                  // (a Moog row's envelope is its note's: faded by its level, as shed's)
+                for (long q : qm) {
+                    S.aL0[q] = S.aR0[q] = 0.0f;
+                    S.f4[F4_aL][q] = S.f4[F4_aR][q] = 0.0f;
+                    S.tr_aL[q] = S.tr_aR[q] = 0.0f;
+                    S.ls_aL[q] = S.ls_aR[q] = 0.0f;
+                    S.cv_aL[q] = S.cv_aR[q] = 0.0f;
+                    S.fl_aL[q] = S.fl_aR[q] = 0.0f;
+                    S.mo_uL[q] = S.mo_uR[q] = 0.0f;
+                }
+                shed_mo.emplace_back(n0 + 2 * cur_blk, qm);
+            }
+        }
+        waiting.clear();
+        tex_gen.clear();
+        tex_on.clear();
+        sost.clear();
+        held_jacks.clear();
+        held_rel.clear();
+        efx_notes.clear();
+        onset_group.clear();
+        legato_age.clear();
+        glide_from = moog_src = -1;
+        for (int c = 0; c < 16; c++) {
+            mono_stack[c].clear();
+            mono_cur[c] = last_on[c] = -1;
+            wheel[c] = 0;
+            porta_src[c] = -1;
+            repitch(c, n0);
+            static const int UP[4] = {1, 64, 66, 67};
+            for (int cc : UP) {
+                wheel_reset = cc == 1;
+                control(c, cc, 0, n0);
+            }
+            wheel_reset = false;
+            aftertouch(c, 0, n0);
+        }
+        ms_n = 0;                               // (the governor: its history, and the copies it took away)
+        S.tap_cap = S.tap_ucap;
+        for (auto &kv : wind_st) {
+            WindSt &w = kv.second;
+            w.w1 = w.w2 = w.s1 = w.s2 = w.d1 = w.r1 = w.te = w.tph = 0.0;
+            w.was_on = false;
+            for (WindSt::WChest &c : w.cs) {
+                c.w1 = c.w2 = c.s1 = c.s2 = c.d1 = c.r1 = c.te = c.tph = 0.0;
+                c.vv = c.vu = c.vq = c.vr = 0.0;
+                c.fx = c.fu = c.fq = c.v_on = 0.0;
+                c.was_on = false;
+            }
+        }
+        // (...now, so a memory gone wrong stops at once -- and again once the fade above has
+        //  been through them, the pipeline's blocks in flight with it: the fade's own echo is
+        //  the last thing they are given)
+        tails_reset();
+        tails_reset_at = n0 + (long long)(SHED_FADE * rate) + 2 * cur_blk + out_lag();
+    }
+    long long tails_reset_at = -1;
+    void tails_reset()
+    {
+        bus_key.clear();                        // (the buses' filters, envelopes and reverbs: made again at the next block)
+        if (room)
+            room->reset();
+        if (room_prev)
+            room_prev->reset();
+    }
+
     // CC120, ALL SOUND OFF (live's): the channel stopped now, pedal or no
     // pedal -- every key on it over the steal-fade, its keys, pedals and
     // sostenuto cleared, and its register killed (_reg_channel, kill)
@@ -14243,6 +14367,10 @@ struct Part {
     void output(long long n0, long frames, float *L, float *R, void *sv, void *sx, void *sd, long long blk,
                 double master_gain)
     {
+        if (tails_reset_at >= 0 && n0 >= tails_reset_at) {      // (reset_render's second: the fade has passed)
+            tails_reset_at = -1;
+            tails_reset();
+        }
         bool uniform = n0 >= S.odd_until;      // (a voice standing apart: the bus runs)
         for (int c = 1; c < 256 && uniform; c++)
             uniform = S.send[c] == S.send[0];
@@ -16710,6 +16838,10 @@ void nv_part_stats(void *h, double *out)
 
 // live.panic, at n0
 void nv_part_panic(void *h, long long n0) { ((nv::slab::Part *)h)->panic(n0); }
+// the rendering's reset, at n0 (Part::reset_render: the panel's PANIC)
+void nv_part_reset(void *h, long long n0) { ((nv::slab::Part *)h)->reset_render(n0); }
+// (the convolver library's conv_reset, for a room's tail emptied; null: none)
+void nv_part_conv_reset(void *fn) { nv::slab::g_conv_reset.store((nv::slab::conv_reset_fn)fn); }
 
 // did the last block render on the GPU
 int nv_part_on_gpu(void *h) { return ((nv::slab::Part *)h)->on_gpu; }

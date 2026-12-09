@@ -1043,6 +1043,36 @@ int nv_host::run(int argc, char **argv)
                     out_stats = st;
                 }
             }
+            // PANIC's RESET (hostlive.h): this thread makes or pulls the blocks and owns the
+            // output -- the timelines and queues begun again (rubbing: at the pull below), the
+            // output restarted with nothing queued, this thread's real-time given back where the
+            // guard took it
+            if (!rubbing && reset_time.exchange(false, std::memory_order_acq_rel))
+                render_reset();
+            if (reset_dev.exchange(false, std::memory_order_acq_rel)) {
+                OutStats st;
+                const bool has = A.stats(st);
+                const int e = A.reset(A.pcm);
+                const bool rtb = !nort && rt::repromote();
+                if (rtb)
+                    rt_on = true;
+                if (has)
+                    fprintf(stderr, "nvlive: PANIC: the output restarted%s: its queue's target was %.1f ms, the least left in the "
+                            "last seconds %.1f ms, %ld dry callback(s), %ld device underrun(s), the device's buffer %d frames%s\n",
+                            e < 0 ? " (it would not)" : "", 1000.0 * st.fill / st.rate, 1000.0 * st.low / st.rate, st.dry, st.xruns,
+                            st.device_frames, rtb ? "; real-time given back" : "");
+                else
+                    fprintf(stderr, "nvlive: PANIC: the output restarted%s%s\n", e < 0 ? " (it would not)" : "",
+                            rtb ? "; real-time given back" : "");
+                if (e >= 0 && has) {                    // (what the device says of itself now: the card's readout)
+                    OutStats s2;
+                    if (A.stats(s2)) {
+                        std::lock_guard<std::mutex> lk(out_mu);
+                        out_stats = s2;
+                        device_frames_now = s2.device_frames;
+                    }
+                }
+            }
             const bool want = rub_wish.load(std::memory_order_relaxed);
             if (want != rubbing) {
                 if (want) {
@@ -1378,7 +1408,7 @@ int nv_host::run(int argc, char **argv)
             post([&, a](long long) { nv_rt_add(router, a[0], a[1], a[2], a[3], a[4], a[5], a[6]); });
         };
         H.del_route = [&](int i) { post([&, i](long long) { nv_rt_del(router, i); }); };
-        H.panic = [&]() { panic(); };
+        H.panic = [&]() { reset(); };           // (the key is the rendering's reset: hostlive.h)
         H.part_solo = [&](int i) { part_solo((size_t)i); };
         H.mpe_zones = [&]() { return nv_part_mpe_zones(part); };
         H.meters = [&]() { return meter; };

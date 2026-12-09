@@ -1156,6 +1156,13 @@ int nv_host::open(int argc, char **argv)
         conv_cp = ch ? nv::klib_sym(ch, "conv_process") : nullptr;
         conv_cf = ch ? nv::klib_sym(ch, "conv_free") : nullptr;
     }
+    {                                                // (PANIC's: a room's tail emptied)
+        void *ch = E.has_room && !E.conv_lib.empty() ? nv::klib_open(E.conv_lib) : nullptr;
+        void *cr = ch ? nv::klib_sym(ch, "conv_reset") : nullptr;
+        nv_part_conv_reset(cr);
+        if (conv_cn && !cr)
+            fprintf(stderr, "nvlive: the convolver has no reset: PANIC leaves the room's tail to ring out\n");
+    }
     nv_part_conv(part, conv_cn, conv_cp, conv_cf);   // (a bus's reverb: live's Convolver)
     if (!dry && E.has_room && !E.ir.empty()) {
         void *cn = conv_cn, *cp = conv_cp, *cf = conv_cf;
@@ -2778,6 +2785,16 @@ void nv_host::render_block(long long n0, float *buf, bool step)
     }
     evs_rt.insert(evs_rt.end(), due_rt.begin(), due_rt.end());     // (the stamped MIDI due in this block: timed_due)
     due_rt.clear();
+    if (drop_notes) {                   // (PANIC's reset, posted for this block: the notes queued before it are not struck)
+        drop_notes = false;
+        size_t k = 0;
+        for (Midi *m : evs_rt)
+            if (m->type == 0 && m->b > 0)
+                trash(m);
+            else
+                evs_rt[k++] = m;
+        evs_rt.resize(k);
+    }
     if (recording)
         for (const Midi *m : evs_rt)
             rec("e %lld %d %d %d %d", n0, m->type, m->ch, m->a, m->b);
@@ -6006,6 +6023,59 @@ void nv_host::panic()
     post([this](long long n) { nv_part_panic(part, n); });
 }
 
+// THE RENDERING RESET (the panel's PANIC; hostlive.h): asked here, done by the threads that own
+// each part of it -- the block's (the part's sound and memories), the pulling thread's between
+// two pulls (render_reset: the timelines, the queues), the player's (the output: nvlive's loop)
+void nv_host::reset()
+{
+    reset_time.store(true, std::memory_order_release);
+    reset_dev.store(true, std::memory_order_release);
+    post([this](long long n) {
+        drop_notes = true;
+        nv_part_reset(part, n);
+    });
+}
+
+// ...the timelines and the queues: on the thread that pulls, between two pulls (nv_host_pull,
+// nvlive's loop). The render thread is stopped for it -- so this thread is the only one making
+// blocks -- and started again: its ring empty, nothing owed, nothing made ahead
+void nv_host::render_reset()
+{
+    long long rs[8];
+    nv_host_rubato_stats(this, rs);
+    const bool was = rub_on, held = rub_hold;
+    if (was)
+        nv_host_set_rubato(this, 0, rub_frac);
+    size_t stamped = 0;
+    {
+        Midi *m;
+        while (tq.pop(m)) {
+            trash(m);
+            stamped++;
+        }
+    }
+    for (Midi *m : tpend)
+        trash(m);
+    stamped += tpend.size();
+    tpend.clear();
+    {
+        std::lock_guard<std::mutex> lk(timed_mu);       // (the stamping threads' cold phrase: none begun)
+        last_midi_f = -1;
+        phrase_shift = 0;
+    }
+    warm_until.store(-1, std::memory_order_relaxed);
+    pull_pos = -1;
+    trip_len = 0;                                       // (a GPU trip's later blocks, made already: not handed out)
+    if (was)
+        nv_host_set_rubato(this, 1, rub_frac);
+    resets.fetch_add(1, std::memory_order_relaxed);
+    fprintf(stderr,
+            "nvlive: PANIC: the rendering reset at frame %lld: %.1f ms were owed (%.1f ms made ahead%s; %lld hold(s), %.2f s "
+            "borrowed, %.2f s returned so far), %zu stamped event(s) dropped, %d post(s) waiting, borrowed time %s\n",
+            play_n0, 1000.0 * rs[2] / SR, 1000.0 * (rs[3] - rs[4]) / SR, held ? ", in a hold" : "", rs[0], rs[1] / (double)SR,
+            rs[6] / (double)SR, stamped, (int)posted_n.load(), was ? "on" : "off");
+}
+
 // what is still to land: posts not yet run, builds asked for, being built,
 // built and not yet swapped in, a room asked for
 int nv_host::building()
@@ -6119,6 +6189,8 @@ int nv_host_render_step(nv_host *h, float *L, float *R, int frames, int step)
 {
     if (frames != h->BLK)
         return -1;
+    if (h->reset_time.exchange(false, std::memory_order_acq_rel))    // (PANIC's: between two blocks)
+        h->render_reset();
     timed_due(h, h->play_n0);
     h->render_block(h->play_n0, h->play_buf.data(), step != 0);
     for (int k = 0; k < frames; k++) {
@@ -6615,6 +6687,8 @@ void nv_host_set_rubato_return(nv_host *h, int on) { h->rub_return = on != 0; }
 
 int nv_host_pull(nv_host *h, float *L, float *R, int frames)
 {
+    if (h->reset_time.exchange(false, std::memory_order_acq_rel))    // (PANIC's: between two pulls)
+        h->render_reset();
     if (h->rub_on)
         return nv_host_pull_rubato(h, L, R, frames);
     return nv_host_pull_step(h, L, R, frames, 0);
@@ -6817,6 +6891,7 @@ void nv_host_patch_now(const nv_host *h, int *program, int *variation, int *drum
 }
 
 void nv_host_panic(nv_host *h) { h->panic(); }
+void nv_host_reset(nv_host *h) { h->reset(); }
 
 int nv_host_building(nv_host *h) { return h->building(); }
 int nv_host_progress(nv_host *h, long *done, long *total, char *name, int cap)

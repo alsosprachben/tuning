@@ -92,7 +92,7 @@
 "panel/terms/2/0": "SOLO",
 "panel/terms/2/1": "Only the soloed parts sound (lit while soloed). Tap again to take it out of the solo.",
 "panel/terms/3/0": "PANIC",
-"panel/terms/3/1": "All notes off: every sounding note on every part is let go and fades as if its key were lifted, and notes left stuck with no key are cleared. Use it when a note hangs. Sounds and settings are not changed.",
+"panel/terms/3/1": "Stops everything and starts the engine afresh: every sounding note on every part is cut off, the reverb with it, the pedals and wheels are let go, and the engine's timing and audio output are begun again. Use it when a note hangs, or when the instrument answers late after it has been overloaded. Sounds and settings are not changed.",
 "panel/terms/4/0": "The dial",
 "panel/terms/4/1": "Turns the field chosen on the display, a step each 15 degrees. The word under it names the field.",
 "parts/title": "Parts",

@@ -80,9 +80,10 @@ HELP = {
                ['MUTE', 'Silences the selected part (lit while muted). Tap again to hear it.'],
                ['SOLO', 'Only the soloed parts sound (lit while soloed). Tap again to take it out of the solo.'],
                ['PANIC',
-                'All notes off: every sounding note on every part is let go and fades as if its key were lifted, and '
-                'notes left stuck with no key are cleared. Use it when a note hangs. Sounds and settings are not '
-                'changed.'],
+                'Stops everything and starts the engine afresh: every sounding note on every part is cut off, the '
+                'reverb with it, the pedals and wheels are let go, and the engine\'s timing and audio output are '
+                'begun again. Use it when a note hangs, or when the instrument answers late after it has been '
+                'overloaded. Sounds and settings are not changed.'],
                ['The dial',
                 'Turns the field chosen on the display, a step each 15 degrees. The word under it names the field.']]},
     'parts': {'title': 'Parts',
@@ -1039,7 +1040,7 @@ HELP = {
      'see': ['tuning', 'tn:key', 'tn:shape', 'tn:east']},
     'how:stuck': {'title': 'A note will not stop',
      'intro': 'A note can hang if its key-up was lost, for example when a cable is pulled mid-note.',
-     'steps': ['Tap PANIC on the front panel. Every sounding note is let go, as if its key were lifted.',
+     'steps': ['Tap PANIC on the front panel. Everything sounding is stopped, and the pedals are let go.',
                "If a sustain is stuck down instead, check the Piano card's pedals: tap UP."],
      'see': ['panel', 'piano:pedals']},
     'how:breakup': {'title': 'The sound breaks up or clicks',

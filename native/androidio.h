@@ -51,6 +51,7 @@ struct Audio {
     // what the device said (the card's readout): its burst, its own buffer (as it opened, and
     // now), that buffer's most, and whether the low-latency path was granted
     int burst = 0, bufsz = 0, bufsz0 = 0, capacity = 0;
+    int bursts_asked = 0;                               // (set_bursts': asked again after a restart; 0 as it opens)
     bool low_latency = false;
 
     static aaudio_data_callback_result_t render(AAudioStream *, void *ref, void *data, int32_t n)
@@ -115,6 +116,7 @@ struct Audio {
     // card's DEVICE BUFFER); 0: as it opened. The queue's least follows it. What it is now, frames
     int set_bursts(int n)
     {
+        bursts_asked = n;
         if (!stream || burst <= 0)
             return bufsz;
         const aaudio_result_t r = AAudioStream_setBufferSizeInFrames(stream, n > 0 ? n * burst : bufsz0);
@@ -126,12 +128,41 @@ struct Audio {
         return bufsz;
     }
 
+    // PANIC's (the writer's thread): THE STREAM CLOSED AND OPENED AGAIN, the queue empty -- what a
+    // stream that was disconnected, or left in a muddle by a stall, needs; the buffers as they
+    // were asked, the dry callbacks' count kept (the card's readout is a difference of it).
+    // 0, or the open's error (the writer then keeps time without a device: writei)
+    int restart()
+    {
+        const unsigned r0 = rate;
+        const long dry0 = q.dry.load(std::memory_order_relaxed);
+        close();
+        const int e = set_params(r0, asked_us, (unsigned)frames_min);
+        q.dry.store(dry0, std::memory_order_relaxed);
+        if (e == 0 && bursts_asked > 0)
+            set_bursts(bursts_asked);
+        if (e != 0)
+            fprintf(stderr, "nvlive: AAudio would not open again (%d)\n", e);
+        else if (rate != r0)
+            fprintf(stderr, "nvlive: AAudio opened again at %u Hz (it was %u)\n", rate, r0);
+        return e;
+    }
+
     // the device's own count of its underruns (its callback late, not ours); under 0: not told
     long xruns() const { return stream ? (long)AAudioStream_getXRunCount(stream) : -1; }
 
     // snd_pcm_writei: n frames into the queue, waiting while its target is queued; -EPIPE
     // once after a callback found it short (the host's underrun count, as macio's)
-    long writei(const float *buf, unsigned long n) { return q.put(buf, n); }
+    // (no stream -- it would not open again: the writer kept to the clock, so the host plays on
+    //  and the next PANIC may try again, where a queue no one takes from would wait for ever)
+    long writei(const float *buf, unsigned long n)
+    {
+        if (!stream) {
+            std::this_thread::sleep_for(std::chrono::microseconds(1000000LL * (long long)n / (rate ? rate : 48000)));
+            return (long)n;
+        }
+        return q.put(buf, n);
+    }
 
     void close()
     {
