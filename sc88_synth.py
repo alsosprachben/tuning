@@ -1049,6 +1049,18 @@ SC8850_SYNTH = {
                     cutoff=0.82, eg_amount=0.5, a_decay=0.6, a_sustain=1.0, a_release=0.08,
                     insertion_efx=JUNO_CHORUS1)),
 
+    # DIGI CHURCH: a synth's church organ, its panel FITTED TO AN ORGAN PIPE (Ben 2026-12-09: "a pipe
+    # builder synth") -- Audsley's Grand Principal 8 as built (ui/organs/audsley.json's rank), by
+    # examples/digi_church_fit.py: the two oscillators' pulses and mix, the ladder's corner and key
+    # tracking, least squares to the pipe's harmonics 1-16 from C2 to C6 (1.3-2.1 dB rms a key); the
+    # attack the pipe's speech at middle C (94 ms), the contour its chiff. The part's NATURAL VOICE
+    # knobs are the pipe's (native/natural.h's pipe model: SCALE, MOUTH, CUT-UP, WINDWAY, PRESSURE):
+    # each turn the pipe is simulated again on the device and this panel fitted again
+    (16, 29): ("Digi Church", "MoogSquareLead",
+               dict(osc1_wave=0.74, osc2_wave=0.8, osc1_level=0.7, osc2_level=0.35, osc2_octave=8, osc2_freq=0.5,
+                    sub_level=0.0, cutoff=0.64, resonance=0.0, kb_track=1.0, eg_amount=0.5943, f_attack=0.0,
+                    f_decay=0.1277, f_sustain=0.0, a_attack=0.1413, a_decay=0.6, a_sustain=1.0, a_release=0.08)),
+
     # synth clavs: ringing (1 -> 2 FM's sidebands), distorted, and the JP-8000's
     # (a supersaw plucked shut)
     (7, 36): ("SynRingClav.", "MoogSynthBass1",

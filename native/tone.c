@@ -1045,6 +1045,18 @@ void nv_moog_tables(const double *t)
     mtab_q = t ? (int)t[0] : 0;
 }
 
+/* osc_spectrum(shape, n): OSC 1's or 2's c_k at a WAVESHAPE position, n (to 64) of them into
+   reim (re, im pairs) -- for the pipe's fit (hostsession.cpp's pipe_synth_fit); 0 with no tables */
+int nv_moog_osc_at(double shape, int n, double *reim)
+{
+    if (!mtab || n < 1 || n > 64)
+        return 0;
+    const double *c = mtab + 1 + (size_t)(int)nearbyint((shape < 0.0 ? 0.0 : shape > 1.0 ? 1.0 : shape) * mtab_q) * 64 * 2;
+    for (int i = 0; i < 2 * n; i++)
+        reim[i] = c[i];
+    return 1;
+}
+
 /* the laws' constants, after the tables */
 static const double *mk_const(void) { return mtab + 1 + (size_t)(mtab_q + 1) * 96 * 2; }
 enum { MC_SEMIS, MC_EG_CURVE, MC_LFO_LO, MC_LFO_SPAN, MC_LFO_CUT, MC_LFO_PITCH, MC_LFO_KNOB, MC_MOD_PITCH,

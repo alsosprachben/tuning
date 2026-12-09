@@ -2439,14 +2439,14 @@ struct nv_host {
     // THE PIPE KINDS (patch_map.PIPE_KINDS_BANK): the organ whose ranks are the kinds a built organ's pipes
     // are made of -- an open principal, a stopped flute, a string, the reeds. No picker names it.
     static constexpr int PIPE_KINDS_BANK = 99;
-    // THE PIPE BENCH (GS 16.29 "Digi Church", tonelib.DigiChurchProperties; Ben 2026-12-09: "a pipe
-    // builder synth"): ONE PIPE across the keyboard -- Audsley's Grand Principal 8 -- its VOICE card the voicer's bench: SCALE, MOUTH, CUT-UP, WINDWAY, PRESSURE (NV_VK_PIPE_*,
+    // THE PIPE BENCH (19.43 "Voiced Pipe", tonelib.VoicedPipeProperties; made 2026-12-09 as GS 16.29,
+    // which is a synth fitted to this pipe instead): ONE PIPE across the keyboard -- Audsley's Grand Principal 8 -- its VOICE card the voicer's bench: SCALE, MOUTH, CUT-UP, WINDWAY, PRESSURE (NV_VK_PIPE_*,
     // the BUILDER's pipe's own values and ranges). A setting is the pipe SIMULATED AGAIN
     // (nv_uorgan_rank_voice, its speech scaled from the reference's modes: ~2 s on a laptop) and
     // the part's organ copied with that pipe's tables in the stop's place (nv_uorgan_revoice): the same
     // ranks in the same places, so the part's stop word draws it as before; the setting's id carries
     // that organ (voicing_vid). Heard when it is ready: until then the part plays as it did.
-    static constexpr int BENCH_PROG = 16, BENCH_VAR = 29;       // (patch_map.PIPE_BENCH)
+    static constexpr int BENCH_PROG = 19, BENCH_VAR = 43;       // (patch_map.PIPE_BENCH)
     struct Bench {
         std::mutex mu;
         bool read = false;                  // (audsley.json read)
@@ -2468,6 +2468,19 @@ struct nv_host {
     nv_vkmask bench_knobs(int prog, int var, double *v0) const;         // (its five knobs, their values as built)
     int bench_oid(const std::array<double, NV_VK_N> &vk, nv_vkmask vmask, int now) const;    // (the setting's organ; `now` until it is built)
     void bench_job();
+    bool bench_rank(const double *v, sess::J &rank, double &own, std::string &err);      // (the pipe at v: its rank, moved; its level's move, dB)
+    // THE PIPE AS A SYNTH (GS 16.29 "Digi Church"; native/natural.h's pipe model): a part's natural
+    // knobs asked of the bench -- the pipe simulated, the panel fitted to it (pipe_synth_fit), the
+    // fitted knobs set on the part (those not set by hand). The newest asked of a row wins.
+    struct PipeAsk {
+        double v[5];
+        std::set<int> hand;
+    };
+    std::map<size_t, PipeAsk> psy_want;      // (bench.mu)
+    bool psy_busy = false;
+    std::thread psy_th;
+    void pipe_synth_ask(size_t row, const std::map<std::string, double> &xs, const std::set<int> &hand);
+    void pipe_synth_job();
     void bench_close();
     bool bench_build(const double *v, int &oid, std::string &err);
     std::string layers_path() const;                    // (layers.json beside the session: the player's pipes, ranks, divisions)

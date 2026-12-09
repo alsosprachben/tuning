@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""THE PIPE BENCH, LIVE (GS 16.29 "Digi Church", tonelib.DigiChurchProperties: one pipe as an
+"""THE PIPE BENCH, LIVE (19.43 "Voiced Pipe", tonelib.VoicedPipeProperties: one pipe as an
 instrument; native hostsession.cpp's bench). Through the host library in step (ctypes, no device,
---dry), a part on 16.29 --
+--dry), a part on 19.43 --
 - its VOICE card's knobs: SCALE, MOUTH, CUT-UP, WINDWAY and PRESSURE among them, each the pipe's
   value as built, none its own;
 - as built it is the church organ's Grand Principal 8 alone (19 with that stop only: the same sound);
@@ -114,7 +114,7 @@ def main(argv):
     call({"call": "stops_set", "row": 0, "drawn": [1 if n == "grand principal 8" else 0 for n in names]})
     render(0.5)
     ref = note()
-    program(29, 16)
+    program(43, 19)
     built = note()
     say(abs(built[0] - ref[0] + 0.0) < 3.0 and abs(built[1] - ref[1]) < 0.5,
         "as built it is the Grand Principal 8 alone: level %+.2f dB of it (the programs' trims apart), its harmonics %+.2f dB"

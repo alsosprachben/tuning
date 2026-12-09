@@ -4802,7 +4802,7 @@ int nv_host::natural_state(size_t row, std::map<std::string, double> &xs)
     PartAt &pa = pats[row];
     nat_sync(pa);
     xs = pa.nat;
-    return pa.program >= 0 && pa.program < 128 ? natural::model_of(pa.program) : -1;
+    return pa.program >= 0 && pa.program < 128 ? natural::model_of(pa.program, pa.var) : -1;
 }
 
 bool nv_host::natural_set(size_t row, const std::string &name, double x, bool forget)
@@ -4818,7 +4818,7 @@ bool nv_host::natural_set(size_t row, const std::string &name, double x, bool fo
         nat_sync(pa);
         prog = pa.program;
         var = pa.var & 4095;
-        mi = prog >= 0 && prog < 128 ? natural::model_of(prog) : -1;
+        mi = prog >= 0 && prog < 128 ? natural::model_of(prog, var) : -1;
         if (mi < 0)
             return false;
         const natural::Model &M = natural::MODELS[mi];
@@ -4832,6 +4832,10 @@ bool nv_host::natural_set(size_t row, const std::string &name, double x, bool fo
             pa.nat[name] = x;
         xs = pa.nat;
         hand = pa.hand;
+    }
+    if (mi == natural::PIPE) {                  // (the pipe: simulated and fitted, on the bench's thread)
+        pipe_synth_ask(row, xs, hand);
+        return true;
     }
     double pn0[NV_MK_N], pn[NV_MK_N];
     bool touched[NV_MK_N];

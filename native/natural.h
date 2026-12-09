@@ -47,7 +47,7 @@ struct Model {
     const char *name;           // (its key)
     const char *instrument;     // (the instrument it is modelled on, for the card's line)
     int n;
-    Knob k[4];
+    Knob k[5];
 };
 
 static const Model MODELS[] = {
@@ -95,8 +95,20 @@ static const Model MODELS[] = {
         // TONE: the bass' tone control -- the corner
         {"tone", -1, 1, 1, {{NV_MK_CUTOFF, OFFSET, 0.07}}},
     }},
+    // AN ORGAN PIPE (GS 16.29 "Digi Church"; Ben 2026-12-09: "a pipe builder synth"): the voicer's
+    // bench -- the pipe's SCALE, MOUTH, CUT-UP and WINDWAY, its chest's PRESSURE (the BUILDER's pipe's,
+    // x = -1..+1 over its range from the pipe as built). NO MOVES: at each turn the pipe is SIMULATED
+    // (nv_uorgan_rank_voice) and the panel FITTED to it, least squares (hostsession.cpp's
+    // pipe_synth_fit: the two oscillators' waves and mix, the ladder's corner and its key tracking
+    // to the pipe's harmonics across the keyboard; the attack its speech, the contour its chiff)
+    {"pipe", "organ pipe", 5, {
+        {"pipe_scale", -1, 1, 0, {}}, {"pipe_mouth", -1, 1, 0, {}}, {"pipe_cutup", -1, 1, 0, {}},
+        {"pipe_windway", -1, 1, 0, {}}, {"pipe_pressure", -1, 1, 0, {}},
+    }},
 };
 static const int NMODELS = sizeof(MODELS) / sizeof(MODELS[0]);
+static const int PIPE = 4;                  // (the pipe's model: fitted, not moved)
+static const int PIPE_PROG = 16, PIPE_VAR = 29;
 
 // the model a GM program plays as (its variations alike), -1 none: the panel
 inline int model_of(int prog)
@@ -113,6 +125,12 @@ inline int model_of(int prog)
     default:
         return -1;
     }
+}
+
+// ...and a variation's own model (the pipe's: GS 16.29 among the drawbar organs)
+inline int model_of(int prog, int var)
+{
+    return prog == PIPE_PROG && (var & 4095) == PIPE_VAR ? PIPE : model_of(prog);
 }
 
 inline int knob_index(const Model &M, const std::string &name)

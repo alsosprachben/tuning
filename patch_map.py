@@ -129,7 +129,7 @@ from tonelib import (
     PizzicatoStringsProperties,
     HarpProperties,
     slow_bow,
-    FlueOrganProperties, ChurchOrganProperties, DigiChurchProperties,
+    FlueOrganProperties, ChurchOrganProperties,
     ReedOrganProperties,
     ReedOrganFreeProperties,
     AccordionProperties,
@@ -1211,7 +1211,7 @@ from tonelib import ChurchOrgan2Properties as _CO2, church_pull as _pull
 # the reeds) -- the church organ's old pipes, GM 19 itself until it became a pull of Audsley's
 # organ (2026-12-09). Exported for the engine's organ builder; unnamed, so nothing lists it.
 PIPE_KINDS_BANK = 99
-PIPE_BENCH = (16, 29)       # (the one-pipe voice, its VOICE card the voicer's bench: native hostlive.h's BENCH_PROG / BENCH_VAR)
+PIPE_BENCH = (19, 43)       # (the one-pipe voice, its VOICE card the voicer's bench: native hostlive.h's BENCH_PROG / BENCH_VAR)
 VARIATIONS[(19, PIPE_KINDS_BANK)] = FlueOrganProperties
 VARIATIONS[(19, 8)] = _CO2
 # THE MT-32's PIPE ORGANS (bank 127; MT32_SET's "Pipe Org 1" the church organ's
@@ -1304,6 +1304,13 @@ VARIATION_NAMES[(19, 41)] = "French Org."
 from tonelib import GermanOrganProperties as _GER   # noqa: E402
 VARIATIONS[(19, 42)] = _GER
 VARIATION_NAMES[(19, 42)] = "German Org."
+
+# THE VOICED PIPE, a tone of our own map: ONE PIPE across the keyboard (tonelib.VoicedPipeProperties:
+# Audsley's Grand Principal 8 alone), its VOICE card the voicer's bench -- the pipe simulated again at
+# each turn, on the device (native hostsession.cpp's bench)
+from tonelib import VoicedPipeProperties as _VPP   # noqa: E402
+VARIATIONS[PIPE_BENCH] = _VPP
+VARIATION_NAMES[PIPE_BENCH] = "Voiced Pipe"
 
 # THE FORTEPIANO, a tone of our own map: a Paris Pleyel grand of the 1840s,
 # Chopin's (tonelib.PleyelProperties), beside the grand at 0.40
@@ -1926,7 +1933,7 @@ SC88_CHEAP = {
     # the reeds' settings -------------------------------------------------
     (16, 19): ("Farf Organ", ("set", 16, dict(default_stops=0b100101100, amp_drive=0.8))),   # a combo organ, thin and edged
     (16, 27): ("Hybrid Organ", ("layer", ((16, 0, 0.0), (89, 0, -8.0)))),                    # the drawbars over a warm pad
-    (16, 29): ("Digi Church", ("cls", DigiChurchProperties, {})),     # one principal pipe, voiced on its VOICE card
+    # (16.29 "Digi Church": a synth fitted to an organ pipe -- sc88_synth.py)
     (16, 48): ("5th Organ", ("layer", ((16, 0, 0.0), (16, 7, -4.0)))),
     (17, 2): ("E.Organ 16+2", ("set", 17, dict(default_stops=0b100001))),                    # 16' and 2'
     (17, 9): ("Octave Organ", ("layer", ((17, 0, 0.0), (17, 12, -6.0)))),

@@ -350,7 +350,7 @@ bool rank_tables(const sess::J &f, NvBakedStop &t, NvRankVoice &v, const std::st
 
 }  // namespace
 
-// ONE STOP OF AN ORGAN VOICED AGAIN (the pipe bench, hostsession.cpp: GS 16.29): frame's copy, every
+// ONE STOP OF AN ORGAN VOICED AGAIN (the pipe bench, hostsession.cpp: 19.43): frame's copy, every
 // table its own, with the stop's pipe the rank rank_json describes (a rank's fields: its tables, gain,
 // speech, wind) -- its pipe's body, release, seed and attack as they were, so a rank given back as it
 // is, is the organ as it is. Null and why where it cannot be (no such stop, the organ's own rank --

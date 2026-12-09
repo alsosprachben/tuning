@@ -246,7 +246,7 @@ TIMP, CYMBAL, TIMP_ON, CYMBAL_ON = 71, 72, 73, 74
 # Song::bank) -- the host's, by the part's variation, not a class's
 LAYER1, LAYER2, LAYER3, LAYER4 = range(75, 79)
 LAYER1_ON, LAYER2_ON, LAYER3_ON, LAYER4_ON = range(79, 83)
-# THE PIPE BENCH (GS 16.29, tonelib.DigiChurchProperties: one pipe as an instrument): the pipe's
+# THE PIPE BENCH (19.43, tonelib.VoicedPipeProperties: one pipe as an instrument): the pipe's
 # construction as the BUILDER's has it -- its diameter at the 8-foot C (m), the mouth's share of the
 # circumference, the cut-up over the mouth, the windway over the diameter -- and its chest's pressure
 # (Pa). THE DEVICE's: each setting the pipe simulated again there (native/hostsession.cpp's bench;

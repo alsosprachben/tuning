@@ -15739,13 +15739,13 @@ for _k, _v in church_pull("major principal 8", "major octave 4", "octave quint 2
     setattr(ChurchOrgan2Properties, _k, _v)
 
 
-class DigiChurchProperties(ChurchOrganProperties):
-    """GS 16.29, "Digi Church": ONE PIPE across the keyboard (Ben 2026-12-09: "a pipe builder
-    synth") -- Audsley's Grand Principal 8 alone on its chest (his First Organ's great open metal). Its
-    VOICE card is the voicer's bench: the pipe's SCALE, MOUTH, CUT-UP and WINDWAY and the chest's
-    WIND, each turn the pipe simulated again (the device's: native/userorgan.cpp's
-    nv_uorgan_rank_voice; no stops to draw, no divisions). The name is the map's; the sound is a
-    pipe's."""
+class VoicedPipeProperties(ChurchOrganProperties):
+    """19.43, "Voiced Pipe" (a tone of our own map): ONE PIPE across the keyboard -- Audsley's
+    Grand Principal 8 alone on its chest (his First Organ's great open metal). Its VOICE card is
+    the voicer's bench: the pipe's SCALE, MOUTH, CUT-UP and WINDWAY and the chest's PRESSURE, each
+    turn the pipe simulated again (the device's: native/userorgan.cpp's nv_uorgan_rank_voice; no
+    stops to draw, no divisions). Made as GS 16.29 (2026-12-09), which is a synth's organ fitted
+    to this pipe instead (sc88_synth); the pipe itself kept here."""
     default_stops = 1 << [r[0] for r in AudsleyOrganProperties.stop_ranks].index("grand principal 8")
     stop_rows = [["grand principal 8"]]
     crescendo_order = ["grand principal 8"]

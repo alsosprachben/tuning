@@ -1518,6 +1518,7 @@ void nv_moog_apply(const MoogLayer *in, const double *d, MoogLayer *out);
    note's filter row fx and its release (samples) on them */
 void nv_set_moog_neutral(int on);
 double nv_moog_ladder_gain(const MoogLayer *L, double f, double fc, double k, int mode, int rb);
+int nv_moog_osc_at(double shape, int n, double *reim);
 int nv_moog_neutral(void);
 int nv_moog_neutral_tone(const VoiceSnap *v, const ToneIn *t0, const MoogLayer *L, double fx, double mre, int nimg,
                          const int *nsurf, const int *surf, const double *img, const double *mir, double *rows,
@@ -2552,7 +2553,7 @@ enum { NV_VK_HAMMER, NV_VK_WEAR, NV_VK_STRIKE, NV_VK_UNISON, NV_VK_LID, NV_VK_BO
           variation has them (nv_host::layer_knobs) */
        NV_VK_LAYER1, NV_VK_LAYER2, NV_VK_LAYER3, NV_VK_LAYER4,
        NV_VK_LAYER1_ON, NV_VK_LAYER2_ON, NV_VK_LAYER3_ON, NV_VK_LAYER4_ON,
-       /* THE PIPE BENCH (GS 16.29, tonelib.DigiChurchProperties: one pipe as an instrument): its
+       /* THE PIPE BENCH (19.43, tonelib.VoicedPipeProperties: one pipe as an instrument): its
           construction as the BUILDER's pipe has it -- the diameter at its 8-foot C (m), the mouth's
           share of the circumference, the cut-up over the mouth's width, the windway over the
           diameter -- and its chest's pressure (Pa). No class's: the host's (nv_host::bench_knobs),
