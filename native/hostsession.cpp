@@ -19,6 +19,7 @@
 #include <memory>
 #include <thread>
 #include "hostlive.h"
+#include "natural.h"
 #include "host.h"
 
 // ---- THE SESSION (session.h): live's session.json, shared with live.py ----
@@ -4786,12 +4787,17 @@ int nv_host::bench_oid(const std::array<double, NV_VK_N> &vk, nv_vkmask vmask, i
         v[i] = set ? vk[(size_t)(NV_VK_PIPE_SCALE + i)] : bench.v0[i];
         any = any || (set && std::fabs(v[i] / bench.v0[i] - 1.0) > 1e-6);
     }
-    if (!any)
+    if (!any) {
+        bench.err.clear();
         return 0;
+    }
     const std::string key = bench_key(v);
     auto it = bench.oid.find(key);
-    if (it != bench.oid.end())
-        return it->second > 0 ? it->second : now;       // (a setting that could not be built: as it plays)
+    if (it != bench.oid.end()) {
+        // (a setting that could not be built: as it plays, and the card told why -- pipe_note)
+        bench.err = it->second > 0 ? "" : bench.err.empty() ? key + ": not built" : bench.err;
+        return it->second > 0 ? it->second : now;
+    }
     bench.want = key;
     std::copy(v, v + 5, bench.want_v);
     if (!bench.busy) {
@@ -4976,11 +4982,14 @@ bool nv_host::bench_build(const double *v, int &oid, std::string &err)
 //   | L1 c1(OSC 1 WAVE) + L2 c2(OSC 2 WAVE) | (both at the key, in phase) x the ladder's 24 dB low-pass
 //   at CUTOFF x (key / middle C)^KB TRACK (off or on, the hardware's two) x the output stage.
 // OSC 1 and 2 WAVE over 0.20-1.00 by 0.02; OSC 2's share 0, 1/4, 1/2, 3/4, 1 of OSC 1's; CUTOFF
-// 0.45-1.00 by 0.01. Then, not fitted: the AMP ATTACK the pipe's speech at middle C (its cycles), the
-// contour its chiff (the upper harmonics' lead: EG AMOUNT 2 octaves a unit of its exponent, to 1.5,
-// falling over the attack to the fitted corner), the levels its loudness.
+// 0.45-1.00 by 0.01.
 // pn: the knobs' positions; set[k] 1 where it gives knob k. 0 where the rank has no tables to fit.
-extern "C" int nv_pipe_synth_fit(const char *rank_json, double level_db, double *pn, int *set)
+// base_json (or none): THE PIPE AS BUILT's rank, and then what is fitted is the pipe's CHANGE from it -- the target
+// the patch's own harmonics (the fit of the pipe as built: sc88_synth's 16.29) moved by the rank's against the
+// base's, dB by key and harmonic. So the pipe as built is the patch exactly, and a turn's small change in the
+// tone is not lost under the 1-2 dB the synth stands off the pipe at (fitted whole, a pipe narrowed by a third
+// moved the sound 0.2 dB, 2026-12-09).
+extern "C" int nv_pipe_synth_fit(const char *rank_json, const char *base_json, double level_db, double *pn, int *set)
 {
     namespace mf = panel::moogfmt;
     sess::J r;
@@ -5045,21 +5054,52 @@ extern "C" int nv_pipe_synth_fit(const char *rank_json, double level_db, double 
                 }
                 srcs.push_back(s);
             }
-    // the filters: CUTOFF x KB TRACK -- dB by key and harmonic
-    const int NC = 56, NK = (int)keys.size();
+    // the filters: CUTOFF x KB TRACK -- dB by key and harmonic. (RESONANCE is not fitted -- NRES 1, the knob at 0:
+    // tried to 0.4, 2026-12-09, for a wide pipe's round tone; it did not take it, and moved the pipe as built)
+    const int NCUT = 56, NRES = 1, NC = NCUT * NRES, NK = (int)keys.size();
+    auto ladder_db = [](double f, double fc, double kk) {
+        const double x = f / std::max(fc, 1.0);
+        const double re4 = 1.0 - 6.0 * x * x + x * x * x * x, im4 = 4.0 * x - 4.0 * x * x * x;
+        const double lad = 1.0 / std::sqrt((re4 + kk) * (re4 + kk) + im4 * im4);
+        const double out = 1.0 / std::sqrt(1.0 + (f / 12500.0) * (f / 12500.0));
+        return 20.0 * std::log10(std::max(lad * out, 1e-6));
+    };
     std::vector<double> fdb((size_t)(NC * 2 * NK * NH));
     for (int c = 0; c < NC; c++)
         for (int kb = 0; kb < 2; kb++)
             for (int k = 0; k < NK; k++) {
-                const double fc = mf::knob_cutoff(0.45 + 0.01 * c) * (kb ? keys[(size_t)k].f0 / 261.6256 : 1.0);
-                for (int h = 0; h < NH; h++) {
-                    const double f = (h + 1) * keys[(size_t)k].f0, x = f / std::max(fc, 1.0);
-                    const double re4 = 1.0 - 6.0 * x * x + x * x * x * x, im4 = 4.0 * x - 4.0 * x * x * x;
-                    const double lad = 1.0 / std::sqrt(re4 * re4 + im4 * im4);
-                    const double out = 1.0 / std::sqrt(1.0 + (f / 12500.0) * (f / 12500.0));
-                    fdb[(size_t)((((c * 2 + kb) * NK) + k) * NH + h)] = 20.0 * std::log10(std::max(lad * out, 1e-6));
-                }
+                const double fc = mf::knob_cutoff(0.45 + 0.01 * (c % NCUT)) * (kb ? keys[(size_t)k].f0 / 261.6256 : 1.0);
+                for (int h = 0; h < NH; h++)
+                    fdb[(size_t)((((c * 2 + kb) * NK) + k) * NH + h)] =
+                        ladder_db((h + 1) * keys[(size_t)k].f0, fc, 5.7 * 0.1 * (c / NCUT));
             }
+    if (base_json) {
+        sess::J br;
+        const sess::J *bp = sess::parse(base_json, br) ? br.get("mode_gains_points") : nullptr;
+        if (!bp || !bp->is(sess::J::ARR))
+            return 0;
+        for (Key &K : keys) {
+            const sess::J *row = nullptr, *now = nullptr;
+            for (const sess::J &pt : bp->a)
+                if (pt.is(sess::J::ARR) && pt.a.size() == 2 && std::fabs(pt.a[0].d() / K.f0 - 1.0) < 1e-6)
+                    row = &pt.a[1];
+            for (const sess::J &pt : pts->a)
+                if (pt.is(sess::J::ARR) && pt.a.size() == 2 && std::fabs(pt.a[0].d() / K.f0 - 1.0) < 1e-6)
+                    now = &pt.a[1];
+            if (!row || !now || row->a.size() < (size_t)NH)
+                return 0;
+            double tb = 0.0, tn = 0.0;
+            for (int h = 0; h < NH; h++)
+                tb = std::max(tb, row->a[(size_t)h].d()), tn = std::max(tn, now->a[(size_t)h].d());
+            const double fc = mf::knob_cutoff(0.64) * K.f0 / 261.6256;
+            for (int h = 0; h < K.n; h++) {
+                const double re = cw[27][2 * h] + 0.5 * cw[30][2 * h], im = cw[27][2 * h + 1] + 0.5 * cw[30][2 * h + 1];
+                const double own = 20.0 * std::log10(std::max(std::sqrt(re * re + im * im), 1e-6)) + ladder_db((h + 1) * K.f0, fc, 0.0);
+                const double a = std::max(now->a[(size_t)h].d() / tn, 1e-3), b = std::max(row->a[(size_t)h].d() / tb, 1e-3);
+                K.t[h] = std::max(own, -60.0) + 20.0 * std::log10(a / b);
+            }
+        }
+    }
     double best = 1e300;
     int bs = 0, bc = 0, bkb = 0;
     for (size_t si = 0; si < srcs.size(); si++)
@@ -5080,14 +5120,30 @@ extern "C" int nv_pipe_synth_fit(const char *rank_json, double level_db, double 
                     best = e, bs = (int)si, bc = c, bkb = kb;
             }
     const Src &S = srcs[(size_t)bs];
-    const double g = std::pow(10.0, level_db / 20.0), rr = S.ri < 0 ? 0.0 : RS[S.ri];
-    const double l1 = std::min(1.0, 0.7 * g);
+    const double rr = S.ri < 0 ? 0.0 : RS[S.ri];
+    // ITS LEVEL: the fitted panel's power at middle C (OSC 1 at 1) against the patch's own there (the pipe as
+    // built: sc88_synth's 16.29 -- OSC 1 0.74 at 0.7, OSC 2 0.80 at 0.35, CUTOFF 0.64 tracking, no resonance),
+    // then the pipe's own move, level_db
+    auto power = [&](int w1, int w2, double r2, double cut, double res) {
+        double pw = 0.0;
+        for (int h = 0; h < NH; h++) {
+            const double re = cw[(size_t)w1][2 * h] + (w2 < 0 ? 0.0 : r2 * cw[(size_t)w2][2 * h]);
+            const double im = cw[(size_t)w1][2 * h + 1] + (w2 < 0 ? 0.0 : r2 * cw[(size_t)w2][2 * h + 1]);
+            const double fl = std::pow(10.0, ladder_db((h + 1) * 261.6256, mf::knob_cutoff(cut), 5.7 * res) / 20.0);
+            pw += (re * re + im * im) * fl * fl;
+        }
+        return pw;
+    };
+    const double p_own = 0.7 * 0.7 * power(27, 30, 0.5, 0.64, 0.0);
+    const double p_fit = power(S.w1, S.w2, rr, 0.45 + 0.01 * (bc % NCUT), 0.1 * (bc / NCUT));
+    const double l1 = std::min(1.0, std::sqrt(p_own / std::max(p_fit, 1e-12)) * std::pow(10.0, level_db / 20.0));
     auto put = [&](int k, double v) { pn[k] = v, set[k] = 1; };
     put(NV_MK_OSC1_WAVE, 0.20 + 0.02 * S.w1);
     put(NV_MK_OSC2_WAVE, S.w2 < 0 ? 0.20 + 0.02 * S.w1 : 0.20 + 0.02 * S.w2);
     put(NV_MK_OSC1_LEVEL, l1);
     put(NV_MK_OSC2_LEVEL, l1 * rr);
-    put(NV_MK_CUTOFF, 0.45 + 0.01 * bc);
+    put(NV_MK_CUTOFF, 0.45 + 0.01 * (bc % NCUT));
+    put(NV_MK_RESONANCE, 0.1 * (bc / NCUT));
     put(NV_MK_KB_TRACK, bkb ? 1.0 : 0.0);
     // (a knob for a time: the law inverted by halving, the knob's own steps)
     auto knob_for = [](double (*law)(double), double sec) {
@@ -5107,6 +5163,29 @@ extern "C" int nv_pipe_synth_fit(const char *rank_json, double level_db, double 
     put(NV_MK_F_DECAY, knob_for(mf::knob_time, speech));
     put(NV_MK_F_SUSTAIN, 0.0);
     return 1;
+}
+
+int nv_host::pipe_note(size_t row)
+{
+    int p, v;
+    {
+        std::lock_guard<std::mutex> lk(parts_mu);
+        if (row >= pats.size() || pats[row].gone || pats[row].drums)
+            return 0;
+        const PartAt &pa = pats[row];
+        p = pa.want >= 0 ? pa.want : pa.program;
+        v = (pa.want >= 0 ? pa.want_var : pa.var) & 4095;
+    }
+    std::lock_guard<std::mutex> lk(bench.mu);
+    if (bench_is(p, v))
+        return bench.busy ? 1 : bench.err.empty() ? 0 : bench.err.find("speak") != std::string::npos ? 2 : 3;
+    auto it = psy_note.find(row);
+    return it == psy_note.end() || natural::model_of(p, v) != natural::PIPE ? 0 : it->second;
+}
+extern "C" int nv_host_pipe_note(nv_host *h, int row)
+{
+    size_t i;
+    return row_index(h, row, i) ? h->pipe_note(i) : 0;
 }
 
 void nv_host::pipe_synth_ask(size_t row, const std::map<std::string, double> &xs, const std::set<int> &hand)
@@ -5130,6 +5209,7 @@ void nv_host::pipe_synth_ask(size_t row, const std::map<std::string, double> &xs
             any = any || x != 0.0;
         }
         if (any) {
+            psy_note[row] = 1;
             psy_want[row] = a;
             if (!psy_busy) {
                 psy_busy = true;
@@ -5140,10 +5220,11 @@ void nv_host::pipe_synth_ask(size_t row, const std::map<std::string, double> &xs
             return;
         }
         psy_want.erase(row);
+        psy_note.erase(row);
     }
     // (every knob at the pipe as built: the patch's own panel, where no hand has set one)
     std::vector<int> fg;
-    for (int k : {NV_MK_OSC1_WAVE, NV_MK_OSC2_WAVE, NV_MK_OSC1_LEVEL, NV_MK_OSC2_LEVEL, NV_MK_CUTOFF, NV_MK_KB_TRACK,
+    for (int k : {NV_MK_OSC1_WAVE, NV_MK_OSC2_WAVE, NV_MK_OSC1_LEVEL, NV_MK_OSC2_LEVEL, NV_MK_CUTOFF, NV_MK_RESONANCE, NV_MK_KB_TRACK,
                   NV_MK_A_ATTACK, NV_MK_EG_AMOUNT, NV_MK_F_ATTACK, NV_MK_F_DECAY, NV_MK_F_SUSTAIN})
         if (!hand.count(k))
             fg.push_back(k);
@@ -5171,18 +5252,27 @@ void nv_host::pipe_synth_job()
         int set[NV_MK_N] = {};
         std::string err;
         bool ok = bench_rank(a.v, rank, own, err);
-        if (ok && !nv_pipe_synth_fit(sess::dump(rank).c_str(), own, pn, set))
+        std::string held;
+        {
+            std::lock_guard<std::mutex> lk(bench.mu);
+            held = sess::dump(bench.desc.o["ranks"].o[BENCH_RANK]);
+        }
+        if (ok && !nv_pipe_synth_fit(sess::dump(rank).c_str(), held.c_str(), own, pn, set))
             ok = false, err = "no fit";
         fprintf(stderr, "nvlive: the pipe's synth: %s %s (%.1f s)\n", bench_key(a.v).c_str(),
                 ok ? "fitted" : ("not fitted -- " + err).c_str(),
                 std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count());
-        if (!ok)
-            continue;
         {
             std::lock_guard<std::mutex> lk(bench.mu);
             if (psy_want.count(row) || bench.cancel)
-                continue;                       // (a newer turn waits: that one is heard)
+                continue;                       // (a newer turn waits: that one is heard, and told of)
+            if (ok)
+                psy_note.erase(row);
+            else
+                psy_note[row] = err.find("speak") != std::string::npos ? 2 : 3;
         }
+        if (!ok)
+            continue;
         std::vector<std::pair<int, double>> st;
         for (int k = 0; k < NV_MK_N; k++)
             if (set[k] && !a.hand.count(k))

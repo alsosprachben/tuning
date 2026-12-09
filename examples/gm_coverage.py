@@ -1153,33 +1153,7 @@ STOP_RATED = [
     ("overdrive (GM 18)", 4, "the rok pack's energy off the drawbars' harmonics: to the edge of breakup, drive 0.92"),
     ("scanner vibrato/chorus (CC94: off, V1-V3, C1-C3)", 3, "the late B-3's circuit SOLVED (scanner.py; Werner, Dunkel & Germain, DAFx-16, its Table 1): the LC ladder's 19 taps by AC nodal analysis -- lowpass, dispersion, standing-wave ripple, the tapered early taps -- and on chorus the bottom rail's 0.71 of the signal undelayed under the scanned ~0.3 (Rc 22 k; the service manual's 'part of the signal across the line, the rest across a resistor in series'); the scanner's crossfade over its 16 plates at 6.87 Hz, one motor for every key: a delay row per band, each partial's mean gain, and the crossfade's own motion as sidebands within 40 dB of their partial and 60 of its note (Ben, A/B: 'Tier B sounds better'). Live = file to 0.15 dB. No recording of a B-3's scanner to fit against"),
   ]),
- ((19,), "the church organ's console (28-bit stop word, CC11 | CC43<<7 | CC44<<14 | CC45<<21)", {
-    "principal 8":    (4, "SIMULATED: Audsley's Major Principal (CC 6.16 in on 1:2.66, mouth 1/4, cut-up 1/4 D, 3.5 in wind), voicing A by Ben's ear; speech ~27 periods, the upper harmonics first. Ben: generally the same as the fitted one"),
-    "octave 4":       (4, "SIMULATED: Audsley's Major Octave (CC 3.48 in on 1:2.66), its speech the 8''s law at its pitch"),
-    "super octave 2": (4, "SIMULATED: Audsley's Super-Octave (CC 1.91 in on 1:2.3); the top anchor the highest pipe the jet model speaks (~3.5 kHz)"),
-    "quint 2-2/3":    (4, "SIMULATED: Audsley's Octave Quint (CC 2.41 in, smaller than the unison's), its speech at its own pitch"),
-    "quint 5-1/3":    (4, "SIMULATED: the twelfth's scale an octave down (Audsley: quints smaller than the unison)"),
-    "principal 16":   (4, "SIMULATED: Audsley's manual Double Principal (its C at the unison's 6.16 in), down to its own 16' CC; speech ~40 periods"),
-    "flute 8":        (4, "SIMULATED: a metal Gedeckt (Audsley: C 2.55 in on root 8, cut-up 1/2): odd harmonics, h2 >40 dB down; speech by its modes' time constants (~38 periods). Ben: sounds good"),
-    "bourdon 16":     (4, "SIMULATED: a manual wood Bourdon with a German cut-up (\"fuller and purer\"); speech ~23 periods"),
-    "mixture III":    (4, "AUDSLEY'S MIXTURE III (OTC p.76, Ex. VI): 15 19 22 from CC to f1, 8 12 15 from f#1, each rank the simulated principal's pipe at its pitch"),
-    "reed 8":         (4, "SIMULATED: a Cromorne, a beating tongue on a half-length cylinder (\"like the Clarinet\"): odd harmonics strong, the evens under; speech from the tongue's own attack. Heard as BuxWV 140's fugue reed"),
-    "reed 16":        (4, "the extended set's Basson 16, as reed 8. Heard as BuxWV 161's Posaune"),
-    "reed 4":         (4, "SIMULATED: a Clarion, the Trumpet's form at a smaller scale"),
-    "trumpet 8":      (4, "SIMULATED: an inverted cone on an open shallot, the tongue beating and rolling onto the face; the brassy bite comes in as it starts to strike. Trimmed by ear in BuxWV 161. Ben: more brass-like in the attack"),
-    "tremulant":      (2, "no pipes: a valve pulsing the division's wind. Off by default until judged by ear"),
-    "koppelflute 4":    (4, "SIMULATED (bit 14): a chimney flute (Audsley's Rohrflöte), its level the simulated pipe's against the principal's"),
-    "waldflute 2":      (4, "SIMULATED (bit 15): Audsley's English Waldflöte, open wood, its level the physics'"),
-    "nazard 2-2/3":     (4, "SIMULATED (bit 16): the flute twelfth as a chimney flute (Audsley's half-covered Nasard), the Sesquialtera's fifth; its level the physics'"),
-    "tierce 1-3/5":     (4, "SIMULATED (bit 17): open metal at a flute's scale, tuned pure; its level the physics'"),
-    "subbass 16":       (4, "SIMULATED (bit 18): the pedal Bourdon, wide stopped wood with a German cut-up (a jet-phase cap lets its bass speak); its level the physics'"),
-    "contrabassoon 32": (4, "SIMULATED (bit 19): the Contrafagotto, the Fagotto's cone an octave under the 16'; its level the physics', regulated even across the Pedal by its loudness"),
-    "gamba 8":          (4, "SIMULATED (bit 20): Audsley's Viola da Gamba (CC 3.51 in, mouth 1/4, cut-up 1/4), reached from the principal by construction continuation; ~10 dB under the principal by the physics. Ben: a bit brighter, probably fine"),
-    "celeste 8":        (4, "SIMULATED (bit 21): the gamba's pipes 2 beats a second sharp at middle C (13.2 cents, Ben's ear; Audsley: \"a few beats sharp\"), from C3; drawn with it, it beats"),
-    "oboe 8":           (4, "SIMULATED (bit 22): a slender cone on a closed shallot (its bell left out as yet); its level the physics'"),
-    "vox humana 8":     (4, "SIMULATED (bit 23): a quarter-length cylinder cut to the 2nd harmonic, the tongue held to the note by its own flow drive and tuned by its wire; nasal, brighter than before. Level by Ben's ear, -20 dB re the principal"),
-    "trompette 8":      (4, "SIMULATED (bit 24): the Trompette harmonique, its cone double length from tenor C; its level the physics'"),
-  }, [
+ ((19,), "the church organ's stops (the stop word on CC102-109 and 111): Audsley's organ, its First Organ drawn", "audsley", [
     ("pipe speech and release", 4, "fitted on the Principal 8 by register; every flue rank takes the law at its own pitch"),
     ("shared wind (the chest)", 3, "every pipe on the chest hears the others' demand: a chord dips the pressure as it enters and surges it as it lifts, a reservoir ringing at 4 Hz and a regulator restoring it -- the form the physics' (Pykett, Carlsson 2002, the Rodgers wind patent), the size Ben's ear's (flexibility 1 of off/1/2.5/8: a five-note chord takes ~2 cents from a held note). No recording of one organ's coupling was fitted: it varies organ to organ. On by default"),
     ("the key's groove", 2, "not modelled: the stops on a key share its channel, so a release drains faster with more drawn, and the pipes go flat as it drains"),
@@ -1226,12 +1200,36 @@ STOP_RATED = [
 ]
 
 
+def audsley_rated(cls):
+    """GM 19's stops rated (2026-12-09: the church organ is Audsley's organ, 61 stops): each rank's claim is its
+    class's own first line -- Audsley's number, name and construction, as tonelib has them -- simulated from that
+    construction; the organ's own rank (no class: the Major Principal) from the organ's; a tremulant and a
+    coupler are no pipes."""
+    import tonelib
+    own = " ".join((tonelib.AudsleyOrganProperties.__doc__ or "").split())
+    out = {}
+    for r in cls.stop_ranks:
+        name, rc = r[0], (r[3] if len(r) > 3 and isinstance(r[3], type) else None)
+        if rc is not None:
+            doc = " ".join((rc.__doc__ or "").split("\n\n")[0].split())
+            out[name] = (4, "SIMULATED from its construction: Audsley's " + (doc.split(": ", 1)[1] if doc.startswith(name + ": ") else doc))
+        elif r[1] is not None:
+            out[name] = (4, "SIMULATED from its construction, the organ's reference stop: " + own)
+        elif name.startswith("tremulant"):
+            out[name] = (2, "no pipes: a valve pulsing its division's wind. Off by default until judged by ear")
+        else:
+            out[name] = (4, "no pipes: a coupler, the named division played from this keyboard")
+    return out
+
+
 def stops():
     """[(programs, panel, [(bit, stop, rating, note)], controls)], the stop names
     read from each program's class and checked against STOP_RATED."""
     out = []
     for progs, panel, rated, controls in STOP_RATED:
         cls = patch_map.property_class_for_note(progs[0], 60)
+        if rated == "audsley":
+            rated = audsley_rated(cls)
         names = [r[0] for r in getattr(cls, "stop_ranks", None) or []] if rated else []
         missing = [n for n in names if n not in rated]
         extra = [n for n in rated if n not in names]
@@ -1339,6 +1337,12 @@ VAR_RATED = {
                   "Schwellwerk enclosed), every pipe from J. G. Töpfer's Lehrbuch der Orgelbaukunst (1855) -- his "
                   "numbered scales, mouths, cut-ups, windways and his wind at the mouth; no recording compared. "
                   "Heard by Ben 2026-12-08 (the tour): \"sounds incredible\""),
+    (19, 43): (4, "THE VOICED PIPE (tonelib.VoicedPipeProperties), a tone of our own map: one pipe across the keyboard, "
+                  "Audsley's Grand Principal 8 simulated from its construction as on his organ; its VOICE card the voicer's "
+                  "bench -- scale, mouth, cut-up, windway and pressure, the pipe simulated again on the device at each turn "
+                  "(examples/pipe_bench_check.py)"),
+    (19, 99): (4, "THE PIPE KINDS (patch_map.PIPE_KINDS_BANK), no picker's: the organ whose ranks are the kinds a built "
+                  "organ's ranks are made of -- the engine's carrier for the organ builder, not a tone to play"),
     (19, 8): (4, "the church organ's principal chorus to the fourth harmonic -- 8', 4', the principal quint 2 2/3', 2' -- every rank its simulated pipe (the stops table); clear and bright, short of the mixture (Ben's registration). GeneralUser's 19.8 is its organ an octave up, MuseScore's its organ coupled at 16': neither a plenum"),
     (38, 8): (3, "the ACID bass on the Moog (tonelib.MoogSynthBass3): one saw into a resonant ladder nearly shut, the contour snapping open to a low sustain, RES BASS on -- GeneralUser names it Acid Bass; a starting panel, the model checked against Ben's Messenger (re-measured on its new firmware: the cutoff law moved 4.5 octaves, convert_v5), at its capital's level. Ben: 'The synths sound great'"),
     (39, 8): (3, "the talking bass on the Moog (MoogSynthBass4): both GS sets' takes hold a peak h17-23 10-16 dB over its neighbours -- a square and the SUB through a resonant ladder left open, the cutoff tracking the key. Ben: 'great'"),

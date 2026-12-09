@@ -6,8 +6,8 @@ instrument; native hostsession.cpp's bench). Through the host library in step (c
   value as built, none its own;
 - as built it is the church organ's Grand Principal 8 alone (19 with that stop only: the same sound);
 - each knob turned: the pipe simulated again (waited for), and the sound moved the way a pipe's does
-  -- a higher CUT-UP duller (its upper harmonics down against its fundamental), a narrower SCALE
-  keener (up), more PRESSURE louder; a setting asked twice is one organ (no second voicing);
+  -- a lower CUT-UP softer, a wider SCALE rounder (its upper harmonics down against its fundamental),
+  less PRESSURE softer; a setting asked twice is one organ (no second voicing);
 - put back (voicing_forget): the sound as built;
 - the part moved to another program and back: the other program its own sound, the bench's setting
   kept where the part keeps its knobs.
@@ -97,16 +97,19 @@ def main(argv):
         return {k["name"]: k for k in call({"call": "voicing", "row": 0}).get("voicing", {}).get("knobs", [])}
 
     def settle(sec=60.0):
-        """the bench's voicing waited for: the part built again"""
+        """the bench's voicing waited for: its pipe simulated (the card's note no longer 1), the part built again"""
         t0 = time.time()
         while time.time() - t0 < sec:
             render(0.25)
             time.sleep(0.05)
-            if time.time() - t0 > 1.0 and not call({"call": "voicing", "row": 0}).get("voicing", {}).get("building"):
-                if time.time() - t0 > settle.least:
+            v = call({"call": "voicing", "row": 0}).get("voicing", {})
+            if time.time() - t0 > 1.0 and not v.get("building") and v.get("note") != 1:
+                for _ in range(8):              # (the part's own rebuild, posted when the pipe is done)
+                    render(0.25)
+                    time.sleep(0.05)
+                if not call({"call": "voicing", "row": 0}).get("voicing", {}).get("building"):
                     return time.time() - t0
         return sec
-    settle.least = 6.0
 
     # as built: the church organ's Grand Principal 8 alone
     program(0, 19)
@@ -133,8 +136,10 @@ def main(argv):
         s = settle()
         return note(), s
 
-    (lv, br), s = turn("pipe_cutup", v0["pipe_cutup"] * 1.6)
-    say(br < built[1] - 1.0, "CUT-UP x1.6: duller, its upper harmonics %+.1f dB against its fundamental (heard in %.0f s)" % (br - built[1], s))
+    # (the pipe is its own voicer's -- the toe closed where it would overblow, the mouth no higher than the wind
+    #  crosses in time: fluepipe_sim's carried jet -- so CUT-UP up and PRESSURE up soon add nothing; the other way speaks)
+    (lv, br), s = turn("pipe_cutup", v0["pipe_cutup"] * 0.6)
+    say(lv < built[0] - 2.0, "CUT-UP x0.6: softer, %+.1f dB (heard in %.0f s)" % (lv - built[0], s))
     call({"call": "voicing_forget", "row": 0, "k": ks["pipe_cutup"]["k"]})
     settle()
     back = note()
@@ -144,12 +149,20 @@ def main(argv):
     say(abs(lv - built[0]) < 0.5 and abs(br - built[1]) < 0.5, "CUT-UP x1.01: next to as built (%+.2f dB, its harmonics %+.2f dB)" % (lv - built[0], br - built[1]))
     call({"call": "voicing_forget", "row": 0, "k": ks["pipe_cutup"]["k"]})
     settle()
-    (lv, br), s = turn("pipe_scale", v0["pipe_scale"] / 1.5)
-    say(br > built[1] + 1.0, "SCALE / 1.5: keener, its upper harmonics %+.1f dB (%.0f s)" % (br - built[1], s))
+    (lv, br), s = turn("pipe_scale", v0["pipe_scale"] * 1.5)
+    say(br < built[1] - 1.0, "SCALE x1.5: rounder, its upper harmonics %+.1f dB (%.0f s)" % (br - built[1], s))
     call({"call": "voicing_forget", "row": 0, "k": ks["pipe_scale"]["k"]})
     settle()
-    (lv, br), s = turn("pipe_pressure", v0["pipe_pressure"] * 1.6)
-    say(lv > built[0] + 1.0, "PRESSURE x1.6: louder, %+.1f dB (%.0f s)" % (lv - built[0], s))
+    (lv, br), s = turn("pipe_pressure", v0["pipe_pressure"] * 0.5)
+    say(lv < built[0] - 1.0, "PRESSURE x0.5: softer, %+.1f dB (%.0f s)" % (lv - built[0], s))
+    # the card told while the pipe is simulated, and nothing to tell after (a pipe that does not speak would be
+    # told too, but on this jet every corner of the knobs speaks: none to test with)
+    note_of = lambda: call({"call": "voicing", "row": 0}).get("voicing", {}).get("note", 0)
+    call({"call": "voicing_set", "row": 0, "k": ks["pipe_mouth"]["k"], "v": 0.2})
+    render(0.25)
+    first = note_of()
+    settle()
+    say(first == 1 and note_of() == 0, "the card says SIMULATING THE PIPE while it is, and nothing after (%d, %d)" % (first, note_of()))
     # another program and back: its own sound there, the setting here again
     program(0, 19)
     call({"call": "stops_set", "row": 0, "drawn": [1 if n == "grand principal 8" else 0 for n in names]})

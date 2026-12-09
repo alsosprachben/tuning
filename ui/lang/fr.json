@@ -1166,5 +1166,19 @@
  "None yet: choose one below, and ADD TO ORGAN.": "Aucun encore : choisissez-en un ci-dessous, puis AJOUTER À L'ORGUE.",
  "Hold level": "Garder le niveau",
  "UNDERRUNS": "DÉCROCHAGES",
- "DEVICE SETUP": "RÉGLAGES APPAREIL"
+ "DEVICE SETUP": "RÉGLAGES APPAREIL",
+ "SCALE": "TAILLE",
+ "MOUTH": "BOUCHE",
+ "CUT-UP": "HAUTEUR DE BOUCHE",
+ "WINDWAY": "LUMIÈRE",
+ "PRESSURE": "PRESSION",
+ "The pipe's width, as its diameter at the 8-foot C. Wide, a rounder, fuller fundamental; narrow, keener, toward a string. The pipe is simulated again when you let go.": "La largeur du tuyau, donnée par son diamètre à l'ut de 8 pieds. Large : un fondamental plus rond et plus plein ; étroit : plus mordant, vers la gambe. Le tuyau est simulé de nouveau quand vous relâchez.",
+ "The mouth's width as a share of the pipe's circumference. Wider, louder and brighter.": "La largeur de la bouche, en part de la circonférence du tuyau. Plus large : plus fort et plus clair.",
+ "How high the mouth is cut, against its width. The pipe's toe is set to suit, as a voicer would: lower, a softer pipe; higher, a louder one, up to the height the wind can cross in time.": "La hauteur à laquelle la bouche est coupée, rapportée à sa largeur. Le pied est réglé en conséquence, comme le ferait un harmoniste : plus basse, un tuyau plus doux ; plus haute, plus fort, jusqu'à la hauteur que le vent peut franchir à temps.",
+ "The slot the wind leaves by, against the pipe's diameter. Wider, more wind: louder and fuller.": "La fente par où sort le vent, rapportée au diamètre du tuyau. Plus large : plus de vent, plus fort et plus plein.",
+ "The wind pressure in the pipe's chest, in millimetres of water. Lower, softer. The pipe's toe is closed against more wind than it can take, as a voicer would, so raising it adds only so much.": "La pression du vent dans le sommier, en millimètres d'eau. Plus basse : plus doux. Le pied est fermé contre plus de vent que le tuyau n'en supporte, comme le ferait un harmoniste ; l'augmenter n'ajoute donc qu'un peu.",
+ "organ pipe": "tuyau d'orgue",
+ "SIMULATING THE PIPE...": "SIMULATION DU TUYAU...",
+ "THIS PIPE DOES NOT SPEAK: THE SOUND STAYS AS IT WAS": "CE TUYAU NE PARLE PAS : LE SON RESTE COMME IL ÉTAIT",
+ "THIS PIPE COULD NOT BE VOICED: THE SOUND STAYS AS IT WAS": "CE TUYAU N'A PAS PU ÊTRE HARMONISÉ : LE SON RESTE COMME IL ÉTAIT"
 }

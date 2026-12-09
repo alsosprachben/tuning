@@ -2477,6 +2477,10 @@ struct nv_host {
         std::set<int> hand;
     };
     std::map<size_t, PipeAsk> psy_want;      // (bench.mu)
+    // WHAT THE CARD TELLS OF THE PIPE (a row's; bench.mu): 1 its pipe being simulated, 2 the pipe as set does
+    // not speak (the sound stays as it was), 3 it could not be voiced -- 0 nothing to tell
+    std::map<size_t, int> psy_note;
+    int pipe_note(size_t row);                  // (a synth's fitted pipe or the bench's own, whichever the part is)
     bool psy_busy = false;
     std::thread psy_th;
     void pipe_synth_ask(size_t row, const std::map<std::string, double> &xs, const std::set<int> &hand);

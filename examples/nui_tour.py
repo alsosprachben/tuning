@@ -18,6 +18,8 @@ OUTDIR/audit.txt, prints the counts; exit 1 if anything was found.
 import ctypes
 import json
 import os
+
+os.environ.setdefault("FLUE_JET", "carried")    # (the organs are built on the carried jet: organ_construct.jet_guard)
 import shutil
 import subprocess
 import sys
@@ -36,6 +38,8 @@ STATES = [
     ("synthbrass", dict(program=62, variation=0), ["voice"]),
     ("drawbar", dict(program=16, variation=0), ["stops", "amp", "piano"]),
     ("church", dict(program=19, variation=0), ["stops"]),
+    ("digichurch", dict(program=16, variation=29), ["voice"]),      # (a synth fitted to a pipe: the pipe's knobs)
+    ("voicedpipe", dict(program=19, variation=43), ["voice"]),      # (the pipe bench)
     ("audsley", dict(program=19, variation=40), ["stops", "parts"]),     # (a console organ: the card its part's keyboard's)
     ("french", dict(program=19, variation=41), ["stops", "builder", "tuning"]),   # (the French organ: its jamb, its layers listed, Bédos' temperament)
     ("german", dict(program=19, variation=42), ["stops", "builder"]),   # (the German organ: its 48 tabs on four keyboards, its layers listed)

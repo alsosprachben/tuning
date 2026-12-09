@@ -1138,7 +1138,10 @@ thread_local bool g_toe_open = false;
 
 Geo geometry(const NvFlueStop &s, double f0)
 {
-    return geometry(s, f0, s.voice_lower != 0, !g_toe_open);
+    // (the carried jet's toe is the pipe's own voicing, closed where it would overblow whatever the balance asks:
+    //  fluepipe_sim's carried geometry() does not read VOICE_ISING -- the device opened it, and a rank's balance
+    //  level came 0.4-5.9 dB over the build's, a string's most: a pipe edited in the builder jumped, 2026-12-09)
+    return geometry(s, f0, s.voice_lower != 0, !g_toe_open || s.jet);
 }
 
 void sections(const Geo &g, double L, std::vector<Sec> &secs, End &end)

@@ -113,6 +113,8 @@ VARIATION_DESC = {
     (19, 41): "a French classical organ, after Dom Bédos, at 415",
     (19, 42): "a three-manual German organ, after Töpfer",
     (19, 43): "one principal pipe, voiced on its VOICE card",
+    (16, 29): "a synth organ, voiced as an organ pipe on its VOICE card",
+    (19, 99): "the pipe kinds the organ builder makes ranks from",       # (no picker's: patch_map.PIPE_KINDS_BANK)
     (19, 24): "flutes 8 4",
     (19, 32): "flutes 8 4, tremulant",
     (19, 33): "vox humana, flutes 8 4, tremulants",

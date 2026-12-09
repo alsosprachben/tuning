@@ -18,7 +18,7 @@ sys.path.insert(0, HERE)
 RANK = "AudsleyGrandPrincipalProperties"
 
 
-def fit(rank, level_db=0.0):
+def fit(rank, level_db=0.0, base=None):
     import moog
     import native as N
     import numpy as np
@@ -29,9 +29,10 @@ def fit(rank, level_db=0.0):
     keys = list(moog.PANEL)
     pn = (ctypes.c_double * 128)()
     st = (ctypes.c_int * 128)()
-    L.nv_pipe_synth_fit.argtypes = [ctypes.c_char_p, ctypes.c_double, ctypes.c_void_p, ctypes.c_void_p]
+    L.nv_pipe_synth_fit.argtypes = [ctypes.c_char_p, ctypes.c_char_p, ctypes.c_double, ctypes.c_void_p, ctypes.c_void_p]
     L.nv_pipe_synth_fit.restype = ctypes.c_int
-    if not L.nv_pipe_synth_fit(json.dumps(rank).encode(), level_db, pn, st):
+    # (base: the pipe as built, and then the pipe's CHANGE from it is fitted on the patch -- the knobs' way)
+    if not L.nv_pipe_synth_fit(json.dumps(rank).encode(), json.dumps(base).encode() if base else None, level_db, pn, st):
         raise SystemExit("no fit")
     return {keys[k]: round(pn[k], 4) for k in range(len(keys)) if st[k]}
 
@@ -40,7 +41,7 @@ def error(rank, panel_changes):
     """the fitted panel's harmonics against the pipe's, by key: the weighted rms, dB (the fit's own measure)"""
     import numpy as np
     import moog
-    p = dict(moog.PANEL, osc2_octave=8, osc2_freq=0.5, sub_level=0.0, noise_level=0.0, resonance=0.0, **panel_changes)
+    p = dict(dict(moog.PANEL, osc2_octave=8, osc2_freq=0.5, sub_level=0.0, noise_level=0.0, resonance=0.0), **panel_changes)
     out = []
     for hz, g in rank["mode_gains_points"]:
         if not 60 <= hz <= 1100:
@@ -52,7 +53,7 @@ def error(rank, panel_changes):
         c = p["osc1_level"] * moog.osc_spectrum(p["osc1_wave"], n) + p["osc2_level"] * moog.osc_spectrum(p["osc2_wave"], n)
         f = hz * np.arange(1, n + 1)
         fc = moog.knob_cutoff(p["cutoff"]) * (hz / moog.KB_REF_HZ) ** p["kb_track"]
-        m = 20 * np.log10(np.maximum(np.abs(c) * moog.ladder_gain(f, fc, 0.0) * moog.output_gain(f), 1e-6))
+        m = 20 * np.log10(np.maximum(np.abs(c) * moog.ladder_gain(f, fc, moog.knob_k(p["resonance"])) * moog.output_gain(f), 1e-6))
         d = np.maximum(m, m.max() - 60) - t
         d = d - np.sum(w * d) / np.sum(w)
         out.append((hz, math.sqrt(np.sum(w * d * d) / np.sum(w)), [round(float(x), 1) for x in d[:8]]))

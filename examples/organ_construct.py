@@ -317,6 +317,18 @@ def _jet_marked(lay):
     return dict(lay, pipe=dict(lay["pipe"], jet="carried")) if F.JET_MODEL == "carried" else lay
 
 
+def jet_guard(spec_name):
+    """An organ is described under the jet model it was built with (organ_specs' "jet"; fluepipe_sim's
+    FLUE_JET): under another its pipes go unmarked and the device simulates them on the wrong jet --
+    Audsley's description shipped so (found 2026-12-09: the builder's first edit of a pipe jumped
+    2 dB and more). Refused."""
+    import organ_specs as OS
+    want = OS.ORGANS[spec_name].get("jet", "verge")
+    if F.JET_MODEL != want:
+        raise SystemExit("organ_construct: %s is built on the %s jet; this run is FLUE_JET=%s -- run with FLUE_JET=%s"
+                         % (spec_name, want, F.JET_MODEL, want))
+
+
 def balance_cases(spec_name):
     """Every class of an organ: its stop (layers), the ratio its balance is read at
     (organ_bake.rank_ratio) and the level the build used (the bake's cache), or None."""
@@ -709,6 +721,7 @@ def organ_json(spec_name="audsley"):
     import json
     import organ_specs as OS
     import tonelib as T
+    jet_guard(spec_name)
     return json.dumps(describe_organ(getattr(T, OS.ORGANS[spec_name]["host"])))
 
 

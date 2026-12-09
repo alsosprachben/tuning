@@ -6,8 +6,8 @@ model, hostsession.cpp's nv_pipe_synth_fit). Through the host library in step (c
   each at 0: the pipe as built), and its panel is the patch's, no knob its own;
 - the patch IS the fit of the pipe as built (examples/digi_church_fit.py's, run again here);
 - a pipe knob turned: the pipe simulated again and the panel fitted again (waited for) -- the
-  synth's knobs moved and shown as moved, the sound moved the way a pipe's does (a higher CUT-UP
-  duller, a narrower SCALE keener, more PRESSURE louder);
+  synth's knobs moved and shown as moved, the sound moved the way this pipe's does (a narrower SCALE
+  keener, a wider rounder, a lower CUT-UP and less PRESSURE softer); the card says SIMULATING THE PIPE meanwhile;
 - a panel knob set by hand stays the hand's through the next fit;
 - put back (natural_forget): the patch's panel, the sound as it was;
 - another synth organ (16.30) has no pipe knobs.
@@ -158,28 +158,47 @@ def main(argv):
     def show(p):
         return ", ".join("%s %.2f" % (k, p[k]["v"]) for k in FIT + ("kb_track",))
     print("        as built: " + show(p0))
-    (lv, br), s, p = turn("pipe_cutup", 0.6)
-    say(moved(p) and br < built[1] - 1.0, "CUT-UP up: fitted again in %.0f s (%s), duller: upper harmonics %+.1f dB against the fundamental"
+    # (the pipe is its own voicer's -- the toe closed where it would overblow, the mouth no higher than the wind
+    #  crosses in time: fluepipe_sim's carried jet -- so CUT-UP up and PRESSURE up soon add nothing; the other way speaks)
+    (lv, br), s, p = turn("pipe_scale", -0.6)
+    say(moved(p) and br > built[1] + 0.3, "SCALE narrower: fitted again in %.0f s (%s), keener: upper harmonics %+.1f dB against the fundamental"
         % (s, show(p), br - built[1]))
     say(all(p[k].get("own") for k in FIT if abs(p[k]["v"] - p0[k]["v"]) > 1e-6), "the panel shows the fitted knobs as moved")
-    back("pipe_cutup")
+    back("pipe_scale")
+    (lv, br), s, p = turn("pipe_scale", 0.5)
+    say(br < built[1] - 1.0, "SCALE wider: rounder, upper harmonics %+.1f dB (%s)" % (br - built[1], show(p)))
+    back("pipe_scale")
     b = note()
     say(abs(b[0] - built[0]) < 0.05 and abs(b[1] - built[1]) < 0.05 and not any(k.get("own") for k in panel().values()),
         "put back: the patch's panel, the sound as it was (%+.2f dB, %+.2f dB)" % (b[0] - built[0], b[1] - built[1]))
-    (lv, br), s, p = turn("pipe_scale", -0.5)
-    say(br > built[1] + 1.0, "SCALE narrower: keener, upper harmonics %+.1f dB (%s)" % (br - built[1], show(p)))
-    back("pipe_scale")
-    call({"call": "natural_set", "row": 0, "name": "pipe_pressure", "x": 0.6})
-    s = settle(lambda q: abs(q["osc1_level"]["v"] - p0["osc1_level"]["v"]) > 1e-6)
+    lvl = lambda q: abs(q["osc1_level"]["v"] - p0["osc1_level"]["v"]) > 1e-6
+    call({"call": "natural_set", "row": 0, "name": "pipe_cutup", "x": -0.6})
+    settle(lvl)
     (lv, br), p = note(), panel()
-    say(lv > built[0] + 0.5, "PRESSURE up: louder, %+.1f dB (OSC 1 LEVEL %.2f)" % (lv - built[0], p["osc1_level"]["v"]))
+    say(lv < built[0] - 1.0, "CUT-UP lower: softer, %+.1f dB (OSC 1 LEVEL %.2f)" % (lv - built[0], p["osc1_level"]["v"]))
+    back("pipe_cutup")
+    settle(lambda q: not lvl(q), 10.0)
+    call({"call": "natural_set", "row": 0, "name": "pipe_pressure", "x": -0.6})
+    s = settle(lvl)
+    (lv, br), p = note(), panel()
+    say(lv < built[0] - 0.5, "PRESSURE lower: softer, %+.1f dB (OSC 1 LEVEL %.2f)" % (lv - built[0], p["osc1_level"]["v"]))
     # a hand's knob stays the hand's
     call({"call": "synth_set", "row": 0, "knob": p0["cutoff"]["k"], "v": 0.5})
     render(0.5)
-    call({"call": "natural_set", "row": 0, "name": "pipe_cutup", "x": 0.4})
+    call({"call": "natural_set", "row": 0, "name": "pipe_scale", "x": 0.5})
     settle(lambda q: abs(q["osc1_wave"]["v"] - p["osc1_wave"]["v"]) > 1e-6 or abs(q["osc2_wave"]["v"] - p["osc2_wave"]["v"]) > 1e-6, 20.0)
     render(1.0)
     say(abs(panel()["cutoff"]["v"] - 0.5) < 1e-6, "CUTOFF set by hand stays the hand's through the next fit (%.2f)" % panel()["cutoff"]["v"])
+    # the card told while the pipe is simulated, and nothing to tell after (a pipe that does not speak would be
+    # told too -- hostlive.h psy_note 2 -- but on this jet every corner of the knobs speaks: none to test with)
+    note_of = lambda: nat().get("note", 0)
+    call({"call": "natural_set", "row": 0, "name": "pipe_mouth", "x": -0.5})
+    first = note_of()
+    t0 = time.time()
+    while note_of() == 1 and time.time() - t0 < 60:
+        render(0.25)
+        time.sleep(0.05)
+    say(first == 1 and note_of() == 0, "the card says SIMULATING THE PIPE while it is, and nothing after (%d, %d)" % (first, note_of()))
     program(30, 16)
     say(not (nat().get("knobs") or []) or nat().get("model") != "pipe", "another synth organ (16.30) has no pipe knobs")
     d.nv_host_close(h)

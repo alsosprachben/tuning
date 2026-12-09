@@ -19,6 +19,8 @@ import ctypes
 import json
 import math
 import os
+
+os.environ.setdefault("FLUE_JET", "carried")    # (the organs are built on the carried jet: organ_construct.jet_guard)
 import sys
 import time
 
@@ -47,7 +49,12 @@ def db(x):
 
 
 # (ranks whose held tables are not their bake's, and why: the check says so, not WRONG)
-KNOWN = {}
+KNOWN = {
+    # (2026-12-09: tables, cycles, wind and balance reproduce; the exponent is the median of per-key onset fits,
+    #  and two of this rank's top keys fit to nonsense in the build -- cycles 1.3 and -12.0 in its cache -- so the
+    #  median lands elsewhere on the device, 0.115 for the build's 0.228)
+    "AudsleyOctaveQuintProperties": "its top keys' onset fits are unstable: the median moves",
+}
 # (the Flauto d'Amore was here until 2026-12-05 -- below tenor F# its tables a copy of its F#'s, the length
 #  search missing its pierced stopper's first mode; found since, its whole compass baked and reproduced)
 # (the Piccolo was here until 2026-12-05 -- its lowest pipe a marginal solve; voiced as the

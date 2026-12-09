@@ -1166,5 +1166,19 @@
  "None yet: choose one below, and ADD TO ORGAN.": "Noch keines: unten eines wählen, dann ZUR ORGEL.",
  "Hold level": "Pegel halten",
  "UNDERRUNS": "AUSSETZER",
- "DEVICE SETUP": "GERÄTE-SETUP"
+ "DEVICE SETUP": "GERÄTE-SETUP",
+ "SCALE": "MENSUR",
+ "MOUTH": "MUND",
+ "CUT-UP": "AUFSCHNITT",
+ "WINDWAY": "KERNSPALTE",
+ "PRESSURE": "DRUCK",
+ "The pipe's width, as its diameter at the 8-foot C. Wide, a rounder, fuller fundamental; narrow, keener, toward a string. The pipe is simulated again when you let go.": "Die Weite der Pfeife, als Durchmesser beim 8-Fuß-C. Weit: ein runderer, vollerer Grundton; eng: schärfer, zum Streicher hin. Die Pfeife wird beim Loslassen neu simuliert.",
+ "The mouth's width as a share of the pipe's circumference. Wider, louder and brighter.": "Die Breite des Mundes als Anteil am Umfang der Pfeife. Breiter: lauter und heller.",
+ "How high the mouth is cut, against its width. The pipe's toe is set to suit, as a voicer would: lower, a softer pipe; higher, a louder one, up to the height the wind can cross in time.": "Wie hoch der Mund aufgeschnitten ist, gemessen an seiner Breite. Das Fußloch wird dazu passend eingestellt, wie es ein Intonateur täte: niedriger eine leisere Pfeife, höher eine lautere, bis zu der Höhe, die der Wind rechtzeitig überqueren kann.",
+ "The slot the wind leaves by, against the pipe's diameter. Wider, more wind: louder and fuller.": "Der Spalt, durch den der Wind austritt, gemessen am Durchmesser der Pfeife. Weiter: mehr Wind, lauter und voller.",
+ "The wind pressure in the pipe's chest, in millimetres of water. Lower, softer. The pipe's toe is closed against more wind than it can take, as a voicer would, so raising it adds only so much.": "Der Winddruck in der Lade, in Millimetern Wassersäule. Niedriger: leiser. Das Fußloch wird gegen mehr Wind, als die Pfeife verträgt, geschlossen, wie es ein Intonateur täte; mehr Druck bringt daher nur begrenzt mehr.",
+ "organ pipe": "Orgelpfeife",
+ "SIMULATING THE PIPE...": "PFEIFE WIRD SIMULIERT...",
+ "THIS PIPE DOES NOT SPEAK: THE SOUND STAYS AS IT WAS": "DIESE PFEIFE SPRICHT NICHT AN: DER KLANG BLEIBT, WIE ER WAR",
+ "THIS PIPE COULD NOT BE VOICED: THE SOUND STAYS AS IT WAS": "DIESE PFEIFE LIESS SICH NICHT INTONIEREN: DER KLANG BLEIBT, WIE ER WAR"
 }

@@ -1166,5 +1166,19 @@
  "None yet: choose one below, and ADD TO ORGAN.": "まだありません。下から選んで、オルガンに追加を押します。",
  "Hold level": "レベル保持",
  "UNDERRUNS": "音切れ",
- "DEVICE SETUP": "デバイス設定"
+ "DEVICE SETUP": "デバイス設定",
+ "SCALE": "スケール",
+ "MOUTH": "口幅",
+ "CUT-UP": "カットアップ",
+ "WINDWAY": "ウィンドウェイ",
+ "PRESSURE": "風圧",
+ "The pipe's width, as its diameter at the 8-foot C. Wide, a rounder, fuller fundamental; narrow, keener, toward a string. The pipe is simulated again when you let go.": "パイプの太さ。8フィートのCでの直径で表します。太いと基音が丸く豊かに、細いと鋭く弦楽器風になります。指を離すとパイプを再シミュレーションします。",
+ "The mouth's width as a share of the pipe's circumference. Wider, louder and brighter.": "歌口の幅。パイプの円周に対する割合です。広いほど大きく明るくなります。",
+ "How high the mouth is cut, against its width. The pipe's toe is set to suit, as a voicer would: lower, a softer pipe; higher, a louder one, up to the height the wind can cross in time.": "歌口を切る高さ。幅に対する比です。整音師がするように、足穴はそれに合わせて調整されます。低いと小さな音に、高いと大きな音になりますが、風が間に合って渡れる高さまでです。",
+ "The slot the wind leaves by, against the pipe's diameter. Wider, more wind: louder and fuller.": "風が出るすき間。パイプの直径に対する比です。広いほど風が増え、大きく豊かになります。",
+ "The wind pressure in the pipe's chest, in millimetres of water. Lower, softer. The pipe's toe is closed against more wind than it can take, as a voicer would, so raising it adds only so much.": "風箱の風圧。水柱ミリメートルで表します。低いと小さな音になります。整音師がするように、パイプが受けきれない風に対しては足穴が閉じられるため、上げても増える量は限られます。",
+ "organ pipe": "オルガンパイプ",
+ "SIMULATING THE PIPE...": "パイプをシミュレーション中...",
+ "THIS PIPE DOES NOT SPEAK: THE SOUND STAYS AS IT WAS": "このパイプは鳴りません: 音は元のままです",
+ "THIS PIPE COULD NOT BE VOICED: THE SOUND STAYS AS IT WAS": "このパイプは整音できませんでした: 音は元のままです"
 }

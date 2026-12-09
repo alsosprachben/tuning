@@ -441,6 +441,7 @@ bool pedals_of(nv_host *h, int channel, int out[3])
 // (tonelib.RhodesProperties.pole_halfwidth_mm: the unit of its pickup's
 // lengths, the GAP knob's millimetres -- examples/piano_knobs_check.py holds it to the class)
 static const double RHODES_POLE_MM = 1.7568;
+extern "C" int nv_host_pipe_note(nv_host *h, int row);
 J voicing_of(nv_host *h, int row)
 {
     J o = sess::obj();
@@ -463,6 +464,7 @@ J voicing_of(nv_host *h, int row)
         nv_host_voicing(h, row, v, v0, cap, hw, ow, &building);
     const nv_vkmask have = nv_vkmask_get(hw), own = nv_vkmask_get(ow);
     o.o["building"] = sess::boolean(building != 0);
+    o.o["note"] = sess::integer(has ? nv_host_pipe_note(h, row) : 0);     // (the pipe bench's: hostlive.h psy_note's codes)
     o.o["brass_family"] = sess::integer(has ? nv_host_voicing_family(h, row) : 0);     // (its standard sizes' chips)
     J ks = sess::arr();
     static const char *const *NAMES = nv_host::VK_NAMES;
@@ -2025,6 +2027,7 @@ extern "C" char *nv_ui_call(nv_host *h, nv_ui_watch *w, const char *req)
         const int layers = nv_host_synth_get(h, row, 0, pn, own);
         const int mi = nv_host_natural_get(h, row, nullptr, nullptr);
         o.o["row"] = sess::integer(row);
+        o.o["note"] = sess::integer(nv_host_pipe_note(h, row));     // (a fitted pipe's: hostlive.h psy_note's codes)
         o.o["synth"] = sess::integer(layers);
         if (mi >= 0 && mi < natural::NMODELS) {
             const natural::Model &M = natural::MODELS[mi];

@@ -1166,5 +1166,19 @@
  "None yet: choose one below, and ADD TO ORGAN.": "Ninguna aún: elige una abajo y AÑADIR AL ÓRGANO.",
  "Hold level": "Mantener nivel",
  "UNDERRUNS": "CORTES",
- "DEVICE SETUP": "AJUSTES DEL APARATO"
+ "DEVICE SETUP": "AJUSTES DEL APARATO",
+ "SCALE": "MENSURA",
+ "MOUTH": "BOCA",
+ "CUT-UP": "ALTURA DE BOCA",
+ "WINDWAY": "LUMBRERA",
+ "PRESSURE": "PRESIÓN",
+ "The pipe's width, as its diameter at the 8-foot C. Wide, a rounder, fuller fundamental; narrow, keener, toward a string. The pipe is simulated again when you let go.": "La anchura del tubo, dada por su diámetro en el do de 8 pies. Ancho: un fundamental más redondo y lleno; estrecho: más incisivo, hacia la cuerda. El tubo se simula de nuevo al soltar.",
+ "The mouth's width as a share of the pipe's circumference. Wider, louder and brighter.": "La anchura de la boca, como parte de la circunferencia del tubo. Más ancha: más fuerte y más brillante.",
+ "How high the mouth is cut, against its width. The pipe's toe is set to suit, as a voicer would: lower, a softer pipe; higher, a louder one, up to the height the wind can cross in time.": "A qué altura está cortada la boca, respecto a su anchura. El pie se ajusta en consecuencia, como haría un armonizador: más baja, un tubo más suave; más alta, más fuerte, hasta la altura que el viento puede cruzar a tiempo.",
+ "The slot the wind leaves by, against the pipe's diameter. Wider, more wind: louder and fuller.": "La ranura por donde sale el viento, respecto al diámetro del tubo. Más ancha: más viento, más fuerte y más lleno.",
+ "The wind pressure in the pipe's chest, in millimetres of water. Lower, softer. The pipe's toe is closed against more wind than it can take, as a voicer would, so raising it adds only so much.": "La presión del viento en el secreto, en milímetros de agua. Más baja: más suave. El pie se cierra contra más viento del que el tubo admite, como haría un armonizador; subirla añade solo un poco.",
+ "organ pipe": "tubo de órgano",
+ "SIMULATING THE PIPE...": "SIMULANDO EL TUBO...",
+ "THIS PIPE DOES NOT SPEAK: THE SOUND STAYS AS IT WAS": "ESTE TUBO NO HABLA: EL SONIDO QUEDA COMO ESTABA",
+ "THIS PIPE COULD NOT BE VOICED: THE SOUND STAYS AS IT WAS": "ESTE TUBO NO SE PUDO ARMONIZAR: EL SONIDO QUEDA COMO ESTABA"
 }

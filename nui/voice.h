@@ -267,9 +267,9 @@ inline const char *voice_about(const std::string &name, bool guitar = false, boo
     if (name == "wind") return N_("How the organ's wind gives under the music. Down, a steady modern regulator; up, an old wedge bellows that breathes, chords pulling the held notes flat.");
     if (name == "pipe_scale") return N_("The pipe's width, as its diameter at the 8-foot C. Wide, a rounder, fuller fundamental; narrow, keener, toward a string. The pipe is simulated again when you let go.");
     if (name == "pipe_mouth") return N_("The mouth's width as a share of the pipe's circumference. Wider, louder and brighter.");
-    if (name == "pipe_cutup") return N_("How high the mouth is cut, against its width. Low, bright and quick with more chiff; high, duller, breathier and slower to speak.");
-    if (name == "pipe_windway") return N_("The slot the wind leaves by, against the pipe's diameter. Wider, more wind: louder and fuller, until the pipe overblows.");
-    if (name == "pipe_pressure") return N_("The wind pressure in the pipe's chest, in millimetres of water. Higher, louder, brighter and a little sharp.");
+    if (name == "pipe_cutup") return N_("How high the mouth is cut, against its width. The pipe's toe is set to suit, as a voicer would: lower, a softer pipe; higher, a louder one, up to the height the wind can cross in time.");
+    if (name == "pipe_windway") return N_("The slot the wind leaves by, against the pipe's diameter. Wider, more wind: louder and fuller.");
+    if (name == "pipe_pressure") return N_("The wind pressure in the pipe's chest, in millimetres of water. Lower, softer. The pipe's toe is closed against more wind than it can take, as a voicer would, so raising it adds only so much.");
     if (name == "groove") return N_("The size of each key's wind channel against the full organ's draw. Small, a big registration starves on one key: flatter and softer as it speaks.");
     if (name == "vibrato" && pipe) return N_("How deeply the Tremulant beats the Swell and Positive wind, as the pressure's swing. Heard with the Tremulant drawn.");
     if (name == "tremolo" && pipe) return N_("How fast the Tremulant's valve beats. Heard with the Tremulant drawn.");
@@ -722,7 +722,18 @@ inline void voice_default_keys(App &a, float x, float y, float h, bool any_own)
         ask("clear");
 }
 
-[[maybe_unused]] static const char *NAT_INSTRUMENTS[] = {N_("violin"), N_("clarinet"), N_("trumpet"), N_("electric bass")};
+[[maybe_unused]] static const char *NAT_INSTRUMENTS[] = {N_("violin"), N_("clarinet"), N_("trumpet"), N_("electric bass"),
+                                                        N_("organ pipe")};
+
+// WHAT THE CARD TELLS OF A VOICED PIPE (the engine's "note": hostlive.h psy_note's codes) -- in the place of a
+// line the card already has, so nothing beside it moves
+inline const char *pipe_note_text(int code)
+{
+    return code == 1   ? N_("SIMULATING THE PIPE...")
+           : code == 2 ? N_("THIS PIPE DOES NOT SPEAK: THE SOUND STAYS AS IT WAS")
+           : code == 3 ? N_("THIS PIPE COULD NOT BE VOICED: THE SOUND STAYS AS IT WAS")
+                       : "";
+}
 
 inline void nat_refresh(App &a)
 {
@@ -796,8 +807,18 @@ inline bool draw_synth_voice(App &a)
         text(a, a.font, 14, TX + 16, HY + 1, OWN,
              fit(a, a.font, 14, TF("part {0} \xc2\xb7 {1}", {pad2(a.row + 1), V.nat_part}), IP ? 300 : 700));
     const std::string ins = str(&V.nat, "instrument");
-    text(a, a.font, PH ? 14 : 21, X0, PH ? 168 : IP ? 276 : 424, SILK_DIM,
-         TF("Modelled on the {0}'s VOICE card.", {T(ins.c_str())}));
+    const int note = (int)num(&V.nat, "note", 0);
+    if (note) {                         // (a fitted pipe's: where the line below would be)
+        text(a, a.font, PH ? 14 : 21, X0, PH ? 168 : IP ? 276 : 424, note == 1 ? LCD : OWN,
+             fit(a, a.font, PH ? 14 : 21, T(pipe_note_text(note)), X1 - X0));
+        static double again = 0;
+        if (note == 1 && ImGui::GetTime() > again) {    // (being simulated: asked again until it is not)
+            again = ImGui::GetTime() + 0.4;
+            nat_refresh(a);
+        }
+    } else
+        text(a, a.font, PH ? 14 : 21, X0, PH ? 168 : IP ? 276 : 424, SILK_DIM,
+             TF("Modelled on the {0}'s VOICE card.", {T(ins.c_str())}));
     const int n = (int)ks->a.size();
     const float cw = (X1 - X0) / n;
     const float KS = PH ? 64 : IP ? 84 : 110;
@@ -889,8 +910,11 @@ inline void draw_voice(App &a)
         float x = TX + 16;
         text(a, a.font, 14, x, ty, SILK_DIM, part);
         x += text_w(a, a.font, 14, part) + 18;
+        const int note = (int)num(&V.st, "note", 0);
         if (building && ImGui::GetTime() - V.acted < 30.0)     // (a program's own build is not the card's to tell)
             text(a, a.font, 14, x, ty, LCD, T("BUILDING THE NEW SOUND..."));
+        else if (note)                          // (the pipe bench's: its pipe being simulated, or one that does not speak)
+            text(a, a.font, 14, x, ty, note == 1 ? LCD : OWN, fit(a, a.font, 14, T(pipe_note_text(note)), X1 - x));
     }
     if (!ks || !ks->is(J::ARR) || ks->a.empty()) {
         const float y = PH ? 180 : IP ? 290 : 440;

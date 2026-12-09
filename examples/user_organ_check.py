@@ -27,6 +27,8 @@ host a process:
 """
 import json
 import os
+
+os.environ.setdefault("FLUE_JET", "carried")    # (the organs are built on the carried jet: organ_construct.jet_guard)
 import shutil
 import subprocess
 import sys
