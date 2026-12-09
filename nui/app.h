@@ -654,8 +654,7 @@ inline float heading(App &a, float x, float y, const std::string &t, const std::
     tap_yields(a);
     const bool held = ImGui::IsItemActive();
     ImGui::PopID();
-    dl()->AddCircle(P(a, qx + r, y + 7), r * a.k, held ? LCD : SILK_DIM, 20, 1.5f * a.k);
-    text_c(a, a.bold, 14, qx + r, y, held ? LCD : SILK_DIM, "?");
+    look::help_mark(a, qx + r, y + 7, held ? LCD : SILK_DIM);
     return qx + 2 * r + 12;
 }
 

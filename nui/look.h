@@ -191,6 +191,38 @@ inline void star(App &a, float cx, float cy, float r, ImU32 col, bool filled)
         dl()->AddPolyline(pt, 10, col, ImDrawFlags_Closed, std::max(1.0f, 1.25f * a.k));
 }
 
+// THE HELP MARK drawn, not a glyph in a circle: a ring with its question mark, on code7's pixel (a 14 text's:
+// 2 units), 11 pixels each way -- the font's seven rows cannot hold a ring around a mark. Centred at (cx, cy)
+inline void help_mark(App &a, float cx, float cy, ImU32 col)
+{
+    static const char *const rows[11] = {
+        "...xxxxx...",
+        "..x.....x..",
+        ".x..xxx..x.",
+        "x..x...x..x",
+        "x......x..x",
+        "x.....x...x",
+        "x....x....x",
+        "x.........x",
+        ".x...x...x.",
+        "..x.....x..",
+        "...xxxxx...",
+    };
+    const float u = 2.0f;
+    const ImVec2 o = P(a, cx - 5.5f * u, cy - 5.5f * u);
+    const float x0 = std::floor(o.x), y0 = std::floor(o.y), s = std::max(1.0f, std::round(u * a.k));
+    for (int r = 0; r < 11; r++)
+        for (int c = 0; c < 11; c++) {
+            if (rows[r][c] != 'x')
+                continue;
+            int e = c;
+            while (e + 1 < 11 && rows[r][e + 1] == 'x')
+                e++;
+            dl()->AddRectFilled(ImVec2(x0 + c * s, y0 + r * s), ImVec2(x0 + (e + 1) * s, y0 + (r + 1) * s), col);
+            c = e;
+        }
+}
+
 inline void led(App &a, float cx, float cy, float w, float h, bool on, ImU32 col = LCD)
 {
     ImDrawList *d = dl();
