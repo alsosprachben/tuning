@@ -3475,7 +3475,11 @@ class Patch:
         _sr = [[n for n in r if n != "|"] for r in _lines]
         # (a coupler's copies are no tabs: drawn by the switches -- tonelib.couple_divider)
         _cp = set(getattr(pc, "coupler_copies", ()) or ()) if pc else set()
-        if sorted(n for r in _sr for n in r) != sorted(n for n in self.rank_names if n not in _cp):
+        # (a voice whose card is SOME of its ranks says so -- stop_rows_partial: the church organ's is
+        #  Audsley's First Organ, the rest of his stops drawn by a file or a pull, not from the card)
+        _part = bool(getattr(pc, "stop_rows_partial", False)) and _sr and all(n in self.rank_names for r in _sr for n in r) \
+            and len({n for r in _sr for n in r}) == sum(len(r) for r in _sr)
+        if not _part and sorted(n for r in _sr for n in r) != sorted(n for n in self.rank_names if n not in _cp):
             _sr = [self.rank_names[i:i + 9] for i in range(0, len(self.rank_names), 9)]
             _lines = _sr
         self.stop_rows = _sr
@@ -21621,22 +21625,21 @@ def _selftest(only=""):
     # already lifted, so a stop drawn in a chord's release opened on its tail
     # (Ben, BuxWV 161: "registration changes bled a tiny fraction of a second
     # into the releases"). Live stamps a drawn rank on keys still down only.
-    _snames = [r[0] for r in _T.FlueOrganProperties.stop_ranks]
-    _w0 = 1 << _snames.index("principal 8")
-    _w1 = _w0 | (1 << _snames.index("reed 8"))
+    _snames = [r[0] for r in _T.ChurchOrganProperties.stop_ranks]
+    _swcc = _T.ChurchOrganProperties.stop_word_ccs
+    _w0 = 1 << _snames.index("major principal 8")
+    _w1 = _w0 | (1 << _snames.index("trumpet 8"))
+    _sword = lambda w, at: [mido.Message("control_change", channel=0, control=cc, value=(w >> (7 * i)) & 127,
+                                         time=at if i == 0 else 0) for i, cc in enumerate(_swcc)]
     _bm = mido.MidiFile(type=1, ticks_per_beat=480); _bt = mido.MidiTrack(); _bm.tracks.append(_bt)
-    for _msg in (mido.Message("program_change", channel=0, program=19, time=0),
-                 mido.Message("control_change", channel=0, control=43, value=0, time=0),
-                 mido.Message("control_change", channel=0, control=11, value=_w0, time=0),
-                 mido.Message("note_on", channel=0, note=60, velocity=100, time=0),
-                 mido.Message("note_off", channel=0, note=60, velocity=0, time=960),
-                 mido.Message("control_change", channel=0, control=43, value=_w1 >> 7, time=24),
-                 mido.Message("control_change", channel=0, control=11, value=_w1 & 127, time=0),
-                 mido.Message("note_on", channel=0, note=72, velocity=100, time=960),
-                 mido.Message("note_off", channel=0, note=72, velocity=0, time=480)):
+    for _msg in ([mido.Message("program_change", channel=0, program=19, time=0)] + _sword(_w0, 0)
+                 + [mido.Message("note_on", channel=0, note=60, velocity=100, time=0),
+                    mido.Message("note_off", channel=0, note=60, velocity=0, time=960)] + _sword(_w1, 24)
+                 + [mido.Message("note_on", channel=0, note=72, velocity=100, time=960),
+                    mido.Message("note_off", channel=0, note=72, velocity=0, time=480)]):
         _bt.append(_msg)
     _bq = _BRb.prepare(_bm, "hybrid")
-    _breed = np.asarray(_bq["gr"]) == _snames.index("reed 8")
+    _breed = np.asarray(_bq["gr"]) == _snames.index("trumpet 8")
     _bnon = np.asarray(_bq["non"]) / _BRb.SR
     _bled = int(np.sum(_breed & (_bnon >= 1.0) & (_bnon < 1.5)))
     _bnext = int(np.sum(_breed & (_bnon > 1.5)))
@@ -23053,7 +23056,7 @@ def _selftest(only=""):
     # redrew the first five stops over his.
     _og = Live(program=19, rate=48000, frames=128, verbose=False)
     _og.on_midi(_cc_(0, 1, 126)); _og.apply(0)
-    _og.set_stops(_og.parts[0], {"principal 8", "super octave 2"})
+    _og.set_stops(_og.parts[0], {"major principal 8", "super-octave 2"})
     _gp = os.path.join(_sd, "organ.json")
     save_session(_og, _gp)
     _og2 = Live(program=0, rate=48000, frames=128, verbose=False)
@@ -23062,7 +23065,7 @@ def _selftest(only=""):
     _old = [str(_cc_(0, 1, 126))]
     recall_scene(_og2, _old); _og2.apply(256)
     check("an organ's hand registration survives the session, wheel or no wheel",
-          _og2.parts[0].drawn == {"principal 8", "super octave 2"},
+          _og2.parts[0].drawn == {"major principal 8", "super-octave 2"},
           "  (drawn %s; the mod wheel on an organ is the crescendo pedal, and the "
           "registration it leaves is saved as the stops themselves -- an old "
           "scene's wheel is not replayed onto it either)" % sorted(_og2.parts[0].drawn))
@@ -23192,25 +23195,20 @@ def _selftest(only=""):
     _oc = Live(program=19, rate=48000, frames=128, verbose=False)
     _uO = _tuiH.TUI(_oc, "stub"); _uO.builder.stop = True
     _ocp = _oc.parts[0]
-    _oc.set_stops(_ocp, {"principal 8"}); _oc.apply(_oc.n)
+    _oc.set_stops(_ocp, {"major principal 8"}); _oc.apply(_oc.n)
     _uO.key(_ScrH(), ord("2")); _oc.apply(_oc.n)
     _sh3 = next(k for k, v in _tuiH.STOP_KEYS.items() if v == (1, 2))
     _uO.key(_ScrH(), ord(_sh3)); _oc.apply(_oc.n)
     _ostr = _uO.stops_str(_ocp)
     _olines = _uO.stops_lines(_ocp, 72)
-    check("the organ's stops are shown in console order, flues on the digits, reeds shifted",
-          _ocp.patch.stop_display[:3] == ["principal 16", "bourdon 16", "principal 8"]
-          and _ocp.patch.stop_rows[1] == ["reed 16", "reed 8", "trumpet 8", "reed 4", "tremulant"]
-          and _ocp.drawn == {"principal 8", "bourdon 16", "trumpet 8"}
-          and _ostr.index("principal 16") < _ostr.index("mixture III") < _ostr.index("reed 16")
+    check("the organ's stops are shown in console order: the First Organ's open chest on the digits, its box shifted",
+          _ocp.patch.stop_display[:3] == ["double principal 16", "grand principal 8", "major principal 8"]
+          and _ocp.patch.stop_rows[1] == ["major flute 8", "minor flute 4", "octave quint 2-2/3", "super-octave 2",
+                                          "grand cornet V", "double trumpet 16", "trumpet 8", "clarion 4"]
+          and _ocp.drawn == {"major principal 8", "grand principal 8", "octave quint 2-2/3"}
+          and _ostr.index("double principal 16") < _ostr.index("major octave 4") < _ostr.index("major flute 8")
           and all(len(l) <= 72 for l in _olines)
-          and any(l.strip().startswith(_tuiH.STOP_LABELS[(1, 0)]) for l in _olines)
-          # the Tremulant is no reed: on the shifted row, past a break, alone
-          and any(l.strip().startswith(_tuiH.STOP_LABELS[(1, 4)] + " tremulant") for l in _olines)
-          # ...and the recorded ranks (bits 14-24) on Alt and Alt+shift, after it
-          and any(l.strip().startswith(_tuiH.STOP_PREFIX + _tuiH.STOP_LABELS[(0, 0)] + " koppelflute 4") for l in _olines)
-          and any(l.strip().startswith(_tuiH.STOP_PREFIX + _tuiH.STOP_LABELS[(1, 0)] + " gamba 8") for l in _olines)
-          and _ostr.index("tremulant") < _ostr.index("koppelflute 4") < _ostr.index("trompette 8"),
+          and any(l.strip().startswith(_tuiH.STOP_LABELS[(1, 0)]) for l in _olines),
           "  (%s; shift+3 is %r here, from %s)"
           % (" / ".join(_olines), _sh3, _tuiH.STOP_KEYS_FROM))
     # WHAT SHIFT TYPES IS THE KEYBOARD'S, read from the keymap: a German board
@@ -23232,7 +23230,7 @@ def _selftest(only=""):
     _pd = _ocp.to_dict(); _pd["drawn"] = ["8", "16", "flute", "mixture", "trumpet"]
     _rd = sorted(Part.from_dict(_pd).drawn)
     check("a preset saved under the old stop names still draws them",
-          _rd == ["flute 8", "mixture III", "principal 16", "principal 8", "trumpet 8"],
+          _rd == ["double principal 16", "grand cornet V", "major flute 8", "major principal 8", "trumpet 8"],
           "  (%s)" % _rd)
     _oc.shutdown()
 

@@ -108,12 +108,13 @@ VARIATION_DESC = {
     (18, 16): "rotary slow",
     (18, 24): "all drawbars, rotary fast",
     (19, 8): "principal chorus to 15th",
-    (19, 16): "principals 16 8 4, mixture",
+    (19, 16): "principal chorus on a 16'",
     (19, 40): "a three-manual American organ, after Audsley's books",
     (19, 41): "a French classical organ, after Dom Bédos, at 415",
     (19, 42): "a three-manual German organ, after Töpfer",
     (19, 24): "flutes 8 4",
     (19, 32): "flutes 8 4, tremulant",
+    (19, 33): "vox humana, flutes 8 4, tremulants",
     (21, 8): "Italian musette: 3 wet reeds",
     # guitars
     (24, 8): "concert ukulele",
@@ -363,7 +364,7 @@ CAPITAL_DESC.update({
     16: "Hammond: 16 5-1/3 8, its own speaker",
     17: "Hammond: 888 8, perc 3rd, rotary slow",
     18: "Hammond: 16 5-1/3 8 1, rotary fast",
-    19: "church organ: principal 8'",
+    19: "church organ: principal 8 4, flute 8",
     20: "harmonium: an 8' and a sharp 4'",
     21: "Hohner on musette: wet reeds",
     22: "Hohner, cupped hands",
@@ -943,6 +944,9 @@ def derived():
             out[(i, 127)] = "our %s, on every key" % _drum_name(src[1])
         else:
             out[(i, 127)] = "our %s (= %03d)" % (_gm_name(src), src)
+    # (the MT-32's Pipe Org 2 and 3: pulls of the church organ of their own -- patch_map)
+    out[(13, 127)] = "our church organ's principal chorus (= 019.8)"
+    out[(14, 127)] = "our church organ's flutes 8 4 (= 019.24)"
     for i, (nm, src) in enumerate(P.CM32P_SET):
         out[(i, 126)] = "our %s (= %s)" % (_gm_name(src[0]), "%03d" % src[0] if not src[1] else "%03d.%d" % tuple(src))
     _DERIVED = out

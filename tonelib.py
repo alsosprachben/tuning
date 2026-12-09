@@ -15713,6 +15713,7 @@ class ChurchOrganProperties(AudsleyOrganProperties):
     keyboards = None
     couplers = ()
     rank_pipes = {}
+    stop_rows_partial = True        # (its card some of its ranks: live.Patch.stop_rows)
     # (his crescendo lever's order, the First Organ's stops of it)
     crescendo_order = [
         "major principal 8", "major flute 8", "grand principal 8", "major octave 4", "minor flute 4",

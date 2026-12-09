@@ -341,6 +341,36 @@ def main_host(nvx, d):
          "an old organ read: built at 19.%s; %d rank(s) of the player's (the Major Flute, its cut-up raised), the rest built-ins'"
          % (org[0].get("bank") if org else "-", len(ly2.get("ranks", {}))))
     H.d.nv_host_close(H.h)
+
+    # RETIRED: an organ saved on the church organ's pipes, divisions and frame (ui/organs/baroque.json,
+    # gone 2026-12-09: its description as it was, from the repository's history)
+    import subprocess
+    old = json.loads(subprocess.run(["git", "-C", HERE, "show", "edabb4e~1:ui/organs/baroque.json"],
+                                    capture_output=True, text=True, check=True).stdout)
+    keep = {"principal 8": 0, "flute 8": 0, "gamba 8": 0, "subbass 16": 1}
+    stops = []
+    for st in old["stops"]:
+        if st["name"] in keep:
+            st = dict(st, division=keep[st["name"]], rank="church:" + (st.get("rank") or old["name"]), **({} if st.get("rank") else {"host_null": True}))
+            stops.append(st)
+    con = {k: v for k, v in old["console"].items()
+           if k not in ("divisions", "keyboards", "swell_divisions", "swell_box_of", "case_spread", "case_projection")}
+    lay = {"name": old["name"], "kind": old["kind"], "voicing": old["voicing"], "host": "church:" + old["name"],
+           "divisions": ["church:div0", "church:div3"], "console": con, "stops": stops, "stop_rows": [], "crescendo_order": []}
+    d3 = tempfile.mkdtemp(prefix="builder_church_")
+    json.dump({"organs": [{"id": "organ-1", "name": "Chapel", "frame": [19, 0], "slot": 0, "layout": lay, "desc": {}}]},
+              open(os.path.join(d3, "organs.json"), "w"))
+    H = U.host(nvx, os.path.join(d3, "session.json"))
+    H.render(0.5)
+    org = H.call({"call": "organs"})["organs"]
+    og3 = json.load(open(os.path.join(d3, "organs.json")))["organs"][0]
+    rk = sorted(st["rank"] for st in og3["layout"]["stops"])
+    want(bool(org) and org[0].get("built") and og3["frame"] == [19, 40] and og3["layout"]["divisions"] == ["audsley:div0", "audsley:div6"]
+         and rk == ["audsley:AudsleyBourdonProperties", "audsley:AudsleyLieblichgedeckt8Properties", "audsley:AudsleyOrganProperties",
+                    "audsley:AudsleyViolaDaGambaProperties"],
+         "an organ saved on the church organ's pipes read: built %s on frame %s, divisions %s, ranks %s"
+         % (bool(org and org[0].get("built")), og3["frame"], og3["layout"]["divisions"], [r.split(":")[1][7:-10] for r in rk]))
+    H.d.nv_host_close(H.h)
     return wrong
 
 

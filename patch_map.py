@@ -1091,7 +1091,7 @@ MT32_SET = (
     ("Acou Piano 1", 0), ("Acou Piano 2", 1), ("Acou Piano 3", 1), ("Elec Piano 1", 4),
     ("Elec Piano 2", 5), ("Elec Piano 3", 4), ("Elec Piano 4", 5), ("Honkytonk", 3),
     ("Elec Org 1", 16), ("Elec Org 2", 17), ("Elec Org 3", 18), ("Elec Org 4", 16),
-    ("Pipe Org 1", 19), ("Pipe Org 2", 19), ("Pipe Org 3", 20), ("Accordion", 21),
+    ("Pipe Org 1", 19), ("Pipe Org 2", 19), ("Pipe Org 3", 19), ("Accordion", 21),
     ("Harpsi 1", 6), ("Harpsi 2", 6), ("Harpsi 3", 6), ("Clavi 1", 7),
     ("Clavi 2", 7), ("Clavi 3", 7), ("Celesta 1", 8), ("Celesta 2", 8),
     ("Syn Brass 1", 62), ("Syn Brass 2", 63), ("Syn Brass 3", 62), ("Syn Brass 4", 63),
@@ -1584,9 +1584,9 @@ SC88_CHEAP = {
     (18, 8): ("Rotary Org.", ("set", 18, dict(default_stops=0b111111111, leslie_fast=False))),
     (18, 16): ("RotaryOrg.S", ("set", 18, dict(leslie_fast=False))),
     (18, 24): ("RotaryOrg.F", ("set", 18, dict(leslie_fast=True, default_stops=0b111111111))),
-    (19, 16): ("ChurchOrg.3", ("set", 19, _pull("double principal 16", "major principal 8", "major octave 4", "octave quint 2-2/3", "super-octave 2"))),     # the principal chorus on a 16'
-    (19, 24): ("Organ Flute", ("set", 19, _pull("major flute 8", "minor flute 4"))),                # flutes 8' 4'
-    (19, 32): ("Trem.Flute", ("set", 19, _pull("flauto d'amore 8", "orchestral flute 4", "tremulant II"))),    # the Third Organ's flutes under its Tremolant
+    (19, 16): ("ChurchOrg.3", ("cls", ChurchOrganProperties, _pull("double principal 16", "major principal 8", "major octave 4", "octave quint 2-2/3", "super-octave 2"))),     # the principal chorus on a 16'
+    (19, 24): ("Organ Flute", ("cls", ChurchOrganProperties, _pull("major flute 8", "minor flute 4"))),                # flutes 8' 4'
+    (19, 32): ("Trem.Flute", ("cls", ChurchOrganProperties, _pull("flauto d'amore 8", "orchestral flute 4", "tremulant II"))),    # the Third Organ's flutes under its Tremolant
     (24, 16): ("Nylon Gt.o", ("layer", ((24, 0, 0.0), (24, 12, -6.0)))),
     (24, 24): ("VeloHarmnix", ("layer", ((24, 0, 0.0, 0, 95), (31, 0, 0.0, 96, 127)))),
     (25, 9): ("Nylon+Steel", ("layer", ((24, 0, -2.0), (25, 0, -2.0)))),
@@ -1933,7 +1933,7 @@ SC88_CHEAP = {
     (18, 18): ("Rock Organ 2", ("set", 18, dict(default_stops=0b100000111, amp_drive=2.0, leslie_fast=True))),
     # a theatre organ: the tibia (flute 8), the vox humana, the celeste, the
     # koppelflute 4, and the tremulant that makes it one
-    (19, 33): ("Theater Org.", ("set", 19, _pull("vox humana 8", "tremulant", "flauto d'amore 8", "orchestral flute 4", "tremulant II"))),
+    (19, 33): ("Theater Org.", ("cls", ChurchOrganProperties, _pull("vox humana 8", "tremulant", "flauto d'amore 8", "orchestral flute 4", "tremulant II"))),
     # the reed organ's wind louder in it
     (20, 8): ("Wind Organ", ("set", 20, dict(breath_noise_db=tuple(
         (h, d + 8.0) for h, d in __import__("tonelib").ReedOrganFreeProperties.breath_noise_db)))),
