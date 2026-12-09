@@ -38,7 +38,7 @@ def main():
     exe = os.path.join(tempfile.mkdtemp(prefix="olib_"), "organ_layers_check")
     subprocess.check_call(["g++", "-std=c++17", "-O1", "-I" + os.path.join(HERE, "native"),
                            os.path.join(HERE, "examples", "organ_layers_check.cpp"), "-o", exe])
-    organs = [os.path.join(HERE, "ui", "organs", f + ".json") for f in ("audsley", "baroque", "saintguilhem", "german")]
+    organs = [os.path.join(HERE, "ui", "organs", f + ".json") for f in ("audsley", "saintguilhem", "german")]
     rc = subprocess.call([exe] + organs)
     if len(sys.argv) > 1:
         sys.stdout.flush()

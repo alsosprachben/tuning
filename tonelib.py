@@ -19915,10 +19915,41 @@ RANK_RENAMES = {
 }
 
 
+# THE CHURCH ORGAN's OLD STOPS as Audsley's organ names their nearest (GM 19 a pull of his organ
+# since 2026-12-09; Ben: "We can fix the old registrations if we need to"): a preset, a session or
+# a script that draws GM 19 by an old name draws this. The Quint 5-1/3 and the Tierce 1-3/5 have no
+# single stop there and draw nothing; his Trumpet 8, Bourdon 16, Vox Humana 8 and Tremulant keep
+# their names. Applied as RANK_RENAMES is, after it (so "8" still reaches the Major Principal).
+CHURCH_RENAMES = {
+    "principal 8": "major principal 8",
+    "octave 4": "major octave 4",
+    "super octave 2": "super-octave 2",
+    "quint 2-2/3": "octave quint 2-2/3",
+    "principal 16": "double principal 16",
+    "mixture III": "grand cornet V",
+    "flute 8": "major flute 8",
+    "reed 16": "double trumpet 16",
+    "reed 8": "orchestral clarinet 8",
+    "reed 4": "clarion 4",
+    "subbass 16": "bourdon 16",
+    "koppelflute 4": "minor flute 4",
+    "waldflute 2": "orchestral piccolo 2",
+    "nazard 2-2/3": "octave quint 2-2/3",
+    "contrabassoon 32": "contrafagotto 16",
+    "gamba 8": "viola da gamba 8",
+    "celeste 8": "viola d'amore 8",
+    "oboe 8": "orchestral oboe 8",
+    "trompette 8": "trumpet 8",
+}
+
+
 def rank_rename(name, names):
     """`name` as the voice with ranks `names` calls it today."""
-    new = RANK_RENAMES.get(name)
-    return new if (new is not None and new in names and name not in names) else name
+    if name in names:
+        return name
+    n1 = RANK_RENAMES.get(name, name)
+    n2 = CHURCH_RENAMES.get(n1, n1)
+    return n1 if n1 in names else n2 if n2 in names else name
 
 
 # --- Broad melodic buckets (generic; specialize per-instrument later) ---

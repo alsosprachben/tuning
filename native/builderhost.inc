@@ -241,7 +241,7 @@ bool nv_host::b_organ_new(const std::string &name, size_t row, std::string &err)
     lib_load();
     sess::J lay = sess::obj();
     lay.o["name"] = sess::str(name);
-    lay.o["kind"] = lib_organs.count("church") ? *lib_organs["church"].get("kind") : sess::str("principal");
+    lay.o["kind"] = lib_organs.count("audsley") ? *lib_organs["audsley"].get("kind") : sess::str("principal");
     lay.o["divisions"] = sess::arr();
     lay.o["stops"] = sess::arr();
     lay.o["stop_rows"] = sess::arr();
@@ -253,8 +253,8 @@ bool nv_host::b_organ_new(const std::string &name, size_t row, std::string &err)
     con.o["swell_box_ccs"] = sess::arr();
     for (int c : {7, 11, 3})
         con.o["swell_box_ccs"].a.push_back(sess::integer(c));
-    if (lib_organs.count("church"))
-        if (const sess::J *rs = lib_organs["church"].get("console")->get("rank_spatial_default"))
+    if (lib_organs.count("audsley"))
+        if (const sess::J *rs = lib_organs["audsley"].get("console")->get("rank_spatial_default"))
             con.o["rank_spatial_default"] = *rs;
     lay.o["console"] = con;
     std::string got;
@@ -869,7 +869,7 @@ bool nv_host::b_organ_division(const std::string &add, int remove_at, std::strin
             if (!draft.layout.get("voicing") || draft.layout.get("voicing")->is(sess::J::NUL)) {
                 const sess::J *fr = rec->get("from");
                 const std::string src = add.substr(0, add.find(':')) == "mine" || !lib_organs.count(add.substr(0, add.find(':')))
-                                            ? (fr && fr->a.size() == 3 && fr->a[1].i() == 40 ? "audsley" : fr && fr->a.size() == 3 && fr->a[1].i() == 41 ? "french" : "church")
+                                            ? (fr && fr->a.size() == 3 && fr->a[1].i() == 41 ? "french" : fr && fr->a.size() == 3 && fr->a[1].i() == 42 ? "german" : "audsley")
                                             : add.substr(0, add.find(':'));
                 if (lib_organs.count(src))
                     draft.layout.o["voicing"] = *lib_organs[src].get("voicing");

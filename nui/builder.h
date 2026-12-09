@@ -99,7 +99,7 @@ inline std::string bd_type(const std::string &id)
 inline std::string bd_src(const J &o)          // (where it is from: Audsley's, the church organ's, yours)
 {
     const std::string s = str(&o, "source");
-    return s == "audsley" ? T("Audsley") : s == "church" ? T("church") : s == "french" ? T("French") : s == "german" ? T("German") : T("yours");
+    return s == "audsley" ? T("Audsley") : s == "french" ? T("French") : s == "german" ? T("German") : T("yours");
 }
 
 inline void bd_take(const J &r)
@@ -747,7 +747,7 @@ inline void draw_builder(App &a)
                 const std::string nd = T("NEW DIVISION");
                 const float fs = text_w(a, a.bold, BS, nd) <= fw - 10 ? BS : 14.0f;
                 if (button(a, "bdnewdv0", X0 + 8, ly, fw, fh, fit(a, a.bold, fs, nd, fw - 10), false, true, fs)) {
-                    const std::string from = sd ? C.sel[2] : std::string("church:div0");
+                    const std::string from = sd ? C.sel[2] : std::string("audsley:div0");
                     J r = call(a, "{\"call\":\"division_new\",\"from\":" + jstr(from) + "}");
                     if (r.get("error"))
                         bd_say(str(&r, "error"));
@@ -794,7 +794,6 @@ inline void draw_builder(App &a)
             };
             group(T("YOURS"), [&](const J &x) { return flag(&x, "mine"); });
             group(T("AUDSLEY'S ORGAN"), [&](const J &x) { return str(&x, "source") == "audsley"; });
-            group(T("THE CHURCH ORGAN"), [&](const J &x) { return str(&x, "source") == "church"; });
             group(T("THE FRENCH ORGAN"), [&](const J &x) { return str(&x, "source") == "french"; });
             group(T("THE GERMAN ORGAN"), [&](const J &x) { return str(&x, "source") == "german"; });
             const int tap = scroll_list(a, "bddivs", X0 + 8, ly, LW - 16, Y1 - ly - 8, (int)shown.size(), rh, C.scroll[2], [&](int j, float ry) {
@@ -1182,7 +1181,6 @@ inline void draw_builder(App &a)
         group(T("ON THIS ORGAN"), here);
         group(T("YOURS"), [&](const J &x2) { return !here(x2) && flag(&x2, "mine"); });
         group(T("AUDSLEY'S ORGAN"), [&](const J &x2) { return !here(x2) && str(&x2, "source") == "audsley"; });
-        group(T("THE CHURCH ORGAN"), [&](const J &x2) { return !here(x2) && str(&x2, "source") == "church"; });
         group(T("THE FRENCH ORGAN"), [&](const J &x2) { return !here(x2) && str(&x2, "source") == "french"; });
         group(T("THE GERMAN ORGAN"), [&](const J &x2) { return !here(x2) && str(&x2, "source") == "german"; });
         const int gc = PH ? 6 : IP ? 5 : 4;   // (the phone's: the groups run on, a heading a cell -- its body is short)

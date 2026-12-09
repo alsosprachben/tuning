@@ -837,6 +837,18 @@ int nv_uorgan_same(const OrganSpec *a, const OrganSpec *b, char *why, int whylen
 #include "hostint.h"
 
 namespace {
+// THE PIPE KINDS in an export (GM 19 bank 99: patch_map.PIPE_KINDS_BANK, the host's PIPE_KINDS_BANK) --
+// GM 19's own organ in an export made before the church organ became a pull of Audsley's
+const OrganSpec *pipe_kinds(const nvh::Export &E)
+{
+    if (!E.vgs.empty()) {
+        const int en = E.vgs[((size_t)0 * 128 + 19) * 128 + 99];
+        if (en > 0 && E.vents[en].pcls >= 0 && E.cls_organ[E.vents[en].pcls] >= 0)
+            return &E.organs[(size_t)E.cls_organ[E.vents[en].pcls]];
+    }
+    return E.prog_organ.size() > 19 && E.prog_organ[19] >= 0 ? &E.organs[(size_t)E.prog_organ[19]] : nullptr;
+}
+
 
 int rank_named(const OrganSpec *o, const char *name)
 {
@@ -931,12 +943,12 @@ extern "C" int nv_uorgan_selftest(const char *export_path, char *out, int outlen
         wrong += !ok;
     };
     static nvh::Export E;               // (kept: its map is what the organs' tables point into)
-    if (!nvh::read_export(export_path, E) || E.prog_organ.size() < 20 || E.prog_organ[19] < 0) {
+    if (!nvh::read_export(export_path, E) || !pipe_kinds(E)) {
         say(out, outlen, "cannot read " + std::string(export_path) + " or it has no organ at program 19");
         return -1;
     }
-    const OrganSpec *base = &E.organs[(size_t)E.prog_organ[19]];
-    rep += "GM 19: " + std::to_string(base->n_rank) + " ranks, " + std::to_string(base->n_pipe) + " pipes\n";
+    const OrganSpec *base = pipe_kinds(E);
+    rep += "the pipe kinds: " + std::to_string(base->n_rank) + " ranks, " + std::to_string(base->n_pipe) + " pipes\n";
     char why[256];
     {                                   // 1. whole: the same organ
         std::vector<int> all;
@@ -1014,11 +1026,11 @@ extern "C" int nv_uorgan_build_selftest(const char *export_path, const char *jso
     std::string rep;
     int wrong = 0;
     static nvh::Export E;
-    if (!nvh::read_export(export_path, E) || E.prog_organ.size() < 20 || E.prog_organ[19] < 0) {
+    if (!nvh::read_export(export_path, E) || !pipe_kinds(E)) {
         say(out, outlen, "cannot read " + std::string(export_path));
         return -1;
     }
-    const OrganSpec *gm = &E.organs[(size_t)E.prog_organ[19]], *aud = nullptr;
+    const OrganSpec *gm = pipe_kinds(E), *aud = nullptr;
     for (const OrganSpec &o : E.organs)
         if (&o != gm && rank_named(&o, "major principal 8") >= 0)
             aud = &o;
@@ -1080,11 +1092,11 @@ extern "C" int nv_uorgan_voice_selftest(const char *export_path, const char *pai
     std::string rep;
     int wrong = 0, n = 0;
     static nvh::Export E;
-    if (!nvh::read_export(export_path, E) || E.prog_organ.size() < 20 || E.prog_organ[19] < 0) {
+    if (!nvh::read_export(export_path, E) || !pipe_kinds(E)) {
         say(out, outlen, "cannot read " + std::string(export_path));
         return -1;
     }
-    const OrganSpec *base = &E.organs[(size_t)E.prog_organ[19]];
+    const OrganSpec *base = pipe_kinds(E);
     std::vector<std::pair<std::string, std::string>> pr;
     for (const char *p = pairs; *p;) {
         const char *e = strchr(p, ';');

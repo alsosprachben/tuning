@@ -44,8 +44,8 @@
         "bank": 0,
         "channel": 0,
         "drawn": [
-          "principal 8",
-          "octave 4"
+          "major principal 8",
+          "major octave 4"
         ],
         "drums": false,
         "hi": 127,
@@ -60,8 +60,8 @@
         "bank": 0,
         "channel": 1,
         "drawn": [
-          "gamba 8",
-          "celeste 8"
+          "viola da gamba 8",
+          "viola d'amore 8"
         ],
         "drums": false,
         "hi": 127,
@@ -76,7 +76,7 @@
         "bank": 0,
         "channel": 2,
         "drawn": [
-          "subbass 16"
+          "bourdon 16"
         ],
         "drums": false,
         "hi": 127,
@@ -91,8 +91,8 @@
         "bank": 0,
         "channel": 3,
         "drawn": [
-          "flute 8",
-          "koppelflute 4"
+          "major flute 8",
+          "minor flute 4"
         ],
         "drums": false,
         "hi": 127,
@@ -119,8 +119,8 @@
         "bank": 0,
         "channel": 0,
         "drawn": [
-          "gamba 8",
-          "celeste 8"
+          "viola da gamba 8",
+          "viola d'amore 8"
         ],
         "drums": false,
         "hi": 127,
@@ -135,8 +135,8 @@
         "bank": 0,
         "channel": 1,
         "drawn": [
-          "principal 8",
-          "octave 4"
+          "major principal 8",
+          "major octave 4"
         ],
         "drums": false,
         "hi": 127,
@@ -151,8 +151,8 @@
         "bank": 0,
         "channel": 2,
         "drawn": [
-          "flute 8",
-          "koppelflute 4"
+          "major flute 8",
+          "minor flute 4"
         ],
         "drums": false,
         "hi": 127,
@@ -167,7 +167,7 @@
         "bank": 0,
         "channel": 3,
         "drawn": [
-          "subbass 16"
+          "bourdon 16"
         ],
         "drums": false,
         "hi": 127,
@@ -194,8 +194,8 @@
         "bank": 0,
         "channel": null,
         "drawn": [
-          "gamba 8",
-          "celeste 8"
+          "viola da gamba 8",
+          "viola d'amore 8"
         ],
         "drums": false,
         "hi": 108,
@@ -210,8 +210,8 @@
         "bank": 0,
         "channel": null,
         "drawn": [
-          "principal 8",
-          "octave 4"
+          "major principal 8",
+          "major octave 4"
         ],
         "drums": false,
         "hi": 59,
@@ -226,7 +226,7 @@
         "bank": 0,
         "channel": null,
         "drawn": [
-          "subbass 16"
+          "bourdon 16"
         ],
         "drums": false,
         "hi": 35,
@@ -252,7 +252,9 @@
       {
         "channel": null,
         "drawn": [
-          "8"
+          "major principal 8",
+          "major octave 4",
+          "major flute 8"
         ],
         "drums": false,
         "hi": 96,

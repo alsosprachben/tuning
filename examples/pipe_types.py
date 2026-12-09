@@ -102,7 +102,7 @@ def base_pipes(descs):
 
 
 def main(argv):
-    descs = [json.load(open(os.path.join(HERE, "ui", "organs", f + ".json"))) for f in ("audsley", "baroque")]
+    descs = [json.load(open(os.path.join(HERE, "ui", "organs", f + ".json"))) for f in ("audsley",)]
     out = base_pipes(descs)
     path = os.path.join(HERE, "ui", "organs", "pipe_types.json")
     with open(path, "w") as f:

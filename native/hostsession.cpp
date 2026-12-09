@@ -124,11 +124,40 @@ static std::string rank_rename(const std::string &name, const std::vector<std::s
     static const char *const R[][2] = {{"16", "principal 16"}, {"8", "principal 8"}, {"4", "octave 4"},
                                        {"2", "super octave 2"}, {"2-2/3", "quint 2-2/3"}, {"5-1/3", "quint 5-1/3"},
                                        {"flute", "flute 8"}, {"mixture", "mixture III"}, {"trumpet", "trumpet 8"}};
+    // (tonelib.CHURCH_RENAMES: the church organ's old stops as Audsley's organ names their nearest --
+    //  GM 19 a pull of his organ; after the first table, so "8" still reaches the Major Principal)
+    static const char *const C[][2] = {
+        {"principal 8", "major principal 8"},
+        {"octave 4", "major octave 4"},
+        {"super octave 2", "super-octave 2"},
+        {"quint 2-2/3", "octave quint 2-2/3"},
+        {"principal 16", "double principal 16"},
+        {"mixture III", "grand cornet V"},
+        {"flute 8", "major flute 8"},
+        {"reed 16", "double trumpet 16"},
+        {"reed 8", "orchestral clarinet 8"},
+        {"reed 4", "clarion 4"},
+        {"subbass 16", "bourdon 16"},
+        {"koppelflute 4", "minor flute 4"},
+        {"waldflute 2", "orchestral piccolo 2"},
+        {"nazard 2-2/3", "octave quint 2-2/3"},
+        {"contrabassoon 32", "contrafagotto 16"},
+        {"gamba 8", "viola da gamba 8"},
+        {"celeste 8", "viola d'amore 8"},
+        {"oboe 8", "orchestral oboe 8"},
+        {"trompette 8", "trumpet 8"}};
     auto has = [&](const std::string &n) { return std::find(names.begin(), names.end(), n) != names.end(); };
+    if (has(name))
+        return name;
+    std::string n1 = name;
     for (const auto &r : R)
         if (name == r[0])
-            return has(r[1]) && !has(name) ? r[1] : name;
-    return name;
+            n1 = r[1];
+    std::string n2 = n1;
+    for (const auto &r : C)
+        if (n1 == r[0])
+            n2 = r[1];
+    return has(n1) ? n1 : has(n2) ? n2 : name;
 }
 
 static std::string beside(const std::string &path, const char *name)
@@ -192,6 +221,68 @@ static std::string sget_str(const sess::J &o, const char *k)
     return v && v->is(sess::J::STR) ? v->s : std::string();
 }
 
+// THE CHURCH ORGAN's PIPES RETIRED (Ben 2026-12-09: GM 19 a pull of Audsley's organ; "retire the old
+// pipes"): a record of the player's that names one of them -- a layout's rank or division, a division's
+// frame -- names Audsley's nearest instead, once, where it is read; then written back so.
+static bool church_retired(sess::J &j, const char *key = nullptr)
+{
+    static const struct {
+        const char *was, *is;
+    } M[] = {{"FlueOrganProperties", "AudsleyOrganProperties"},
+             {"PrincipalOctave4Properties", "AudsleyMajorOctaveProperties"},
+             {"PrincipalOctave2Properties", "AudsleySuperOctaveProperties"},
+             {"OrganQuintProperties", "AudsleyOctaveQuintProperties"},
+             {"OrganPrincipal16Properties", "AudsleyDoublePrincipalProperties"},
+             {"OrganQuint513Properties", "AudsleyOctaveQuintProperties"},
+             {"OrganGedaktProperties", "AudsleyLieblichgedeckt8Properties"},
+             {"OrganCromorneProperties", "AudsleyClarinetProperties"},
+             {"OrganBassonProperties", "AudsleyContrafagottoProperties"},
+             {"OrganClarionProperties", "AudsleyClarionProperties"},
+             {"OrganTrumpetProperties", "AudsleyTrumpetProperties"},
+             {"OrganBourdonProperties", "AudsleyBourdonProperties"},
+             {"OrganKoppelfluteProperties", "AudsleyLieblichfloteProperties"},
+             {"OrganWaldfluteProperties", "AudsleyPiccoloProperties"},
+             {"OrganNazardProperties", "AudsleyOctaveQuintProperties"},
+             {"OrganTierceProperties", "AudsleySuperOctaveProperties"},
+             {"OrganSubbassProperties", "AudsleyBourdonProperties"},
+             {"OrganContrabassoonProperties", "AudsleyContrafagottoProperties"},
+             {"OrganGambaProperties", "AudsleyViolaDaGambaProperties"},
+             {"OrganCelesteProperties", "AudsleyViolaDamoreProperties"},
+             {"OrganOboeProperties", "AudsleyOboeProperties"},
+             {"OrganVoxHumanaProperties", "AudsleyVoxHumanaProperties"},
+             {"OrganTrompetteProperties", "AudsleyTrumpetProperties"},
+             // (its Hauptwerk the First Organ, its Positiv and Swell the Second's two boxes, its Pedal the Pedal)
+             {"div0", "div0"}, {"div1", "div2"}, {"div2", "div3"}, {"div3", "div6"}};
+    static const int DIV[] = {0, 2, 3, 6};
+    bool any = false;
+    if (j.is(sess::J::STR)) {
+        if (j.s.rfind("church:", 0) == 0) {
+            const std::string was = j.s.substr(7);
+            std::string is = "AudsleyOrganProperties";
+            for (const auto &m : M)
+                if (was == m.was)
+                    is = m.is;
+            j.s = "audsley:" + is;
+            any = true;
+        }
+    } else if (j.is(sess::J::ARR)) {
+        // (a division's frame: [19, 0, its division] the church organ's)
+        if (key && !strcmp(key, "from") && j.a.size() == 3 && j.a[0].is(sess::J::NUM) && j.a[1].is(sess::J::NUM) && j.a[2].is(sess::J::NUM) &&
+            j.a[0].i() == 19 && j.a[1].i() == 0) {
+            const int d = (int)j.a[2].i();
+            j.a[1] = sess::integer(40);
+            j.a[2] = sess::integer(d >= 0 && d < 4 ? DIV[d] : 0);
+            return true;
+        }
+        for (sess::J &x : j.a)
+            any = church_retired(x) || any;
+    } else if (j.is(sess::J::OBJ)) {
+        for (auto &kv : j.o)
+            any = church_retired(kv.second, kv.first.c_str()) || any;
+    }
+    return any;
+}
+
 std::string nv_host::layers_path() const { return session_path.empty() ? std::string() : beside(session_path, "layers.json"); }
 
 void nv_host::mine_load()
@@ -204,6 +295,7 @@ void nv_host::mine_load()
     for (const char *k : {"pipes", "ranks", "divisions"})
         if (const sess::J *x = d.get(k); x && x->is(sess::J::OBJ))
             (k[0] == 'p' ? mine.pipes : k[0] == 'r' ? mine.ranks : mine.divisions) = *x;
+    mine_church = church_retired(mine.pipes) | church_retired(mine.ranks) | church_retired(mine.divisions);
 }
 
 bool nv_host::mine_write()
@@ -283,7 +375,7 @@ sess::J nv_host::legacy_layout(const sess::J &desc, int fp, int fv)
         const std::string cls = olib::class_of(kv.first);
         const sess::J &pipe = L.pipes.o[kv.second.get("pipe_id")->s];
         std::string hit;
-        for (const char *src : {"audsley:", "church:", "french:"}) {
+        for (const char *src : {"audsley:", "french:", "german:"}) {
             auto b = lib.ranks.o.find(src + cls);
             if (b != lib.ranks.o.end() && same(b->second, kv.second) && same(lib.pipes.o[b->second.get("pipe_id")->s], pipe))
                 hit = b->first;
@@ -336,7 +428,7 @@ void nv_host::lib_load()
     static const struct {
         const char *src, *file;
         int fp, fv;
-    } B[] = {{"audsley", "organs/audsley.json", 19, 40}, {"church", "organs/baroque.json", 19, 0},
+    } B[] = {{"audsley", "organs/audsley.json", 19, 40},
              {"french", "organs/saintguilhem.json", 19, 41}, {"german", "organs/german.json", 19, 42}};
     for (const auto &b : B) {
         sess::J d, o;
@@ -482,7 +574,7 @@ sess::J nv_host::lib_selftest()
         r.o["what"] = sess::str(what);
         out.a.push_back(r);
     };
-    for (const auto &b : {std::make_tuple("audsley", 19, 40), std::make_tuple("church", 19, 0), std::make_tuple("french", 19, 41),
+    for (const auto &b : {std::make_tuple("audsley", 19, 40), std::make_tuple("french", 19, 41),
                           std::make_tuple("german", 19, 42)}) {
         const sess::J &org = lib_organs[std::get<0>(b)];
         sess::J d;
@@ -526,11 +618,11 @@ sess::J nv_host::lib_selftest()
                         " (kinds " + std::to_string(a.og->t_kind[0]) + " " + std::to_string(a.og->t_kind[1]) + " " + std::to_string(a.og->t_kind[2]) + ")");
         }
     }
-    // two sources: the church's Hauptwerk, Positiv, Swell and Audsley's Pedal (with its own stops)
+    // two sources: the German organ's Hauptwerk, Positiv, Schwellwerk and Audsley's Pedal (with its own stops)
     {
-        sess::J org = lib_organs["church"];
+        sess::J org = lib_organs["german"];
         sess::J dv = sess::arr();
-        for (const char *x : {"church:div0", "church:div1", "church:div2", "audsley:div6"})
+        for (const char *x : {"german:div0", "german:div1", "german:div2", "audsley:div6"})
             dv.a.push_back(sess::str(x));
         org.o["divisions"] = dv;
         sess::J st = sess::arr();
@@ -538,7 +630,7 @@ sess::J nv_host::lib_selftest()
             const sess::J *dvn = x.get("division");
             const std::string k = x.get("kind") ? x.get("kind")->s : "";
             if ((k == "rank" || k == "mixture") && dvn && dvn->is(sess::J::NUM) && dvn->i() == 3)
-                continue;                       // (the church's own Pedal stops out)
+                continue;                       // (the German organ's own Pedal stops out)
             if (k == "tremulant" || k == "coupler")
                 continue;
             st.a.push_back(x);
@@ -558,25 +650,25 @@ sess::J nv_host::lib_selftest()
         org.o["stop_rows"] = sess::arr();
         org.o["crescendo_order"] = sess::arr();
         org.o["console"].o["stop_word_ccs"] = sess::arr();
-        for (int cc : {11, 43, 44, 45, 102, 103, 104, 105, 106})
+        for (int cc : {102, 103, 104, 105, 106, 107, 108, 109, 111})
             org.o["console"].o["stop_word_ccs"].a.push_back(sess::integer(cc));
         sess::J d;
         std::string err;
         UOrgan m;
-        m.fp = 19, m.fv = 0;
+        m.fp = 19, m.fv = 42;
         const bool cok = olib::compile(org, L, d, err);
         m.desc = sess::dump(d);
         m.layout = sess::dump(org);
         const bool bok = cok && uorg_build(m, err);
         say(bok && m.og->n_div == 4 && m.og->n_kbd == 4 && m.og->kbd_pedal == 8 && m.og->n_box == 1 && m.og->div_box1[2] == 1,
-            "the church's manuals + Audsley's Pedal (" + std::to_string(pedal) + " of its stops): " +
+            "the German manuals + Audsley's Pedal (" + std::to_string(pedal) + " of its stops): " +
                 (bok ? std::to_string(m.og->n_div) + " divisions, " + std::to_string(m.og->n_kbd) + " keyboards (pedal bits " +
                            std::to_string(m.og->kbd_pedal) + "), " + std::to_string(m.og->n_box) + " box"
                      : err));
     }
-    // the French organ's two tremblants placed on the church organ's frame: the tremblants placed, not the frame's valve
-    if (lib_organs.count("church") && lib_organs.count("french")) {
-        sess::J org = lib_organs["church"], st = sess::arr();
+    // the French organ's two tremblants placed on the German organ's frame: the tremblants placed, not the frame's valve
+    if (lib_organs.count("german") && lib_organs.count("french")) {
+        sess::J org = lib_organs["german"], st = sess::arr();
         for (const sess::J &x : org.get("stops")->a)
             if (sget_kind(x) != "tremulant")
                 st.a.push_back(x);
@@ -587,7 +679,7 @@ sess::J nv_host::lib_selftest()
         sess::J d;
         std::string err;
         UOrgan m;
-        m.fp = 19, m.fv = 0;
+        m.fp = 19, m.fv = 42;
         const bool cok = olib::compile(org, L, d, err);
         m.desc = sess::dump(d);
         const bool bok = cok && uorg_build(m, err);
@@ -595,7 +687,7 @@ sess::J nv_host::lib_selftest()
         const bool ok = bok && fr && m.og->t_kind[0] == 2 && m.og->t_kind[1] == 1 && !m.og->has_valve == false && m.og->f_hz == fr->f_hz &&
                         m.og->f_q0 == fr->f_q0 && m.og->t_valve[1][0] == fr->t_valve[1][0] && m.og->t_valve[1][6] == fr->t_valve[1][6] &&
                         m.og->trem_rank >= 0 && m.og->n_trem_more == 1;
-        say(ok, std::string("the French tremblants on the church organ's frame: ") +
+        say(ok, std::string("the French tremblants on the German organ's frame: ") +
                     (bok ? "the first a flap (" + std::to_string(m.og->f_hz) + " Hz), the second a valve with its ramp, as the French organ's" +
                                (ok ? "" : " -- NOT so")
                          : err));
@@ -603,13 +695,13 @@ sess::J nv_host::lib_selftest()
     return out;
 }
 
-// (built on its frame's organ -- console, divisions, wind, boxes -- with GM 19's
-//  ranks as the kinds; its card's stops: its ranks' keys, the description's labels
+// (built on its frame's organ -- console, divisions, wind, boxes -- with the PIPE KINDS'
+//  ranks (GM 19 bank 99, no picker's: patch_map.PIPE_KINDS_BANK) as the kinds; its card's stops: its ranks' keys, the description's labels
 //  and rows, live.py's rows of nine where the rows are not every tab once)
 bool nv_host::uorg_build(UOrgan &u, std::string &err)
 {
     const OrganSpec *frame = organ_of(u.fp & 127, u.fv & 4095);
-    const OrganSpec *kinds = E.prog_organ.size() > 19 && E.prog_organ[19] >= 0 ? &E.organs[E.prog_organ[19]] : nullptr;
+    const OrganSpec *kinds = organ_of(19, PIPE_KINDS_BANK);
     if (!frame || !kinds || !frame->wind || frame->hwind) {
         err = "its frame is not a pipe organ";
         return false;
@@ -716,7 +808,7 @@ void nv_host::uorgs_load()
     mine_load();
     if (path.empty() || !sess::load(path, d))
         return;
-    bool converted = false;
+    bool converted = mine_church;
     if (const sess::J *os = d.get("organs"); os && os->is(sess::J::ARR))
         for (const sess::J &x : os->a) {
             auto u = std::make_unique<UOrgan>();
@@ -739,6 +831,17 @@ void nv_host::uorgs_load()
                 u->layout = sess::dump(legacy_layout(*de, u->fp, u->fv));
                 converted = true;
             }
+            {
+                // (the church organ's pipes retired: Audsley's nearest, and his organ its frame)
+                sess::J l2;
+                if (sess::parse(u->layout, l2) && (church_retired(l2) | (u->fp == 19 && u->fv == 0))) {
+                    if (u->fp == 19 && u->fv == 0)
+                        u->fv = 40;
+                    u->layout = sess::dump(l2);
+                    converted = true;
+                    fprintf(stderr, "nvlive: my organ %s: the church organ's pipes are retired -- Audsley's nearest in their place\n", u->id.c_str());
+                }
+            }
             if (!uorg_compile(*u, err))
                 fprintf(stderr, "nvlive: my organ %s not compiled: %s\n", u->id.c_str(), err.c_str());
             {
@@ -752,6 +855,10 @@ void nv_host::uorgs_load()
             uorgs.push_back(std::move(u));
         }
     if (converted) {
+        {
+            std::lock_guard<std::mutex> lk(lib_mu);    // (a record made here from a church frame: its divisions')
+            church_retired(mine.pipes), church_retired(mine.ranks), church_retired(mine.divisions);
+        }
         mine_write();
         uorgs_write();
     }

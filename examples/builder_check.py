@@ -6,13 +6,13 @@ user organs"; SOLO "pull that and push all others"). native/organlib.h + builder
 
 Through the host library in step (ctypes, no device, --dry), as the app:
   open      on 19.40 the card opens on nothing of mine: the part still 19.40 Audsley, no draft;
-  lists     every built-in pipe, rank and division listed (Audsley's and the church organ's), each
+  lists     every built-in pipe, rank and division listed (Audsley's, the French and the German organ's), each
             pipe's type the device's and pipe_types.py's alike;
   32'       a trumpet pipe at 32' from Audsley's Trumpet 8 (the length asked there, once), a rank
             of it, a new organ "Test" (the user bank's first slot, 19.100), Audsley's Pedal, the
             rank placed on it -- no length asked: voiced, the part on it, c' sounding C at 65 Hz,
             the display 019.100 named Test;
-  solo      a built-in Major Flute 8 on the church's Hauptwerk beside it: SOLO draws one alone;
+  solo      a built-in Major Flute 8 on the German organ's Hauptwerk beside it: SOLO draws one alone;
   clear     the Pedal cleared (its trumpet gone), UNDO puts it back;
   in use    deleting the 32' pipe refused (its rank uses it), the built-in Trumpet refused;
   pipe      the pipe's construction set as it is: the organ as it was; its resonator's top
@@ -101,17 +101,17 @@ def main_host(nvx, d):
 
     # THE LISTS
     L = H.call({"call": "layers"})["layers"]
-    desc = {f: json.load(open(os.path.join(HERE, "ui", "organs", f + ".json"))) for f in ("audsley", "baroque", "saintguilhem", "german")}
+    desc = {f: json.load(open(os.path.join(HERE, "ui", "organs", f + ".json"))) for f in ("audsley", "saintguilhem", "german")}
     py = {}
-    for src, f in (("audsley", "audsley"), ("church", "baroque"), ("french", "saintguilhem"), ("german", "german")):
+    for src, f in (("audsley", "audsley"), ("french", "saintguilhem"), ("german", "german")):
         for k, rk in PT.ranks_of(desc[f]).items():
             py[src + ":" + k] = PT.type_of(rk["build"])
     agree = sum(1 for p in L["pipes"] if py.get(p["id"]) == p["type"])
     n_fr = sum(1 for k in py if k.startswith("french:"))
     n_de = sum(1 for k in py if k.startswith("german:"))
-    n_all = 63 + n_fr + n_de
-    want(len(L["pipes"]) == n_all and len(L["ranks"]) == n_all and len(L["divisions"]) == 19 and agree == len(py) and n_fr > 20 and n_de > 30,
-         "listed: %d pipes, %d ranks, %d divisions (Audsley's, the church's, the French and the German organ's); %d of %d pipe types as pipe_types.py's"
+    n_all = len(py)
+    want(len(L["pipes"]) == n_all and len(L["ranks"]) == n_all and len(L["divisions"]) == 15 and agree == len(py) and n_fr > 20 and n_de > 30,
+         "listed: %d pipes, %d ranks, %d divisions (Audsley's, the French and the German organ's); %d of %d pipe types as pipe_types.py's"
          % (len(L["pipes"]), len(L["ranks"]), len(L["divisions"]), agree, len(py)))
 
     # 32': A PIPE, ITS RANK, A NEW ORGAN, A DIVISION, A STOP
@@ -135,7 +135,7 @@ def main_host(nvx, d):
                                        r.get("error") or s.get("error") or "ok"))
 
     # SOLO
-    H.call({"call": "organ_division", "add": "church:div0"})
+    H.call({"call": "organ_division", "add": "german:div0"})
     H.call({"call": "stop_add", "rank": "audsley:AudsleyMajorFluteProperties", "division": 1})
     secs, s = wait_voiced(H)
     H.call({"call": "stop_solo", "row": 0, "stop": "major flute 8"})

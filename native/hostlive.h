@@ -2425,18 +2425,22 @@ struct nv_host {
     // voicing id naming it (oid). Kept for the run (pointers stay: never erased,
     // a deleted one marked gone); an edited one built again (a new oid)
     // THE BUILDER's LAYERS (organlib.h): the built-in organs' pipes, ranks and divisions (ids
-    // "audsley:..." / "church:...", read-only), each built-in's organ record; read once
+    // "audsley:..." / "french:..." / "german:...", read-only), each built-in's organ record; read once
     std::mutex lib_mu;
     bool lib_read = false;
     olib::Libs lib;
-    std::map<std::string, sess::J> lib_organs;          // ("audsley", "church": as shipped, split)
+    std::map<std::string, sess::J> lib_organs;          // ("audsley", "french", "german": as shipped, split)
     olib::Libs mine;                                    // (the player's own: pipes.json, ranks.json, divisions.json)
     void lib_load();
     olib::Libs lib_with_mine();                         // (both, one set of ids: a copy)
     sess::J lib_selftest();                             // (builder_check: layers compiled + consoles from divisions)
     static constexpr int USER_BANK0 = 100, USER_SLOTS = 26;     // (program 19, banks 100-125: free in every map)
+    // THE PIPE KINDS (patch_map.PIPE_KINDS_BANK): the organ whose ranks are the kinds a built organ's pipes
+    // are made of -- an open principal, a stopped flute, a string, the reeds. No picker names it.
+    static constexpr int PIPE_KINDS_BANK = 99;
     std::string layers_path() const;                    // (layers.json beside the session: the player's pipes, ranks, divisions)
     void mine_load();
+    bool mine_church = false;               // (layers.json named the retired church organ's pipes: converted, to write)
     bool mine_write();
     // an organ saved before the layers (a description on a frame) as an organ record: each rank,
     // pipe and division a built-in's where it is one, unchanged, else the player's own

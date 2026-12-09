@@ -1206,6 +1206,12 @@ VARIATION_TRIM_DB.setdefault((125, 5), KIT_TRIM_DB)
 # harmonic, 8' 4' 2 2/3' 2' (tonelib.ChurchOrgan2Properties); its level the
 # capital's trim, the extra ranks' own loudness on top, as on the instrument
 from tonelib import ChurchOrgan2Properties as _CO2, church_pull as _pull
+# THE PIPE KINDS (GM 19 bank 99, no picker's): the organ whose ranks are the kinds a built organ's
+# pipes are made of (native/userorgan.cpp KIND_RANKS: an open principal, a stopped flute, a string,
+# the reeds) -- the church organ's old pipes, GM 19 itself until it became a pull of Audsley's
+# organ (2026-12-09). Exported for the engine's organ builder; unnamed, so nothing lists it.
+PIPE_KINDS_BANK = 99
+VARIATIONS[(19, PIPE_KINDS_BANK)] = FlueOrganProperties
 VARIATIONS[(19, 8)] = _CO2
 # THE MT-32's PIPE ORGANS (bank 127; MT32_SET's "Pipe Org 1" the church organ's
 # own pull): each a pull of its own -- 2 the principal chorus, 3 the flutes
