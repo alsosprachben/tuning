@@ -54,9 +54,13 @@ def test_organ():
     what the engines already differ by). CONSOLE_KIND=console: a console
     as well -- a keyboard a division (Great, Positive, Swell, Pedal), three
     coupler tabs, and a derived Octave 4 on the Principal's pipes."""
+    import tonelib as T
+    import patch_map as PM
+    # (GM 19 is a pull of Audsley's organ since 2026-12-09: here it is the organ these tests were
+    #  written on -- the pipe kinds' organ, FlueOrganProperties, patch_map's 19.99 -- in this process)
+    PM._fill(19, 19, T.FlueOrganProperties)
     if os.environ.get("CONSOLE_PLAIN") == "1":
         return
-    import tonelib as T
     c = T.FlueOrganProperties
     if os.environ.get("CONSOLE_KIND") == "console" and not any(r[0] == DERIVED[0] for r in c.stop_ranks):
         src = next(r for r in c.stop_ranks if r[0] == DERIVED[1])

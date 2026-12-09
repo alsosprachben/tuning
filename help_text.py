@@ -1177,8 +1177,8 @@ HELP['builder'] = {
         ['ADD TO ORGAN', 'Gives your organ that division: its keyboard, its wind, its swell box. With no organ '
                          'of yours open, the new organ\'s name is asked first.'],
         ['REMOVE', 'Press twice: the division leaves the organ, with its stops (UNDO puts them back).'],
-        ['NEW DIVISION', 'Over the list: one of yours, from the division chosen (none chosen: the church '
-                         'organ\'s Hauptwerk), its name asked. Then set its wind, keyboard and swell box, and ADD TO '
+        ['NEW DIVISION', 'Over the list: one of yours, from the division chosen (none chosen: Audsley\'s '
+                         'First Organ), its name asked. Then set its wind, keyboard and swell box, and ADD TO '
                          'ORGAN puts it on your organ.'],
         'ORGAN',
         ['SOLO', 'Draws the stop chosen and pushes every other in: hear it alone. A new stop is pushed in '
