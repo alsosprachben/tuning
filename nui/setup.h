@@ -369,7 +369,7 @@ inline void draw_setup(App &a)
             if (h >= 0)
                 do_key = "gpu_math", do_val = h == 0 ? "\"auto\"" : h == 1 ? "\"exact\"" : "\"fast\"";
         }
-        if (flag(dv, "gpu_have") && str(dv, "gpu_api") == "OpenCL") {     // SAMPLES PER GPU THREAD: OpenCL's work-items, VSPL each
+        if (flag(dv, "gpu_have") && (str(dv, "gpu_api") == "OpenCL" || str(dv, "gpu_api") == "Metal")) {     // SAMPLES PER GPU THREAD: a work-item's, VSPL each
             static const int SP[4] = {1, 2, 4, 8};
             const J *sv = set ? set->get("gpu_spl") : nullptr;
             const bool s_auto = is_auto("gpu_spl");

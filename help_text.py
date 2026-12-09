@@ -847,7 +847,7 @@ HELP = {
                  'as random but not the same draw, and a pure tone may carry a faint error. AUTO: FAST on phones and tablets, EXACT on '
                  'computers. From the next start.'],
                 ['SAMPLES PER GPU THREAD',
-                 "OpenCL only (Android, Linux). How many samples each of the graphics chip's threads makes: more turns "
+                 "How many samples each of the graphics chip's threads makes: more turns "
                  "each partial's wave by a multiply from one sample to the next instead of a sine each time, and reads "
                  'its description once for them. AUTO: 4 on phones and tablets, 1 on computers. From the next start.'],
                 ['BLOCKS PER GPU TRIP',

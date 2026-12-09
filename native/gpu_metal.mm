@@ -27,6 +27,7 @@
 namespace {
 
 extern "C" int nv_gpu_fast_on;          // (gpu.cpp: GPU MATH: FAST, set before the GPU opens)
+extern "C" int nv_gpu_spl_n;            // (gpu.cpp: SAMPLES PER GPU THREAD, set before the GPU opens)
 
 struct VArgs {                  // gpukernel.metal's vargs
     int nd, per, frames, mg;
@@ -44,6 +45,10 @@ struct MetalGpu {
     id<MTLDevice> dev = nil;
     id<MTLCommandQueue> q = nil;
     id<MTLComputePipelineState> pv = nil, pw = nil;
+    // SAMPLES PER THREAD (gpukernel.metal's VSPL), as the kernel was compiled: the grid's x is the
+    // block's samples in runs of it -- gpu.cpp's lanes
+    int spl = 1;
+    int lanes(int frames) const { return (frames + spl - 1) / spl; }
     Buf tab[3], acc, wtab[4], wacc;
     struct Slot {
         Buf tab[3], acc;
@@ -162,6 +167,20 @@ struct MetalGpu {
             src.replace(at, inc.size(), hdr);
             if (nv_gpu_fast_on)         // (GPU MATH: FAST -- voicedesc.h's VFAST32, Metal's fast maths)
                 src = "#define VFAST32 1\n" + src;
+            // (SAMPLES PER THREAD: the threadgroup's sums are 4 x LG x LK x VSPL floats of its own
+            //  memory -- as many as this GPU gives a threadgroup, the runs halved until they fit)
+            spl = nv_gpu_spl_n == 2 || nv_gpu_spl_n == 4 || nv_gpu_spl_n == 8 ? nv_gpu_spl_n : 1;
+            {
+                const size_t most = (size_t)[dev maxThreadgroupMemoryLength];
+                const int asked = spl;
+                while (spl > 1 && (size_t)4 * LG * LK * spl * sizeof(float) > most)
+                    spl /= 2;
+                if (spl != asked)
+                    fprintf(stderr, "metal: %d samples a thread asked: %d (a threadgroup's memory is %zu bytes)\n", asked, spl, most);
+            }
+            nv_gpu_spl_n = spl;         // (what is in force: the card's readout)
+            if (spl > 1)
+                src = "#define VSPL " + std::to_string(spl) + "\n" + src;
             MTLCompileOptions *o = [MTLCompileOptions new];
             if (@available(macOS 15.0, iOS 18.0, *))
                 o.mathMode = nv_gpu_fast_on ? MTLMathModeFast : MTLMathModeSafe;
@@ -243,8 +262,8 @@ struct MetalGpu {
         for (int i = 0; i < 3; i++)
             [en setBuffer:t[i].b offset:0 atIndex:1 + i];
         [en setBuffer:a.b offset:0 atIndex:4];
-        const int lk = frames % LK == 0 ? LK : 1;
-        [en dispatchThreadgroups:MTLSizeMake(frames / lk, groups / LG, 1) threadsPerThreadgroup:MTLSizeMake(lk, LG, 1)];
+        const int ln = lanes(frames), lk = ln % LK == 0 ? LK : 1;
+        [en dispatchThreadgroups:MTLSizeMake(ln / lk, groups / LG, 1) threadsPerThreadgroup:MTLSizeMake(lk, LG, 1)];
         [en endEncoding];
         return cb;
     }
@@ -383,7 +402,8 @@ struct MetalGpu {
             for (int i = 0; i < 4; i++)
                 [en setBuffer:wtab[i].b offset:0 atIndex:1 + i];
             [en setBuffer:wacc.b offset:0 atIndex:5];
-            [en dispatchThreadgroups:MTLSizeMake(frames / LK, ng / LG, 1) threadsPerThreadgroup:MTLSizeMake(LK, LG, 1)];
+            const int ln = lanes(frames), lk = ln % LK == 0 ? LK : 1;
+            [en dispatchThreadgroups:MTLSizeMake(ln / lk, ng / LG, 1) threadsPerThreadgroup:MTLSizeMake(lk, LG, 1)];
             [en endEncoding];
             [cb commit];
             [cb waitUntilCompleted];

@@ -1449,8 +1449,9 @@ int nv_host::open(int argc, char **argv)
             if (gpu_trip > 1)
                 fprintf(stderr, "nvlive: GPU trips of %d blocks (%lld frames), where the blocks are made ahead\n", gpu_trip,
                         (long long)gpu_trip * BLK);
+            spl_now = nv_gpu_spl_get();     // (Metal's may be fewer than asked: a threadgroup's memory)
             if (spl_now > 1)
-                fprintf(stderr, "nvlive: the GPU makes %d samples a work-item%s\n", spl_now, cl && !strcmp(nv_cl_api(cl), "Metal") ? " (OpenCL's: Metal makes one)" : "");
+                fprintf(stderr, "nvlive: the GPU makes %d samples a work-item\n", spl_now);
             fprintf(stderr, "nvlive: the GPU (%s), from %ld busy slots%s\n", cl ? nv_cl_api(cl) : "the C reference", gmin,
                     cl && pipe ? ", pipelined" : "");
         } else {

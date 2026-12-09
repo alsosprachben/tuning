@@ -3552,8 +3552,8 @@
   "t": "正確: グラフィックチップがノイズも含めてプロセッサと全く同じ計算をします。高速: ノイズとパイプのチフを64ビットではなく32ビットのハッシュから作り、正弦波をチップの高速関数で計算します。スマートフォンのグラフィックチップ(Adreno、Mali、Samsung)は64ビットの計算が遅いためです。ノイズのランダムさは同じですが同じ値ではなく、純音にわずかな誤差が乗ることがあります。AUTO: スマートフォンとタブレットでは高速、コンピュータでは正確。次回起動から有効です。"
  },
  "su:device/terms/6/1": {
-  "en": "OpenCL only (Android, Linux). How many samples each of the graphics chip's threads makes: more turns each partial's wave by a multiply from one sample to the next instead of a sine each time, and reads its description once for them. AUTO: 4 on phones and tablets, 1 on computers. From the next start.",
-  "t": "OpenCLのみ(Android、Linux)。グラフィックチップの各スレッドが計算するサンプル数です。多くすると、各倍音の波を毎回正弦を計算する代わりに掛け算で次のサンプルへ回し、その記述も一度だけ読みます。AUTO: スマートフォンとタブレットでは4、コンピュータでは1。次回起動から有効です。"
+  "en": "How many samples each of the graphics chip's threads makes: more turns each partial's wave by a multiply from one sample to the next instead of a sine each time, and reads its description once for them. AUTO: 4 on phones and tablets, 1 on computers. From the next start.",
+  "t": "グラフィックチップの各スレッドが計算するサンプル数です。多くすると、各倍音の波を毎回正弦を計算する代わりに掛け算で次のサンプルへ回し、その記述も一度だけ読みます。AUTO: スマートフォンとタブレットでは4、コンピュータでは1。次回起動から有効です。"
  },
  "su:device/terms/7/1": {
   "en": "How many blocks of sound the graphics chip makes at a time. Each trip to the chip costs the same however much it makes, and on phones that cost, not the sound itself, is what limits the voices: 4 makes four blocks (11 ms) for one trip's cost. Notes and knob moves then take effect at the next trip, up to that much later, which a larger AUDIO BUFFER hides; moving sounds such as a synth's LFO step in larger steps. Needs BORROW TIME WHEN LATE. From the next start.",

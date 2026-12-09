@@ -32,9 +32,11 @@ extern "C" {
 int nv_gpu_fast_on = 0;
 void nv_gpu_fast(int on) { nv_gpu_fast_on = on != 0; }
 // GPU SAMPLES PER THREAD (gpukernel.cl's VSPL -- THIS DEVICE's): set before the GPU is opened; 1 as
-// it was (OpenCL's: Metal's kernel makes one a thread)
+// it was. Metal's too (gpukernel.metal's VSPL), which may take fewer than asked -- a threadgroup's
+// memory -- and says so here: nv_gpu_spl_get, read once the GPU is open
 int nv_gpu_spl_n = 1;
 void nv_gpu_spl(int n) { nv_gpu_spl_n = n == 2 || n == 4 || n == 8 ? n : 1; }
+int nv_gpu_spl_get(void) { return nv_gpu_spl_n; }
 }
 
 namespace nv {
@@ -132,6 +134,133 @@ struct Held {
     size_t n = 0, cap = 0;
     cl_mem m = nullptr;
 };
+
+// THE SELF-TEST's BODY, over any back end with the two kernels (B.samples, B.win: Gpu's own, and
+// Metal's through MetalTest below) -- see Gpu::selftest
+template <class BE> static bool selftest_on(BE &B, int LG, std::string &report)
+{
+    const int frames = 512, mg = 128;
+    const long long n0 = 1234567;
+    auto make = [&](int nd, bool noise, unsigned seed) {
+        std::vector<vdesc> D((size_t)nd);
+        unsigned long long st = 0x9E3779B97F4A7C15ULL ^ seed;
+        auto rnd = [&]() {                  // (splitmix64: the same on every machine)
+            st += 0x9E3779B97F4A7C15ULL;
+            unsigned long long z = st;
+            z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9ULL;
+            z = (z ^ (z >> 27)) * 0x94D049BB133111EBULL;
+            return z ^ (z >> 31);
+        };
+        for (int i = 0; i < nd; i++) {
+            vdesc &d = D[(size_t)i];
+            memset(&d, 0, sizeof d);
+            d.kind = 1;
+            d.ns = (int)(rnd() % 64);
+            d.ne = frames - (int)(rnd() % 64);
+            const double w = 0.002 + 0.6 * (double)(rnd() % 100000) / 100000.0;
+            const double ph = 6.283185307179586 * (double)(rnd() % 100000) / 100000.0;
+            d.winst = (float)w;
+            d.zLr = (float)cos(ph); d.zLi = (float)sin(ph);
+            d.zRr = (float)cos(ph + 0.3); d.zRi = (float)sin(ph + 0.3);
+            for (int a = 0; a < 3; a++) {
+                const double pa = ph + w * 128.0 * (a + 1);
+                d.za[4 * a] = (float)cos(pa); d.za[4 * a + 1] = (float)sin(pa);
+                d.za[4 * a + 2] = (float)cos(pa + 0.3); d.za[4 * a + 3] = (float)sin(pa + 0.3);
+            }
+            d.mL0 = 0.2f + 0.8f * (float)(rnd() % 1000) / 1000.0f; d.mL1 = 0.2f;
+            d.mR0 = 0.5f; d.mR1 = 0.2f + 0.8f * (float)(rnd() % 1000) / 1000.0f;
+            d.aL = d.aR = d.aLp = d.aRp = 1.0f / (float)nd;
+            d.swp = 0.5f;
+            d.kn = d.knR = d.ns + (int)(rnd() % 32);
+            d.ka = d.kaR = d.ns;
+            d.kgL = d.kgR = 0.3f;
+            if (noise && (i % 2)) {
+                d.flags = VD_NOISE;
+                d.nk_hi = rnd() % 3;
+                d.nk_lo = rnd();
+                d.nseed = rnd();
+            }
+        }
+        return D;
+    };
+    auto cpu = [&](const std::vector<vdesc> &D, std::vector<float> &o4) {
+        o4.assign((size_t)4 * frames, 0.0f);
+        const float invb = 1.0f / (float)frames, invg = 1.0f / (float)mg;
+        for (int k = 0; k < frames; k++)
+            for (const vdesc &d : D) {
+                float o[4] = {0.f, 0.f, 0.f, 0.f};
+                voice_sample(&d, nullptr, nullptr, k, (u64)(n0 + k), invb, mg, invg, 1, o);
+                for (int c = 0; c < 4; c++)
+                    o4[(size_t)c * frames + k] += o[c];
+            }
+    };
+    auto db = [](const std::vector<float> &a, const std::vector<float> &b) {
+        double peak = 0.0, err = 0.0;
+        for (size_t i = 0; i < a.size(); i++) {
+            peak = std::max(peak, (double)std::fabs(a[i]));
+            const double e = std::fabs((double)a[i] - (double)b[i]);
+            err = std::isnan(e) ? 1e30 : std::max(err, e);
+        }
+        return peak > 0.0 ? 20.0 * log10(std::max(err, 1e-30) / peak) : 999.0;
+    };
+    // the window kernel (the file's): nd voices over ngroups groups of LG
+    auto gwin = [&](const std::vector<vdesc> &D, int ngroups, std::vector<float> &o4) {
+        const int nd = (int)D.size(), ng = ngroups * LG;
+        std::vector<int> G((size_t)4 * ng, 0);
+        const int per = (nd + ng - 1) / ng;
+        for (int g = 0; g < ng; g++) {
+            const int a = std::min(nd, g * per), b = std::min(nd, a + per);
+            G[4 * g] = a; G[4 * g + 1] = b;
+        }
+        vcell c0;
+        vsb s0;
+        memset(&c0, 0, sizeof c0);
+        memset(&s0, 0, sizeof s0);
+        std::vector<float> res((size_t)4 * ngroups * frames);
+        if (B.win(G.data(), G.size() * sizeof(int), D.data(), D.size() * sizeof(vdesc), &c0, sizeof c0, &s0,
+                sizeof s0, ng, frames, mg, n0, 1, res.data()) != 0)
+            return false;
+        o4.assign((size_t)4 * frames, 0.0f);
+        for (int c = 0; c < 4; c++)
+            for (int w = 0; w < ngroups; w++)
+                for (int k = 0; k < frames; k++)
+                    o4[(size_t)c * frames + k] += res[((size_t)c * ngroups + w) * frames + k];
+        return true;
+    };
+    struct Stage {
+        const char *name;
+        int nd, groups;
+        bool noise, live;
+    } stages[] = {{"sines", 8, 1, false, false}, {"noise bands", 16, 1, true, false},
+                  {"many groups", 3000, 8, true, false}, {"the live block", 64, 1, true, true}};
+    bool ok = true;
+    char line[160];
+    for (const Stage &stg : stages) {
+        // (FAST: the noise bands drawn from another hash than the CPU's -- not compared -- and
+        //  the sines through the native trig, held to -50 dB of the reference, not -60)
+        std::vector<vdesc> D = make(stg.nd, stg.noise && !nv_gpu_fast_on, (unsigned)stg.nd);
+        std::vector<float> want, got;
+        cpu(D, want);
+        bool ran;
+        if (stg.live) {
+            vcell c0;
+            vsb s0;
+            memset(&c0, 0, sizeof c0);
+            memset(&s0, 0, sizeof s0);
+            got.assign((size_t)4 * frames, 0.0f);
+            ran = B.samples(D.data(), D.size() * sizeof(vdesc), &c0, sizeof c0, &s0, sizeof s0, (int)D.size(), n0,
+                          frames, 1, mg, got.data()) == 0;
+        } else
+            ran = gwin(D, stg.groups, got);
+        const double e = ran ? db(want, got) : 999.0;
+        const bool pass = ran && e < (nv_gpu_fast_on ? -50.0 : -60.0);
+        ok = ok && pass;
+        snprintf(line, sizeof line, "%s%s %s", report.empty() ? "" : ", ", stg.name,
+                 !ran ? "did not run" : (std::string(pass ? "ok " : "WRONG ") + std::to_string((int)lround(e)) + " dB").c_str());
+        report += line;
+    }
+    return ok;
+}
 
 struct Gpu {
     static const int LK = 16, LG = 8;       // gpurender.Gpu's work-group: 16 samples by 8 groups
@@ -334,126 +463,7 @@ struct Gpu {
     // renders). NV_GPU_SELFTEST=0 skips it.
     bool selftest(std::string &report)
     {
-        const int frames = 512, mg = 128;
-        const long long n0 = 1234567;
-        auto make = [&](int nd, bool noise, unsigned seed) {
-            std::vector<vdesc> D((size_t)nd);
-            unsigned long long st = 0x9E3779B97F4A7C15ULL ^ seed;
-            auto rnd = [&]() {                  // (splitmix64: the same on every machine)
-                st += 0x9E3779B97F4A7C15ULL;
-                unsigned long long z = st;
-                z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9ULL;
-                z = (z ^ (z >> 27)) * 0x94D049BB133111EBULL;
-                return z ^ (z >> 31);
-            };
-            for (int i = 0; i < nd; i++) {
-                vdesc &d = D[(size_t)i];
-                memset(&d, 0, sizeof d);
-                d.kind = 1;
-                d.ns = (int)(rnd() % 64);
-                d.ne = frames - (int)(rnd() % 64);
-                const double w = 0.002 + 0.6 * (double)(rnd() % 100000) / 100000.0;
-                const double ph = 6.283185307179586 * (double)(rnd() % 100000) / 100000.0;
-                d.winst = (float)w;
-                d.zLr = (float)cos(ph); d.zLi = (float)sin(ph);
-                d.zRr = (float)cos(ph + 0.3); d.zRi = (float)sin(ph + 0.3);
-                for (int a = 0; a < 3; a++) {
-                    const double pa = ph + w * 128.0 * (a + 1);
-                    d.za[4 * a] = (float)cos(pa); d.za[4 * a + 1] = (float)sin(pa);
-                    d.za[4 * a + 2] = (float)cos(pa + 0.3); d.za[4 * a + 3] = (float)sin(pa + 0.3);
-                }
-                d.mL0 = 0.2f + 0.8f * (float)(rnd() % 1000) / 1000.0f; d.mL1 = 0.2f;
-                d.mR0 = 0.5f; d.mR1 = 0.2f + 0.8f * (float)(rnd() % 1000) / 1000.0f;
-                d.aL = d.aR = d.aLp = d.aRp = 1.0f / (float)nd;
-                d.swp = 0.5f;
-                d.kn = d.knR = d.ns + (int)(rnd() % 32);
-                d.ka = d.kaR = d.ns;
-                d.kgL = d.kgR = 0.3f;
-                if (noise && (i % 2)) {
-                    d.flags = VD_NOISE;
-                    d.nk_hi = rnd() % 3;
-                    d.nk_lo = rnd();
-                    d.nseed = rnd();
-                }
-            }
-            return D;
-        };
-        auto cpu = [&](const std::vector<vdesc> &D, std::vector<float> &o4) {
-            o4.assign((size_t)4 * frames, 0.0f);
-            const float invb = 1.0f / (float)frames, invg = 1.0f / (float)mg;
-            for (int k = 0; k < frames; k++)
-                for (const vdesc &d : D) {
-                    float o[4] = {0.f, 0.f, 0.f, 0.f};
-                    voice_sample(&d, nullptr, nullptr, k, (u64)(n0 + k), invb, mg, invg, 1, o);
-                    for (int c = 0; c < 4; c++)
-                        o4[(size_t)c * frames + k] += o[c];
-                }
-        };
-        auto db = [](const std::vector<float> &a, const std::vector<float> &b) {
-            double peak = 0.0, err = 0.0;
-            for (size_t i = 0; i < a.size(); i++) {
-                peak = std::max(peak, (double)std::fabs(a[i]));
-                const double e = std::fabs((double)a[i] - (double)b[i]);
-                err = std::isnan(e) ? 1e30 : std::max(err, e);
-            }
-            return peak > 0.0 ? 20.0 * log10(std::max(err, 1e-30) / peak) : 999.0;
-        };
-        // the window kernel (the file's): nd voices over ngroups groups of LG
-        auto gwin = [&](const std::vector<vdesc> &D, int ngroups, std::vector<float> &o4) {
-            const int nd = (int)D.size(), ng = ngroups * LG;
-            std::vector<cl_int> G((size_t)4 * ng, 0);
-            const int per = (nd + ng - 1) / ng;
-            for (int g = 0; g < ng; g++) {
-                const int a = std::min(nd, g * per), b = std::min(nd, a + per);
-                G[4 * g] = a; G[4 * g + 1] = b;
-            }
-            vcell c0;
-            vsb s0;
-            memset(&c0, 0, sizeof c0);
-            memset(&s0, 0, sizeof s0);
-            std::vector<float> res((size_t)4 * ngroups * frames);
-            if (win(G.data(), G.size() * sizeof(cl_int), D.data(), D.size() * sizeof(vdesc), &c0, sizeof c0, &s0,
-                    sizeof s0, ng, frames, mg, n0, 1, res.data()) != 0)
-                return false;
-            o4.assign((size_t)4 * frames, 0.0f);
-            for (int c = 0; c < 4; c++)
-                for (int w = 0; w < ngroups; w++)
-                    for (int k = 0; k < frames; k++)
-                        o4[(size_t)c * frames + k] += res[((size_t)c * ngroups + w) * frames + k];
-            return true;
-        };
-        struct Stage {
-            const char *name;
-            int nd, groups;
-            bool noise, live;
-        } stages[] = {{"sines", 8, 1, false, false}, {"noise bands", 16, 1, true, false},
-                      {"many groups", 3000, 8, true, false}, {"the live block", 64, 1, true, true}};
-        bool ok = true;
-        char line[160];
-        for (const Stage &stg : stages) {
-            // (FAST: the noise bands drawn from another hash than the CPU's -- not compared -- and
-            //  the sines through the native trig, held to -50 dB of the reference, not -60)
-            std::vector<vdesc> D = make(stg.nd, stg.noise && !nv_gpu_fast_on, (unsigned)stg.nd);
-            std::vector<float> want, got;
-            cpu(D, want);
-            bool ran;
-            if (stg.live) {
-                vcell c0;
-                vsb s0;
-                memset(&c0, 0, sizeof c0);
-                memset(&s0, 0, sizeof s0);
-                got.assign((size_t)4 * frames, 0.0f);
-                ran = samples(D.data(), D.size() * sizeof(vdesc), &c0, sizeof c0, &s0, sizeof s0, (int)D.size(), n0,
-                              frames, 1, mg, got.data()) == 0;
-            } else
-                ran = gwin(D, stg.groups, got);
-            const double e = ran ? db(want, got) : 999.0;
-            const bool pass = ran && e < (nv_gpu_fast_on ? -50.0 : -60.0);
-            ok = ok && pass;
-            snprintf(line, sizeof line, "%s%s %s", report.empty() ? "" : ", ", stg.name,
-                     !ran ? "did not run" : (std::string(pass ? "ok " : "WRONG ") + std::to_string((int)lround(e)) + " dB").c_str());
-            report += line;
-        }
+        const bool ok = selftest_on(*this, LG, report);
         // (its tables let go: a buffer is kept by its host pointer, and the
         //  test's are gone -- a real table at a freed one's address must upload)
         for (Held &t : tab)
@@ -854,6 +864,35 @@ void *nv_cl_new(const char *dir, const int *sizes, char *err, int errlen)
     const char *api = nv_env("TUNING_GPU_API");
     if (!api || strcmp(api, "opencl")) {
         void *m = nv_mtl_new(dir, sizes, err, errlen);
+        // (the same self-test as OpenCL's, through Metal's two kernels: its runs of samples a
+        //  thread -- gpukernel.metal's VSPL -- and FAST maths checked against the processor
+        //  before the GPU is used)
+        const char *st = nv_env("NV_GPU_SELFTEST");
+        if (m && (!st || strcmp(st, "0"))) {
+            struct MetalTest {
+                void *g;
+                int samples(const void *D, size_t dn, const void *C, size_t cn, const void *S, size_t sn, int nd, long long n0,
+                            int frames, int send, int mg, float *out)
+                {
+                    return nv_mtl_samples(g, D, (long)dn, C, (long)cn, S, (long)sn, nd, n0, frames, send, mg, out);
+                }
+                int win(const void *G, size_t gn, const void *D, size_t dn, const void *C, size_t cn, const void *S, size_t sn,
+                        int ng, int frames, int mg, long long n0, int send, float *res)
+                {
+                    return nv_mtl_win(g, G, (long)gn, D, (long)dn, C, (long)cn, S, (long)sn, ng, frames, mg, n0, send, res);
+                }
+            } mt{m};
+            std::string rep;
+            const bool ok = nv::gpu::selftest_on(mt, 8, rep);      // (8: gpu_metal.mm's LG)
+            fprintf(stderr, "nvlive: the GPU's self-test (Metal, %d sample(s) a thread%s): %s\n", nv_gpu_spl_n,
+                    nv_gpu_fast_on ? ", FAST" : "", rep.c_str());
+            if (!ok) {
+                if (err && errlen > 0)
+                    snprintf(err, errlen, "the GPU's self-test failed (%s)", rep.c_str());
+                nv_mtl_free(m);
+                return nullptr;
+            }
+        }
         return m ? new Handle{true, m} : nullptr;
     }
 #endif

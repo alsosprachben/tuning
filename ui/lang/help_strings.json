@@ -935,7 +935,7 @@
 "su:device/terms/5/0": "GPU MATH",
 "su:device/terms/5/1": "EXACT: the graphics chip computes exactly what the processor would, noise and all. FAST: its noise and a pipe's chiff drawn from a 32-bit hash instead of a 64-bit one, and its sines from the chip's own quick functions; phones' graphics chips (Adreno, Mali, Samsung's) do 64-bit sums slowly. The noise is as random but not the same draw, and a pure tone may carry a faint error. AUTO: FAST on phones and tablets, EXACT on computers. From the next start.",
 "su:device/terms/6/0": "SAMPLES PER GPU THREAD",
-"su:device/terms/6/1": "OpenCL only (Android, Linux). How many samples each of the graphics chip's threads makes: more turns each partial's wave by a multiply from one sample to the next instead of a sine each time, and reads its description once for them. AUTO: 4 on phones and tablets, 1 on computers. From the next start.",
+"su:device/terms/6/1": "How many samples each of the graphics chip's threads makes: more turns each partial's wave by a multiply from one sample to the next instead of a sine each time, and reads its description once for them. AUTO: 4 on phones and tablets, 1 on computers. From the next start.",
 "su:device/terms/7/0": "BLOCKS PER GPU TRIP",
 "su:device/terms/7/1": "How many blocks of sound the graphics chip makes at a time. Each trip to the chip costs the same however much it makes, and on phones that cost, not the sound itself, is what limits the voices: 4 makes four blocks (11 ms) for one trip's cost. Notes and knob moves then take effect at the next trip, up to that much later, which a larger AUDIO BUFFER hides; moving sounds such as a synth's LFO step in larger steps. Needs BORROW TIME WHEN LATE. From the next start.",
 "su:device/terms/8/0": "SILENT PARTIALS",

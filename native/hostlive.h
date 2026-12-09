@@ -284,7 +284,8 @@ void nv_part_drop_db(void *h, double db);   // (THIS DEVICE's DROP PARTIALS BELO
 long nv_part_room_freed(void *h);         // (THIS DEVICE's SILENT PARTIALS: a Moog note's silent slots freed)
 long nv_part_culled(void *h);
 void nv_gpu_fast(int on);                   // (gpu.cpp: GPU MATH FAST -- before the GPU is opened)
-void nv_gpu_spl(int n);                     // (gpu.cpp: GPU SAMPLES PER THREAD, OpenCL's -- before the GPU is opened)     // (THIS DEVICE's MOST VOICES: 0 no limit)
+int nv_gpu_spl_get(void);                  // (...and what is in force once it is open: Metal's may be fewer)
+void nv_gpu_spl(int n);                     // (gpu.cpp: GPU SAMPLES PER THREAD -- before the GPU is opened)     // (THIS DEVICE's MOST VOICES: 0 no limit)
 // the Moog extensions' kernels: synth_voice_moogx, the GPU build's voice_block, voice_damp_set, voice_moogx_set
 void nv_part_moogx(void *h, void *smx, void *vbm, void *vmd, void *vmm);
 void nv_part_spectra(void *h, const double *sp, int n, void *scone);
