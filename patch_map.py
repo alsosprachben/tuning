@@ -1651,7 +1651,10 @@ SC88_CHEAP = {
     # ROCK RHYTHM 2: the same guitar under GM 28's whole fitted palm mute (1.0)
     # -- Ben chose it from 0, 0.3, 0.6 and 1 on Tokei's three Rock Rhythm 2
     # parts (tracks 21, 30, 31 at 3:28; examples/tone_ab.py)
-    (30, 25): ("Rock Rhythm2", ("set", 30, palm_mute(1.0))),
+    # (Ben, 2026-12-10, SHIRO: the full mute (1.0, 121 dB/s) "too staccato"; of takes at 1.0, 0.6
+    #  and 0.35 he chose 0.35: "more like what people actually sound like when doing heavy
+    #  chugging". A take's trial strength by TUNING_PALM_RR2)
+    (30, 25): ("Rock Rhythm2", ("set", 30, palm_mute(float(__import__('os').environ.get('TUNING_PALM_RR2', 0.35))))),
     # MUTED DIS.GT: the distortion guitar under the whole palm mute -- Rock
     # Rhythm2's tone, as Ben chose it (SENSATIO, 2) -- and THROUGH A GATE, as
     # a chugging rhythm rig is (efxbus.NoiseGate; Ben: the gated chug "needs
