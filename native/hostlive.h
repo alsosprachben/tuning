@@ -2440,7 +2440,7 @@ struct nv_host {
     // are made of -- an open principal, a stopped flute, a string, the reeds. No picker names it.
     static constexpr int PIPE_KINDS_BANK = 99;
     // THE PIPE BENCH (19.43 "Voiced Pipe", tonelib.VoicedPipeProperties; made 2026-12-09 as GS 16.29,
-    // which is a synth fitted to this pipe instead): ONE PIPE across the keyboard -- Audsley's Grand Principal 8 -- its VOICE card the voicer's bench: SCALE, MOUTH, CUT-UP, WINDWAY, PRESSURE (NV_VK_PIPE_*,
+    // which is a synth fitted to this pipe instead): ONE PIPE across the keyboard -- Audsley's Grand Principal 8 -- its VOICE card the voicer's bench: SCALE, MOUTH, WINDWAY (NV_VK_PIPE_*; not its cut-up or pressure: hostsession.cpp's BENCH_KNOB,
     // the BUILDER's pipe's own values and ranges). A setting is the pipe SIMULATED AGAIN
     // (nv_uorgan_rank_voice, its speech scaled from the reference's modes: ~2 s on a laptop) and
     // the part's organ copied with that pipe's tables in the stop's place (nv_uorgan_revoice): the same

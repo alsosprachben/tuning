@@ -4721,6 +4721,10 @@ sess::J nv_host::draft_state(bool full)
 // ---- THE PIPE BENCH (hostlive.h: 19.43, one pipe as an instrument) ----
 namespace {
 const char *const BENCH_KEYS[4] = {"d", "mouth", "cutup", "flue"};       // (the pipe's, in NV_VK_PIPE_SCALE.. order)
+// the bench's knobs: SCALE, MOUTH, WINDWAY. Its CUT-UP and PRESSURE are not (Ben 2026-12-09): on the carried jet
+// the toe and the cut are the voicer's, and the two moved the pipe's level alone (tone under 1.4 dB, speech under
+// a tenth) -- their places in NV_VK_PIPE_* stay, a saved setting of either is not read
+const bool BENCH_KNOB[5] = {true, true, false, true, false};
 // (the bench's pipe: his Grand Principal 8 -- a rank with a pipe of its own in the organ; the Major Principal, the
 //  organ's own rank, is its note's class and cannot be voiced again in place. tonelib.VoicedPipeProperties' stop)
 const char *const BENCH_RANK = "AudsleyGrandPrincipalProperties", *const BENCH_STOP = "grand principal 8";
@@ -4765,6 +4769,8 @@ nv_vkmask nv_host::bench_knobs(int prog, int var, double *v0) const
         return 0;                               // (no description: the pipe as built, no bench)
     nv_vkmask m = 0;
     for (int i = 0; i < 5; i++) {
+        if (!BENCH_KNOB[i])
+            continue;
         v0[NV_VK_PIPE_SCALE + i] = bench.v0[i];
         m |= NV_VK_BIT(NV_VK_PIPE_SCALE + i);
     }
@@ -4783,7 +4789,7 @@ int nv_host::bench_oid(const std::array<double, NV_VK_N> &vk, nv_vkmask vmask, i
     if (!bench.desc.is(sess::J::OBJ))
         return now;
     for (int i = 0; i < 5; i++) {
-        const bool set = vmask >> (NV_VK_PIPE_SCALE + i) & 1;
+        const bool set = BENCH_KNOB[i] && (vmask >> (NV_VK_PIPE_SCALE + i) & 1);
         v[i] = set ? vk[(size_t)(NV_VK_PIPE_SCALE + i)] : bench.v0[i];
         any = any || (set && std::fabs(v[i] / bench.v0[i] - 1.0) > 1e-6);
     }
@@ -5204,7 +5210,7 @@ void nv_host::pipe_synth_ask(size_t row, const std::map<std::string, double> &xs
         const double hi[5] = {bench.v0[0] * 2.5, std::max(0.35, bench.v0[1] * 1.25), 0.8, 0.04, 2500.0};
         for (int i = 0; i < 5; i++) {
             auto it = xs.find(NM[i]);
-            const double x = it == xs.end() ? 0.0 : std::max(-1.0, std::min(1.0, it->second));
+            const double x = it == xs.end() || !BENCH_KNOB[i] ? 0.0 : std::max(-1.0, std::min(1.0, it->second));
             a.v[i] = bench.v0[i] * std::pow((x >= 0.0 ? hi[i] : lo[i]) / bench.v0[i], std::fabs(x));
             any = any || x != 0.0;
         }

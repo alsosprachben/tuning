@@ -23,7 +23,8 @@ import numpy as np
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, HERE)
-KNOBS = ("pipe_scale", "pipe_mouth", "pipe_cutup", "pipe_windway", "pipe_pressure")
+KNOBS = ("pipe_scale", "pipe_mouth", "pipe_windway")
+GONE = ("pipe_cutup", "pipe_pressure")       # (they moved the pipe's level alone: hostsession.cpp's BENCH_KNOB)
 
 
 def main(argv):
@@ -123,7 +124,7 @@ def main(argv):
         "as built it is the Grand Principal 8 alone: level %+.2f dB of it (the programs' trims apart), its harmonics %+.2f dB"
         % (built[0] - ref[0], built[1] - ref[1]))
     ks = knobs()
-    say(all(k in ks for k in KNOBS), "its card has SCALE, MOUTH, CUT-UP, WINDWAY, PRESSURE (%s)" % ", ".join(sorted(ks)))
+    say(all(k in ks for k in KNOBS) and not any(k in ks for k in GONE), "its card has SCALE, MOUTH, WINDWAY and no CUT-UP or PRESSURE (%s)" % ", ".join(sorted(ks)))
     if not all(k in ks for k in KNOBS):
         print("the pipe bench: %d wrong" % len(wrong))
         return 1
@@ -136,25 +137,23 @@ def main(argv):
         s = settle()
         return note(), s
 
-    # (the pipe is its own voicer's -- the toe closed where it would overblow, the mouth no higher than the wind
-    #  crosses in time: fluepipe_sim's carried jet -- so CUT-UP up and PRESSURE up soon add nothing; the other way speaks)
-    (lv, br), s = turn("pipe_cutup", v0["pipe_cutup"] * 0.6)
-    say(lv < built[0] - 2.0, "CUT-UP x0.6: softer, %+.1f dB (heard in %.0f s)" % (lv - built[0], s))
-    call({"call": "voicing_forget", "row": 0, "k": ks["pipe_cutup"]["k"]})
+    (lv, br), s = turn("pipe_mouth", v0["pipe_mouth"] * 0.7)
+    say(lv < built[0] - 2.0, "MOUTH x0.7: softer, %+.1f dB (heard in %.0f s)" % (lv - built[0], s))
+    call({"call": "voicing_forget", "row": 0, "k": ks["pipe_mouth"]["k"]})
     settle()
     back = note()
     say(abs(back[0] - built[0]) < 0.05 and abs(back[1] - built[1]) < 0.05, "put back: as built (%+.2f dB, %+.2f dB)" % (back[0] - built[0], back[1] - built[1]))
     # (a hair's turn is a hair's change: the bench's pipe a rank of its own, its speech scaled -- no jump from the pipe as built)
-    (lv, br), s = turn("pipe_cutup", v0["pipe_cutup"] * 1.01)
-    say(abs(lv - built[0]) < 0.5 and abs(br - built[1]) < 0.5, "CUT-UP x1.01: next to as built (%+.2f dB, its harmonics %+.2f dB)" % (lv - built[0], br - built[1]))
-    call({"call": "voicing_forget", "row": 0, "k": ks["pipe_cutup"]["k"]})
+    (lv, br), s = turn("pipe_windway", v0["pipe_windway"] * 1.01)
+    say(abs(lv - built[0]) < 0.5 and abs(br - built[1]) < 0.5, "WINDWAY x1.01: next to as built (%+.2f dB, its harmonics %+.2f dB)" % (lv - built[0], br - built[1]))
+    call({"call": "voicing_forget", "row": 0, "k": ks["pipe_windway"]["k"]})
     settle()
     (lv, br), s = turn("pipe_scale", v0["pipe_scale"] * 1.5)
     say(br < built[1] - 1.0, "SCALE x1.5: rounder, its upper harmonics %+.1f dB (%.0f s)" % (br - built[1], s))
     call({"call": "voicing_forget", "row": 0, "k": ks["pipe_scale"]["k"]})
     settle()
-    (lv, br), s = turn("pipe_pressure", v0["pipe_pressure"] * 0.5)
-    say(lv < built[0] - 1.0, "PRESSURE x0.5: softer, %+.1f dB (%.0f s)" % (lv - built[0], s))
+    (lv, br), s = turn("pipe_windway", v0["pipe_windway"] * 0.6)
+    say(lv < built[0] - 1.0, "WINDWAY x0.6: softer, %+.1f dB (%.0f s)" % (lv - built[0], s))
     # the card told while the pipe is simulated, and nothing to tell after (a pipe that does not speak would be
     # told too, but on this jet every corner of the knobs speaks: none to test with)
     note_of = lambda: call({"call": "voicing", "row": 0}).get("voicing", {}).get("note", 0)

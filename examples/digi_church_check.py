@@ -23,7 +23,8 @@ import numpy as np
 
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, HERE)
-KNOBS = ("pipe_scale", "pipe_mouth", "pipe_cutup", "pipe_windway", "pipe_pressure")
+KNOBS = ("pipe_scale", "pipe_mouth", "pipe_windway")
+GONE = ("pipe_cutup", "pipe_pressure")       # (they moved the pipe's level alone: hostsession.cpp's BENCH_KNOB)
 
 
 def main(argv):
@@ -126,7 +127,7 @@ def main(argv):
     program(29, 16)
     n0 = nat()
     ks = {k["name"]: k for k in n0.get("knobs") or []}
-    say(n0.get("model") == "pipe" and all(k in ks for k in KNOBS) and all(ks[k]["x"] == 0 for k in ks),
+    say(n0.get("model") == "pipe" and all(k in ks for k in KNOBS) and not any(k in ks for k in GONE) and all(ks[k]["x"] == 0 for k in ks),
         "its natural voice is the organ pipe's: %s, each at 0" % ", ".join(ks))
     p0 = panel()
     if not p0 or "cutoff" not in p0:
@@ -172,16 +173,16 @@ def main(argv):
     say(abs(b[0] - built[0]) < 0.05 and abs(b[1] - built[1]) < 0.05 and not any(k.get("own") for k in panel().values()),
         "put back: the patch's panel, the sound as it was (%+.2f dB, %+.2f dB)" % (b[0] - built[0], b[1] - built[1]))
     lvl = lambda q: abs(q["osc1_level"]["v"] - p0["osc1_level"]["v"]) > 1e-6
-    call({"call": "natural_set", "row": 0, "name": "pipe_cutup", "x": -0.6})
+    call({"call": "natural_set", "row": 0, "name": "pipe_mouth", "x": -0.6})
     settle(lvl)
     (lv, br), p = note(), panel()
-    say(lv < built[0] - 1.0, "CUT-UP lower: softer, %+.1f dB (OSC 1 LEVEL %.2f)" % (lv - built[0], p["osc1_level"]["v"]))
-    back("pipe_cutup")
+    say(lv < built[0] - 1.0, "MOUTH narrower: softer, %+.1f dB (OSC 1 LEVEL %.2f)" % (lv - built[0], p["osc1_level"]["v"]))
+    back("pipe_mouth")
     settle(lambda q: not lvl(q), 10.0)
-    call({"call": "natural_set", "row": 0, "name": "pipe_pressure", "x": -0.6})
+    call({"call": "natural_set", "row": 0, "name": "pipe_windway", "x": -0.6})
     s = settle(lvl)
     (lv, br), p = note(), panel()
-    say(lv < built[0] - 0.5, "PRESSURE lower: softer, %+.1f dB (OSC 1 LEVEL %.2f)" % (lv - built[0], p["osc1_level"]["v"]))
+    say(lv < built[0] - 0.5, "WINDWAY narrower: softer, %+.1f dB (OSC 1 LEVEL %.2f)" % (lv - built[0], p["osc1_level"]["v"]))
     # a hand's knob stays the hand's
     call({"call": "synth_set", "row": 0, "knob": p0["cutoff"]["k"], "v": 0.5})
     render(0.5)

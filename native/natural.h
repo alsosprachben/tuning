@@ -96,14 +96,15 @@ static const Model MODELS[] = {
         {"tone", -1, 1, 1, {{NV_MK_CUTOFF, OFFSET, 0.07}}},
     }},
     // AN ORGAN PIPE (GS 16.29 "Digi Church"; Ben 2026-12-09: "a pipe builder synth"): the voicer's
-    // bench -- the pipe's SCALE, MOUTH, CUT-UP and WINDWAY, its chest's PRESSURE (the BUILDER's pipe's,
-    // x = -1..+1 over its range from the pipe as built). NO MOVES: at each turn the pipe is SIMULATED
+    // bench -- the pipe's SCALE, MOUTH and WINDWAY (the BUILDER's pipe's, x = -1..+1 over its range from
+    // the pipe as built; its CUT-UP and PRESSURE are not knobs -- Ben 2026-12-09: on the carried jet the
+    // pipe's toe and cut are the voicer's, and the two moved its level alone, tone under 1.4 dB, speech
+    // under a tenth). NO MOVES: at each turn the pipe is SIMULATED
     // (nv_uorgan_rank_voice) and the panel FITTED to it, least squares (hostsession.cpp's
     // pipe_synth_fit: the two oscillators' waves and mix, the ladder's corner and its key tracking
     // to the pipe's harmonics across the keyboard; the attack its speech, the contour its chiff)
-    {"pipe", "organ pipe", 5, {
-        {"pipe_scale", -1, 1, 0, {}}, {"pipe_mouth", -1, 1, 0, {}}, {"pipe_cutup", -1, 1, 0, {}},
-        {"pipe_windway", -1, 1, 0, {}}, {"pipe_pressure", -1, 1, 0, {}},
+    {"pipe", "organ pipe", 3, {
+        {"pipe_scale", -1, 1, 0, {}}, {"pipe_mouth", -1, 1, 0, {}}, {"pipe_windway", -1, 1, 0, {}},
     }},
 };
 static const int NMODELS = sizeof(MODELS) / sizeof(MODELS[0]);
