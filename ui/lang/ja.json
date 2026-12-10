@@ -6,6 +6,7 @@
  " · (no session: stars are not kept)": " · （セッションなし：★は保存されません）",
  "%.0f Hz · %.0f frames": "%.0f Hz · %.0f フレーム",
  "%.0f Hz · %.0f frames a block (%.2f ms)": "%.0f Hz · 1ブロック %.0f フレーム（%.2f ms）",
+ "Sound banks for {0}": "{0} のサウンドバンク",
  "%d patch · tap to play on part %02d%s": "%d 音色 · タップでパート %02d で演奏%s",
  "%d patches · tap to play on part %02d%s": "%d 音色 · タップでパート %02d で演奏%s",
  "%s %d%% · %d V": "%s %d%% · %d V",

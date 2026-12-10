@@ -6,6 +6,7 @@
  " · (no session: stars are not kept)": " · (pas de session : étoiles non conservées)",
  "%.0f Hz · %.0f frames": "%.0f Hz · %.0f trames",
  "%.0f Hz · %.0f frames a block (%.2f ms)": "%.0f Hz · %.0f trames par bloc (%.2f ms)",
+ "Sound banks for {0}": "Banques de sons de {0}",
  "%d patch · tap to play on part %02d%s": "%d son · touchez pour jouer sur la partie %02d%s",
  "%d patches · tap to play on part %02d%s": "%d sons · touchez pour jouer sur la partie %02d%s",
  "%s %d%% · %d V": "%s %d%% · %d V",

@@ -425,9 +425,47 @@ inline void draw_library(App &a)
     char info[160];
     snprintf(info, sizeof info, list.size() == 1 ? nui::T("%d patch \xc2\xb7 tap to play on part %02d%s") : nui::T("%d patches \xc2\xb7 tap to play on part %02d%s"),
              (int)list.size(), a.row + 1, L.favs_kept ? "" : nui::T(" \xc2\xb7 (no session: stars are not kept)"));
-    const std::string info_ = fit(a, a.font, 14, info, MW - SW - 60);
-    text(a, a.font, 14, MX + SW + 16, SY + (PH ? 14 : 16), SILK_DIM, info_);
-    heading(a, MX + SW + 16 + text_w(a, a.font, 14, info_) + 4, SY + (PH ? 14 : 16), "", "library");   // (the card's ?)
+    // WHAT IS CHOSEN, named over what it lists (Ben 2026-12-10: "a label at the top of what is selected that
+    // yields its menu"): a program's sound banks, a family's grid; a search has its words
+    std::string what;
+    if (L.q.empty()) {
+        if (lib_banks()) {
+            const Patch *base = nullptr;
+            for (const Patch &p : L.patches)
+                if (fam_of(p) == L.fam && p.program == lib_prog() && (!base || p.variation < base->variation))
+                    base = &p;
+            if (base) {
+                char pn[8];
+                snprintf(pn, sizeof pn, "%03d ", base->program);
+                what = TF("Sound banks for {0}", {pn + base->name});
+            }
+        } else
+            for (const Fam &f : fams)
+                if (f.id == L.fam)
+                    what = f.id == "fav" ? std::string(nui::T("Favourites")) : f.label;
+    }
+    const float IW = MW - SW - 60, wy = SY + (PH ? 14 : 16);
+    float ix = MX + SW + 16;
+    if (!what.empty()) {
+        what = fit(a, a.font, 14, what, IW);
+        text(a, a.font, 14, ix, wy, SILK, what);
+        ix += text_w(a, a.font, 14, what);
+    }
+    // (...then the count and the touch's words, as far as the line has room: the count alone, or neither)
+    std::string info_ = info;
+    if (!what.empty()) {
+        ix += 12;                       // (set apart as two texts are: the label, then what it lists)
+        info_ = std::string("\xc2\xb7 ") + info;
+        if (ix + text_w(a, a.font, 14, info_) > MX + SW + 16 + IW) {
+            const size_t dot = info_.find(" \xc2\xb7 ", 3);
+            info_ = dot == std::string::npos ? "" : info_.substr(0, dot);
+            if (ix + text_w(a, a.font, 14, info_) > MX + SW + 16 + IW)
+                info_.clear();
+        }
+    } else
+        info_ = fit(a, a.font, 14, info, IW);
+    text(a, a.font, 14, ix, wy, SILK_DIM, info_);
+    heading(a, ix + text_w(a, a.font, 14, info_) + 4, wy, "", "library");   // (the card's ?)
 
     // THE STANDARDS: a chip each under the search (what a file of it can select)
     {
