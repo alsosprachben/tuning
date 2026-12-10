@@ -98,12 +98,13 @@ static std::string tmp_root()
     const char *t = getenv("TMPDIR");
     return t && *t ? t : "/tmp";
 }
-// (no helper programs where the system runs none: iOS)
+// (no helper programs where the system runs none: iOS, and Android -- an app there is one
+//  library, no nvlive or nvrender beside it to start: every render failed, 2026-12-09)
 #if defined(__APPLE__)
 #include <TargetConditionals.h>
 
 #endif
-#if defined(TARGET_OS_IPHONE) && TARGET_OS_IPHONE
+#if (defined(TARGET_OS_IPHONE) && TARGET_OS_IPHONE) || defined(__ANDROID__)
 static const bool HELPERS = false;
 // (nvlive.cpp's, linked into the app: an as-heard render on a host of its own in
 // this process, and its stop -- where helper programs run, nvlive runs as one)

@@ -386,6 +386,10 @@ int main(int argc, char *argv[])
     a.push_back("--auto-gpu-math=fast");
     a.push_back("--auto-gpu-spl=4");
     a.push_back("--auto-cpu-threads=1");
+    // (MOST VOICES: AUTO is 4000 here, not "no limit" -- a phone on the GPU from the first voice crashed
+    //  the app on a dense piano file with none, and played it at 4000 (Ben's tester's, 2026-12-09; the
+    //  laptop and the emulator play it either way: the phone's own fault not seen). The card's to change)
+    a.push_back("--auto-voice-max=4000");
     {
         const int ps = nui_power_save();
         fprintf(stderr, "clavitone: battery saver %s\n", ps > 0 ? "ON: Android holds the processor back" : ps == 0 ? "off" : "not told");
