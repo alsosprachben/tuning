@@ -2738,6 +2738,7 @@ static int run(int argc, char **argv)
     // insertion chains'), which index the notes as walked (nv_prepare's
     // walks find them done)
     nv_song_gliss(song, K.data());
+    nv_song_natural_vel(song, K.data());
     if (nv_song_drones(song, K.data()) < 0) {
         fprintf(stderr, "nvrender: refused: drones Python's (two drone classes, or phrase breaks, on a channel)\n");
         return 2;

@@ -512,6 +512,10 @@ def tuning_table(name):
 # whose tuning the file owns (gm2's MTS store) keeps the file's. natural=0 on
 # the command line, or TUNING_NATURAL=0, plays every class in the render's.
 NATURAL = os.environ.get('TUNING_NATURAL', '1').lower() not in ('0', 'off', 'no', '')
+# ...and its DYNAMIC RANGE (a class's natural_velocity: tonelib.natural_vel), until the file's
+# first reset as the tunings; TUNING_NATURAL_VELOCITY=0 plays General MIDI's law throughout
+# (the engine reads the same switch: channel.cpp nv_song_natural_vel)
+NATURAL_VELOCITY = os.environ.get('TUNING_NATURAL_VELOCITY', '1').lower() not in ('0', 'off', 'no', '')
 _NATURAL_TABLES = {}        # natural_spec -> its table
 _RIG = [None, None, None, set(), None]   # the render's table, tuner name, natural switch, gm2's first tables' ids (_prepare),
 #                                          the file's first reset (s; None: none) -- natural_for
@@ -6009,6 +6013,10 @@ def _note_class_and_pitch(nt, FREQ, FREQ_E, _BTUN, _DRONE_PC, _F, _MEEND_AT, _MP
             nt.freq = FREQ_E         # the secondary tuning: see FREQ_E above
         else:
             nt.freq = natural_for(nt.pc, nt.freq, nt.on) or nt.freq     # its natural tuning (NATURAL), until a reset
+        # ...AND ITS OWN DYNAMIC RANGE (tonelib.natural_vel), until a reset too
+        _nvp = getattr(nt.pc, 'natural_velocity', 0.0)
+        if _nvp and NATURAL_VELOCITY and (_RIG[4] is None or nt.on < _RIG[4]):
+            nt.vel = T.natural_vel(nt.vel, _nvp)
         # MIDI 2.0 PER-NOTE PITCH is absolute and outranks the tuner, MTS
         # and the channel's scale/octave table (M2-104 7.4.15); static bend
         # and channel tuning still offset it, below. See _PN_AT.

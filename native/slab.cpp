@@ -3032,6 +3032,8 @@ struct Part {
         // ...ITS TOUCH (live's Patch.touch_sensitive): whether velocity sets
         // the level -- not on an accordion, whose key only opens a valve
         bool touch = true;
+        // ...ITS OWN DYNAMIC RANGE (live's Patch.natural_velocity: tonelib.natural_vel), 0 none
+        double nat_vel = 0.0;
         // ...ITS WHEEL TREMOLO (live's Patch.tremolo_*): what a full wheel
         // asks for, its rate, a stereo pan -- an organ's from its table
         double wtrem = 0.0, wtrem_hz = 0.0;
@@ -4528,6 +4530,7 @@ struct Part {
         p.spectra_fast = k ? k->spectra_fast : 1;
         p.wheel_swell = k && k->wheel_swell;
         p.touch = p.drums || !k || k->touch_sensitive;
+        p.nat_vel = (p.drums || !k) ? 0.0 : k->nat_vel;
         p.wtrem = og ? og->wheel_trem : (k ? k->trem_depth : 0.0);
         p.wtrem_hz = og ? og->wtrem_hz : (k ? k->trem_hz : 0.0);
         p.wtrem_stereo = og ? og->wtrem_stereo != 0 : (k && k->trem_stereo);
@@ -6688,6 +6691,11 @@ struct Part {
     // bent, its strings struck
     void strike(int ch, int note, int vel, long long n0, bool slur = false)
     {
+        if (!vel_standard && 0 <= note && note <= 127) {    // (its own range, until a reset: live._note_on)
+            const int np = patch_for(ch, note);
+            if (np >= 0 && patches[np].nat_vel > 0.0)
+                vel = nv_natural_vel(vel, patches[np].nat_vel);
+        }
         hvel[std::make_pair(ch, note)] = vel;   // (a harmonium's touch: its pallet, its hammer)
         organ_sustain_cut(ch, note, n0);
         if (prolong_down(ch, note, n0))
@@ -8371,6 +8379,9 @@ struct Part {
     // channel's, back to power-on (the master tuning first, so each channel's
     // re-pitch lands on it); every part asked for program 0 (reset_asked)
     bool reset_asked = false;
+    // ...and from it on General MIDI's velocity law, the instruments' own ranges set aside
+    // (live's vel_standard) until the natural tunings are asked for again (nv_part_vel_standard)
+    bool vel_standard = false;
     void power_on(long long n0)
     {
         for (int &x : assign)               // (a part's ASSIGN MODE: none set, the instrument's own restrike)
@@ -8427,6 +8438,7 @@ struct Part {
             cgain_set[c] = false;
         }
         reset_asked = true;
+        vel_standard = true;
     }
 
     // live._meend_part: a part whose program's class meends (bend_detents)
@@ -16406,6 +16418,10 @@ void nv_part_sysex(void *h, const uint8_t *d, int n)
     P->events.push_back(nv::slab::Ev{6, -1, (int)P->sx.size(), 0});
     P->sx.push_back(std::vector<uint8_t>(d, d + n));
 }
+
+// General MIDI's velocity law in place of the instruments' own ranges (a reset's): set, and read
+void nv_part_vel_standard(void *h, int on) { ((nv::slab::Part *)h)->vel_standard = on != 0; }
+int nv_part_vel_standard_get(void *h) { return ((nv::slab::Part *)h)->vel_standard ? 1 : 0; }
 
 // a reset heard since last asked (every part to program 0): 1, and forgotten
 int nv_part_take_reset(void *h)

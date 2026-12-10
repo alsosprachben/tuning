@@ -118,6 +118,8 @@ void nv_part_sysex(void *h, const uint8_t *d, int n);
 int nv_part_mpe_member(void *h, int ch);
 int nv_part_mpe_zones(void *h);
 int nv_part_take_reset(void *h);
+void nv_part_vel_standard(void *h, int on);
+int nv_part_vel_standard_get(void *h);
 void nv_part_mts_ref(void *h, int note, double hz);
 void nv_tcache_set_gm2(void *h, int on);
 void nv_tcache_set_var(void *h, int v);
@@ -1493,6 +1495,9 @@ struct nv_host {
     // switch turned on again (natural_switch) brings them back
     bool natural_aside = false;
     std::atomic<bool> aside_req{false};
+    // ...and their own DYNAMIC RANGES with them (the part's vel_standard, slab.cpp): asked back
+    // (vel_nat_req) with the natural tunings, taken at the next block; what stands now, for the card
+    std::atomic<bool> vel_nat_req{false}, vel_standard_now{false};
     std::vector<char> retuned;
     std::function<void(int p)> retune;
     std::vector<int> kmap;

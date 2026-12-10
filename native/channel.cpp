@@ -22,7 +22,9 @@
 #include <cstdio>
 #include <array>
 #include <cmath>
+#include <cstdlib>
 #include <cstring>
+#include <strings.h>
 #include <map>
 #include <mutex>
 #include <set>
@@ -1931,6 +1933,7 @@ struct Song {
     // ...UNTIL THE FILE's FIRST RESET (blockrender.natural_for's _RIG[4]; < 0: none): from it on
     // every part plays the render's tuner -- nv_song_natural_until, nv_midi_song
     double natural_until = -1.0;
+    bool natural_vel_done = false;              // (nv_song_natural_vel: once)
     std::map<std::string, int> nat_ix;
     std::vector<std::vector<double>> nat;
     int tcode(const NoteClass *K) const
@@ -4463,6 +4466,23 @@ int nv::Song::own_code(const NoteClass *K) const
 }
 
 void nv_song_natural_until(void *s, double t) { ((nv::Song *)s)->natural_until = t; }
+void nv_song_natural_vel(void *s, const NoteClass *const *K)
+{
+    nv::Song *S = (nv::Song *)s;
+    if (S->natural_vel_done || !K)
+        return;
+    S->natural_vel_done = true;
+    const char *sw = getenv("TUNING_NATURAL_VELOCITY");
+    if (sw && (!*sw || !strcmp(sw, "0") || !strcasecmp(sw, "off") || !strcasecmp(sw, "no")))
+        return;
+    for (nv::Ev &e : S->notes) {
+        if (e.drum || (S->natural_until >= 0.0 && e.on >= S->natural_until))
+            continue;
+        const NoteClass *k = K[e.kidx()];
+        if (k && k->nat_vel > 0.0)
+            e.vel = nv_natural_vel(e.vel, k->nat_vel);
+    }
+}
 int nv_song_tcode(void *s, const NoteClass *K) { return ((nv::Song *)s)->tcode(K); }
 
 int nv_class_law_token(const NoteClass *K, char *out, int cap)

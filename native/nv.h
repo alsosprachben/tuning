@@ -1854,6 +1854,7 @@ typedef struct NoteClass {
     NV_OUT(double, ring_own, 16, );
     int indian;                     // tuning_family 'indian': the secondary tuning's table (FREQ_E)
     char ntuner[24];                // natural_tuner: its own temperament's tuner name ("" the rig's)
+    double nat_vel;                 // natural_velocity: its own range's curve (tonelib.natural_vel), 0 none
     // ...BY COINCIDENCE (sym_kind 3, a fixed set: sym_pitch the strings'
     // offsets from sym_tonic -- Sa's, under a raga -- sym_d each one's level,
     // 10^(dB/20)): sym_g the gain, sym_wmin the pluck's spread (Hz)
@@ -2292,6 +2293,14 @@ void nv_song_natural(void *s, int on, const char *rig, const char *names);
 /* ...only until T seconds: the file's first reset (GM System On, GM 2 System On, GS Reset), from which
    every part plays the render's tuner (blockrender.natural_for). T < 0: no reset, all the way */
 void nv_song_natural_until(void *s, double t);
+/* ...and their own DYNAMIC RANGE (NoteClass.nat_vel: tonelib.natural_vel) on the notes before that
+   reset, once (blockrender's note loop); TUNING_NATURAL_VELOCITY=0 leaves them */
+void nv_song_natural_vel(void *s, const struct NoteClass *const *K);
+static inline int nv_natural_vel(int v, double p)
+{
+    int r = (int)(127.0 * pow((v < 0 ? 0 : v) / 127.0, p) + 0.5);
+    return r < 1 ? 1 : r > 127 ? 127 : r;
+}
 /* A PIANO's OWN STRINGS as a chains octaves token (tunelib.chain_law_token:
    b<law>[x]=<numbers>, the class's B law and stretch_exact) into out, its
    length; 0 where the class is not a piano with a string law (kind 0, a

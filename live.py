@@ -3403,6 +3403,10 @@ class Patch:
         # measured +24.1 dB from velocity 30 to 120 on a patch whose own class
         # says velocity does nothing.
         self.touch_sensitive = drums or bool(getattr(pc, "touch_sensitive", True))
+        # ITS OWN DYNAMIC RANGE (tonelib.natural_vel: a piano's), a key's velocity through its
+        # curve at the press (_note_on) until a reset says the player is a file written for a
+        # module (Live.vel_standard)
+        self.natural_velocity = 0.0 if drums else float(getattr(pc, "natural_velocity", 0.0) or 0.0)
         # CC64: does this voice have anything for a pedal to lift? A struck or
         # plucked string rings and the felt is what stops it; a bowed or blown
         # one stops when the player does. Drums are one-shots and ignore
@@ -7056,6 +7060,8 @@ class Live:
                 and (self._drive(part) > 0.0 or self._efx_od(part) is not None))
 
     def _note_on(self, part, ch, note, vel, n0):
+        if part.patch.natural_velocity and not getattr(self, "vel_standard", False):
+            vel = T.natural_vel(vel, part.patch.natural_velocity)      # (its own range, until a reset)
         self.hvel[(ch, note)] = vel     # (a harmonium's touch: its pallet, its hammer)
         self._organ_sustain_cut(part, ch, note, n0)    # (a sustaining key struck again: let go now)
         if self._prolong_down(part, ch, note, n0):
@@ -9398,6 +9404,7 @@ class Live:
         """THE NATURAL TUNINGS BACK after a reset set them aside (natural_aside):
         every part's patch rebuilt, as set_eastern's."""
         self.natural_aside = False
+        self.vel_standard = False
         for part in self.parts:
             want = (part.program, part.drums,
                     self._tuner_for(part.program, part.drums, part.base_tuner, part.variation, part.own_tuner),
@@ -11763,6 +11770,7 @@ class Live:
         # for a module, every part in one tuning, so every part plays the rig's tuner (Ben
         # 2026-12-10: "Fall back to the rig's tuner on a reset") until natural_again()
         self.natural_aside = True
+        self.vel_standard = True                # (...and their own dynamic ranges: General MIDI's law)
         for part in self.parts:
             part.cab = part.pk = None           # (its cabinet and pickup the voice's own: a program change's)
             part.own_tuner = None

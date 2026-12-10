@@ -1485,6 +1485,7 @@ void nv_host::apply_setup(const sess::J &setup, bool at_start)
             }
             if (want != cur || natural_aside)       // (a session loaded: a reset's setting aside ends)
                 set_natural(want);
+            vel_nat_req.store(true);                // (...and General MIDI's velocity law with it)
         }
         // ...CONCERT PITCH (absent: each tuning's own A)
         {

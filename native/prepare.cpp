@@ -758,6 +758,7 @@ long long nv_prepare(void *song, const NoteClass *const *K, const NoteIn *tmpl, 
                      void **dm, int with_register)
 {
     nv_song_gliss(song, K);                 // the valved glisses walked (_prep_gliss), before the notes are counted
+    nv_song_natural_vel(song, K);           // ...and each instrument's own range
     if (nv_song_drones(song, K) < 0)        // ...and the drones (_DRONE_PC), after them
         return -3;
     long long nnote = 0, nsym = 0;

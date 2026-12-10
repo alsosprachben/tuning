@@ -7,7 +7,7 @@
   b  the trial (TUNING_PIANO_DYN): the strings sharing the hammer's phase, the
      blow's speed from the note's level, the register to the measured grand's;
      General MIDI's range
-  c  the trial at the measured pianos' range (TUNING_PIANO_DYNAMICS=0.5)
+  c  the trial at the pianos' own range (natural_velocity; b sets TUNING_NATURAL_VELOCITY=0)
 
 Each through the piano's chamber (render-space.sh's: sox reverb 60 20 100 100
 0 -6), to mp3. The excerpt is the file's first --secs seconds, its notes ended
@@ -54,8 +54,8 @@ def main(argv):
     os.makedirs(outdir, exist_ok=True)
     mid = os.path.join(outdir, name + ".mid")
     cut(src, mid, secs)
-    takes = (("a_as_it_stands", {}), ("b_trial_gm_range", {"TUNING_PIANO_DYN": "1"}),
-             ("c_trial_natural_range", {"TUNING_PIANO_DYN": "1", "TUNING_PIANO_DYNAMICS": "0.5"}))
+    takes = (("a_as_it_stands", {}), ("b_trial_gm_range", {"TUNING_PIANO_DYN": "1", "TUNING_NATURAL_VELOCITY": "0"}),
+             ("c_trial_natural_range", {"TUNING_PIANO_DYN": "1"}))
     for tag, env in takes:
         wav = os.path.join(outdir, "%s_%s.wav" % (name, tag))
         e = dict(os.environ)

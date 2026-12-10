@@ -1229,6 +1229,7 @@ J tuning_of(nv_host *h, bool lists, int row = -1)
     J o = sess::obj();
     o.o["natural"] = sess::boolean(nv_host_natural(h) != 0);
     o.o["natural_aside"] = sess::boolean(h->natural_aside);       // (set aside by a file's reset: the card says so)
+    o.o["vel_standard"] = sess::boolean(h->vel_standard_now.load());    // (...and the instruments' own dynamic ranges)
     if (row >= 0) {                             // THIS PART: its own choice, what it plays, its voice's own
         char own[128] = {}, plays[160] = {}, nat[64] = {};
         nv_host_part_tuning(h, row, own, sizeof own, plays, sizeof plays);

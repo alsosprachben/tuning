@@ -20,6 +20,14 @@ verbose = os.environ.get("TUNING_VERBOSE", "") not in ("", "0")
 hrtf = os.environ.get("TUNING_HRTF", "1") not in ("", "0")
 
 
+def natural_vel(v, p):
+    """A key's velocity on an instrument's own range (natural_velocity p): 127 (v/127)^p, a
+    whole velocity, never under 1. General MIDI's level law on it is (v/127)^(2p): the
+    measured pianos' range at 1.25 (Goebl & Bresin 2003: about 20 dB from velocity 40 to 100).
+    The engines' (channel.cpp nv_song_natural_vel, slab.cpp strike) are this."""
+    return max(1, min(127, int(127.0 * (max(int(v), 0) / 127.0) ** p + 0.5)))
+
+
 def stage_angle(p):
     """THE PAN LAW, AS HEARD: the angle (radians, + right) a pan p (-1..1, CC10
     (v - 64)/63) puts a source at. A MIDI file's pan is a level pan between
@@ -5876,7 +5884,10 @@ class GrandPianoProperties(InharmonicStringProperties):
         hammer_speed_lo = 0.24
         hammer_speed_power = 12.0412 / 8.3
         hammer_level_even = True
-        hammer_dynamics = float(__import__('os').environ.get('TUNING_PIANO_DYNAMICS', '0'))
+        # ITS OWN RANGE (natural_velocity, natural_vel): a key's velocity through a curve, the
+        # measured pianos' 20 dB from velocity 40 to 100 where General MIDI's law gives 16, until
+        # a file's reset says it was written for a module (Ben 2026-12-10)
+        natural_velocity = 1.25
         # ONE HAMMER, ONE INSTANT: the note's strings start at the hammer's phase together
         # (hammer_phase gave it to the first string alone, the others starting at zero: the
         # three summed to anything from +7 to -18 dB re one string, by key and by velocity)

@@ -1197,6 +1197,7 @@ int nv_play(void *song, const NoteClass *const *K, const NoteIn *tmpl, const dou
             long long *row0, int *bands, double *offs)
 {
     nv_song_gliss(song, K);                 // the valved glisses walked (_prep_gliss), once
+    nv_song_natural_vel(song, K);           // ...and each instrument's own range, once
     nv_song_sym_reset(song);                // (the strings' drivers: this play's)
     nv_song_play_mark(song);                // (its rows, Moogs and echoes: this play's, a retry's too)
     nv_refl_memo_reset();                   // (each _prepare its own _RNORM)

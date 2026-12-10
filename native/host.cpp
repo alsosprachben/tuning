@@ -3120,6 +3120,9 @@ void nv_host::render_block(long long n0, float *buf, bool step)
         nv_part_room_reap(part);
     }
     nv_part_take_reset(part);           // (its reset asked at its place, above)
+    if (vel_nat_req.exchange(false))
+        nv_part_vel_standard(part, 0);  // (the instruments' own ranges asked back)
+    vel_standard_now.store(nv_part_vel_standard_get(part) != 0);
     landed();
     if (step) {
         step_swaps += settle(reqs);     // (live's builder in step: for the next block)
@@ -5214,6 +5217,8 @@ void nv_host::set_natural(bool on)
         nat_req = on ? 1 : 0;
         nat_asked = on;
     }
+    if (on)
+        vel_nat_req.store(true);            // (...and the instruments' own dynamic ranges with them)
     bcv.notify_one();
 }
 
