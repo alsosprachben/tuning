@@ -180,7 +180,9 @@ def tour(nvx, out, layout, session, ps, keep_ppm):
     steps = ["wait 3000"]
     shots = []
     for name, want, cards in STATES:
-        steps += ['call {"call":"part_pick","row":0,"pick":%d}' % pick_for(ps, want), "wait 600"]
+        # (an organ is built before it plays, and its part's words change then: the Library's shot waits for it)
+        slow = cards[:1] == ["library"] and (want.get("pick") or (want.get("program") == 19 and want.get("variation", 0) >= 40))
+        steps += ['call {"call":"part_pick","row":0,"pick":%d}' % pick_for(ps, want), "wait %d" % (6000 if slow else 600)]
         for c in cards:
             x, y = tab_xy(layout, CARDS.index(c))
             ppm = os.path.join(d, "%s_%s.ppm" % (name, c))

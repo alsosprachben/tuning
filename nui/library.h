@@ -229,14 +229,15 @@ inline void lib_follow(App &a, const J *cur)
         return;
     const bool first = L.seen.compare(0, row.size(), row) != 0;
     L.seen = now;
-    if (!L.q.empty() || !(first || lib_banks()))
+    // (...and back from those grids, where the part was followed there: Favourites, All and a search stay)
+    const bool grid = L.fam == "mine" || L.fam == "drums" || L.fam == "mt32" || L.fam == "cm32p";
+    if (!L.q.empty() || !(first || lib_banks() || grid))
         return;
     const int v = (int)num(cur, "variation");
     if (flag(cur, "drums") || !str(cur, "organ").empty() || v == 126 || v == 127) {
-        if (first) {                                // (a kit, a module's own tone, the player's organ: its family's grid)
-            L.fam = !str(cur, "organ").empty() ? "mine" : flag(cur, "drums") ? "drums" : v == 127 ? "mt32" : "cm32p";
-            L.scroll = 0;
-        }
+        // (a kit, a module's own tone, the player's organ: its family's grid -- followed as a program is)
+        L.fam = !str(cur, "organ").empty() ? "mine" : flag(cur, "drums") ? "drums" : v == 127 ? "mt32" : "cm32p";
+        L.scroll = 0;
         return;
     }
     L.fam = std::to_string(((int)num(cur, "program") >> 3) & 15);
