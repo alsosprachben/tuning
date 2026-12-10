@@ -1,17 +1,15 @@
 #!/usr/bin/env python3
-"""Listening takes for the grand's dynamics: one MIDI excerpt, three renders.
+"""Listening takes for a piano's dynamic range: one MIDI excerpt, two renders.
 
     piano_dynamics_takes.py IN.mid OUTDIR [--secs=60] [--name=take]
 
-  a  the grand as it stands
-  b  the trial (TUNING_PIANO_DYN): the strings sharing the hammer's phase, the
-     blow's speed from the note's level, the register to the measured grand's;
-     General MIDI's range
-  c  the trial at the pianos' own range (natural_velocity; b sets TUNING_NATURAL_VELOCITY=0)
+  gm_range       General MIDI's velocity law (TUNING_NATURAL_VELOCITY=0), as after a reset
+  natural_range  the piano's own range (tonelib natural_velocity), as a file with no reset plays
 
 Each through the piano's chamber (render-space.sh's: sox reverb 60 20 100 100
 0 -6), to mp3. The excerpt is the file's first --secs seconds, its notes ended
-there. One render at a time, each under its own memory cap.
+there. One render at a time, each under its own memory cap. (2026-12-10: it rendered the
+three-way takes -- as it stood, the fix at each range -- that Ben chose the pianos' law by.)
 """
 import os
 import subprocess
@@ -54,8 +52,7 @@ def main(argv):
     os.makedirs(outdir, exist_ok=True)
     mid = os.path.join(outdir, name + ".mid")
     cut(src, mid, secs)
-    takes = (("a_as_it_stands", {}), ("b_trial_gm_range", {"TUNING_PIANO_DYN": "1", "TUNING_NATURAL_VELOCITY": "0"}),
-             ("c_trial_natural_range", {"TUNING_PIANO_DYN": "1"}))
+    takes = (("gm_range", {"TUNING_NATURAL_VELOCITY": "0"}), ("natural_range", {}))
     for tag, env in takes:
         wav = os.path.join(outdir, "%s_%s.wav" % (name, tag))
         e = dict(os.environ)

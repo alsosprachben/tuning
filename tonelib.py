@@ -5880,18 +5880,17 @@ class GrandPianoProperties(InharmonicStringProperties):
     hammer_p_hi = 3.795684
     hammer_speed_lo = 0.650309
     hammer_speed_hi = 5.0
-    if __import__('os').environ.get('TUNING_PIANO_DYN'):      # (the trial: see hammer_speed_power)
-        hammer_speed_lo = 0.24
-        hammer_speed_power = 12.0412 / 8.3
-        hammer_level_even = True
-        # ITS OWN RANGE (natural_velocity, natural_vel): a key's velocity through a curve, the
-        # measured pianos' 20 dB from velocity 40 to 100 where General MIDI's law gives 16, until
-        # a file's reset says it was written for a module (Ben 2026-12-10)
-        natural_velocity = 1.25
-        # ONE HAMMER, ONE INSTANT: the note's strings start at the hammer's phase together
-        # (hammer_phase gave it to the first string alone, the others starting at zero: the
-        # three summed to anything from +7 to -18 dB re one string, by key and by velocity)
-        unison_shares_phase = True
+    hammer_speed_lo = 0.24
+    hammer_speed_power = 12.0412 / 8.3
+    hammer_level_even = True
+    # ITS OWN RANGE (natural_velocity, natural_vel): a key's velocity through a curve, the
+    # measured pianos' 20 dB from velocity 40 to 100 where General MIDI's law gives 16, until
+    # a file's reset says it was written for a module (Ben 2026-12-10)
+    natural_velocity = 1.25
+    # ONE HAMMER, ONE INSTANT: the note's strings start at the hammer's phase together
+    # (hammer_phase gave it to the first string alone, the others starting at zero: the
+    # three summed to anything from +7 to -18 dB re one string, by key and by velocity)
+    unison_shares_phase = True
     hammer_alpha = 0.198714
     hammer_log_tau = -4.1929
     # THE WORN LAYER SHALLOW (Ben: "very quiet to the touch, and then suddenly
@@ -5915,13 +5914,11 @@ class GrandPianoProperties(InharmonicStringProperties):
     aftersound_level_2 = 0.3          # (with the unison's depth: the loud bass swelled back at 1.5 s)
     aftersound_level_3 = 0.11174
     aftersound_decay_ratio = 0.326029
-    hammer_level_points = ((27.5, -8.5), (41.2, -7.5), (55.0, -8.0), (82.4, -7.5), (110.0, -7.4), (164.8, -5.3), (220.0, -6.5), (261.6, -3.8), (329.6, -3.3), (440.0, -2.5), (659.3, -7.3), (880.0, -4.2), (1318.5, -0.1), (2093.0, 5.3))   # re-matched to GU's grand after the felt's brightness refit, C4 held by its own point: 0.20 dB
-    if __import__('os').environ.get('TUNING_PIANO_DYN'):
-        # THE REGISTER'S LEVEL TO A MEASURED GRAND'S (examples/piano_dynamics.py): each key's peak
-        # re C4 to the Boesendorfer SE290's as recorded (Goebl & Bresin 2003, Fig. 7, read by
-        # eye: C1 -6, G2 -1.75, C5 and G6 +4 dB, straight between in the key), in place of the
-        # key-by-key match to a sample set whose takes are uneven
-        hammer_level_points = ((32.7, -5.8), (49.0, -8.3), (65.4, -7.0), (98.0, -5.1), (130.8, -4.7), (196.0, -4.5), (261.6, -3.8), (392.0, -1.9), (523.3, -2.4), (784.0, -0.8), (1046.5, 0.4), (1568.0, 1.8), (2093.0, 4.3))
+    # THE REGISTER'S LEVEL TO A MEASURED GRAND'S (examples/piano_dynamics.py): each key's peak
+    # re C4 to the Boesendorfer SE290's as recorded (Goebl & Bresin 2003, Fig. 7, read by
+    # eye: C1 -6, G2 -1.75, C5 and G6 +4 dB, straight between in the key), in place of the
+    # key-by-key match to a sample set whose takes are uneven
+    hammer_level_points = ((32.7, -5.8), (49.0, -8.3), (65.4, -7.0), (98.0, -5.1), (130.8, -4.7), (196.0, -4.5), (261.6, -3.8), (392.0, -1.9), (523.3, -2.4), (784.0, -0.8), (1046.5, 0.4), (1568.0, 1.8), (2093.0, 4.3))
     # the knock 22 dB under the low-pass grand's (its fit under this hammer:
     # soft and hard blows each within ~1 dB of the takes' noise between harmonics)
     strike_noise_db = ((45, -50.2), (57, -46.7), (71, -40.0), (90, -40.8), (113, -34.2), (143, -36.1), (180, -46.0), (226, -47.4), (285, -48.6), (359, -34.1), (453, -36.9), (570, -35.6), (718, -36.3), (905, -35.5), (1140, -33.9), (1437, -41.3), (1810, -41.6), (2281, -46.6), (2874, -49.5), (3620, -51.7), (4561, -57.9), (5747, -61.8), (7241, -74.0), (9123, -77.5), (11494, -87.3))
@@ -6098,13 +6095,7 @@ class UprightPianoProperties(GrandPianoProperties):
     # (the grand's felt as it was before its 2026-11-28 refit -- this instrument keeps its own)
     hammer_p_lo = 2.464093
     hammer_p_hi = 2.991745
-    hammer_speed_lo = 0.869842
-    if __import__('os').environ.get('TUNING_PIANO_DYN'):      # (the trial: the grand's law here too)
-        hammer_speed_lo = 0.24
-    else:
-        hammer_speed_power = 0.0
-        hammer_level_even = False
-        hammer_dynamics = 0.0
+    hammer_speed_lo = 0.24
     # (the deep bass's partial scatter and boost were measured on the Steinway B: none here)
     bass_decay_boost = 0.0
     partial_decay_scatter_dbps = 0.0
@@ -6259,17 +6250,13 @@ class UprightPianoProperties(GrandPianoProperties):
     aftersound_decay_ratio = 0.2824
     # THE STRINGS' GROWTH WITH FORCE in the top (VSCO's fundamental grows
     # 31-40 dB from p to f there, ours 23): F5-C#7 within ~2 dB, C#6 left short
-    hammer_vel_power_points = ((440.0, 0.0), (698.5, 0.4), (880.0, 0.6), (1108.7, 1.1), (1396.9, 1.15), (1760.0, 1.0), (2217.5, 0.75), (2793.8, 0.0))
-    if __import__('os').environ.get('TUNING_PIANO_DYN'):      # (the trial: the level even over velocity, every register alike)
-        hammer_vel_power_points = ()
+    hammer_vel_power_points = ()     # (set aside 2026-12-10: fitted on top of the strings' phase fault and a player's cautious soft notes -- every register one law)
     # THE REGISTER'S LEVEL TO GENERALUSER GS'S UPRIGHT (K-weighted, each key
     # re its C4, velocities 64 and 100): within 0.85 dB; the old voicing's
     # 10 dB hole at A5-E6 and its bass 6-15 dB loud were VSCO's keys
-    hammer_level_points = ((27.5, -2.9), (41.2, -5.6), (55.0, -10.3), (82.4, -12.6), (110.0, -11.0), (164.8, -3.1), (220.0, 0.8), (329.6, -1.7), (440.0, -7.0), (659.3, -1.1), (880.0, 10.5), (1318.5, 11.4), (2093.0, -1.6))   # re-matched to GU's upright with the harder worn layer: 1.34 dB
-    if __import__('os').environ.get('TUNING_PIANO_DYN'):
-        # (the trial: its balance as it stood, smoothed over three keys -- examples/piano_dynamics.py --
-        #  under the shared phase and the even level)
-        hammer_level_points = ((32.7, -0.1), (49.0, -4.3), (65.4, -9.4), (98.0, -8.1), (130.8, -6.9), (196.0, -0.6), (261.6, -0.3), (392.0, -3.7), (523.3, -1.5), (784.0, 8.0), (1046.5, 12.6), (1568.0, 8.6), (2093.0, 1.9))
+    # (its balance as it stood before the strings shared the hammer's phase, smoothed over three keys -- examples/piano_dynamics.py --
+    #  under the shared phase and the even level)
+    hammer_level_points = ((32.7, -0.1), (49.0, -4.3), (65.4, -9.4), (98.0, -8.1), (130.8, -6.9), (196.0, -0.6), (261.6, -0.3), (392.0, -3.7), (523.3, -1.5), (784.0, 8.0), (1046.5, 12.6), (1568.0, 8.6), (2093.0, 1.9))
     # THE CASE RINGS (Ben: "the noise needs drum modes of the cabinet"): on
     # every treble take the same peaks under the fundamental, where no
     # partial lives -- 143 to 955 Hz, ringing 70-150 dB/s, as loud as a soft
@@ -6359,9 +6346,7 @@ class BrightPianoProperties(GrandPianoProperties):
     hammer_logk_slope = 0.649378
     hammer_p_lo = 2.285824
     hammer_p_hi = 2.981369
-    hammer_speed_lo = 0.802307
-    if __import__('os').environ.get('TUNING_PIANO_DYN'):
-        hammer_speed_lo = 0.24
+    hammer_speed_lo = 0.24
     tonal_dampening = 0.1
     hammer_alpha = 0.260472
     strike_depth = 1.0
@@ -6746,13 +6731,7 @@ class ElectricGrandProperties(GrandPianoProperties):
     hammer_logk_slope = 0.296898
     hammer_p_lo = 1.307895
     hammer_p_hi = 1.881986
-    hammer_speed_lo = 0.359173   # the softest blow slower: soft middle notes 7-11 dB bright at 0.6
-    if __import__('os').environ.get('TUNING_PIANO_DYN'):      # (the trial: the grand's law here too)
-        hammer_speed_lo = 0.24
-    else:
-        hammer_speed_power = 0.0
-        hammer_level_even = False
-        hammer_dynamics = 0.0
+    hammer_speed_lo = 0.24
     tonal_dampening = 1.446256
     # THE NODES: a hard narrow hammer's notch does not fill with force
     strike_depth = 0.539108
@@ -6771,9 +6750,7 @@ class ElectricGrandProperties(GrandPianoProperties):
     # THE STRINGS' GROWTH WITH FORCE TO GENERALUSER GS'S CP-80 (velocity 40 ->
     # 120, within ~1.5 dB C2-B7): the old low-pass law, kept as the loudness
     # reference, filtered soft top notes away -- B7 grew 64 dB, GU's 28
-    hammer_vel_power_points = ((65.4, -0.99), (130.8, -0.53), (261.6, -0.27), (523.2, -0.85), (830.6, -1.29), (1108.7, -1.27), (1568.0, -0.78), (2217.5, -2.06), (2960.0, -2.83), (3951.1, -3.78))
-    if __import__('os').environ.get('TUNING_PIANO_DYN'):      # (the trial: the level even over velocity, every register alike)
-        hammer_vel_power_points = ()
+    hammer_vel_power_points = ()     # (set aside 2026-12-10: fitted on top of the strings' phase fault and a player's cautious soft notes -- every register one law)
     # THE KNOCK LEVELLED IN THE TREBLE (the top notes' strike spike 23-29 dB over
     # their tone, the takes' 10-18): its register in points, not the octave law
     strike_noise_register_db = ((27.5, -15.5), (440.0, 0.0), (659.0, 1.0), (830.0, -2.0), (1568.0, -5.0), (2217.0, -10.0), (2960.0, -12.0), (3951.0, -17.0))
@@ -6786,11 +6763,9 @@ class ElectricGrandProperties(GrandPianoProperties):
     register_knock_tilt = 1.0
     # THE REGISTER'S LEVEL TO GENERALUSER GS'S CP-80 (K-weighted, each key re its C4,
     # velocities 64 and 100): within 0.62 dB
-    hammer_level_points = ((27.5, -16.7), (41.2, -12.3), (55.0, -9.2), (82.4, -4.9), (110.0, -8.7), (164.8, -5.9), (220.0, -2.0), (329.6, 0.2), (440.0, 0.2), (659.3, 1.3), (880.0, 1.6), (1318.5, 5.4), (2093.0, 4.0))
-    if __import__('os').environ.get('TUNING_PIANO_DYN'):
-        # (the trial: its balance as it stood, smoothed over three keys -- examples/piano_dynamics.py --
-        #  under the shared phase and the even level)
-        hammer_level_points = ((32.7, -10.4), (49.0, -7.5), (65.4, -4.2), (98.0, -6.2), (130.8, -5.0), (196.0, -4.0), (261.6, -1.1), (392.0, 0.1), (523.3, 1.3), (784.0, 3.8), (1046.5, 4.3), (1568.0, 6.1), (2093.0, 7.8))
+    # (its balance as it stood before the strings shared the hammer's phase, smoothed over three keys -- examples/piano_dynamics.py --
+    #  under the shared phase and the even level)
+    hammer_level_points = ((32.7, -10.4), (49.0, -7.5), (65.4, -4.2), (98.0, -6.2), (130.8, -5.0), (196.0, -4.0), (261.6, -1.1), (392.0, 0.1), (523.3, 1.3), (784.0, 3.8), (1046.5, 4.3), (1568.0, 6.1), (2093.0, 7.8))
 
     # (the grand's afternoon voicing is the grand's: this voice keeps its own)
     lid_db = 0.0
