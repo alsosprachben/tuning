@@ -15742,7 +15742,8 @@ for _k, _v in church_pull("major principal 8", "major octave 4", "octave quint 2
 class VoicedPipeProperties(ChurchOrganProperties):
     """19.43, "Voiced Pipe" (a tone of our own map): ONE PIPE across the keyboard -- Audsley's
     Grand Principal 8 alone on its chest (his First Organ's great open metal). Its VOICE card is
-    the voicer's bench: the pipe's SCALE, MOUTH, CUT-UP and WINDWAY and the chest's PRESSURE, each
+    the voicer's bench: the pipe's SCALE, MOUTH and WINDWAY (not its cut-up or the chest's pressure:
+    on the carried jet those moved its level alone, hostsession.cpp's BENCH_KNOB), each
     turn the pipe simulated again (the device's: native/userorgan.cpp's nv_uorgan_rank_voice; no
     stops to draw, no divisions). Made as GS 16.29 (2026-12-09), which is a synth's organ fitted
     to this pipe instead (sc88_synth); the pipe itself kept here."""
