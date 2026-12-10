@@ -149,6 +149,8 @@ def child(nvx, case):
         cnt = d.nv_host_global_count()
         check("the globals counted", cnt == 15, "%d" % cnt)
         d.nv_host_set_global(h, 3, 12.0)
+        # (ONE TEMPO: a metronome turned on takes the sequencer's, 120; a tempo set on it then changes both)
+        d.nv_host_set_global(h, 10, 96.0)
         d.nv_host_set_global(h, 10, 96.0)
         d.nv_host_set_global(h, 14, 50.0)
         run(40)

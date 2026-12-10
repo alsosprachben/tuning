@@ -2967,6 +2967,13 @@ void nv_midi_pw(void *p, int i, int *iv, double *t)
 void nv_midi_song(void *p, void *song, const double *trim)
 {
     const nv::Parsed *P = (nv::Parsed *)p;
+    {                                           // (the first reset: the natural tunings' end, nv_song_natural_until)
+        double t0 = -1.0;
+        for (const nv::PitchEv &e : P->pitch)
+            if (e.kind == 9 && (t0 < 0.0 || e.t < t0))
+                t0 = e.t;
+        nv_song_natural_until(song, t0);
+    }
     for (const nv::CCEv &e : P->ccs)
         nv_song_cc(song, e.ch, e.t, e.cc, e.v);
     for (const nv::Note &n : P->notes) {

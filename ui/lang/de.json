@@ -694,6 +694,7 @@
  "none of its own: the rig's": "keine eigene: die des Rigs",
  "{0}, while natural tunings are on": "{0}, solange eigene Stimmungen an sind",
  "each instrument in its own tuning": "jedes Instrument in seiner eigenen Stimmung",
+ "set aside by a reset in the file: choose to bring back": "durch einen Reset in der Datei ausgesetzt: wählen, um sie zurückzuholen",
  "every voice in the rig's tuning": "jede Stimme in der Stimmung des Rigs",
  "this part plays {0}": "dieser Part spielt {0}",
  "PICK": "ANSCHLAGSPUNKT",

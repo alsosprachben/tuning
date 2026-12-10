@@ -30,6 +30,7 @@ import sys
 import time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+SELFTEST_SLICES = 12
 ROOT = os.path.dirname(os.path.dirname(HERE))
 MIDI = os.path.join(HERE, "midi")
 
@@ -326,12 +327,30 @@ def main(argv):
         if playing():
             print("playing: stopped before the selftest")
             return 3
-        log = os.path.join(logs, "selftest.log")
-        cmd = capped([sys.executable, os.path.join(ROOT, "live.py"), "--selftest"], cap, {})
-        rc = run_limited(cmd, 7200, cwd=ROOT, env=env0, stdout=open(log, "w"),
-                         stderr=subprocess.STDOUT).returncode
-        txt = open(log).read()
-        record("selftest", rc, "%d ok, %d FAIL" % (txt.count(" ok"), txt.count(" FAIL")))
+        # IN SLICES, a process each (live.py --selftest-slice=K/N): one process for all of it outgrew
+        # the cap and every check after the kill went unrun (2026-11-25, 2026-12-10). A slice
+        # killed is that slice's alone; each is kept as it comes, a rerun takes up the rest
+        n = SELFTEST_SLICES
+        for k in range(1, n + 1):
+            name = "selftest_%02d" % k
+            if name in done:
+                rc, last = done[name]
+                print("%s (exit %d): %s  [earlier]" % (name, rc, last))
+                fails += rc != 0
+                continue
+            if playing():
+                print("playing: stopped before the selftest's slice %d" % k)
+                return 3
+            log = os.path.join(logs, name + ".log")
+            cmd = capped([sys.executable, os.path.join(ROOT, "live.py"), "--selftest-slice=%d/%d" % (k, n)], cap, {})
+            t0 = time.time()
+            rc = run_limited(cmd, 3600, cwd=ROOT, env=env0, stdout=open(log, "w"),
+                             stderr=subprocess.STDOUT).returncode
+            txt = open(log).read()
+            fails += rc != 0
+            record(name, rc, "%d ok, %d FAIL%s  (%.0f s)" % (
+                len(re.findall(r" ok(?:\s|$)", txt)), txt.count(" FAIL"),
+                "" if "selftest done" in txt or "all passed" in txt.splitlines()[-1:] else ", not finished", time.time() - t0))
     print("%d failed" % fails)
     return 1 if fails else 0
 

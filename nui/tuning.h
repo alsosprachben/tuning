@@ -761,6 +761,7 @@ inline void draw_tuning(App &a)
     const J *pt = T.t.get("part");
     const std::string p_own = str(pt, "own"), p_plays = str(pt, "plays"), p_nat = str(pt, "natural");
     const bool natural = num(&T.t, "natural", 1) != 0;
+    const bool aside = num(&T.t, "natural_aside", 0) != 0;      // (a file's reset: every part in the rig's tuning)
     const std::string info = T.scope ? TF("this part plays {0}", {tuner_words(p_plays.empty() ? now : p_plays, "").first})
                            : building ? TF("building the patches in {0}\xe2\x80\xa6", {tuner_words(tuner, "").first})
                                       : TF("playing {0}", {tuner_words(now, "").first});
@@ -789,10 +790,11 @@ inline void draw_tuning(App &a)
     mine.push_back({"@this", std::string(nui::T("This part")) + "\t" + (pname.empty() ? std::string() : pname)});
     mine.push_back({"@inst", std::string(nui::T("As the instrument")) + "\t" +
                                  (p_nat.empty() ? std::string(nui::T("none of its own: the rig's"))
-                                  : !natural ? TF("{0}, while natural tunings are on", {tuner_words(p_nat, "").first})
+                                  : !natural || aside ? TF("{0}, while natural tunings are on", {tuner_words(p_nat, "").first})
                                              : tuner_words(p_nat, "").first)});
     mine.push_back({"@rig", std::string(nui::T("The rig's")) + "\t" + tuner_words(now, "").first});
-    mine.push_back({"@nat1", std::string(nui::T("On")) + "\t" + nui::T("each instrument in its own tuning")});
+    mine.push_back({"@nat1", std::string(nui::T("On")) + "\t" + (aside ? nui::T("set aside by a reset in the file: choose to bring back")
+                                                                        : nui::T("each instrument in its own tuning"))});
     mine.push_back({"@nat0", std::string(nui::T("Off")) + "\t" + nui::T("every voice in the rig's tuning")});
     // CONCERT PITCH: A4 for every tuning (the parts' own follow the rig's A), or each its own
     static const std::vector<std::pair<int, const char *>> PITCHES = {
@@ -913,7 +915,7 @@ inline void draw_tuning(App &a)
             cur = isv ? chains_parts(T.scope ? (p_own.empty() ? p_plays : p_own) : tuner, &ccs) && chain_variant_of(ccs) == atoi(k.c_str() + 3)
                 : k.rfind("@cp", 0) == 0 ? std::fabs(pitch - atof(k.c_str() + 3)) < 0.005
                 : k == "@every" ? !T.scope : k == "@this" ? T.scope != 0 : k == "@inst" ? p_own.empty()
-                : k == "@rig" ? p_own == "rig" : k == "@nat1" ? natural : !natural;
+                : k == "@rig" ? p_own == "rig" : k == "@nat1" ? natural && !aside : !natural;
             pend = false;
         } else if (T.scope) {
             cur = k == p_own;

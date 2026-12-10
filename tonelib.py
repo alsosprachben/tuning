@@ -4921,6 +4921,12 @@ class ClavinetProperties(InharmonicStringProperties):
 
 
 class GrandPianoProperties(InharmonicStringProperties):
+    # ITS OWN TUNING (the rule: live.tuner_for, blockrender.natural_for): the Clavitone variant
+    # Romantic Meantone on the piano's octaves (chains/mean/piano@c, the old hybridmeanpiano) --
+    # the grand, the upright, the bright and the honky-tonk under it, and what is made of them
+    # (Ben 2026-12-10: "The acoustic pianos, 0, 1, 3, and derivatives"). The Pleyel keeps its
+    # own; the electric grand (program 2) is put back to the rig's.
+    natural_tuner = "hybridmeanpiano"
     wheel_vibrato = False       # a hammer: no vibrato after the attack (Synth.wheel_vibrato)
     # CC71-78: a struck string: how long it rings, and how the damper lands;
     # nothing to brighten, no onset to slow.
@@ -6442,6 +6448,7 @@ class ElectricGrandProperties(GrandPianoProperties):
     fundamental 12 dB over ours and its 800 Hz 11 dB under. Its levels and
     velocity law since, GeneralUser GS's (0f4a6ac). Ben: works great.
     """
+    natural_tuner = None            # (program 2: not one of the acoustic pianos' -- the rig's tuner)
     # (the grand's felt as it was before its 2026-11-28 refit -- this instrument keeps its own)
     hammer_core_logk = 16.29327
     hammer_logk_curve = 0.050099
@@ -9972,8 +9979,10 @@ class ReedOrganFreeProperties(FreeReedProperties):
     # blanket "registerable answers nothing" rule is the pipe organ's.
     answers_sound_controls = True
     stop_word_ccs = (43, 44, 45, 46)   # (CC46 from bit 21: the Prolongement)
-    # Registers 1 in both halves: the plain 8-foot, what GM 20 has always been.
-    default_stops = (1 << 0) | (1 << 4)
+    # Registers 1 in both halves: the plain 8-foot, what GM 20 has always been --
+    # with the Percussion drawn (bit 10: the hammer on register 1's reeds, their
+    # quicker start; Ben 2026-12-10: "should have Percussion be a default stop").
+    default_stops = (1 << 0) | (1 << 4) | (1 << 10)
     # ITS SPEECH, simulated (examples/harmonium_bake.py): the tongue's rise
     # 10-90 % in cycles of the note, h4's lag -- the real harmonium's speech
     # (donyaquick's, median 140 ms), not the 3 cycles it inherited

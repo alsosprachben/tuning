@@ -2284,6 +2284,9 @@ void nv_song_note_table(void *s, long long ch, double t, int indian, double *out
    for the calls above that take `indian` (0 the channel's, 1 the Eastern, 2+
    a natural tuning's) */
 void nv_song_natural(void *s, int on, const char *rig, const char *names);
+/* ...only until T seconds: the file's first reset (GM System On, GM 2 System On, GS Reset), from which
+   every part plays the render's tuner (blockrender.natural_for). T < 0: no reset, all the way */
+void nv_song_natural_until(void *s, double t);
 /* A PIANO's OWN STRINGS as a chains octaves token (tunelib.chain_law_token:
    b<law>[x]=<numbers>, the class's B law and stretch_exact) into out, its
    length; 0 where the class is not a piano with a string law (kind 0, a

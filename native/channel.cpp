@@ -1928,6 +1928,9 @@ struct Song {
     // note's table is a lookup: its class's code (tcode) 0 the channel's, 1
     // the Eastern (an 'indian' class), 2 + i natural table i
     bool natural_on = false;
+    // ...UNTIL THE FILE's FIRST RESET (blockrender.natural_for's _RIG[4]; < 0: none): from it on
+    // every part plays the render's tuner -- nv_song_natural_until, nv_midi_song
+    double natural_until = -1.0;
     std::map<std::string, int> nat_ix;
     std::vector<std::vector<double>> nat;
     int tcode(const NoteClass *K) const
@@ -1970,6 +1973,8 @@ struct Song {
         }
         if (!own)
             return tab;
+        if ((size_t)(code - 2) < nat.size() && natural_until >= 0.0 && t >= natural_until)
+            return tab;                             // (a reset before it: the render's tuner)
         return (size_t)(code - 2) < nat.size() ? nat[(size_t)(code - 2)] : own_tab[(size_t)(code - 2) - nat.size()];
     }
 
@@ -4457,6 +4462,7 @@ int nv::Song::own_code(const NoteClass *K) const
     return 2 + (int)nat.size() + own_n++;
 }
 
+void nv_song_natural_until(void *s, double t) { ((nv::Song *)s)->natural_until = t; }
 int nv_song_tcode(void *s, const NoteClass *K) { return ((nv::Song *)s)->tcode(K); }
 
 int nv_class_law_token(const NoteClass *K, char *out, int cap)

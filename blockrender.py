@@ -513,7 +513,8 @@ def tuning_table(name):
 # the command line, or TUNING_NATURAL=0, plays every class in the render's.
 NATURAL = os.environ.get('TUNING_NATURAL', '1').lower() not in ('0', 'off', 'no', '')
 _NATURAL_TABLES = {}        # natural_spec -> its table
-_RIG = [None, None, None, set()]   # the render's table, tuner name, natural switch, gm2's first tables' ids (_prepare)
+_RIG = [None, None, None, set(), None]   # the render's table, tuner name, natural switch, gm2's first tables' ids (_prepare),
+#                                          the file's first reset (s; None: none) -- natural_for
 
 
 _OWN_RE = re.compile(r'^(chains/[^/@:~]+)/own(?=[/@:~]|$)', re.I)
@@ -567,11 +568,19 @@ def natural_table(pc, rig, rig_name=None, on=None):
     return t
 
 
-def natural_for(pc, tab):
-    """natural_table for a note whose channel table is tab: only where tab is
+def natural_for(pc, tab, t=None):
+    """natural_table for a note at T whose channel table is tab: only where tab is
     the render's own, or gm2's store as it starts (a channel the file has not
-    retuned: its timeline's first table, _RIG[3])."""
+    retuned: its timeline's first table, _RIG[3]).
+
+    AND ONLY UNTIL THE FILE's FIRST RESET (GM System On, GM 2 System On, GS Reset: _RIG[4]).
+    A reset says the file was written for a module, every part in one tuning: from it on the
+    instruments' own tunings stand aside and every part plays the render's tuner (Ben
+    2026-12-10: "Fall back to the rig's tuner on a reset"). A file with none, and a
+    keyboard, keep them."""
     if tab is None or not (tab is _RIG[0] or id(tab) in _RIG[3]):
+        return None
+    if _RIG[4] is not None and t is not None and t >= _RIG[4]:
         return None
     return natural_table(pc, _RIG[0], _RIG[1], _RIG[2])
 
@@ -599,6 +608,8 @@ def natural_song(song):
     import native as _NVN
     _NVN.lib().nv_song_natural(song.p, 1 if _on else 0, str(_RIG[1] or '').encode(),
                               "\n".join(natural_names()).encode())
+    _NVN.lib().nv_song_natural_until.argtypes = [__import__('ctypes').c_void_p, __import__('ctypes').c_double]
+    _NVN.lib().nv_song_natural_until(song.p, -1.0 if _RIG[4] is None else float(_RIG[4]))
 
 
 def _lyric_vowels(path, language=None):
@@ -5997,7 +6008,7 @@ def _note_class_and_pitch(nt, FREQ, FREQ_E, _BTUN, _DRONE_PC, _F, _MEEND_AT, _MP
         if FREQ_E is not None and getattr(nt.pc, 'tuning_family', None) == 'indian':
             nt.freq = FREQ_E         # the secondary tuning: see FREQ_E above
         else:
-            nt.freq = natural_for(nt.pc, nt.freq) or nt.freq     # its natural tuning (NATURAL)
+            nt.freq = natural_for(nt.pc, nt.freq, nt.on) or nt.freq     # its natural tuning (NATURAL), until a reset
         # MIDI 2.0 PER-NOTE PITCH is absolute and outranks the tuner, MTS
         # and the channel's scale/octave table (M2-104 7.4.15); static bend
         # and channel tuning still offset it, below. See _PN_AT.
@@ -8764,6 +8775,7 @@ def _prepare(path, tuner='hybrid440', sink=None, natural=None):
 
     _MTS_TL = _prep_gm2_store(_sys, gmon, notes, rpns, tuner)
     _RIG[3] = {id(_tl[0][1]) for _tl in _MTS_TL.values() if _tl}      # (natural_for: a channel not retuned)
+    _RIG[4] = min((_t for _t, _q in gmon), default=None)             # (...and the file's first reset: none after it)
 
     # Read by helpers made below and filled by the note loop: bound here so a
     # pass that makes a helper can hand it the object.

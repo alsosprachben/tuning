@@ -2184,6 +2184,10 @@ int nv_host::open(int argc, char **argv)
     reset_asked = [&]() {
         if (!E.has_prog)
             return;
+        // (the instruments' own tunings stand aside from here: every part built again, in the rig's)
+        const bool aside = natural_on && !natural_aside && !aside_req.load();
+        if (aside)
+            aside_req.store(true);
         for (size_t i = 0; i < pats.size(); i++) {
             if (pats[i].gone)
                 continue;
@@ -2193,7 +2197,7 @@ int nv_host::open(int argc, char **argv)
                 pats[i].vmask = pats[i].vid = 0;
                 pats[i].own.clear();
             }
-            if (!pats[i].is(0, pats[i].drums, 0))
+            if (aside || !pats[i].is(0, pats[i].drums, 0))
                 ask(i, 0, pats[i].drums, 0);
         }
     };
@@ -2208,6 +2212,19 @@ int nv_host::open(int argc, char **argv)
     // coalescing): built and swapped in. Its count of swaps
     settle = [&](std::vector<Req> &rq) {
         int n = 0;
+        if (aside_req.exchange(false) && natural_on) {     // (a reset's: the patches built in their own tunings let go)
+            natural_on = false;
+            natural_aside = true;
+            std::vector<void *> old_;
+            {
+                std::lock_guard<std::mutex> lk(cmu);
+                for (auto &kv : caches)
+                    old_.push_back(kv.second);
+                caches.clear();
+                cache_used.clear();
+            }
+            retire(old_);
+        }
         for (size_t q = 0; q < rq.size(); q++) {
             bool later = false;
             for (size_t r = q + 1; r < rq.size() && !later; r++)
@@ -2579,6 +2596,7 @@ int nv_host::open(int argc, char **argv)
         if (on == natural_on)
             return false;
         natural_on = on;
+        natural_aside = false;
         std::vector<void *> old_;
         {
             std::lock_guard<std::mutex> lk(cmu);

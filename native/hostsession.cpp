@@ -1483,7 +1483,7 @@ void nv_host::apply_setup(const sess::J &setup, bool at_start)
                 std::lock_guard<std::mutex> lk(bmu);
                 cur = nat_asked;
             }
-            if (want != cur)
+            if (want != cur || natural_aside)       // (a session loaded: a reset's setting aside ends)
                 set_natural(want);
         }
         // ...CONCERT PITCH (absent: each tuning's own A)

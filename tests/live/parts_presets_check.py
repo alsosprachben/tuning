@@ -37,7 +37,8 @@ class Part(ctypes.Structure):
     _fields_ = [("row", ctypes.c_int), ("program", ctypes.c_int), ("variation", ctypes.c_int),
                 ("drums", ctypes.c_int), ("channel", ctypes.c_int), ("lo", ctypes.c_int), ("hi", ctypes.c_int),
                 ("transpose", ctypes.c_int), ("level_db", ctypes.c_double), ("muted", ctypes.c_int),
-                ("solo", ctypes.c_int), ("touch_fixed", ctypes.c_int), ("name", ctypes.c_char * 64)]
+                ("solo", ctypes.c_int), ("touch_fixed", ctypes.c_int), ("name", ctypes.c_char * 64),
+                ("joined", ctypes.c_int), ("keyboard", ctypes.c_int)]      # (host.h: keyboard parts, 1cfeefd)
 
 
 class Patch(ctypes.Structure):

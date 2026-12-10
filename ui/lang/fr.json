@@ -694,6 +694,7 @@
  "none of its own: the rig's": "aucun propre : celui du rig",
  "{0}, while natural tunings are on": "{0}, tant que les accords propres sont actifs",
  "each instrument in its own tuning": "chaque instrument dans son propre accord",
+ "set aside by a reset in the file: choose to bring back": "mis de côté par une réinitialisation du fichier : choisir pour rétablir",
  "every voice in the rig's tuning": "chaque voix dans l'accord du rig",
  "this part plays {0}": "cette partie joue {0}",
  "PICK": "MÉDIATOR",

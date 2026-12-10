@@ -4279,7 +4279,7 @@ _PART_IDS = itertools.count(1)
 NATURAL_TUNINGS = [True]
 
 
-def tuner_for(program, drums, tuner, eastern, variation=0, own=None):
+def tuner_for(program, drums, tuner, eastern, variation=0, own=None, natural=True):
     """The tuner a part plays. OWN, the part's own choice, first ("rig": the
     rig's TUNER); else, where the rig has a secondary (Eastern) tuning
     (ragas.py) and the part's voice is an Indian instrument (tonelib
@@ -4287,7 +4287,8 @@ def tuner_for(program, drums, tuner, eastern, variation=0, own=None):
     renderer's eastern= places it; else the voice's NATURAL TUNING (tonelib
     natural_tuner: blockrender.natural_spec, at TUNER's A); else TUNER. A
     drum set plays TUNER; a rig tuner that is a raga's keeps its Indian
-    instruments in it."""
+    instruments in it. NATURAL False: the natural tunings set aside (a reset's:
+    Live.natural_aside)."""
     if own:
         return tuner if own == "rig" else own
     if drums:
@@ -4296,7 +4297,7 @@ def tuner_for(program, drums, tuner, eastern, variation=0, own=None):
     if not eastern or str(tuner).lower().startswith("raga:") or getattr(pc, "tuning_family", None) != "indian":
         if str(tuner).lower().startswith("raga:") and getattr(pc, "tuning_family", None) == "indian":
             return tuner
-        return B.natural_spec(pc, B.tuning_table(tuner), tuner, on=NATURAL_TUNINGS[0]) or tuner
+        return B.natural_spec(pc, B.tuning_table(tuner), tuner, on=NATURAL_TUNINGS[0] and natural) or tuner
     import ragas
     _sys, _raga, _key, _hz = ragas.parse(eastern)
     if _hz is not None:
@@ -9365,7 +9366,20 @@ class Live:
 
     def _tuner_for(self, program, drums, tuner, variation=0, own=None):
         """The tuner a part with this program plays (tuner_for)."""
-        return tuner_for(program, drums, tuner, self.eastern, variation, own)
+        return tuner_for(program, drums, tuner, self.eastern, variation, own,
+                         natural=not getattr(self, "natural_aside", False))
+
+    def natural_again(self):
+        """THE NATURAL TUNINGS BACK after a reset set them aside (natural_aside):
+        every part's patch rebuilt, as set_eastern's."""
+        self.natural_aside = False
+        for part in self.parts:
+            want = (part.program, part.drums,
+                    self._tuner_for(part.program, part.drums, part.base_tuner, part.variation, part.own_tuner),
+                    part.variation)
+            self._ask_patch(part, want)
+        if self.patch_reqs:
+            self.patch_go.set()
 
     def set_part_tuner(self, part, own):
         """A PART'S OWN TUNING (None: its instrument's natural one, "rig": the
@@ -11720,6 +11734,10 @@ class Live:
         _GSX.apply(self.efx, ('reset',), self.efx_parts)
         self._efx_event(n0, ('reset',))
         self.efx_rev += 1
+        # THE INSTRUMENTS' OWN TUNINGS STAND ASIDE from here: a reset says the file was written
+        # for a module, every part in one tuning, so every part plays the rig's tuner (Ben
+        # 2026-12-10: "Fall back to the rig's tuner on a reset") until natural_again()
+        self.natural_aside = True
         for part in self.parts:
             part.cab = part.pk = None           # (its cabinet and pickup the voice's own: a program change's)
             part.own_tuner = None
@@ -15668,12 +15686,212 @@ def selftest_gs(check):
           % (_rep, _hl, _q))
 
 
-def selftest(only=""):
+def _selftest_cuts(n):
+    """THE SELFTEST IN SLICES (live.py --selftest-slice=K/N): _selftest is one long function, its
+    checks one after another, and one process running them all outgrew the memory it is given
+    (killed at 3.5 GB, 2026-11-25 and 2026-12-10: every check after the kill unrun). A slice is a
+    process of its own: it runs what every check needs (the function's opening, its imports,
+    its helpers, its plain constants) and only its own share of the rest.
+
+    Where it may be cut is read from the function itself: between two of its statements when
+    nothing a check made before the cut is read after it. Returns (the function's statements,
+    which are run by every slice, the n + 1 cut positions) -- the cuts as near even in checks
+    as the places allow."""
+    import ast, inspect, textwrap
+    src, line0 = inspect.getsourcelines(_selftest)
+    fn = ast.parse(textwrap.dedent("".join(src))).body[0]
+    ast.increment_lineno(fn, line0 - 1)
+    body = fn.body
+
+    def names(node):
+        ld, st = set(), set()
+        for x in ast.walk(node):
+            if isinstance(x, ast.Name):
+                (ld if isinstance(x.ctx, ast.Load) else st).add(x.id)
+            elif isinstance(x, (ast.FunctionDef, ast.ClassDef)):
+                st.add(x.name)
+            elif isinstance(x, ast.alias):
+                st.add((x.asname or x.name).split(".")[0])
+            elif isinstance(x, ast.ExceptHandler) and x.name:
+                st.add(x.name)
+        return ld, st
+
+    def shared(st):
+        # run by every slice: definitions, imports, constants -- and a return (the function's end)
+        if isinstance(st, (ast.FunctionDef, ast.ClassDef, ast.Import, ast.ImportFrom, ast.Nonlocal,
+                           ast.Global, ast.Pass, ast.Return)):
+            return True
+        if isinstance(st, ast.Expr) and isinstance(st.value, ast.Constant):
+            return True
+        if isinstance(st, ast.Assign):
+            return not any(isinstance(x, (ast.Call, ast.ListComp, ast.DictComp, ast.SetComp, ast.GeneratorExp,
+                                          ast.Subscript, ast.Attribute)) for x in ast.walk(st.value))
+        return False
+
+    every = [shared(st) for st in body]
+    pre = next(i for i, st in enumerate(body) if isinstance(st, ast.FunctionDef) and st.name == "check")
+    while not (isinstance(body[pre + 1], ast.If) and any(isinstance(x, ast.Return) for x in ast.walk(body[pre + 1]))):
+        pre += 1                                    # (...through `--selftest=gs`'s early way out)
+    pre += 1
+    for i in range(pre + 1):
+        every[i] = True
+    info = [names(st) for st in body]
+    own = set().union(*[st for (_, st), e in zip(info, every) if not e]) \
+        - set().union(*[st for (_, st), e in zip(info, every) if e])
+
+    def free(f):
+        # what a helper reads of the function's: read wherever the helper is named
+        ld, st = names(f)
+        nl = {n for x in ast.walk(f) if isinstance(x, ast.Nonlocal) for n in x.names}
+        args = {a.arg for x in ast.walk(f) if isinstance(x, ast.arguments)
+                for a in x.args + x.kwonlyargs + ([x.vararg] if x.vararg else []) + ([x.kwarg] if x.kwarg else [])}
+        return (ld - (st - nl) - args) | nl
+
+    defs = {}                                       # (a helper's name is used again: the one in force at a place)
+    for i, st in enumerate(body):
+        if isinstance(st, ast.FunctionDef):
+            defs.setdefault(st.name, []).append((i, free(st)))
+
+    for i, st in enumerate(body):                   # (...or made something else again)
+        if not isinstance(st, ast.FunctionDef):
+            for nm in info[i][1] & set(defs):
+                defs[nm].append((i, set()))
+    for nm in defs:
+        defs[nm].sort(key=lambda e: e[0])
+
+    def frees(f, at):
+        got = [fr for i, fr in defs.get(f, ()) if i <= at]
+        return got[-1] if got else set()            # (none yet: the name is something else there)
+
+    def reads(ld, at):
+        ld, seen = set(ld), set()
+        todo = [n for n in ld if n in defs]
+        while todo:
+            f = todo.pop()
+            if f not in seen:
+                seen.add(f)
+                ld |= frees(f, at)
+                todo += [n for n in frees(f, at) if n in defs]
+        return ld
+
+    def first(st, ld, wr):
+        # a statement's names in the order it meets them: read before written, or written first
+        if isinstance(st, (ast.FunctionDef, ast.ClassDef)):
+            if st.name not in ld:
+                wr.add(st.name)
+            return
+        if isinstance(st, (ast.For, ast.While, ast.If, ast.With, ast.Try)):
+            heads = []
+            if isinstance(st, ast.For):
+                heads = [st.iter, st.target]
+            elif isinstance(st, (ast.While, ast.If)):
+                heads = [st.test]
+            elif isinstance(st, ast.With):
+                heads = [x for it in st.items for x in (it.context_expr, it.optional_vars) if x is not None]
+            for h in heads:
+                for x in ast.walk(h):
+                    if isinstance(x, ast.Name):
+                        if isinstance(x.ctx, ast.Load):
+                            if x.id not in wr:
+                                ld.add(x.id)
+                        elif x.id not in ld:
+                            wr.add(x.id)
+            for blk in ("body", "handlers", "orelse", "finalbody"):
+                for sub in getattr(st, blk, []):
+                    for s2 in (sub.body if isinstance(sub, ast.ExceptHandler) else [sub]):
+                        first(s2, ld, wr)
+            return
+        a, b = names(st)
+        scoped = {x.id for c in ast.walk(st) if isinstance(c, ast.comprehension)
+                  for x in ast.walk(c.target) if isinstance(x, ast.Name)}
+        scoped |= {g.arg for c in ast.walk(st) if isinstance(c, ast.Lambda) for g in c.args.args}
+        for n in a - scoped:
+            if n not in wr:
+                ld.add(n)
+        for n in b - scoped:
+            if n not in ld:
+                wr.add(n)
+
+    use = []
+    for i, st in enumerate(body):
+        ld, wr = set(), set()
+        if not every[i]:
+            first(st, ld, wr)
+        use.append((reads(ld, i) & own, wr))
+    ok = [False] * (len(body) + 1)
+    live = set()
+    for i in range(len(body) - 1, -1, -1):
+        live = (live - use[i][1]) | use[i][0]
+    lost, live = set(live), set()                   # (lost: read, by this reckoning, before made -- below)
+    for i in range(len(body) - 1, -1, -1):
+        ok[i + 1] = not (live - lost)
+        live = (live - use[i][1]) | use[i][0]
+    live = lost
+    # (a name the pass above could not place -- read, by its reckoning, before it is made: no cut
+    #  anywhere between its first making and its last reading)
+    for nm in live:
+        made = [i for i in range(len(body)) if nm in info[i][1]]
+        read = [i for i in range(len(body)) if nm in use[i][0]]
+        for r in read:                              # (from its latest making before each reading)
+            m = max([i for i in made if i <= r], default=None)
+            for i in range(m + 1 if m is not None else r, r + 1):
+                ok[i] = False
+    places = [i for i in range(pre + 1, len(body)) if ok[i]]
+    if os.environ.get("TUNING_SELFTEST_CUTS") == "2":       # what holds the longest stretches together
+        held, lv2 = {}, set()
+        for i in range(len(body) - 1, -1, -1):
+            for nm in lv2:
+                held[nm] = held.get(nm, 0) + 1
+            lv2 = (lv2 - use[i][1]) | use[i][0]
+        for nm, c in sorted(held.items(), key=lambda kv: -kv[1])[:30]:
+            made = [body[i].lineno for i in range(len(body)) if nm in info[i][1]]
+            print("  %-12s across %4d statements, made at %s" % (nm, c, made[:4]))
+    if os.environ.get("TUNING_SELFTEST_CUTS"):
+        print("cuts: %d statements, %d for every slice, %d places; unplaced %s" % (len(body), sum(every), len(places), sorted(live)))
+    # as near even in checks as the places allow
+    calls = [0]
+    for i, st in enumerate(body):
+        k = 0 if every[i] else sum(isinstance(x, ast.Call) and isinstance(x.func, ast.Name) and x.func.id == "check"
+                                   for x in ast.walk(st))
+        calls.append(calls[-1] + k)
+    cuts = [pre + 1]
+    for j in range(1, n):
+        want = calls[-1] * j / n
+        later = [i for i in places if i > cuts[-1]]
+        if later:
+            cuts.append(min(later, key=lambda i: abs(calls[i] - want)))
+    cuts.append(len(body))
+    return fn, every, cuts
+
+
+def _selftest_slice(k, n, only=""):
+    """slice K of N (1..N) of the selftest: see _selftest_cuts"""
+    import ast
+    fn, every, cuts = _selftest_cuts(n)
+    if k > len(cuts) - 1:
+        print("  selftest slice %d of %d: none (the selftest cuts into %d)" % (k, n, len(cuts) - 1), flush=True)
+        return 0
+    lo, hi = cuts[k - 1], cuts[k]
+    body = fn.body
+    fn.body = [st for i, st in enumerate(body) if every[i] or lo <= i < hi]
+    fn.name = "_selftest_sliced"
+    print("  selftest slice %d of %d: lines %d to %d" % (k, len(cuts) - 1, body[lo].lineno,
+                                                       getattr(body[hi - 1], "end_lineno", body[hi - 1].lineno)), flush=True)
+    mod = ast.Module(body=[fn], type_ignores=[])
+    ast.fix_missing_locations(mod)
+    scope = globals()
+    exec(compile(mod, __file__, "exec"), scope)
+    return scope["_selftest_sliced"](only)
+
+
+def selftest(only="", piece=None):
     # its panics report to a file of its own, not the player's live_dump.txt
     Live.PANIC_DUMP = os.path.join(tempfile.gettempdir(), "live_dump_selftest.txt")
     global _REAP
     _REAP = []
     try:
+        if piece:
+            return _selftest_slice(piece[0], piece[1], only)
         return _selftest(only)
     finally:
         _REAP = None
@@ -24581,6 +24799,9 @@ def main():
                          "sc88pro, sc8850 (or 0-4); also the panel's standard")
     ap.add_argument("--fresh", action="store_true",
                     help="start clean instead of resuming the last session")
+    ap.add_argument("--selftest-slice", default="", metavar="K/N",
+                    help="slice K of N of the selftest, a process each (tests/live/checks.py runs "
+                         "them so: one process for all of it outgrows its memory)")
     ap.add_argument("--selftest", nargs="?", const="", default=None, metavar="TAGS",
                     help="run the behaviour checks and exit; TAGS (comma-separated: "
                          "see selftest's _want) runs only the sections so tagged, and "
@@ -24608,6 +24829,9 @@ def main():
                          "(just:C, just:Eb, ... or et) as a MIDI 2.0 Pitch 7.9 attribute")
     a = ap.parse_args()
 
+    if a.selftest_slice:
+        _k, _n = (int(x) for x in a.selftest_slice.split("/"))
+        sys.exit(selftest(only=a.selftest or "", piece=(_k, _n)))
     if a.selftest is not None:
         sys.exit(selftest(only=a.selftest))
 

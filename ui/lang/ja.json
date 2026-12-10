@@ -694,6 +694,7 @@
  "none of its own: the rig's": "固有の調律なし：リグの調律",
  "{0}, while natural tunings are on": "{0}（楽器固有の調律がオンのとき）",
  "each instrument in its own tuning": "各楽器を固有の調律で",
+ "set aside by a reset in the file: choose to bring back": "ファイル内のリセットにより一時停止中:選ぶと元に戻ります",
  "every voice in the rig's tuning": "全ボイスをリグの調律で",
  "this part plays {0}": "このパートは{0}",
  "PICK": "ピッキング位置",

@@ -1486,6 +1486,13 @@ struct nv_host {
     std::function<std::string(int prog, bool dr, int var)> tuning_of;
     std::map<std::string, std::vector<double>> ttab;
     bool natural_on = true;
+    // ...SET ASIDE BY A RESET (GM System On, GM 2 System On, GS Reset -- live.Live.natural_aside,
+    // blockrender.natural_for): a reset says the file was written for a module, every part in one
+    // tuning, so from it on every part plays the rig's tuner (Ben 2026-12-10). Asked where the
+    // reset falls (reset_asked), taken by the builder before its next build (settle); the
+    // switch turned on again (natural_switch) brings them back
+    bool natural_aside = false;
+    std::atomic<bool> aside_req{false};
     std::vector<char> retuned;
     std::function<void(int p)> retune;
     std::vector<int> kmap;
