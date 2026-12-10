@@ -63,10 +63,12 @@ age questionnaire are Ben's (marked TO DECIDE).
     the instrument's default, or put it back.
 
     THREE PIPE ORGANS, AND YOUR OWN
-    - A German church organ; an American concert organ after G. A.
-      Audsley's design, each keyboard a part of its own; and a French
-      classical organ built from Dom Bedos' treatise of 1766, with his
-      two tremblants and its Cornets.
+    - A German organ built from J. G. Toepfer's Lehrbuch der Orgelbaukunst
+      of 1855; an American concert organ after G. A. Audsley's design, each
+      keyboard a part of its own; and a French classical organ built from
+      Dom Bedos' treatise of 1766, with his two tremblants and its Cornets.
+    - The General MIDI church organ and its variations are registrations
+      drawn on the American organ.
     - Every stop is made from its pipes' physics and shares the organ's
       wind, as the real instrument does: draw more stops and the wind
       gives.

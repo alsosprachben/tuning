@@ -42,7 +42,7 @@ inline void no_drag_in_body(App &a, const char *id)
 
 inline int knob(App &a, const char *id, float cx, float cy, float size, float &v01, const std::string &label,
                 const std::string &value, bool centred = false, const std::vector<float> &detents = {}, float label_w = 0,
-                bool own = false, bool sheet = true)
+                bool own = false, bool sheet = true, const std::string &lo_say = "", const std::string &hi_say = "")
 {
     no_drag_in_body(a, id);
     const float r = size / 2;
@@ -64,7 +64,7 @@ inline int knob(App &a, const char *id, float cx, float cy, float size, float &v
         return ImVec2(a.org.x + (cx + rr * std::cos(t)) * a.k, a.org.y + (cy + rr * std::sin(t)) * a.k);
     };
     ImDrawList *d = dl();
-    const int seg = 48;
+    const int seg = std::max(48, (int)(r * a.k * 1.2f));     // (a step a couple of pixels of arc: round at any size)
     // the track, the fill, the ticks
     d->PathClear();
     for (int i = 0; i <= seg; i++)
@@ -84,6 +84,16 @@ inline int knob(App &a, const char *id, float cx, float cy, float size, float &v
     }
     for (float t : detents)
         d->AddLine(pt(r * 0.95f, A0 + (A1 - A0) * t), pt(r * 1.02f, A0 + (A1 - A0) * t), SILK_DIM, 1.5f * a.k);
+    // ITS RANGE's ENDS, where the value is a number counted and not a share (Ben 2026-12-10: "min and max
+    // values where the value is not a percent, and is a numerical ordinal"): small, outside the ring's two
+    // ends, over the label's line -- as the named positions have their notches
+    if (!lo_say.empty() || !hi_say.empty()) {
+        const float ex = r * 0.86f * 0.7071f + 7, ey = cy + r * 0.86f * 0.7071f - a.lh(14) / 2 + 3;
+        if (!lo_say.empty())
+            text(a, a.font, 14, cx - ex - text_w(a, a.font, 14, lo_say), ey, SILK_DIM, lo_say);
+        if (!hi_say.empty())
+            text(a, a.font, 14, cx + ex, ey, SILK_DIM, hi_say);
+    }
     // the cap and its pointer
     look::knob_cap(a, cx, cy, r * 0.64f, av);
     const auto ls = label.empty() ? std::vector<std::string>{} : label_lines(a, a.bold, 14, label, label_w);

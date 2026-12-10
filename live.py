@@ -4060,6 +4060,20 @@ class Patch:
                 if t["rof"] is not None:
                     cols["rof"] = t["rof"][msk]     # ...and the catch's own end
                 t["ranks"][nm] = (cols, int(msk.sum()), t["hrel"][msk])
+            # AN ORCHESTRA HIT's ROWS OF NO RANK (its timpani, its cymbal and noise bloom: gr < 0),
+            # which a file's note has and the slicing above dropped: native/live.cpp's T.loose
+            # (647085b, 2026-12-01, gave them to nvlive alone -- the two differed from there)
+            if __import__("native").hit_voice(self._voice_class(note)) and (gr < 0).any():
+                msk = gr < 0
+                cols = {k: t[k][msk] for k in ALL_COLS}
+                cols["lflip"] = t["lflip"][msk]
+                if t["cof"] is not None:
+                    cols["cof"] = t["cof"][msk]
+                if t.get("sof") is not None:
+                    cols["sof"] = t["sof"][msk]
+                if t["rof"] is not None:
+                    cols["rof"] = t["rof"][msk]
+                t["loose"] = (cols, int(msk.sum()), t["hrel"][msk])
         # THE KEY-UP'S ROWS (blockrender's rel_rows: release_click_*) are an
         # event AT note-off; stamped with the note they would sound at every
         # PRESS, since a stamp moves each row's onset to it. So they leave the
@@ -4294,6 +4308,11 @@ def tuner_for(program, drums, tuner, eastern, variation=0, own=None, natural=Tru
     if drums:
         return tuner
     pc = __import__("patch_map").variation_class(int(program), int(variation or 0))
+    if not isinstance(pc, type) and callable(pc):
+        # (a variation's class is picked per note: the one middle C plays, as the host's cls60 --
+        #  read as it stood, a picker has no natural_tuner, so every bank-selected part played the
+        #  rig's tuner here against nvlive's own: a layered piano, the MT-32's harpsichord, 2026-12-10)
+        pc = pc(60)
     if not eastern or str(tuner).lower().startswith("raga:") or getattr(pc, "tuning_family", None) != "indian":
         if str(tuner).lower().startswith("raga:") and getattr(pc, "tuning_family", None) == "indian":
             return tuner
@@ -7300,6 +7319,12 @@ class Live:
             for rank in part.patch.rank_names:
                 if rank in _snd:
                     self._draw(part, tmpl, ch, note, rank, n0)
+            if tmpl.get("loose"):               # (a hit's timpani and cymbal: with every key -- slab.cpp's draw_loose)
+                _lc, _ln, _lh = tmpl["loose"]
+                if not self.slab.stamp_cols(_lc, _ln, (part.pid, ch, note, part.patch.rank_names[0]), n0,
+                                            part.gain() * self._chan_gain(ch)
+                                            * self.note_touch.get((part.pid, ch, note), 1.0), _lh, 0, False):
+                    self.dropped += 1
             if tmpl.get("rel_rank"):
                 self.held_tmpl[(part.pid, ch, note)] = (tmpl, None)   # its jacks' clicks, at key-up
             # ...AND A HARPSICHORD'S KEY LIFTS EVERY CHOIR'S DAMPER: the strings

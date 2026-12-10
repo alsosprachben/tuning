@@ -839,7 +839,10 @@ def _cheap_desc(p, b, how, nm=""):
     if kind == "alias":
         return "%s (= %03d)" % (_base_words(how[1]), how[1])
     if kind == "var":
-        return "%s (= %03d.%d)" % (_base_words(*how[1]), how[1][0], how[1][1])
+        _w = _base_words(*how[1])
+        if len(_w) > 44 and ":" in _w:      # (two lines of a tile: the words before the colon)
+            _w = _w.split(":")[0]
+        return "%s (= %03d.%d)" % (_w, how[1][0], how[1][1])
     if kind in ("kit", "rev"):
         n = _drum_name(how[1], how[2])
         if kind == "rev" and not n.lower().startswith("rev"):

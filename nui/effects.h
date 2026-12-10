@@ -126,8 +126,10 @@ inline int list_knob(App &a, const std::string &id, float cx, float cy, float si
             idx = i;
     float v01 = n > 1 ? (float)idx / (n - 1) : 0;
     const std::string say = idx < (int)shown.size() ? shown[(size_t)idx] : std::to_string(n ? vals[(size_t)idx] : 0);
+    // (numbers counted, none of them named: the range's ends at the ring's -- where the cell has the room)
+    const bool ends = shown.empty() && n > 1 && lw >= size + 2 * (text_w(a, a.font, 14, std::to_string(vals.back())) + 4);
     int f = knob(a, id.c_str(), cx, cy, size, v01, label, say, centred, centred ? std::vector<float>{0.5f} : std::vector<float>{}, lw, own,
-                 false);
+                 false, ends ? std::to_string(vals.front()) : std::string(), ends ? std::to_string(vals.back()) : std::string());
     picked = value;
     if ((f & K_CHANGED) && n > 1) {
         const int i = (int)std::lround(v01 * (n - 1));

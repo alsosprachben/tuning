@@ -998,8 +998,27 @@ inline void draw_voice(App &a)
         if (dg != drag.end())
             v01 = dg->second;
         const double shown = from01(v01);
+        // (a measure, not a share: its range's ends at the ring's -- the number alone, its unit the value's;
+        //  where the cell has the room for both)
+        std::string e0, e1;
+        {
+            const std::string now_w = voice_words(name, dg != drag.end() ? shown : v, cap, guitar, pipe, wheel);
+            auto bare = [](std::string w) {
+                const size_t sp = w.find(' ');
+                return sp == std::string::npos ? w : w.substr(0, sp);
+            };
+            const bool numeric = now_w.find('%') == std::string::npos && now_w.find_first_of("0123456789") != std::string::npos;
+            if (numeric) {
+                e0 = bare(voice_words(name, lo, cap, guitar, pipe, wheel));
+                e1 = bare(voice_words(name, hi, cap, guitar, pipe, wheel));
+                const bool num01 = e0.find_first_of("0123456789") != std::string::npos && e1.find_first_of("0123456789") != std::string::npos;
+                if (!num01 || e0.size() > 6 || e1.size() > 6 ||
+                    cw - 10 < KS + 2 * (std::max(text_w(a, a.font, 14, e0), text_w(a, a.font, 14, e1)) + 6))
+                    e0.clear(), e1.clear();
+            }
+        }
         const int f = knob(a, id.c_str(), cx, ky, KS, v01, T(voice_label(name, sung, pipe, wheel, ww)),
-                           voice_words(name, dg != drag.end() ? shown : v, cap, guitar, pipe, wheel), false, {}, cw - 10, own);
+                           voice_words(name, dg != drag.end() ? shown : v, cap, guitar, pipe, wheel), false, {}, cw - 10, own, true, e0, e1);
         if (f & K_ACTIVE)
             drag[kn] = v01;
         if ((f & K_ENDED) || ((f & K_CHANGED) && !(f & K_ACTIVE))) {

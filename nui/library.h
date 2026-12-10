@@ -6,9 +6,17 @@
 // picks); the search has its own keys (a touch screen has no keyboard),
 // and a keyboard's typing reaches it too. Under them, what the patch is
 // in a few words (ui/about.json's, from variation_desc.py).
+//
+// A GM FAMILY's patches in two columns (Ben 2026-12-10: "categories on the left like we do, then
+// have main program numbers on the next column, then another column of the banks for it"): its
+// eight programs, and beside them the chosen program's banks -- the program itself first, its
+// variations under it -- so "whether you select 19 or 19.40, a menu for 19" is there. The
+// family and program follow the part's patch. Favourites, All, a search, the drum kits and
+// the modules' own sets stay one grid: they are not a program's banks.
 #pragma once
 
 #include <set>
+#include <unordered_map>
 
 #include "app.h"
 #include "widgets.h"
@@ -53,6 +61,9 @@ struct LibUi {
     std::string stdf = "all";           // (the standard's filter: STD_CHIPS)
     bool typing = false;                // (the search's keys up)
     float scroll = 0;
+    int prog = -1;                      // (a GM family's program chosen: its banks beside it; -1 the part's, or the family's first)
+    float prog_scroll = 0;
+    std::string seen;                   // (the part and patch last followed: lib_follow)
     int picking = -1;
     double pick_t = 0;
     // a touch on the tiles: where it began, whether it scrolled
@@ -60,6 +71,12 @@ struct LibUi {
     ImVec2 p0{0, 0};
     float s0 = 0;
     J about;                            // (ui/about.json)
+    // THE DESCRIPTIONS IN THE LANGUAGE DRAWN (ui/about.<code>.json: English -> its translation; absent, English).
+    // A program's NAME stays the standard's own, in English, as every module prints it (Ben 2026-12-10:
+    // "Keep program names as English identifiers, but allow search to match either the program name, or
+    // the translated descriptions"): the search reads the name, both descriptions and both family names
+    std::unordered_map<std::string, std::string> dtr;
+    unsigned gen = 0;                   // (i18n's generation the words were made for)
 };
 static LibUi g_lib;
 
@@ -86,8 +103,33 @@ inline std::string fam_label(const Patch &p)
 inline std::string lower(std::string s)
 {
     for (char &c : s)
-        c = (char)tolower((unsigned char)c);
+        if ((unsigned char)c < 128)     // (ASCII's letters: another script's bytes as they are)
+            c = (char)tolower((unsigned char)c);
     return s;
+}
+// a patch's few words in the language drawn (English where it has none)
+inline const std::string &lib_desc(const Patch &p)
+{
+    auto it = g_lib.dtr.find(p.desc);
+    return it != g_lib.dtr.end() ? it->second : p.desc;
+}
+// ...made again when the language changes: the translations read, each patch's search words
+inline void lib_words(App &a)
+{
+    LibUi &L = g_lib;
+    L.gen = i18n().gen;
+    L.dtr.clear();
+    J j;
+    if (i18n().code != "en" && sess::load(a.ui_dir + "/about." + i18n().code + ".json", j) && j.is(J::OBJ))
+        for (const auto &kv : j.o)
+            if (kv.second.is(J::STR) && !kv.second.s.empty())
+                L.dtr[kv.first] = kv.second.s;
+    for (Patch &p : L.patches) {
+        char b[16];
+        snprintf(b, sizeof b, "%03d ", p.program);
+        const std::string fl = fam_label(p);
+        p.search = lower(b + p.name + " " + p.desc + " " + lib_desc(p) + " " + fl + " " + T(fl) + " " + p.tag);
+    }
 }
 
 inline void lib_load(App &a)
@@ -122,11 +164,9 @@ inline void lib_load(App &a)
                         p.stds.push_back(e.s);
                         p.tag += (p.tag.empty() ? "" : " ") + e.s;
                     }
-            char b[16];
-            snprintf(b, sizeof b, "%03d ", p.program);
-            p.search = lower(b + p.name + " " + p.desc + " " + fam_label(p) + " " + p.tag);
             L.patches.push_back(p);
         }
+    lib_words(a);
     J f = call(a, "{\"call\":\"favourites\"}");
     if (const J *fs = f.get("favourites"); fs && fs->is(J::ARR))
         for (const J &x : fs->a)
@@ -145,7 +185,12 @@ inline std::string patch_desc(App &a, const J *part)
     if (!d || !part || flag(part, "drums") || !str(part, "organ").empty())     // (a user organ: not its frame's words)
         return "";
     const J *e = d->get(std::to_string((int)num(part, "program")) + "." + std::to_string((int)num(part, "variation")));
-    return e && e->is(J::STR) ? e->s : "";
+    if (!(e && e->is(J::STR)))
+        return "";
+    if (L.gen != i18n().gen)
+        lib_words(a);
+    auto it = L.dtr.find(e->s);
+    return it != L.dtr.end() ? it->second : e->s;
 }
 
 inline bool is_cur(const Patch &p, const J *q)
@@ -154,6 +199,49 @@ inline bool is_cur(const Patch &p, const J *q)
         return false;
     return q && flag(q, "drums") == p.drums && (int)num(q, "program") == p.program &&
            (p.drums || (int)num(q, "variation") == p.variation);
+}
+
+// A GM FAMILY chosen and no search: its programs a column, the chosen one's banks beside it
+inline bool lib_banks()
+{
+    const LibUi &L = g_lib;
+    return L.q.empty() && !L.fam.empty() && isdigit((unsigned char)L.fam[0]);
+}
+// ...the program whose banks show: the one chosen, if it is the family's; else the family's first
+inline int lib_prog()
+{
+    const LibUi &L = g_lib;
+    const int f = atoi(L.fam.c_str());
+    return L.prog >= 0 && (L.prog >> 3) == f ? L.prog : f * 8;
+}
+// THE FAMILY AND PROGRAM FOLLOW THE PART's PATCH: when the card first shows a part, and, while a
+// family's columns show, whenever its patch changes (a pick here, a program change from a file) --
+// never out of Favourites, All or a search, where a pick is one of many being tried
+inline void lib_follow(App &a, const J *cur)
+{
+    LibUi &L = g_lib;
+    if (!cur)
+        return;
+    const std::string row = std::to_string(a.row) + "/";
+    const std::string now = row + (flag(cur, "drums") ? "d" : "") + std::to_string((int)num(cur, "program")) + "." +
+                            std::to_string((int)num(cur, "variation")) + str(cur, "organ");
+    if (now == L.seen)
+        return;
+    const bool first = L.seen.compare(0, row.size(), row) != 0;
+    L.seen = now;
+    if (!L.q.empty() || !(first || lib_banks()))
+        return;
+    const int v = (int)num(cur, "variation");
+    if (flag(cur, "drums") || !str(cur, "organ").empty() || v == 126 || v == 127) {
+        if (first) {                                // (a kit, a module's own tone, the player's organ: its family's grid)
+            L.fam = !str(cur, "organ").empty() ? "mine" : flag(cur, "drums") ? "drums" : v == 127 ? "mt32" : "cm32p";
+            L.scroll = 0;
+        }
+        return;
+    }
+    L.fam = std::to_string(((int)num(cur, "program") >> 3) & 15);
+    L.prog = (int)num(cur, "program") & 127;
+    L.scroll = 0;
 }
 
 // the patches the family or search shows
@@ -180,6 +268,9 @@ inline std::vector<const Patch *> lib_shown()
             for (const auto &w : words)
                 all = all && p.search.find(w) != std::string::npos;
             if (all)
+                out.push_back(&p);
+        } else if (lib_banks()) {                   // (a GM family: the chosen program's banks)
+            if (fam_of(p) == L.fam && p.program == lib_prog())
                 out.push_back(&p);
         } else if (L.fam == "all" || (L.fam == "fav" ? L.favs.count(fav_key(p)) > 0 : fam_of(p) == L.fam))
             out.push_back(&p);
@@ -225,7 +316,10 @@ inline void draw_library(App &a)
     LibUi &L = g_lib;
     if (!L.loaded)
         lib_load(a);
+    if (L.gen != i18n().gen)
+        lib_words(a);
     const J *cur = part(a, a.row);
+    lib_follow(a, cur);
     // THE FAMILIES: two columns
     struct Fam {
         std::string id, label;
@@ -257,6 +351,7 @@ inline void draw_library(App &a)
         });
         if (tap >= 0) {
             L.fam = fams[(size_t)tap].id;
+            L.prog = -1;
             L.q.clear();
             L.scroll = 0;
         }
@@ -272,6 +367,7 @@ inline void draw_library(App &a)
                            y + fh / 2 - 1, a.lh(14) * 0.55f, fon ? IM_COL32(0x26, 0x18, 0x02, 255) : SILK, true);
             if (hit) {
                 L.fam = fams[i].id;
+                L.prog = -1;
                 L.q.clear();
                 L.scroll = 0;
             }
@@ -292,14 +388,31 @@ inline void draw_library(App &a)
     if (L.typing) {                     // (a keyboard's typing too, while the keys are up)
         ImGuiIO &io = ImGui::GetIO();
         for (int i = 0; i < io.InputQueueCharacters.Size; i++) {
-            const ImWchar c = io.InputQueueCharacters[i];
-            if (c >= 32 && c < 127) {
-                L.q += (char)c;
+            const unsigned c = (unsigned)io.InputQueueCharacters[i];
+            if (c >= 32 && c != 127 && L.q.size() < 60) {       // (any script's: UTF-8)
+                if (c < 0x80)
+                    L.q += (char)c;
+                else if (c < 0x800) {
+                    L.q += (char)(0xC0 | (c >> 6));
+                    L.q += (char)(0x80 | (c & 63));
+                } else if (c < 0x10000) {
+                    L.q += (char)(0xE0 | (c >> 12));
+                    L.q += (char)(0x80 | ((c >> 6) & 63));
+                    L.q += (char)(0x80 | (c & 63));
+                } else {
+                    L.q += (char)(0xF0 | (c >> 18));
+                    L.q += (char)(0x80 | ((c >> 12) & 63));
+                    L.q += (char)(0x80 | ((c >> 6) & 63));
+                    L.q += (char)(0x80 | (c & 63));
+                }
                 L.scroll = 0;
             }
         }
-        if (ImGui::IsKeyPressed(ImGuiKey_Backspace) && !L.q.empty())
+        if (ImGui::IsKeyPressed(ImGuiKey_Backspace) && !L.q.empty()) {
             L.q.pop_back();
+            while (!L.q.empty() && ((unsigned char)L.q.back() & 0xC0) == 0x80)     // (a character whole)
+                L.q.pop_back();
+        }
         if (ImGui::IsKeyPressed(ImGuiKey_Enter) || ImGui::IsKeyPressed(ImGuiKey_Escape))
             L.typing = false;
     }
@@ -331,11 +444,57 @@ inline void draw_library(App &a)
     const float KH = PH ? 40 : 56;      // (a row of the on-screen keys, with its gap)
     const float TY = PH ? 198 : T ? 322 : 462, TB = L.typing ? Y1 - 5 * KH - 24 : Y1;
 
+    // A GM FAMILY's PROGRAMS: a column of its eight (those the standard's filter leaves), the one
+    // whose banks show lit -- a tap plays the program itself (its bank 0) and shows its banks
+    float GX = MX, GW = MW;
+    if (lib_banks() && TB - TY >= 44) {
+        if (L.prog < 0 && cur && !flag(cur, "drums") && str(cur, "organ").empty() && fam_of(Patch{0, (int)num(cur, "program"),
+                                                                                              (int)num(cur, "variation")}) == L.fam)
+            L.prog = (int)num(cur, "program") & 127;
+        std::vector<const Patch *> progs;           // (each program's first patch shown: its bank 0, where the filter leaves it)
+        for (const Patch &p : L.patches)
+            if (fam_of(p) == L.fam && std_shows(L.stdf, p) && (progs.empty() || progs.back()->program != p.program)) {
+                bool seen = false;
+                for (const Patch *q : progs)
+                    seen = seen || q->program == p.program;
+                if (!seen)
+                    progs.push_back(&p);
+            }
+        const float PW = PH ? 176 : T ? 236 : 344, prh = PH ? 40 : T ? 44 : 56, pg = PH ? 4 : 6;   // (the iPad's eight in its height)
+        const int sel = lib_prog();
+        const int ptap = scroll_list(a, "progs", MX, TY, PW, TB - TY, (int)progs.size(), prh + pg, L.prog_scroll, [&](int i, float y) {
+            const Patch &p = *progs[(size_t)i];
+            const bool on = p.program == sel;
+            look::chip(a, MX, y, PW, prh, on);
+            char pn[8];
+            snprintf(pn, sizeof pn, "%03d", p.program);
+            const float nx = MX + 10 + text_w(a, a.font, 21, "000") + 8;
+            text(a, a.font, 21, MX + 10, y + (prh - a.lh(21)) / 2, on ? LCD_BG : LCD, pn);
+            // (the iPad's at its chips' size where the name fits, else the small: "Electric Bass (finger)")
+            const float ns = T && text_w(a, a.font, 21, p.name) <= MX + PW - 8 - nx ? 21 : 14;
+            text(a, a.font, ns, nx, y + (prh - a.lh(ns)) / 2, on ? LCD_BG : SILK, fit(a, a.font, ns, p.name, MX + PW - 8 - nx));
+        });
+        if (ptap >= 0) {
+            const Patch &p = *progs[(size_t)ptap];
+            L.prog = p.program;
+            L.scroll = 0;
+            if (!(cur && !flag(cur, "drums") && str(cur, "organ").empty() && (int)num(cur, "program") == p.program &&
+                  fam_of(Patch{0, p.program, (int)num(cur, "variation")}) == L.fam)) {       // (not the part's already: played)
+                L.picking = p.pick;
+                L.pick_t = ImGui::GetTime();
+                take_parts(a, call(a, "{\"call\":\"part_pick\",\"row\":" + std::to_string(a.row) + ",\"pick\":" +
+                                          std::to_string(p.pick) + "}"));
+            }
+        }
+        GX = MX + PW + (PH ? 8 : 14);
+        GW = MW - PW - (PH ? 8 : 14);
+    }
+
     // THE TILES: a grid that scrolls under a finger
     // (three across, a line taller than the names alone: each patch's few words, whole, on two lines under its name)
     const float tw_min = PH ? 300 : T ? 280 : 400, th = T ? 62 : 74, gap = T ? 6 : 8, star = T ? 44 : 52;
-    const int cols = std::max(1, (int)((MW + gap) / (tw_min + gap)));
-    const float tw = (MW - gap * (cols - 1)) / cols;
+    const int cols = std::max(1, (int)((GW + gap) / (tw_min + gap)));
+    const float tw = (GW - gap * (cols - 1)) / cols;
     const int rows = ((int)list.size() + cols - 1) / cols;
     // (the phone's keys leave no room for a row: the tiles wait for DONE, the count says what matches --
     //  and no item of theirs, which at no height ImGui would stretch to the foot, over the keys)
@@ -345,8 +504,8 @@ inline void draw_library(App &a)
     // (the touch: a drag scrolls; a still tap picks the tile, or its star)
     bool hov = false, act = false, actd = false, deact = false;
     if (tiles) {
-        ImGui::SetCursorScreenPos(P(a, MX, TY));
-        ImGui::InvisibleButton("tiles", ImVec2(MW * a.k, view * a.k));
+        ImGui::SetCursorScreenPos(P(a, GX, TY));
+        ImGui::InvisibleButton("tiles", ImVec2(GW * a.k, view * a.k));
         hov = ImGui::IsItemHovered();
         act = ImGui::IsItemActive();
         actd = ImGui::IsItemActivated();
@@ -373,14 +532,14 @@ inline void draw_library(App &a)
     if ((deact || !tiles) && L.down) {
         L.down = false;
         if (!L.moved && tiles) {
-            const int c = (int)((L.p0.x - MX) / (tw + gap)), r = (int)((L.p0.y - TY + L.scroll) / (th + gap));
+            const int c = (int)((L.p0.x - GX) / (tw + gap)), r = (int)((L.p0.y - TY + L.scroll) / (th + gap));
             if (c >= 0 && c < cols && r >= 0 && r * cols + c < (int)list.size()) {
                 tap_i = r * cols + c;
-                tap_star = L.p0.x > MX + c * (tw + gap) + tw - star;
+                tap_star = L.p0.x > GX + c * (tw + gap) + tw - star;
             }
         }
     }
-    dl()->PushClipRect(P(a, MX, TY), P(a, MX + MW, TB), true);
+    dl()->PushClipRect(P(a, GX, TY), P(a, GX + GW, TB), true);
     const int r0 = std::max(0, (int)(L.scroll / (th + gap))), r1 = tiles ? std::min(rows, (int)((L.scroll + view) / (th + gap)) + 1) : 0;
     if (L.picking >= 0 && ImGui::GetTime() - L.pick_t > 15)
         L.picking = -1;
@@ -390,7 +549,7 @@ inline void draw_library(App &a)
             if (i >= (int)list.size())
                 break;
             const Patch &p = *list[(size_t)i];
-            const float x = MX + c * (tw + gap), y = TY + r * (th + gap) - L.scroll;
+            const float x = GX + c * (tw + gap), y = TY + r * (th + gap) - L.scroll;
             const bool isc = is_cur(p, cur), fav = L.favs.count(fav_key(p)) > 0;
             if (isc && L.picking == p.pick)
                 L.picking = -1;
@@ -412,19 +571,20 @@ inline void draw_library(App &a)
                 if (p.variation) {
                     const std::string vs = "." + std::to_string(p.variation);
                     text(a, a.font, 14, x + 10 + text_w(a, a.font, 21, pn), y + (th - h21) / 2 + (h21 - h14), nc, vs);
-                    name_x = std::max(name_x, 10 + text_w(a, a.font, 21, pn) + text_w(a, a.font, 14, vs) + 8);
+                    name_x = std::max(name_x, 10 + text_w(a, a.font, 21, pn) + text_w(a, a.font, 14, vs) + 12);
                 }
             }
             // (its standards, small, over the star in its column: the name keeps its whole line)
-            const float tagw = 0;
+            const float tagw = p.tag.empty() ? 0 : std::max(0.0f, text_w(a, a.font, 14, p.tag) + 12 - star);   // (what of it passes the star's column)
             if (!p.tag.empty())
-                text_c(a, a.font, 14, x + tw - star / 2, y + 5, isc ? LCD_BG : SILK_DIM, p.tag);
+                text(a, a.font, 14, x + tw - 8 - text_w(a, a.font, 14, p.tag), y + 5, isc ? LCD_BG : SILK_DIM, p.tag);   // (to the tile's edge: two do not fit over the star)
             // (the name; under it, the patch's few words -- "Hammond", "Moog: two saws, ladder")
             const float nw = tw - name_x - star - 4;
-            if (p.desc.empty())
+            const std::string &pdesc = lib_desc(p);
+            if (pdesc.empty())
                 text(a, a.font, 14, x + name_x, y + (th - h14) / 2, isc ? LCD_BG : SILK, fit(a, a.font, 14, p.name, nw - tagw));
             else {
-                const auto dl2 = wrap_max(a, a.font, 14, p.desc, nw, 2);
+                const auto dl2 = wrap_max(a, a.font, 14, pdesc, nw, 2);
                 const size_t n = dl2.size();
                 const float y0 = y + (th - (1 + n) * h14 - 2 * n) / 2;
                 text(a, a.font, 14, x + name_x, y0, isc ? LCD_BG : SILK, fit(a, a.font, 14, p.name, nw - tagw));
@@ -435,13 +595,13 @@ inline void draw_library(App &a)
             look::star(a, x + tw - star / 2, y + th / 2 + (p.tag.empty() ? 0 : 5), h21 * 0.5f, fav ? (isc ? LCD_BG : LCD) : (isc ? LCD_DIM : SILK_DIM), fav);
         }
     if (list.empty() && tiles)
-        text(a, a.font, 21, MX, TY + 10, SILK_DIM,
+        text(a, a.font, 21, GX, TY + 10, SILK_DIM,
              L.fam == "fav" && !searching ? nui::T("No favourites yet: tap a patch's star to keep it here.") : nui::T("Nothing matches."));
     dl()->PopClipRect();
     // (the scroll's place, at the right)
     if (tiles && content > view) {
         const float bh = std::max(30.0f, view * view / content), by = TY + (view - bh) * L.scroll / (content - view);
-        rect(a, MX + MW + 6, by, 5, bh, SILK_DIM, 2);
+        rect(a, GX + GW + 6, by, 5, bh, SILK_DIM, 2);
     }
     if (tap_i >= 0) {
         const Patch &p = *list[(size_t)tap_i];

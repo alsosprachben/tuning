@@ -44,6 +44,7 @@ STATES = [
     ("french", dict(program=19, variation=41), ["stops", "builder", "tuning"]),   # (the French organ: its jamb, its layers listed, Bédos' temperament)
     ("german", dict(program=19, variation=42), ["stops", "builder"]),   # (the German organ: its 48 tabs on four keyboards, its layers listed)
     ("myorgan", dict(pick=0x10000), ["library", "parts", "stops"]),   # (a user organ: organs.json's first, MY ORGANS)
+    ("organ40", dict(program=19, variation=40), ["library"]),      # (a bank of a program: the Organ family, 19 lit, its banks)
     ("harmonium", dict(program=20, variation=0), ["stops"]),
     ("piano", dict(program=0, variation=0), ["piano", "voice", "amp", "library"]),
     ("upright", dict(program=1, variation=0), ["voice"]),

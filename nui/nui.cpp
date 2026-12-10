@@ -771,6 +771,10 @@ extern "C" int nui_run(nv_host *h, const char *fonts_dir, int windowed, int (*st
     ImGui::CreateContext();
     ImGuiIO &io = ImGui::GetIO();
     io.IniFilename = nullptr;
+    // (lines smoothed by their geometry, not by the font texture's baked rows: the texture is sampled
+    //  as pixels, for the bitmap font, and a knob's ring drawn through it came out in steps -- Ben
+    //  2026-12-10: "antialias the circular yellow and black value curves around the knobs")
+    ImGui::GetStyle().AntiAliasedLinesUseTex = false;
     io.ConfigFlags |= ImGuiConfigFlags_NoMouseCursorChange;
     if (!gfx_init(win)) {
         fprintf(stderr, "nvlive: --app: its renderer would not start\n");
