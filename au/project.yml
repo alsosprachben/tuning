@@ -1,0 +1,74 @@
+# The Clavitone Audio Unit (version 3) for macOS, step 1: xcodegen in au/, then
+# xcodebuild. The extension links libnative-mac.a (native.build_mac_static: the
+# engine with no OpenMP and nothing loaded at run time, as the iOS archive) and
+# carries the live export from ~/nvx (NV_DATA overrides), which must be the
+# export of THIS tree's build. Signed to run locally.
+name: ClavitoneAU
+options:
+  bundleIdPrefix: com.clavitone
+  deploymentTarget:
+    macOS: "14.0"
+settings:
+  base:
+    CLANG_CXX_LANGUAGE_STANDARD: c++17
+    ARCHS: arm64
+    ONLY_ACTIVE_ARCH: YES
+    CODE_SIGN_STYLE: Manual
+    CODE_SIGN_IDENTITY: "-"
+    DEVELOPMENT_TEAM: ""
+    MARKETING_VERSION: "0.1"
+    CURRENT_PROJECT_VERSION: "1"
+targets:
+  ClavitoneAUHost:
+    type: application
+    platform: macOS
+    sources:
+      - path: HostApp.m
+    dependencies:
+      - target: ClavitoneAUExtension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.clavitone.auhost
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: Clavitone Audio Unit
+        INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.music
+  ClavitoneAUExtension:
+    type: app-extension
+    platform: macOS
+    sources:
+      - path: ClavitoneAU.mm
+        compilerFlags: "-ffp-contract=off"
+      - path: Extension.mm
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.clavitone.auhost.extension
+        HEADER_SEARCH_PATHS: "$(SRCROOT)/../native"
+        OTHER_LDFLAGS: "$(SRCROOT)/../libnative-mac.a -framework AudioToolbox -framework AVFoundation -framework CoreAudioKit -framework CoreAudio -framework CoreMIDI -framework Metal -framework Foundation -framework AppKit"
+        CODE_SIGN_ENTITLEMENTS: Extension.entitlements
+        ENABLE_HARDENED_RUNTIME: NO
+    postCompileScripts:
+      - name: The sound data
+        script: |
+          dst="$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH"
+          mkdir -p "$dst"
+          src="${NV_DATA:-$HOME/nvx}/live.nvx"
+          if [ ! -r "$src" ]; then echo "error: $src missing: the unit carries the live sound data"; exit 1; fi
+          cp -f "$src" "$dst/live.nvx"
+        basedOnDependencyAnalysis: false
+    info:
+      path: Extension-Info.plist
+      properties:
+        CFBundleDisplayName: Clavitone
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.AudioUnit-UI
+          NSExtensionPrincipalClass: ClavitoneAUViewController
+          NSExtensionAttributes:
+            AudioComponents:
+              - description: Clavitone
+                manufacturer: Clvt
+                name: "Clavitone: Clavitone"
+                sandboxSafe: true
+                subtype: Clav
+                type: aumu
+                version: 1
+                tags: [Synthesizer]

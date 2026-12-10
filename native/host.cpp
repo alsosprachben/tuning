@@ -6194,6 +6194,15 @@ void nv_host_close(nv_host *h)
         nv_part_stop_workers(h->part);          // (none left running into the app's exit)
 }
 
+void nv_host_free(nv_host *h)
+{
+    if (!h)
+        return;
+    nv_host_close(h);
+    h->teardown();
+    delete h;
+}
+
 int nv_host_rate(const nv_host *h) { return (int)h->SR; }
 int nv_host_block(const nv_host *h) { return (int)h->BLK; }
 

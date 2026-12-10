@@ -38,6 +38,10 @@ void nv_host_room_inline(nv_host *h, int on);
 int nv_host_join_output_workgroup(nv_host *h, void *audio_unit);
 /* the builder stopped (the host is not freed: its workers run to the end) */
 void nv_host_close(nv_host *h);
+/* ...and FREED (a plugin's instance going away while its process lives on: an
+   Audio Unit's): the builder and the workers stopped, the part, its caches
+   and the export's mapping given back. Nothing of h may be used after */
+void nv_host_free(nv_host *h);
 
 int nv_host_rate(const nv_host *h);         /* 48000 */
 int nv_host_block(const nv_host *h);        /* frames a render takes */
@@ -231,6 +235,13 @@ int nv_preset_midi_file(const nv_host *h, const char *presets_path, const char *
 /* the session read and applied (an app's start: 0, -1 none), written (its quit) */
 int nv_host_session_load(nv_host *h);
 int nv_host_session_save(nv_host *h);
+/* THE SESSION AS TEXT (a plugin's state, kept by its host: an Audio Unit's
+   fullState): what nv_host_session_save would write, into buf (cap bytes, a
+   NUL after it); returns its length, whatever cap is (0 and NULL to ask) */
+int nv_host_session_text(nv_host *h, char *buf, int cap);
+/* ...and taken back, as nv_host_session_load takes the file: 0, or -1 if the
+   text is not a session */
+int nv_host_session_apply_text(nv_host *h, const char *text);
 
 /* ---- AN ORGAN's STOPS (livetui's stop rows: the first part's organ) ----
    program's ranks: how many (0 not an organ), their names '\n'-separated */

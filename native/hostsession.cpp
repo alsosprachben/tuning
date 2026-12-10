@@ -2790,6 +2790,27 @@ int nv_host_session_save(nv_host *h)
     return h->session_path.empty() || !h->session_save(lib_routes(h)) ? -1 : 0;
 }
 
+int nv_host_session_text(nv_host *h, char *buf, int cap)
+{
+    const std::string t = sess::dump(h->session_state(lib_routes(h)));
+    if (buf && cap > 0) {
+        const size_t n = std::min(t.size(), (size_t)cap - 1);
+        memcpy(buf, t.data(), n);
+        buf[n] = 0;
+    }
+    return (int)t.size();
+}
+
+int nv_host_session_apply_text(nv_host *h, const char *text)
+{
+    sess::J d;
+    if (!text || !sess::parse(text, d) || !d.is(sess::J::OBJ))
+        return -1;
+    h->session = d;
+    h->apply_setup(d, false);
+    return 0;
+}
+
 // AN ORGAN's STOPS (the export's LSTOP: livetui's stop rows)
 int nv_host_stop_names_v(nv_host *h, int program, int variation, char *names, int cap, int labels)
 {

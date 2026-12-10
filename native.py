@@ -6103,6 +6103,43 @@ def _android_xform(abi):
     return x, bin_
 
 
+# THE MAC'S STATIC BUILD (the Audio Unit's, au/): libnative's units as the iOS
+# archive has them -- no OpenMP, nothing loaded at run time -- by the macOS
+# SDK's clang, for an app extension to link: libnative-mac.a.
+MAC_MIN = '14.0'
+
+
+def build_mac_static():
+    """libnative-mac.a (see above): its path."""
+    if sys.platform != 'darwin':
+        raise RuntimeError('build_mac_static: macOS only')
+    _build_stamp()
+    root = subprocess.check_output(['xcrun', '--sdk', 'macosx', '--show-sdk-path'], text=True).strip()
+
+    def x(c):
+        out = []
+        for a in c:
+            if a in ('gcc', 'clang'):
+                out += ['xcrun', '--sdk', 'macosx', 'clang', '-isysroot', root, '-arch', 'arm64',
+                        '-mmacosx-version-min=' + MAC_MIN]
+            elif a in ('g++', 'clang++'):
+                out += ['xcrun', '--sdk', 'macosx', 'clang++', '-isysroot', root, '-arch', 'arm64',
+                        '-mmacosx-version-min=' + MAC_MIN]
+            elif a == '-march=native':
+                out.append('-mcpu=apple-m1')
+            elif a in ('-fopenmp', '-mprefer-vector-width=512'):
+                continue
+            else:
+                out.append(a)
+        return out
+    objs = _build_objects(_lib_units(True), os.path.join(HERE, '.nvbuild-mac-static'), x)
+    out = os.path.join(HERE, 'libnative-mac.a')
+    tmp = '%s.%d.tmp' % (out, os.getpid())
+    subprocess.check_call(['xcrun', '--sdk', 'macosx', 'libtool', '-static', '-no_warning_for_no_symbols', '-o', tmp] + objs)
+    os.replace(tmp, out)
+    return out
+
+
 def build_android(abi='arm64-v8a'):
     """libnative-android-ABI.a and libnui-android-ABI.a: their paths."""
     x, bin_ = _android_xform(abi)

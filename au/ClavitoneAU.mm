@@ -1,0 +1,342 @@
+// ClavitoneAU.mm -- see ClavitoneAU.h
+#import "ClavitoneAU.h"
+#import <AVFoundation/AVFoundation.h>
+#import <CoreMIDI/CoreMIDI.h>
+#include <algorithm>
+#include <cmath>
+#include <cstring>
+#include <string>
+#include <vector>
+#include "host.h"
+
+AudioComponentDescription ClavitoneAUDescription(void)
+{
+    AudioComponentDescription d = {};
+    d.componentType = kAudioUnitType_MusicDevice;
+    d.componentSubType = 'Clav';
+    d.componentManufacturer = 'Clvt';
+    return d;
+}
+
+namespace {
+
+// THE ENGINE's RATE TO THE HOST's. The export is rendered at one rate (48 kHz);
+// a host at another is given a windowed-sinc reading of it: TAPS engine frames
+// around each output frame's own time, PHASES rows of the kernel between two
+// frames (the two nearest rows mixed), the cutoff under the lower of the two
+// rates' halves. At the engine's own rate the frames pass as they are.
+struct Core {
+    enum { TAPS = 32, PHASES = 512 };
+    nv_host *h = nullptr;
+    int esr = 48000;
+    double host_rate = 48000.0, step = 1.0, pos = 0.0;
+    bool direct = true;
+    int have = 0, max_frames = 0;
+    std::vector<float> fl, fr, table, out_l, out_r;
+
+    static double bessel0(double x)
+    {
+        double s = 1.0, t = 1.0;
+        for (int k = 1; k < 40; k++) {
+            t *= (x / (2.0 * k)) * (x / (2.0 * k));
+            s += t;
+        }
+        return s;
+    }
+
+    void setup(double rate, int max_n)
+    {
+        host_rate = rate > 0 ? rate : (double)esr;
+        max_frames = max_n;
+        out_l.assign((size_t)max_n, 0.f);
+        out_r.assign((size_t)max_n, 0.f);
+        direct = std::fabs(host_rate - (double)esr) < 1e-6;
+        step = (double)esr / host_rate;
+        const double fc = std::min(1.0, host_rate / (double)esr) * (step > 1.0 ? 0.94 : 1.0);
+        const double beta = 9.0, half = TAPS / 2.0, i0b = bessel0(beta);
+        table.assign((size_t)(PHASES + 1) * TAPS, 0.f);
+        for (int r = 0; r <= PHASES; r++) {
+            double row[TAPS], sum = 0.0;
+            for (int k = 0; k < TAPS; k++) {
+                const double d = (double)k - (half - 1.0) - (double)r / PHASES;
+                const double x = M_PI * fc * d;
+                const double u = d / half;
+                const double w = std::fabs(u) < 1.0 ? bessel0(beta * std::sqrt(1.0 - u * u)) / i0b : 0.0;
+                row[k] = (std::fabs(x) < 1e-12 ? 1.0 : std::sin(x) / x) * fc * w;
+                sum += row[k];
+            }
+            for (int k = 0; k < TAPS; k++)
+                table[(size_t)r * TAPS + k] = (float)(row[k] / sum);
+        }
+        const size_t cap = (size_t)std::ceil((double)max_n * step) + 4 * TAPS + 16;
+        fl.assign(cap, 0.f);
+        fr.assign(cap, 0.f);
+        have = TAPS;                  // (silence before the first frame: the kernel's reach)
+        pos = TAPS / 2.0;
+    }
+
+    // n frames at the host's rate (the audio thread's)
+    void render(float *L, float *R, int n)
+    {
+        if (n <= 0)
+            return;
+        if (direct) {
+            nv_host_pull(h, L, R, n);
+            return;
+        }
+        const int need = (int)std::floor(pos + (double)(n - 1) * step) + TAPS / 2 + 1;
+        if (need > have) {
+            const int more = std::min(need - have, (int)fl.size() - have);
+            if (more > 0) {
+                nv_host_pull(h, fl.data() + have, fr.data() + have, more);
+                have += more;
+            }
+        }
+        const float *tb = table.data();
+        for (int i = 0; i < n; i++) {
+            const int i0 = (int)pos;
+            const double fp = (pos - (double)i0) * PHASES;
+            const int r = (int)fp;
+            const float m = (float)(fp - (double)r);
+            const float *a = tb + (size_t)r * TAPS, *b = a + TAPS;
+            const float *xl = fl.data() + i0 - TAPS / 2 + 1, *xr = fr.data() + i0 - TAPS / 2 + 1;
+            float sl = 0.f, sr = 0.f;
+            for (int k = 0; k < TAPS; k++) {
+                const float c = a[k] + (b[k] - a[k]) * m;
+                sl += xl[k] * c;
+                sr += xr[k] * c;
+            }
+            L[i] = sl;
+            R[i] = sr;
+            pos += step;
+        }
+        const int drop = (int)pos - TAPS / 2 + 1;
+        if (drop > 0 && drop <= have) {
+            memmove(fl.data(), fl.data() + drop, (size_t)(have - drop) * sizeof(float));
+            memmove(fr.data(), fr.data() + drop, (size_t)(have - drop) * sizeof(float));
+            have -= drop;
+            pos -= (double)drop;
+        }
+    }
+
+    // MIDI 1.0 as a Universal MIDI Packet's words (a host that sends event lists): the channel voice
+    // messages as bytes; the rest (utility, system, data) passed over, each its own length
+    void ump(const UInt32 *w, int n)
+    {
+        static const int words[16] = {1, 1, 1, 2, 2, 4, 1, 1, 2, 2, 2, 3, 3, 4, 4, 4};
+        for (int i = 0; i < n;) {
+            const UInt32 x = w[i];
+            const int type = (int)(x >> 28);
+            if (type == 2) {
+                const uint8_t st = (uint8_t)((x >> 16) & 0xFF);
+                const uint8_t msg[3] = {st, (uint8_t)((x >> 8) & 0x7F), (uint8_t)(x & 0x7F)};
+                const int hi = st & 0xF0;
+                nv_host_midi(h, msg, hi == 0xC0 || hi == 0xD0 ? 2 : 3);
+            }
+            i += words[type];
+        }
+    }
+};
+
+NSString *g_export_path = nil;
+
+}  // namespace
+
+@implementation ClavitoneAudioUnit {
+    Core _core;
+    AUAudioUnitBus *_outputBus;
+    AUAudioUnitBusArray *_inputBusses, *_outputBusses;
+    NSString *_engineError;
+}
+
++ (void)setExportPath:(NSString *)path
+{
+    g_export_path = [path copy];
+}
+
+- (NSString *)engineError
+{
+    return _engineError;
+}
+
+- (BOOL)openEngine
+{
+    if (_core.h)
+        return YES;
+    NSString *path = g_export_path;
+    if (!path)
+        path = [[NSBundle bundleForClass:[ClavitoneAudioUnit class]] pathForResource:@"live" ofType:@"nvx"];
+    if (!path) {
+        _engineError = @"no sound data (live.nvx) in the bundle";
+        return NO;
+    }
+    // nvlive's own options: the first part a piano, no synthesizer of ours to look for, the processor's kernels
+    std::vector<std::string> a = {"nvlive", path.fileSystemRepresentation, "--program=0", "--messenger-out=none", "--cpu"};
+    std::vector<char *> argv;
+    for (auto &s : a)
+        argv.push_back(&s[0]);
+    char err[512] = "";
+    nv_host *h = nv_host_open_args((int)argv.size(), argv.data(), err, (int)sizeof err);
+    if (!h) {
+        _engineError = [NSString stringWithFormat:@"the engine did not open: %s", err];
+        return NO;
+    }
+    nv_host_set_realtime(h, 1);      // (the render never waits on another thread's lock)
+    nv_host_start(h);
+    _core.h = h;
+    _core.esr = nv_host_rate(h);
+    return YES;
+}
+
+- (instancetype)initWithComponentDescription:(AudioComponentDescription)desc
+                                     options:(AudioComponentInstantiationOptions)options
+                                       error:(NSError **)outError
+{
+    self = [super initWithComponentDescription:desc options:options error:outError];
+    if (!self)
+        return nil;
+    AVAudioFormat *fmt = [[AVAudioFormat alloc] initStandardFormatWithSampleRate:48000.0 channels:2];
+    _outputBus = [[AUAudioUnitBus alloc] initWithFormat:fmt error:nil];
+    _outputBus.maximumChannelCount = 2;
+    _outputBusses = [[AUAudioUnitBusArray alloc] initWithAudioUnit:self busType:AUAudioUnitBusTypeOutput busses:@[_outputBus]];
+    _inputBusses = [[AUAudioUnitBusArray alloc] initWithAudioUnit:self busType:AUAudioUnitBusTypeInput busses:@[]];
+    self.maximumFramesToRender = 4096;
+    if (![self openEngine] && outError)
+        *outError = [NSError errorWithDomain:NSOSStatusErrorDomain code:kAudioUnitErr_FailedInitialization
+                                    userInfo:@{NSLocalizedDescriptionKey: _engineError ?: @"no engine"}];
+    return _core.h ? self : nil;
+}
+
+- (void)dealloc
+{
+    if (_core.h) {
+        nv_host_free(_core.h);
+        _core.h = nullptr;
+    }
+}
+
+- (AUAudioUnitBusArray *)inputBusses { return _inputBusses; }
+- (AUAudioUnitBusArray *)outputBusses { return _outputBusses; }
+- (NSArray<NSNumber *> *)channelCapabilities { return @[@0, @2]; }
+- (BOOL)canProcessInPlace { return NO; }
+- (BOOL)isMusicDeviceOrEffect { return YES; }
+- (NSTimeInterval)tailTime { return 8.0; }
+- (MIDIProtocolID)AudioUnitMIDIProtocol { return kMIDIProtocol_1_0; }
+
+// (the resampler's reach when the host's rate is not the engine's; the engine's own block is not counted:
+//  a note is heard from the block after it arrives, 2.7 ms at most)
+- (NSTimeInterval)latency
+{
+    return _core.direct ? 0.0 : (Core::TAPS / 2.0) / (double)_core.esr;
+}
+
+- (BOOL)allocateRenderResourcesAndReturnError:(NSError **)outError
+{
+    if (![super allocateRenderResourcesAndReturnError:outError])
+        return NO;
+    if (_outputBus.format.channelCount != 2) {
+        if (outError)
+            *outError = [NSError errorWithDomain:NSOSStatusErrorDomain code:kAudioUnitErr_FormatNotSupported userInfo:nil];
+        [super deallocateRenderResources];
+        return NO;
+    }
+    _core.setup(_outputBus.format.sampleRate, (int)self.maximumFramesToRender);
+    return YES;
+}
+
+- (void)deallocateRenderResources
+{
+    [super deallocateRenderResources];
+}
+
+- (AUInternalRenderBlock)internalRenderBlock
+{
+    Core *c = &_core;                 // (no Objective-C on the audio thread)
+    return ^AUAudioUnitStatus(AudioUnitRenderActionFlags *flags, const AudioTimeStamp *ts, AUAudioFrameCount frames,
+                              NSInteger bus, AudioBufferList *out, const AURenderEvent *ev,
+                              AURenderPullInputBlock __unsafe_unretained pull) {
+        if (!c->h || (int)frames > c->max_frames)
+            return kAudioUnitErr_TooManyFramesToProcess;
+        const int n = (int)frames;
+        float *L = out->mNumberBuffers > 0 ? (float *)out->mBuffers[0].mData : nullptr;
+        float *R = out->mNumberBuffers > 1 ? (float *)out->mBuffers[1].mData : nullptr;
+        if (!L) {
+            L = c->out_l.data();
+            if (out->mNumberBuffers > 0)
+                out->mBuffers[0].mData = L;
+        }
+        if (!R) {
+            R = c->out_r.data();
+            if (out->mNumberBuffers > 1)
+                out->mBuffers[1].mData = R;
+        }
+        // THE EVENTS AT THEIR FRAMES: the audio up to each one first, then the event (the engine
+        // hears it from its next block)
+        const AUEventSampleTime now = (AUEventSampleTime)ts->mSampleTime;
+        int done = 0;
+        for (const AURenderEvent *e = ev; e; e = e->head.next) {
+            long long off = (long long)(e->head.eventSampleTime - now);
+            off = off < done ? done : off > n ? n : off;
+            if ((int)off > done) {
+                c->render(L + done, R + done, (int)off - done);
+                done = (int)off;
+            }
+            switch (e->head.eventType) {
+            case AURenderEventMIDI:
+            case AURenderEventMIDISysEx:
+                nv_host_midi(c->h, e->MIDI.data, (int)e->MIDI.length);
+                break;
+            case AURenderEventMIDIEventList: {
+                const MIDIEventList *list = &e->MIDIEventsList.eventList;
+                const MIDIEventPacket *p = &list->packet[0];
+                for (UInt32 i = 0; i < list->numPackets; i++) {
+                    c->ump(p->words, (int)p->wordCount);
+                    p = MIDIEventPacketNext(p);
+                }
+                break;
+            }
+            default:
+                break;
+            }
+        }
+        if (done < n)
+            c->render(L + done, R + done, n - done);
+        for (UInt32 b = 0; b < out->mNumberBuffers; b++)
+            out->mBuffers[b].mDataByteSize = (UInt32)(n * sizeof(float));
+        return noErr;
+    };
+}
+
+// THE WHOLE STATE: the session's own text (native/session.h), under our key beside the host's
+static NSString *const kSessionKey = @"com.clavitone.session";
+
+- (NSString *)sessionText
+{
+    if (!_core.h)
+        return nil;
+    const int n = nv_host_session_text(_core.h, nullptr, 0);
+    if (n <= 0)
+        return nil;
+    std::vector<char> buf((size_t)n + 1);
+    nv_host_session_text(_core.h, buf.data(), n + 1);
+    return [[NSString alloc] initWithBytes:buf.data() length:(NSUInteger)n encoding:NSUTF8StringEncoding];
+}
+
+- (NSDictionary<NSString *, id> *)fullState
+{
+    NSMutableDictionary *d = [[super fullState] mutableCopy] ?: [NSMutableDictionary dictionary];
+    NSString *t = [self sessionText];
+    if (t)
+        d[kSessionKey] = t;
+    return d;
+}
+
+- (void)setFullState:(NSDictionary<NSString *, id> *)state
+{
+    [super setFullState:state];
+    id t = state[kSessionKey];
+    if (_core.h && [t isKindOfClass:[NSString class]])
+        nv_host_session_apply_text(_core.h, [(NSString *)t UTF8String]);
+}
+
+@end

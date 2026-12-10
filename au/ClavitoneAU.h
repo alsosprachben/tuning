@@ -1,0 +1,24 @@
+// ClavitoneAU.h -- CLAVITONE AS AN AUDIO UNIT (version 3, an instrument): the
+// live engine (native/host.h) rendered by the HOST's callback -- its buffer
+// size, its sample rate, its MIDI at their sample positions -- in place of
+// nvlive's own output device and threads. Step 1: no interface of its own, the
+// processor's kernels only (no GPU), one program at the start (the host's
+// program changes and GS messages choose the rest), the whole state the
+// session's own text in fullState.
+#import <AudioToolbox/AudioToolbox.h>
+
+NS_ASSUME_NONNULL_BEGIN
+
+// 'aumu' / 'Clav' / 'Clvt'
+FOUNDATION_EXPORT AudioComponentDescription ClavitoneAUDescription(void);
+
+@interface ClavitoneAudioUnit : AUAudioUnit
+// the live export (live.nvx) to open: the bundle's own when nil (a test's, set before the first unit is made)
++ (void)setExportPath:(nullable NSString *)path;
+// the session's text as fullState carries it (nil: no engine)
+- (nullable NSString *)sessionText;
+// why the engine did not open (nil: it did)
+@property (nonatomic, readonly, nullable) NSString *engineError;
+@end
+
+NS_ASSUME_NONNULL_END
