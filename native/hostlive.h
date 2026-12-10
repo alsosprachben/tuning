@@ -1985,7 +1985,8 @@ struct nv_host {
                                                             "section1", "section2", "section3", "section4", "section5", "section6", "section7",
                                                             "timpani", "cymbal", "timpani_on", "cymbal_on",
                                                             "layer1", "layer2", "layer3", "layer4", "layer1_on", "layer2_on", "layer3_on", "layer4_on",
-                                                            "pipe_scale", "pipe_mouth", "pipe_cutup", "pipe_windway", "pipe_pressure", "strike_top"};
+                                                            "pipe_scale", "pipe_mouth", "pipe_cutup", "pipe_windway", "pipe_pressure", "strike_top",
+                                                            "dynamics", "tilt"};
     // (variation key v of program p through knob values vk, vmask: the setting's
     //  id against its key-60 class -- 0 none, -1 no more ids)
     int voicing_vid(int p, int v, const std::array<double, NV_VK_N> &vk, nv_vkmask vmask, const std::string &own = "",

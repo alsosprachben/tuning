@@ -258,7 +258,13 @@ PIPE_SCALE, PIPE_MOUTH, PIPE_CUTUP, PIPE_WINDWAY, PIPE_PRESSURE = range(83, 88)
 # STRIKE moves the whole line, this pins its top
 STRIKE_TOP = 88
 STRIKE_TOP_O = 3.25             # (C8, in octaves from A4)
-N_KNOBS = 89                    # (= NV_VK_N; the engine's mask holds up to 128: nv.h NV_VKMASK_BITS)
+# DYNAMICS: the instrument's own dynamic range (tonelib natural_velocity: the curve a key's
+# velocity goes through, 1 General MIDI's law) -- a ratio; REGISTER: its level tipped about
+# middle C, dB an octave (hammer_level_points), right the treble up and the bass down
+DYNAMICS = 89
+TILT = 90
+TILT_HZ = 261.6255653005986     # (middle C)
+N_KNOBS = 91                    # (= NV_VK_N; the engine's mask holds up to 128: nv.h NV_VKMASK_BITS)
 # (their names in a session -- nv_host::VK_NAMES -- and on the VOICE card:
 # FELT the felt's stiffness, log10 of its K; FELT LEFT the soft felt over a
 # worn hammer's hard layer, mm at the worn keys -- thin, a soft felt bottoms
@@ -272,9 +278,10 @@ NAMES = ('felt', 'felt_left', 'strike', 'unison', 'lid', 'board', 'pickup',
          'section1', 'section2', 'section3', 'section4', 'section5', 'section6', 'section7',
          'timpani', 'cymbal', 'timpani_on', 'cymbal_on',
          'layer1', 'layer2', 'layer3', 'layer4', 'layer1_on', 'layer2_on', 'layer3_on', 'layer4_on',
-         'pipe_scale', 'pipe_mouth', 'pipe_cutup', 'pipe_windway', 'pipe_pressure', 'strike_top')
+         'pipe_scale', 'pipe_mouth', 'pipe_cutup', 'pipe_windway', 'pipe_pressure', 'strike_top',
+         'dynamics', 'tilt')
 # (how a knob's value moves the class: an offset, or a ratio)
-OFFSET = frozenset((HAMMER, LID, TINE, REED, BOW, SPREAD, BUZZ, SHAPE, BAFFLE, JET, AIR, STICK, WIRES, TIP,
+OFFSET = frozenset((TILT, HAMMER, LID, TINE, REED, BOW, SPREAD, BUZZ, SHAPE, BAFFLE, JET, AIR, STICK, WIRES, TIP,
                     RESONATOR, OCTAVE, PHONATION, FORMANT, SYMPATHETIC, ACTION, PIN, TOOTH, THUMB, VOWEL, CANE)
                    + tuple(range(SEC1, CYMBAL + 1)) + (LAYER1, LAYER2, LAYER3, LAYER4))
 # (a drum family's knobs: native.drum_family -- shell, kick, snare, cymbal, hat)
@@ -1107,6 +1114,10 @@ def knobs_of(cls):
         out[BOARD] = float(cls.board_high_hz)
     if bk == 2:
         out[PICKUP] = float(cls.bridge_corner_hz)
+    if getattr(cls, 'natural_velocity', 0.0) > 0.0:
+        out[DYNAMICS] = float(cls.natural_velocity)
+    if getattr(cls, 'hammer_level_points', None):
+        out[TILT] = 0.0
     return out
 
 
@@ -1174,6 +1185,11 @@ def _attrs(base, t, mask):
         sc = (tuple(a.get('strike_curve', base.strike_curve)) + (0.0,))[:4]
         o = STRIKE_TOP_O
         a['strike_curve'] = sc[:3] + (sc[3] + (_curve_top(base.strike_curve) / t[STRIKE_TOP] - _curve_top(sc)) / (o * o),)
+    if mask >> DYNAMICS & 1:
+        a['natural_velocity'] = base.natural_velocity * t[DYNAMICS]
+    if mask >> TILT & 1 and getattr(base, 'hammer_level_points', None):
+        import math
+        a['hammer_level_points'] = tuple((f, v + t[TILT] * math.log2(f / TILT_HZ)) for f, v in base.hammer_level_points)
     if mask >> UNISON & 1:
         lo, hi = base.string_detune_range
         a['string_detune_range'] = (lo * t[UNISON], hi * t[UNISON])

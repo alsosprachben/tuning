@@ -1185,5 +1185,9 @@
  "SIMULATING THE PIPE...": "パイプをシミュレーション中...",
  "THIS PIPE DOES NOT SPEAK: THE SOUND STAYS AS IT WAS": "このパイプは鳴りません: 音は元のままです",
  "THIS PIPE COULD NOT BE VOICED: THE SOUND STAYS AS IT WAS": "このパイプは整音できませんでした: 音は元のままです",
- "VERSION": "バージョン"
+ "VERSION": "バージョン",
+ "DYNAMICS": "ダイナミクス",
+ "BASS/TREBLE": "低音/高音",
+ "How far soft playing is from loud. A piano's own range is wider than General MIDI's 16 dB, which a file's reset brings back.": "弱く弾いたときと強く弾いたときの差。ピアノ本来の幅は General MIDI の 16 dB より広く、ファイルのリセットで 16 dB に戻ります。",
+ "Tips the keyboard's balance about middle C. Right lifts the treble and lowers the bass.": "中央のドを軸に鍵盤全体のバランスを傾けます。右に回すと高音が上がり、低音が下がります。"
 }

@@ -3371,6 +3371,12 @@ int nv_voicing_range(int i, nv_vkmask have, const double *cap, const double *v0,
     case NV_VK_STRIKE_TOP:      // (the strike point at C8: the last hammer's, 1/20 to 1/8 of its string)
         lo = 1.0 / 20.0, hi = 1.0 / 8.0;
         break;
+    case NV_VK_DYNAMICS:        // (its velocity curve: General MIDI's law to half as wide again)
+        lo = 1.0, hi = 1.5;
+        break;
+    case NV_VK_TILT:            // (the register tipped about middle C, dB an octave)
+        lo = -2.0, hi = 2.0;
+        break;
     default:            // (the soundboard's top, the piezo's corner, Hz: an octave either way)
         lo = cap[i] * 0.5, hi = cap[i] * 2.0, lg = true;
         break;
@@ -3828,6 +3834,14 @@ nv_vkmask nv_voicing_knobs(const NoteClass *k, double *v0)
         m |= NV_VK_BIT(NV_VK_PICKUP);
         v0[NV_VK_PICKUP] = s.bridge_corner_hz;
     }
+    if (k->nat_vel > 0.0) {     // (piano_knobs.DYNAMICS: its own range's curve)
+        m |= NV_VK_BIT(NV_VK_DYNAMICS);
+        v0[NV_VK_DYNAMICS] = k->nat_vel;
+    }
+    if (s.hm_n_pts) {           // (piano_knobs.TILT: the register's level, tipped)
+        m |= NV_VK_BIT(NV_VK_TILT);
+        v0[NV_VK_TILT] = 0.0;
+    }
     return m;
 }
 
@@ -4167,6 +4181,13 @@ void nv_voicing_apply(NoteClass *d, const double *t, nv_vkmask mask)
         }
         return;
     }
+    if (mask >> NV_VK_DYNAMICS & 1)
+        d->nat_vel = d->nat_vel * t[NV_VK_DYNAMICS];
+    if (mask >> NV_VK_TILT & 1)
+        for (int i = 0; i < s.hm_n_pts; i++) {
+            const double was = s.hm_pts_db[i];
+            NV_OWN(s, VoiceSnap, hm_pts_db)[i] = was + t[NV_VK_TILT] * log2(s.hm_pts_hz[i] / 261.6255653005986);
+        }
     if (mask >> NV_VK_HAMMER & 1)
         s.hm_logk += t[NV_VK_HAMMER];
     if (mask >> NV_VK_WEAR & 1) {

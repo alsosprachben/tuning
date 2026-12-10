@@ -2577,12 +2577,15 @@ enum { NV_VK_HAMMER, NV_VK_WEAR, NV_VK_STRIKE, NV_VK_UNISON, NV_VK_LID, NV_VK_BO
           each setting a pipe simulated again and an organ of its own (the setting's id carries it) */
        NV_VK_PIPE_SCALE, NV_VK_PIPE_MOUTH, NV_VK_PIPE_CUTUP, NV_VK_PIPE_WINDWAY, NV_VK_PIPE_PRESSURE,
        NV_VK_STRIKE_TOP,
+       /* a piano's own dynamic range (NoteClass.nat_vel, a ratio) and its register's tilt about middle C,
+          dB an octave (hm_pts_db): piano_knobs.DYNAMICS, TILT */
+       NV_VK_DYNAMICS, NV_VK_TILT,
        NV_VK_N };
 #define NV_VK_NSEC 7
 #define NV_VK_NLAYER 4
 static inline int nv_voicing_offset(int i)
 {
-    return i == NV_VK_HAMMER || i == NV_VK_LID || i == NV_VK_TINE || i == NV_VK_REED || i == NV_VK_BOW
+    return i == NV_VK_TILT || i == NV_VK_HAMMER || i == NV_VK_LID || i == NV_VK_TINE || i == NV_VK_REED || i == NV_VK_BOW
            || i == NV_VK_SPREAD || i == NV_VK_BUZZ
            || i == NV_VK_SHAPE || i == NV_VK_BAFFLE || i == NV_VK_JET
            || i == NV_VK_AIR || i == NV_VK_STICK || i == NV_VK_WIRES || i == NV_VK_TIP || i == NV_VK_RESONATOR

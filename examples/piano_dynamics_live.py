@@ -2,7 +2,7 @@
 """A piano's level by key and velocity through the LIVE engines (nvlive and
 live.py), as piano_dynamics.py reads the file render's.
 
-    piano_dynamics_live.py make PROGRAM OUT.mid      the notes: one a 1.5 s slot
+    piano_dynamics_live.py make PROGRAM OUT.mid      the notes: one a 3 s slot
     piano_dynamics_live.py read KEEPDIR              the two engines' tables
 
 `make` writes the grid (KEYS x VELS, each key's notes in a row, 0.9 s held);
@@ -17,7 +17,7 @@ import numpy as np
 
 KEYS = (24, 43, 60, 72, 84, 96)
 VELS = (16, 32, 48, 64, 80, 100, 127)
-SLOT = 1.5
+SLOT = 3.0                      # (3 s a note: at 1.5 the last key's loudest rang into the next one's softest)
 LEAD = 1.0
 NAMES = "C C# D D# E F F# G G# A A# B".split()
 

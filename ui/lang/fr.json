@@ -1185,5 +1185,9 @@
  "SIMULATING THE PIPE...": "SIMULATION DU TUYAU...",
  "THIS PIPE DOES NOT SPEAK: THE SOUND STAYS AS IT WAS": "CE TUYAU NE PARLE PAS : LE SON RESTE COMME IL ÉTAIT",
  "THIS PIPE COULD NOT BE VOICED: THE SOUND STAYS AS IT WAS": "CE TUYAU N'A PAS PU ÊTRE HARMONISÉ : LE SON RESTE COMME IL ÉTAIT",
- "VERSION": "VERSION"
+ "VERSION": "VERSION",
+ "DYNAMICS": "DYNAMIQUE",
+ "BASS/TREBLE": "GRAVES/AIGUS",
+ "How far soft playing is from loud. A piano's own range is wider than General MIDI's 16 dB, which a file's reset brings back.": "L'écart entre le jeu doux et le jeu fort. La plage propre d'un piano dépasse les 16 dB de General MIDI, que le reset d'un fichier rétablit.",
+ "Tips the keyboard's balance about middle C. Right lifts the treble and lowers the bass.": "Incline l'équilibre du clavier autour du do central. À droite, les aigus montent et les graves baissent."
 }

@@ -502,6 +502,12 @@ J voicing_of(nv_host *h, int row)
         case NV_VK_WEAR:    // (the soft felt left over the hard layer, mm: worn thin to a fresh hammer's)
             snprintf(t, sizeof t, "%.2f mm", v[i]);
             break;
+        case NV_VK_DYNAMICS:    // (soft to loud, velocity 40 to 100, dB: General MIDI's 16)
+            snprintf(t, sizeof t, "%.0f dB", 40.0 * v[i] * log10(100.0 / 40.0));
+            break;
+        case NV_VK_TILT:        // (the register's tilt about middle C, dB an octave)
+            snprintf(t, sizeof t, "%+.1f dB/oct", v[i]);
+            break;
         case NV_VK_STRIKE_TOP:
         case NV_VK_STRIKE:  // (the strike point at A4, a ratio of the string; at C8, TREBLE STRIKE)
             snprintf(t, sizeof t, "1/%.1f", 1.0 / std::max(1e-6, v[i]));
