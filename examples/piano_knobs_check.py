@@ -49,7 +49,8 @@ RANGE = {PK.HAMMER: (-1.0, 0.0, 1.0), PK.WEAR: (0.3, 1.0, 2.5), PK.STRIKE: (0.1,
          PK.RESERVOIR: (0.25, 0.6, 4.0), PK.TREMOLO: (0.6, 1.3, 1.8), PK.METAPHONE: (0.4, 0.8, 2.5),
          PK.VOWEL: (-4.0, -2.0, -1.0, 1.0, 2.0, 4.0), PK.CANE: (-0.5, -0.2, 0.5), PK.HOLES: (0.75, 1.2, 1.6),
          PK.PHONATION: (-1.0, 0.3, 0.8), PK.FORMANT: (-15.0, -6.0, 6.0),
-         PK.WIND: (0.125, 2.5, 8.0), PK.GROOVE: (0.5, 0.6, 3.0)}
+         PK.WIND: (0.125, 2.5, 8.0), PK.GROOVE: (0.5, 0.6, 3.0),
+         PK.STRIKE_TOP: (0.6, 1.25, 1.6)}      # (the top hammers' point: 1/17 to 1/6.5 of the grand's C8 string)
 # (an orchestra hit's sections: each one's level, dB; the timpani and cymbal off)
 RANGE.update({i: (-12.0, -3.0, 6.0) for i in range(PK.SEC1, PK.CYMBAL + 1)})
 RANGE.update({PK.TIMP_ON: (0.0,), PK.CYMBAL_ON: (0.0,)})

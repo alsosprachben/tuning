@@ -5296,10 +5296,15 @@ class GrandPianoProperties(InharmonicStringProperties):
         # keyboard (a regulator's drawing, not one number) -- the strike ratio
         # (length over the distance to the strike) a + b o + c o^2, o the key's
         # octaves from A4; None: strike_point for every key
+        # ...and d, a fourth: + d o^2 above A4 alone -- the top hammers set on
+        # their own (TREBLE STRIKE: Conklin, "Where should the hammer strike?",
+        # KTH lectures: the ratio falls gradually to about A4, then rapidly,
+        # the last hammer placed individually); the keys from A4 down as they were
         if self.strike_curve:
-            a, b, c = self.strike_curve
+            a, b, c = self.strike_curve[:3]
+            d = self.strike_curve[3] if len(self.strike_curve) > 3 else 0.0
             o = (midi - 69) / 12.0
-            self.strike_point = min(0.5, max(0.02, 1.0 / (a + b * o + c * o * o)))
+            self.strike_point = min(0.5, max(0.02, 1.0 / (a + b * o + c * o * o + (d * o * o if o > 0.0 else 0.0))))
 
     # (see __init__)
     strike_curve = None

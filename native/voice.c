@@ -2914,7 +2914,8 @@ void nv_voice_init(const VoiceInit *c, const VoiceSnap *tmpl, double frequency, 
     if (s->sp_curve_set) {                      /* GrandPianoProperties.strike_curve: the key's strike point */
         int midi = (int)rint(69.0 + 12.0 * log(frequency / 440.0) / log(2.0));
         double oo = (midi - 69) / 12.0;
-        double sp = 1.0 / (s->sp_curve[0] + s->sp_curve[1] * oo + s->sp_curve[2] * oo * oo);
+        double sp = 1.0 / (s->sp_curve[0] + s->sp_curve[1] * oo + s->sp_curve[2] * oo * oo
+                           + (oo > 0.0 ? s->sp_curve[3] * oo * oo : 0.0));
         s->strike_point = 0.5 < sp ? 0.5 : (0.02 > sp ? 0.02 : sp);
     }
     if (s->hammer_model) {

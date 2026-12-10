@@ -6,6 +6,8 @@
  " · (no session: stars are not kept)": " · (sin sesión: las estrellas no se guardan)",
  "%.0f Hz · %.0f frames": "%.0f Hz · %.0f muestras",
  "%.0f Hz · %.0f frames a block (%.2f ms)": "%.0f Hz · %.0f muestras por bloque (%.2f ms)",
+ "TREBLE STRIKE": "ATAQUE AGUDO",
+ "Where the top hammers meet their strings, set on their own. Nearer the end is thinner.": "Donde los macillos más agudos golpean sus cuerdas, ajustados aparte. Más cerca del extremo suena más delgado.",
  "Sound banks for {0}": "Bancos de sonido de {0}",
  "%d patch · tap to play on part %02d%s": "%d sonido · toca para usarlo en la parte %02d%s",
  "%d patches · tap to play on part %02d%s": "%d sonidos · toca para usarlos en la parte %02d%s",

@@ -3368,6 +3368,9 @@ int nv_voicing_range(int i, nv_vkmask have, const double *cap, const double *v0,
     case NV_VK_PIPE_PRESSURE:
         lo = 400.0, hi = 2500.0, lg = true;
         break;
+    case NV_VK_STRIKE_TOP:      // (the strike point at C8: the last hammer's, 1/20 to 1/8 of its string)
+        lo = 1.0 / 20.0, hi = 1.0 / 8.0;
+        break;
     default:            // (the soundboard's top, the piezo's corner, Hz: an octave either way)
         lo = cap[i] * 0.5, hi = cap[i] * 2.0, lg = true;
         break;
@@ -3804,6 +3807,11 @@ nv_vkmask nv_voicing_knobs(const NoteClass *k, double *v0)
     }
     m |= NV_VK_BIT(NV_VK_STRIKE);
     v0[NV_VK_STRIKE] = s.sp_curve_set ? 1.0 / s.sp_curve[0] : s.strike_point;
+    if (s.sp_curve_set) {       // (piano_knobs.STRIKE_TOP: the curve's point at C8)
+        const double o = 3.25;
+        m |= NV_VK_BIT(NV_VK_STRIKE_TOP);
+        v0[NV_VK_STRIKE_TOP] = 1.0 / (s.sp_curve[0] + s.sp_curve[1] * o + s.sp_curve[2] * o * o + s.sp_curve[3] * o * o);
+    }
     if (k->detune_hi > 0.0) {
         m |= NV_VK_BIT(NV_VK_UNISON);
         v0[NV_VK_UNISON] = k->detune_hi;
@@ -4165,17 +4173,27 @@ void nv_voicing_apply(NoteClass *d, const double *t, nv_vkmask mask)
         s.hm_core_mm *= t[NV_VK_WEAR];
         s.hm_core_edge_mm *= t[NV_VK_WEAR];
     }
+    // (piano_knobs._attrs: STRIKE the whole line by its ratio, then TREBLE STRIKE its top pinned -- the
+    //  base's ratio at C8 over the knob's, whatever STRIKE made of the line)
+    const double o8 = 3.25;
+    const double top0 = s.sp_curve[0] + s.sp_curve[1] * o8 + s.sp_curve[2] * o8 * o8 + s.sp_curve[3] * o8 * o8;
     if (mask >> NV_VK_STRIKE & 1) {
-        if (s.sp_curve_set) {
-            for (int i = 0; i < 3; i++)
+        if (s.sp_curve_set)
+            for (int i = 0; i < 4; i++)
                 s.sp_curve[i] /= t[NV_VK_STRIKE];
-            // (the prototype's own point, as its constructor set it from the curve: nv_voice_init's)
-            const double f = s.frequency_x * pow(2.0, s.octave_position);
-            const int midi = (int)rint(69.0 + 12.0 * log(f / 440.0) / log(2.0));
-            const double oo = (midi - 69) / 12.0, sp = 1.0 / (s.sp_curve[0] + s.sp_curve[1] * oo + s.sp_curve[2] * oo * oo);
-            s.strike_point = 0.5 < sp ? 0.5 : (0.02 > sp ? 0.02 : sp);
-        } else
+        else
             s.strike_point *= t[NV_VK_STRIKE];
+    }
+    if ((mask >> NV_VK_STRIKE_TOP & 1) && s.sp_curve_set)
+        s.sp_curve[3] = s.sp_curve[3] + (top0 / t[NV_VK_STRIKE_TOP] -
+                                         (s.sp_curve[0] + s.sp_curve[1] * o8 + s.sp_curve[2] * o8 * o8 + s.sp_curve[3] * o8 * o8)) / (o8 * o8);
+    if (s.sp_curve_set && ((mask >> NV_VK_STRIKE & 1) || (mask >> NV_VK_STRIKE_TOP & 1))) {
+        // (the prototype's own point, as its constructor set it from the curve: nv_voice_init's)
+        const double f = s.frequency_x * pow(2.0, s.octave_position);
+        const int midi = (int)rint(69.0 + 12.0 * log(f / 440.0) / log(2.0));
+        const double oo = (midi - 69) / 12.0, sp = 1.0 / (s.sp_curve[0] + s.sp_curve[1] * oo + s.sp_curve[2] * oo * oo +
+                                                         (oo > 0.0 ? s.sp_curve[3] * oo * oo : 0.0));
+        s.strike_point = 0.5 < sp ? 0.5 : (0.02 > sp ? 0.02 : sp);
     }
     if (mask >> NV_VK_UNISON & 1) {
         d->detune_lo *= t[NV_VK_UNISON];

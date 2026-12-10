@@ -6,6 +6,8 @@
  " · (no session: stars are not kept)": " · (keine Sitzung: Sterne werden nicht gespeichert)",
  "%.0f Hz · %.0f frames": "%.0f Hz · %.0f Frames",
  "%.0f Hz · %.0f frames a block (%.2f ms)": "%.0f Hz · %.0f Frames pro Block (%.2f ms)",
+ "TREBLE STRIKE": "DISKANT-ANSCHLAG",
+ "Where the top hammers meet their strings, set on their own. Nearer the end is thinner.": "Wo die obersten Hämmer ihre Saiten treffen, eigens eingestellt. Näher am Ende klingt dünner.",
  "Sound banks for {0}": "Klangbänke für {0}",
  "%d patch · tap to play on part %02d%s": "%d Klang · antippen spielt ihn auf Part %02d%s",
  "%d patches · tap to play on part %02d%s": "%d Klänge · antippen spielt auf Part %02d%s",

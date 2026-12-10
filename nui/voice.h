@@ -142,7 +142,7 @@ inline std::string voice_words(const std::string &name, double v, double cap, bo
         snprintf(t, sizeof t, "%.1f c", v);
     else if (name == "vibrato")
         snprintf(t, sizeof t, "%.0f c", v);
-    else if (name == "strike" || name == "pick" || name == "pluck" || name == "point")
+    else if (name == "strike" || name == "strike_top" || name == "pick" || name == "pluck" || name == "point")
         snprintf(t, sizeof t, "1/%.1f", 1.0 / std::max(1e-6, v));
     else if (name == "unison")
         snprintf(t, sizeof t, "%.1f c", v);
@@ -197,6 +197,7 @@ inline const char *voice_label(const std::string &name, bool sung = false, bool 
     if (name == "felt") return N_("FELT");
     if (name == "felt_left") return N_("FELT LEFT");
     if (name == "strike") return N_("STRIKE POINT");
+    if (name == "strike_top") return N_("TREBLE STRIKE");
     if (name == "unison") return N_("UNISON");
     if (name == "lid") return N_("LID");
     if (name == "board") return N_("SOUNDBOARD");
@@ -328,6 +329,7 @@ inline const char *voice_about(const std::string &name, bool guitar = false, boo
     if (name == "felt") return N_("The hammer felt's stiffness. Harder is brighter.");
     if (name == "felt_left") return N_("Soft felt over a worn hammer's hard layer. Thin, a hard blow reaches it and rings bright.");
     if (name == "strike") return N_("Where the hammer meets the string. Each place silences its own partials.");
+    if (name == "strike_top") return N_("Where the top hammers meet their strings, set on their own. Nearer the end is thinner.");
     if (name == "unison") return N_("How far a note's strings are tuned apart.");
     if (name == "lid") return N_("The lid: shut is darker, open is brighter.");
     if (name == "board") return N_("The highest the soundboard radiates.");

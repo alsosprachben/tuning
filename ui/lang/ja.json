@@ -6,6 +6,8 @@
  " · (no session: stars are not kept)": " · （セッションなし：★は保存されません）",
  "%.0f Hz · %.0f frames": "%.0f Hz · %.0f フレーム",
  "%.0f Hz · %.0f frames a block (%.2f ms)": "%.0f Hz · 1ブロック %.0f フレーム（%.2f ms）",
+ "TREBLE STRIKE": "高音の打弦点",
+ "Where the top hammers meet their strings, set on their own. Nearer the end is thinner.": "最高音域のハンマーが弦を打つ位置。個別に調整される。端に近いほど細い音。",
  "Sound banks for {0}": "{0} のサウンドバンク",
  "%d patch · tap to play on part %02d%s": "%d 音色 · タップでパート %02d で演奏%s",
  "%d patches · tap to play on part %02d%s": "%d 音色 · タップでパート %02d で演奏%s",

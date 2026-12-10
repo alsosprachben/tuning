@@ -537,7 +537,7 @@ typedef struct {
     /* THE STRIKE POINT BY KEY (strike_curve): sp_curve_set, the ratio's a, b, c
        in the key's octaves from A4; nv_voice_init sets strike_point from it */
     int sp_curve_set;
-    double sp_curve[3];
+    double sp_curve[4];         /* (...and d: + d o^2 above A4 alone, the top hammers' own setting) */
     /* A PHANTOM PAIR'S DRIVE BY ITS WAVENUMBERS (phantom_index_power, _ref):
        x (m n / ref) ** power; 0 none */
     double phantom_index_power, phantom_index_ref;
@@ -2562,6 +2562,7 @@ enum { NV_VK_HAMMER, NV_VK_WEAR, NV_VK_STRIKE, NV_VK_UNISON, NV_VK_LID, NV_VK_BO
           diameter -- and its chest's pressure (Pa). No class's: the host's (nv_host::bench_knobs),
           each setting a pipe simulated again and an organ of its own (the setting's id carries it) */
        NV_VK_PIPE_SCALE, NV_VK_PIPE_MOUTH, NV_VK_PIPE_CUTUP, NV_VK_PIPE_WINDWAY, NV_VK_PIPE_PRESSURE,
+       NV_VK_STRIKE_TOP,
        NV_VK_N };
 #define NV_VK_NSEC 7
 #define NV_VK_NLAYER 4

@@ -253,7 +253,12 @@ LAYER1_ON, LAYER2_ON, LAYER3_ON, LAYER4_ON = range(79, 83)
 # nv_uorgan_rank_voice). This renderer has no pipe simulator of that speed and plays the pipe as built:
 # the names are here so a session's knobs keep their places (NAMES is the engine's VK_NAMES)
 PIPE_SCALE, PIPE_MOUTH, PIPE_CUTUP, PIPE_WINDWAY, PIPE_PRESSURE = range(83, 88)
-N_KNOBS = 88                    # (= NV_VK_N; the engine's mask holds up to 128: nv.h NV_VKMASK_BITS)
+# TREBLE STRIKE: the strike point at C8, a share of the string -- the curve bent
+# above A4 alone (strike_curve's d), as the top hammers are set on their own;
+# STRIKE moves the whole line, this pins its top
+STRIKE_TOP = 88
+STRIKE_TOP_O = 3.25             # (C8, in octaves from A4)
+N_KNOBS = 89                    # (= NV_VK_N; the engine's mask holds up to 128: nv.h NV_VKMASK_BITS)
 # (their names in a session -- nv_host::VK_NAMES -- and on the VOICE card:
 # FELT the felt's stiffness, log10 of its K; FELT LEFT the soft felt over a
 # worn hammer's hard layer, mm at the worn keys -- thin, a soft felt bottoms
@@ -267,7 +272,7 @@ NAMES = ('felt', 'felt_left', 'strike', 'unison', 'lid', 'board', 'pickup',
          'section1', 'section2', 'section3', 'section4', 'section5', 'section6', 'section7',
          'timpani', 'cymbal', 'timpani_on', 'cymbal_on',
          'layer1', 'layer2', 'layer3', 'layer4', 'layer1_on', 'layer2_on', 'layer3_on', 'layer4_on',
-         'pipe_scale', 'pipe_mouth', 'pipe_cutup', 'pipe_windway', 'pipe_pressure')
+         'pipe_scale', 'pipe_mouth', 'pipe_cutup', 'pipe_windway', 'pipe_pressure', 'strike_top')
 # (how a knob's value moves the class: an offset, or a ratio)
 OFFSET = frozenset((HAMMER, LID, TINE, REED, BOW, SPREAD, BUZZ, SHAPE, BAFFLE, JET, AIR, STICK, WIRES, TIP,
                     RESONATOR, OCTAVE, PHONATION, FORMANT, SYMPATHETIC, ACTION, PIN, TOOTH, THUMB, VOWEL, CANE)
@@ -1090,6 +1095,8 @@ def knobs_of(cls):
         out[WEAR] = float(cls.hammer_core_mm)
     sc = getattr(cls, 'strike_curve', None)
     out[STRIKE] = 1.0 / float(sc[0]) if sc else float(cls.strike_point)
+    if sc:
+        out[STRIKE_TOP] = 1.0 / _curve_top(sc)
     lo, hi = getattr(cls, 'string_detune_range', (0.0, 0.0))
     if hi > 0.0:
         out[UNISON] = float(hi)
@@ -1101,6 +1108,12 @@ def knobs_of(cls):
     if bk == 2:
         out[PICKUP] = float(cls.bridge_corner_hz)
     return out
+
+
+def _curve_top(sc):
+    """a strike curve's ratio (length over strike distance) at C8."""
+    o = STRIKE_TOP_O
+    return sc[0] + sc[1] * o + sc[2] * o * o + (sc[3] if len(sc) > 3 else 0.0) * o * o
 
 
 def transforms(cls, values):
@@ -1156,6 +1169,11 @@ def _attrs(base, t, mask):
             a['strike_curve'] = tuple(x / t[STRIKE] for x in sc)
         else:
             a['strike_point'] = base.strike_point * t[STRIKE]
+    if mask >> STRIKE_TOP & 1 and getattr(base, 'strike_curve', None):
+        # (the top pinned: the base's ratio at C8 over the knob's, whatever STRIKE made of the line)
+        sc = (tuple(a.get('strike_curve', base.strike_curve)) + (0.0,))[:4]
+        o = STRIKE_TOP_O
+        a['strike_curve'] = sc[:3] + (sc[3] + (_curve_top(base.strike_curve) / t[STRIKE_TOP] - _curve_top(sc)) / (o * o),)
     if mask >> UNISON & 1:
         lo, hi = base.string_detune_range
         a['string_detune_range'] = (lo * t[UNISON], hi * t[UNISON])

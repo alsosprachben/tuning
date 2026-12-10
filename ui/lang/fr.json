@@ -6,6 +6,8 @@
  " · (no session: stars are not kept)": " · (pas de session : étoiles non conservées)",
  "%.0f Hz · %.0f frames": "%.0f Hz · %.0f trames",
  "%.0f Hz · %.0f frames a block (%.2f ms)": "%.0f Hz · %.0f trames par bloc (%.2f ms)",
+ "TREBLE STRIKE": "FRAPPE AIGUË",
+ "Where the top hammers meet their strings, set on their own. Nearer the end is thinner.": "Où les marteaux du haut frappent leurs cordes, réglés à part. Plus près du bout, le son est plus mince.",
  "Sound banks for {0}": "Banques de sons de {0}",
  "%d patch · tap to play on part %02d%s": "%d son · touchez pour jouer sur la partie %02d%s",
  "%d patches · tap to play on part %02d%s": "%d sons · touchez pour jouer sur la partie %02d%s",

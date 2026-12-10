@@ -153,7 +153,7 @@ class VoiceSnap(ctypes.Structure):
                 ('swp_set', I), ('swp_share', C), ('swp_tog', C * 2), ('swp_swept', C * 2), ('swp_step', C),
                 ('hm_vp_n', I), ('hm_vp_hz', C * 32), ('hm_vp_p', C * 32),
                 ('lid_db', C), ('lid_hz', C), ('lid_order', C), ('decay_board_top_hz', C),
-                ('decay_treble_power', C), ('sp_curve_set', I), ('sp_curve', C * 3),
+                ('decay_treble_power', C), ('sp_curve_set', I), ('sp_curve', C * 4),
                 ('phantom_index_power', C), ('phantom_index_ref', C), ('hm_phase', I),
                 ('partial_cents_scatter', C), ('stretch_exact', I), ('wound_decay_by_force', I),
                 ('bass_decay_boost', C), ('bass_decay_hz', C * 2), ('pd_scatter', C), ('pd_scatter_hz', C * 2),
@@ -3033,7 +3033,7 @@ def snapshot(props):
         s.board_floor_order = float(getattr(p, 'board_floor_order', 0.0) or 0.0)
     if s.kind == 0 and getattr(p, 'strike_curve', None):
         s.sp_curve_set = 1
-        s.sp_curve[:] = [float(x) for x in p.strike_curve]
+        s.sp_curve[:] = ([float(x) for x in p.strike_curve] + [0.0])[:4]
     elif s.kind == 0 and s.board_kind == 2:
         s.bridge_gain, s.bridge_corner_hz, s.bridge_order = p.bridge_gain, p.bridge_corner_hz, p.bridge_order
         s.bridge_force_power = p.bridge_force_power or 0.0
