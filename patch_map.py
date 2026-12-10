@@ -565,7 +565,11 @@ KIT_TRIM_DB = -1.7
 # Ben chose +6 from +3/+6 (against GeneralUser the nylon is within ~2 dB --
 # Roland's guitars sit hotter in its band). A GM file keeps GeneralUser's
 # balance.
-GS_TRIM_DB = {24: 6.0, 29: 3.0, 30: 3.0, 33: 3.0, 34: 3.0}
+GS_TRIM_DB = {24: 6.0, 25: 3.0, 27: 3.0, 29: 6.0, 30: 6.0, 33: 3.0, 34: 3.0, 0: 5.0, 2: 5.0}
+# (2026-12-10, Ben on SHIRO, three takes: "both guitar and piano up" -- steel and clean +3, the
+#  overdriven and distortion guitars 3 -> 6, the grand and the electric grand +5. GeneralUser's
+#  guitars read 2.6 dB under FluidR3's and MuseScore General's (gm_set_balance.py); the pianos'
+#  +5 is his ear alone)
 # (a listening take's trial values over them: TUNING_GS_TRIM="25:3,27:3,0:5" -- program:dB -- for
 #  an A/B by ear before a number is written here; render helpers are processes of their own, so a switch)
 GS_TRIM_DB.update({int(_k): float(_v) for _k, _v in
