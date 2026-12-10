@@ -1920,6 +1920,12 @@ static double phantom_physics(const VoiceSnap *v, double f0, double *fl)
     }
     double cL = v->ph_cl * pow(share, 0.5);
     double x = 127.0 * pow(v->attack_volume, 0.5);
+    if (v->hm_speed_power != 0.0) {             /* tonelib._hammer_vel */
+        int vi = (int)rint(x);
+        double sp = v->hm_speed_hi * pow((vi > 1 ? vi : 1) / 127.0, v->hm_speed_power * (2.0 + v->hm_dynamics) / 2.0);
+        sp = v->hm_speed_lo > sp ? v->hm_speed_lo : sp;
+        x = (double)(int)rint(1.0 + 126.0 * log(sp / v->hm_speed_lo) / log(v->hm_speed_hi / v->hm_speed_lo));
+    }
     double v0 = v->hm_speed_lo * pow(v->hm_speed_hi / v->hm_speed_lo, (x - 1.0) / 126.0);
     double r = cL / cT;
     /* (the share of the string the blow stretches: M / 2 m, saturating) */

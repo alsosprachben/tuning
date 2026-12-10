@@ -2386,6 +2386,12 @@ static void hm_note(VoiceSnap *s)
     double key[16];
     hm_key(s, fn, key);
     int vel = (int)rint(127.0 * pow(s->attack_volume, 0.5));
+    if (s->hm_speed_power != 0.0) {             /* tonelib._hammer_vel: the velocity whose blow goes at the level's speed */
+        double lo = s->hm_speed_lo, hi = s->hm_speed_hi;
+        double sp = hi * pow((vel > 1 ? vel : 1) / 127.0, s->hm_speed_power * (2.0 + s->hm_dynamics) / 2.0);
+        sp = lo > sp ? lo : sp;
+        vel = (int)rint(1.0 + 126.0 * log(sp / lo) / log(hi / lo));
+    }
     int n = s->max_harmonic ? s->max_harmonic : 64;
     if (s->hm_max_partial_hz != 0.0) {
         int m = (int)(s->hm_max_partial_hz / f0);
@@ -2435,6 +2441,8 @@ static void hm_note(VoiceSnap *s)
     }
     /* THE NOTE'S LOUDNESS AS THE LOW-PASS HAMMER GAVE IT (its tilt, 64 harmonics) */
     double av = s->hammer_open_power == 1.0 ? s->attack_volume : pow(s->attack_volume, s->hammer_open_power);
+    if (s->hm_level_even)
+        av = 1.0;
     double fc = (s->hammer_corner_hz * (s->hammer_open_lo + s->hammer_open_slope * av)
                  * pow(2.0, s->hammer_register_slope * s->octave_position));
     double dt_ = s->hm_tonal - s->hm_level_tilt;
@@ -2483,6 +2491,8 @@ static void hm_note(VoiceSnap *s)
         if (ep != 0.0)
             kk *= pow(s->attack_volume > 1e-6 ? s->attack_volume : 1e-6, 0.5 * ep);
     }
+    if (s->hm_dynamics != 0.0)
+        kk *= pow(s->attack_volume > 1e-6 ? s->attack_volume : 1e-6, 0.5 * s->hm_dynamics);
     if (s->hm_bass_level_db != 0.0 && f0 < s->hm_bass_level_top_hz) {
         double uu = log(s->hm_bass_level_top_hz / f0) / log(s->hm_bass_level_top_hz / 27.5);
         kk *= pow(10.0, s->hm_bass_level_db * (1.0 < uu ? 1.0 : uu) / 20.0);

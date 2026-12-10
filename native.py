@@ -69,7 +69,8 @@ class VoiceSnap(ctypes.Structure):
                 ('decay_by_hz', I), ('decay_b1', C), ('decay_b3', C), ('decay_board_db', C), ('decay_board_hz', C),
                 ('dz_scale', C), ('dz_lmax', C), ('dz_B', C), ('dz_zr', C), ('dz_t', C), ('dz_tb', C), ('dz_tbelow', C),
                 ('hammer_model', I), ('hm_logk', C), ('hm_logk_slope', C), ('hm_logk_curve', C), ('hm_p_lo', C),
-                ('hm_p_hi', C), ('hm_mass_lo_g', C), ('hm_mass_hi_g', C), ('hm_speed_lo', C), ('hm_speed_hi', C),
+                ('hm_p_hi', C), ('hm_mass_lo_g', C), ('hm_mass_hi_g', C), ('hm_speed_power', C), ('hm_dynamics', C),
+                ('hm_level_even', I), ('hm_speed_lo', C), ('hm_speed_hi', C),
                 ('hm_alpha', C), ('hm_log_tau', C), ('hm_core_mm', C), ('hm_core_logk', C), ('hm_core_edge_mm', C),
                 ('hm_wear_center_hz', C), ('hm_wear_octaves', C), ('hm_level_tilt', C), ('hm_tonal', C),
                 ('hm_bass_level_db', C), ('hm_bass_level_top_hz', C), ('hm_max_partial_hz', C),
@@ -3000,6 +3001,9 @@ def snapshot(props):
                   'wear_octaves', 'level_tilt', 'bass_level_db', 'bass_level_top_hz'):
             setattr(s, 'hm_' + f, float(getattr(p, 'hammer_' + f)))
         s.hm_tonal = p.tonal_dampening
+        s.hm_speed_power = float(getattr(p, 'hammer_speed_power', 0.0) or 0.0)
+        s.hm_dynamics = float(getattr(p, 'hammer_dynamics', 0.0) or 0.0)
+        s.hm_level_even = 1 if getattr(p, 'hammer_level_even', False) else 0
         s.hm_max_partial_hz = p.max_partial_hz or 0.0
         s.hm_level_harmonics = int(p.hammer_level_harmonics)
         pts = tuple(p.hammer_level_points or ())[:32]
@@ -3017,6 +3021,8 @@ def snapshot(props):
         g = p.__dict__['_hammer_g'][:400]
         s.hm_n = len(g)
         s.hm_g[:len(g)] = g
+        # (its strings at the one hammer's phase: tone.c's ushare, the course's mph with mode_phases)
+        s.ushare = int(bool(getattr(p, 'unison_shares_phase', False)))
         if getattr(p, 'hammer_phase', False):
             # (the note's phases, as Python's partial loop reads them: mode_phases)
             s.hm_phase = 1
@@ -4408,7 +4414,10 @@ def note_class(cls):
                                   'bridge_partner', 'register_knock_tilt', 'register_knock_profile')) \
             if dulcimer_voice(cls) \
             else (lambda a: a in ('partial_phase_spread', 'bloom_seconds')) \
-            if harmonic_voice(cls) and _owner(cls, 'harmonic_decay') == 'PromptDecay' else (lambda a: False)
+            if harmonic_voice(cls) and _owner(cls, 'harmonic_decay') == 'PromptDecay' \
+            else (lambda a: a == 'unison_shares_phase') \
+            if getattr(cls, 'hammer_model', False) and getattr(cls, 'hammer_phase', False) else (lambda a: False)
+        # (a piano's strings at their one hammer's phase: tone.c's ushare with the hammer's mode_phases)
         if hit_voice(cls):
             _og = org_has
             org_has = lambda a: _og(a) or a in ('one_shot', 'strike_phase_spread', 'strike_noise_layers')  # noqa: E731

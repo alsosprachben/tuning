@@ -100,6 +100,11 @@ typedef struct {
        reference, the register's levels; at the note, partials 1..hm_n's shares */
     int hammer_model;
     double hm_logk, hm_logk_slope, hm_logk_curve, hm_p_lo, hm_p_hi, hm_mass_lo_g, hm_mass_hi_g;
+    /* (hammer_speed_power: the blow's speed from the note's level, hi (v / 127) ** it, lo the floor; 0 the
+       old law. hammer_level_even: the level's reference at full velocity. hammer_dynamics: the partials
+       attack_volume ** (it / 2) more) */
+    double hm_speed_power, hm_dynamics;
+    int hm_level_even;
     double hm_speed_lo, hm_speed_hi, hm_alpha, hm_log_tau, hm_core_mm, hm_core_logk, hm_core_edge_mm;
     double hm_wear_center_hz, hm_wear_octaves, hm_level_tilt, hm_tonal, hm_bass_level_db, hm_bass_level_top_hz;
     double hm_max_partial_hz;
