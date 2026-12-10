@@ -51,6 +51,7 @@ To try a bundle before it is uploaded (bundletool makes the APKs a device would 
     java -jar $BUNDLETOOL build-apks --bundle=android/build/clavitone.aab --output=/tmp/c.apks --local-testing
     java -jar $BUNDLETOOL install-apks --apks=/tmp/c.apks"""
 import glob
+import json
 import os
 import shutil
 import subprocess
@@ -148,7 +149,7 @@ def link_manifest(out, version, proto=False):
     subprocess.check_call(cmd)
 
 
-def staged(abis, exports):
+def staged(abis, exports, code=None):
     """the libraries built, the Java dexed, and the package's tree laid out in
     build/stage: classes.dex, lib/ABI/, assets/ (the exports linked, not copied)."""
     for abi in abis:
@@ -164,6 +165,7 @@ def staged(abis, exports):
     # voicedesc.h: OpenCL compiles them on the phone) as assets, and their list --
     # its first line a stamp of them -- unpacked by main.cpp on the first start after an update
     import hashlib
+    N._build_stamp(code)                    # (ui/build.json: the Setup card's VERSION line)
     ui = os.path.join(ROOT, "ui")
     files = {os.path.join("ui", os.path.relpath(os.path.join(dp, f), ui)): os.path.join(dp, f)
              for dp, _, fs in os.walk(ui) for f in fs}
@@ -193,7 +195,7 @@ def apk(abis, exports, version=(None, None)):
     for f in ("clavitone.apk", "unaligned.apk", "aligned.apk"):
         if os.path.exists(os.path.join(OUT, f)):
             os.remove(os.path.join(OUT, f))
-    stage = staged(abis, exports)
+    stage = staged(abis, exports, version[0])
     unaligned = os.path.join(OUT, "unaligned.apk")
     link_manifest(unaligned, version)
     # the dex, the libraries and the exports in (zip -0: all stored -- libraries as
@@ -244,7 +246,7 @@ def bundle(abis, exports, version):
     for f in (out, base, linked):
         if os.path.exists(f):
             os.remove(f)
-    stage = staged(abis, exports)
+    stage = staged(abis, exports, version[0])
     # the module's layout: manifest/AndroidManifest.xml, resources.pb and res/ (proto), dex/, lib/, assets/
     link_manifest(linked, version, proto=True)
     os.makedirs(os.path.join(stage, "manifest"))
@@ -294,7 +296,8 @@ def main(argv):
             if not os.path.exists(p):
                 sys.exit("no %s at %s (--%s=PATH, or --no-exports)" % (name, p, key))
             exports[name] = p
-    version = (opt.get("version-code"), opt.get("version-name"))
+    # (the version's name: ui/version.json's unless one is given -- the Setup card shows that file's)
+    version = (opt.get("version-code"), opt.get("version-name") or json.load(open(os.path.join(ROOT, "ui", "version.json")))["version"])
     if "--bundle" in argv:
         bundle(abis, exports, version)
         return 0

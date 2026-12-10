@@ -26,6 +26,8 @@ struct SetupUi {
     J s, mod;                           // (setup_of: rate, block, globals, inputs, messenger, room, rubato, device; module_of)
     std::vector<std::string> rooms;
     J dev_base;                         // (THIS DEVICE's figures as they stood at the last change made here: counted from it)
+    std::string version;                // (this build: ui/version.json's version; ui/build.json's build number, commit and day)
+    bool version_read = false;
 };
 static SetupUi g_su;
 
@@ -203,6 +205,31 @@ inline void draw_setup(App &a)
     // the last change made here.
     auto draw_device = [&](float x, float w, float &y) {
         head(x, y, T("THIS DEVICE"), T("set by hand"), "su:device");   // i18n-skip (the help key)
+        // THE BUILD (Ben 2026-12-09: "How do I know what version I have"): the store's version, the build's
+        // number where the store counts one, and the commit and day it was built from -- one line, never changing
+        if (!U.version_read) {
+            U.version_read = true;
+            J v, b;
+            if (sess::load(a.ui_dir + "/version.json", v) && v.is(J::OBJ) && v.get("version") && v.get("version")->is(J::STR))
+                U.version = v.get("version")->s;
+            if (sess::load(a.ui_dir + "/build.json", b) && b.is(J::OBJ)) {
+                const J *c = b.get("code"), *g = b.get("commit"), *d = b.get("date");
+                if (c && c->is(J::STR) && !c->s.empty())
+                    U.version += " (" + c->s + ")";
+                for (const J *e : {g, d})
+                    if (e && e->is(J::STR) && !e->s.empty())
+                        U.version += (U.version.empty() ? "" : "  ") + e->s;
+            }
+        }
+        if (!U.version.empty()) {
+            text(a, a.bold, 14, x + 12, y, SILK, T("VERSION"));
+            const std::string fig = fit(a, a.font, 14, U.version, w - 24);
+            const float fw = text_w(a, a.font, 14, fig);
+            if (text_w(a, a.bold, 14, T("VERSION")) + fw + 24 > w - 24)
+                y += LH;                        // (under its label where the two do not fit one line: the laptop's column)
+            text(a, a.font, 14, x + w - 12 - fw, y, LCD, fig);
+            y += IP ? 18 : 24;
+        }
         const J *dv = U.s.get("device");
         if (!dv || !dv->is(J::OBJ))
             return;

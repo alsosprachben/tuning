@@ -1180,5 +1180,6 @@
  "organ pipe": "オルガンパイプ",
  "SIMULATING THE PIPE...": "パイプをシミュレーション中...",
  "THIS PIPE DOES NOT SPEAK: THE SOUND STAYS AS IT WAS": "このパイプは鳴りません: 音は元のままです",
- "THIS PIPE COULD NOT BE VOICED: THE SOUND STAYS AS IT WAS": "このパイプは整音できませんでした: 音は元のままです"
+ "THIS PIPE COULD NOT BE VOICED: THE SOUND STAYS AS IT WAS": "このパイプは整音できませんでした: 音は元のままです",
+ "VERSION": "バージョン"
 }

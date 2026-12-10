@@ -5893,9 +5893,20 @@ def render(F):
     return L, R
 
 
+def _build_stamp(code=None):
+    """ui/build.json, the Setup card's VERSION line (examples/build_stamp.py): a build's own."""
+    sys.path.insert(0, os.path.join(HERE, 'examples'))
+    try:
+        import build_stamp
+        return build_stamp.stamp(code)
+    finally:
+        sys.path.pop(0)
+
+
 def build_nvlive():
     """native/nvlive (the live engine), built beside libnative.so when a source
     is newer: its path."""
+    _build_stamp()
     return _build_nvlive_exe(os.path.join(HERE, 'nvlive'))
 
 
@@ -6009,6 +6020,7 @@ def _ios_xform(sdk):
 
 def build_ios(sdk='iphoneos'):
     """libnative-ios-SDK.a and libnui-ios-SDK.a (see above): their paths."""
+    _build_stamp()
     x = _ios_xform(sdk)
     bdir = os.path.join(HERE, '.nvbuild-ios-' + sdk)
 
