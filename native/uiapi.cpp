@@ -1929,6 +1929,16 @@ extern "C" char *nv_ui_call(nv_host *h, nv_ui_watch *w, const char *req)
     if (w && w->unit_ch >= 0) {
         urows = unit_rows(h, w->unit_ch);
         unit_in(w, urows, q, call);
+        // (what replaces the whole rig -- every track's parts -- or plays into every channel: not
+        //  from one track's panel)
+        static const char *RIG[] = {"preset_load", "scene_recall", "gs_reset", "file_play", "module", "input_set",
+                                    "messenger_set", "quit"};
+        for (const char *k : RIG)
+            if (call == k) {
+                r.o["ok"] = sess::boolean(false);
+                r.o["error"] = sess::str("the whole rig's: not from a track's panel");
+                return out_of(r);
+            }
         if (call == "part_delete" && urows.size() <= 1) {
             r.o["ok"] = sess::boolean(false);
             r.o["error"] = sess::str("a track keeps one part (change its sound or mute it)");
