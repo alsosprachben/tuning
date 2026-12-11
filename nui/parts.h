@@ -83,11 +83,26 @@ inline void draw_parts(App &a)
 {
     const int n = nparts(a);
     const bool T = a.tab, PH = a.ph;    // (the iPad's layout: its card from y 210 to card_y1 + 6; the phone's from 106)
-    const float X0 = PH ? 14 : T ? 22 : 34, X1 = PH ? 818 : T ? 1111 : 1886, HY = PH ? 120 : T ? 224 : 356,
+    const float X0 = PH ? 14 : T ? 22 : 34, X1 = PH ? card_x1(a) : T ? 1111 : 1886, HY = PH ? 120 : T ? 224 : 356,
                 BH = PH ? 40 : T ? 44 : 38, BY = PH ? 112 : T ? 216 : 346;
+    // THE STRIP's (App::tight): two pages -- the keyboard and its lanes; the parts' controls
+    if (a.strip) {
+        a.tight_req = true;
+        a.tight_card = a.card;
+    }
+    const bool TI = a.tight;
+    static int tpg = 0;
+    if (TI) {
+        if (button(a, "tpk", X0, BY, 96, BH, nui::T("KEYS"), tpg == 0, true, 21))
+            tpg = 0;
+        if (button(a, "tpc", X0 + 100, BY, 124, BH, nui::T("CONTROLS"), tpg == 1, true, 14))
+            tpg = 1;
+        if (!a.msg.empty())
+            text(a, a.font, 14, X0 + 6, card_y1(a) - a.lh(14) - 2, BAD, fit(a, a.font, 14, a.msg, X1 - X0 - 12));
+    }
     // THE HEAD: the card's name, its message, LAYER, SPLIT, REMOVE
-    const float TX = heading(a, X0, HY, nui::T("PARTS"), "parts");   // (nui::T: the bool T here is the iPad's)
-    if (!a.msg.empty())
+    const float TX = TI ? X0 : heading(a, X0, HY, nui::T("PARTS"), "parts");   // (nui::T: the bool T here is the iPad's)
+    if (!a.msg.empty() && !TI)
         text(a, a.font, 14, TX, HY, BAD, fit(a, a.font, 14, a.msg, PH ? 300 : T ? 500 : 1200));
     auto act = [&](const char *name) {
         J r = call(a, std::string("{\"call\":\"") + name + "\",\"row\":" + std::to_string(a.row) + "}");
@@ -97,12 +112,16 @@ inline void draw_parts(App &a)
         a.row = std::min(a.row, std::max(0, nparts(a) - 1));
     };
     const float bs = T ? 21 : 14;
-    if (button(a, "layer", X1 - 372, BY, 116, BH, nui::T("LAYER"), false, true, bs))
+    if (button(a, "layer", X1 - (TI ? 264 : 372), BY, TI ? 84 : 116, BH, nui::T("LAYER"), false, true, bs))
         act("part_layer");
-    if (button(a, "split", X1 - 248, BY, 116, BH, nui::T("SPLIT"), false, true, bs))
+    if (button(a, "split", X1 - (TI ? 176 : 248), BY, TI ? 84 : 116, BH, nui::T("SPLIT"), false, true, bs))
         act("part_split");
-    if (button(a, "remove", X1 - 124, BY, 124, BH, nui::T("REMOVE"), false, true, bs))
+    if (button(a, "remove", X1 - (TI ? 88 : 124), BY, TI ? 88 : 124, BH, nui::T("REMOVE"), false, true, bs))
         act("part_delete");
+    if (TI && tpg == 1) {
+        draw_strips_phone(a, X0, X1, 158, card_y1(a), BY);
+        return;
+    }
 
     // THE KEYBOARD: 128 keys, the octaves named under them
     Keys kb;
@@ -118,7 +137,8 @@ inline void draw_parts(App &a)
     for (int k = 0; k < 128; k += 12)
         text(a, a.font, 14, kb.left(k) + 3, ky + kh + 3, SILK_DIM, note_name(k));
     // THE LANES: a part each over its keys (taller for few parts)
-    const float lane = PH ? std::max(5.0f, std::min(16.0f, std::floor(40.0f / std::max(1, n))))
+    const float lane = TI ? std::max(5.0f, std::min(20.0f, std::floor(120.0f / std::max(1, n))))
+                     : PH ? std::max(5.0f, std::min(16.0f, std::floor(40.0f / std::max(1, n))))
                      : T ? std::max(6.0f, std::min(22.0f, std::floor(88.0f / std::max(1, n))))
                          : std::max(10.0f, std::min(24.0f, std::floor(150.0f / std::max(1, n))));
     const float ly0 = ky + kh + (PH ? 10 : T ? 12 : 20);
@@ -178,6 +198,8 @@ inline void draw_parts(App &a)
     }
 
     // THE STRIPS: a part each, side by side
+    if (TI)
+        return;
     if (PH) {
         draw_strips_phone(a, X0, X1, ly0 + n * lane + 6, card_y1(a), BY);
         return;
@@ -369,7 +391,7 @@ inline void draw_strips_phone(App &a, float X0, float X1, float sy, float Y1, fl
         U.first = a.row - fit_ + 1;
     U.first = std::max(0, std::min(U.first, std::max(0, n - fit_)));
     if (n > fit_) {                     // (pages of parts: beside LAYER)
-        const float px_ = X1 - 372 - 6 - 2 * 56;
+        const float px_ = X1 - (a.tight ? 264 : 372) - 6 - 2 * 56;
         if (button(a, "spl", px_, BY, 52, 40, "\xe2\x97\x80", false, U.first > 0, 21) && U.first > 0)
             U.first = std::max(0, U.first - fit_);
         if (button(a, "spr", px_ + 56, BY, 52, 40, "\xe2\x96\xb6", false, U.first + fit_ < n, 21) && U.first + fit_ < n)
