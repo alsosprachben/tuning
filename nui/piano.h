@@ -82,7 +82,7 @@ inline std::string note_name_sharp(int n)
 // A PEDAL: a tall cap, lit and lowered when down
 inline bool pedal_btn(App &a, const char *id, float cx, float y, bool on, const char *name, const char *note)
 {
-    const float w = a.tab ? 64 : 84, h = a.tab ? 110 : 150, x = cx - w / 2, dy = on ? (a.tab ? 4 : 6) : 0;
+    const float w = a.tab ? 64 : 84, h = a.tight ? 78 : a.tab ? 110 : 150, x = cx - w / 2, dy = on ? (a.tab ? 4 : 6) : 0;
     ImGui::SetCursorScreenPos(P(a, x, y));
     const bool hit = ImGui::InvisibleButton(id, ImVec2(w * a.k, h * a.k));
     tap_yields(a);
@@ -135,7 +135,17 @@ inline void draw_piano(App &a)
     if (!N.pn.is(J::OBJ))
         return;
     static int ppage = 0;               // (the phone's: 0 the pedals and the pedal key, 1 the dampers)
-    if (PH) {
+    // THE STRIP's (App::tight): three pages -- the pedals, the pedal key, the dampers -- each the card's width
+    const bool TI = a.tight;
+    static int tpage = 0;
+    if (TI) {
+        const int h = phone_pages(a, "pntpage", TX, {T("PEDALS"), T("PEDAL KEY"), T("DAMPERS")}, tpage);
+        if (h >= 0)
+            tpage = h;
+        if (a.page_menu)
+            return;
+        ppage = tpage == 2 ? 1 : 0;
+    } else if (PH) {
         static const char *PN[2] = {N_("PEDALS"), N_("DAMPERS")};
         float px_ = TX + 6;
         for (int pg = 0; pg < 2; pg++) {
@@ -149,11 +159,11 @@ inline void draw_piano(App &a)
         text(a, a.font, 14, TX, HY + 1, OWN, TF("part {0}", {pad2(a.row + 1)}) + " \xc2\xb7 " + str(&N.pn, "part"));
     const int ch = (int)num(&N.pn, "channel", -1);
     const std::string info = ch < 0 ? std::string(T("pedals on every channel")) : TF("pedals on channel {0}", {std::to_string(ch + 1)});
-    text(a, a.font, 14, X1 - text_w(a, a.font, 14, info), PH ? 147 : HY + 1, SILK_DIM, info);
+    text(a, a.font, 14, X1 - text_w(a, a.font, 14, info), TI ? 126 : PH ? 147 : HY + 1, SILK_DIM, info);
 
     const float aboutH = 0, Y0 = PH ? 160 : IP ? 260 : 394, Y1 = (card_y1(a)) - aboutH - (IP ? 8 : 10);
     // (the phone's: the pedals and the pedal key side by side; the dampers a page the card's width)
-    const float c1 = PH ? 400 : IP ? 300 : 430, gap = IP ? 6 : 8, c3 = PH ? X1 - X0 - c1 - gap : IP ? 280 : 400,
+    const float c1 = TI ? X1 - X0 : PH ? 400 : IP ? 300 : 430, gap = IP ? 6 : 8, c3 = TI ? X1 - X0 : PH ? X1 - X0 - c1 - gap : IP ? 280 : 400,
                 c2 = PH ? X1 - X0 : X1 - X0 - c1 - c3 - 2 * gap;
     auto col = [&](float x, float w, const char *title, const char *key) {
         look::tray(a, x, Y0, w, Y1 - Y0, 9);
@@ -161,10 +171,10 @@ inline void draw_piano(App &a)
     };
 
     // THE PEDALS: soft and sostenuto; the sustain a fader with its quick values
-    if (!PH || ppage == 0) {
+    if (!PH || (ppage == 0 && !(TI && tpage == 1))) {
     col(X0, c1, T("PEDALS"), "piano:pedals");   // i18n-skip (the help key)
     const bool soft = flag(&N.pn, "soft"), sost = flag(&N.pn, "sostenuto");
-    const float py = PH ? Y0 + 50 : IP ? Y1 - 200 : Y1 - 290;
+    const float py = TI ? Y0 + 36 : PH ? Y0 + 50 : IP ? Y1 - 200 : Y1 - 290;
     if (pedal_btn(a, "pdsoft", X0 + (IP ? 52 : 76), py, soft, T("SOFT"), T("una corda")))
         pedal(a, 67, soft ? 0 : 127);
     if (pedal_btn(a, "pdsost", X0 + (IP ? 146 : 206), py, sost, T("SOSTENUTO"), T("holds the keys down as it goes down")))
@@ -184,7 +194,7 @@ inline void draw_piano(App &a)
         const bool on = Q[i].v == 64 ? si > 0 && si < 127 : si == Q[i].v;
         const std::string id = std::string("pq") + Q[i].n;
         // (the phone's beside the fader: under it there is no room)
-        if (button(a, id.c_str(), PH ? fx + 36 : fx - (IP ? 46 : 50), PH ? Y0 + 44 + i * 50 : Y1 - (IP ? 150 : 150) + i * (IP ? 48 : 46),
+        if (button(a, id.c_str(), PH ? fx + 36 : fx - (IP ? 46 : 50), TI ? Y0 + 36 + i * 46 : PH ? Y0 + 44 + i * 50 : Y1 - (IP ? 150 : 150) + i * (IP ? 48 : 46),
                    IP ? 92 : 100, IP ? 44 : 38, T(Q[i].n), on, true, IP ? 21 : 14))
             pedal(a, 64, Q[i].v);
     }
@@ -268,7 +278,7 @@ inline void draw_piano(App &a)
 
     }
     }
-    if (PH && ppage != 0)
+    if (PH && (ppage != 0 || (TI && tpage != 1)))
         return;
 
     // THE PEDAL KEY: keys held as the sustain pedal
