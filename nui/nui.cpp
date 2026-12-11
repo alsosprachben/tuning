@@ -795,8 +795,8 @@ static std::vector<Step> load_script(const char *path)
             s >> st.arg;
         else if (st.op == "page")             // (page N: the phone card's page N, wherever its key is in this language)
             s >> st.ms;
-        else if (st.op == "prog")             // (prog P V: the selected part given program P's variation V, as a LIBRARY tile's tap)
-            s >> st.ms >> st.x;
+        else if (st.op == "prog")             // (prog P V: the selected part given program P's variation V, as a LIBRARY tile's tap;
+            s >> st.ms >> st.x >> st.arg;     //  prog N 0 kit: drum set N)
         else if (st.op == "call" || st.op == "meters")    // (call JSON: an API call, as a card makes it -- the rest of the line;
             std::getline(s >> std::ws, st.arg);           //  meters JSON: the display's load figures from here on, over the engine's)
         if (!st.op.empty() && st.op[0] != '#')
@@ -1058,7 +1058,7 @@ bool ui_step(Ui &u, bool dirty)
             if (!g_lib.loaded)
                 lib_load(a);
             for (const Patch &p : g_lib.patches)
-                if (!p.drums && p.program == st.ms && p.variation == (int)st.x) {
+                if (p.drums == (st.arg == "kit") && p.program == st.ms && p.variation == (int)st.x) {
                     take_parts(a, call(a, "{\"call\":\"part_pick\",\"row\":" + std::to_string(a.row) + ",\"pick\":" + std::to_string(p.pick) + "}"));
                     break;
                 }
