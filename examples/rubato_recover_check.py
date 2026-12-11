@@ -34,6 +34,11 @@ stalled to order (--stall=EVERY:MS[:FROM:TO]):
   a hiccup  one block in 128 late by 25 ms, all through: returned as it goes,
             little owed at the end, never far ahead.
 
+  a stall   no block at all for three seconds: past repaying to a beat anyone
+            still plays -- the supervisor begins the timing again (PANIC's
+            reset), says so, and nothing is owed after; the runs above, merely
+            behind, are never reset.
+
 Timed runs: on a quiet machine. Exit 1 if any is off.
 """
 import os
@@ -56,13 +61,15 @@ def run(nvx, out, name, extra):
     with open(log, "w") as f:
         rc = subprocess.run(cmd, stdout=f, stderr=f, timeout=600).returncode
     m = None
+    resets = 0
     for ln in open(log, errors="replace"):
         m = LINE.search(ln) or m
+        resets += "timing begun again" in ln
     if rc != 0 or not m:
         return None
     g = [int(m.group(i)) for i in (3, 4, 5, 6, 7, 9, 10, 11)]
     return dict(held=g[0], borrowed=g[1], returned=g[2], returns=g[3], owed=g[4], rendered=g[5], handed=g[6],
-                ahead=g[5] - g[6], ahead_max=g[7])
+                ahead=g[5] - g[6], ahead_max=g[7], resets=resets)
 
 
 def say(name, r):
@@ -114,6 +121,21 @@ def main(argv):
             bad.append("a hiccup: %.2f s owed at the end" % (r1["owed"] / SR))
         if r1["ahead_max"] > far:
             bad.append("a hiccup: the render thread up to %.3f s ahead" % (r1["ahead_max"] / SR))
+    # A STALL (the supervisor; Ben 2026-12-11, "never forget a debt without a warning"): no block
+    # for three seconds -- the timing begun again, said in the log (the interface's notice reads
+    # the same count), nothing owed after; and none of the runs above, merely behind, was reset
+    r2 = run(nvx, out, "stall", ["--stall=100:3000:2:2.2"])
+    print(say("a stall", r2) + ("; %d timing reset(s)" % r2["resets"] if r2 else ""))
+    if r2 is None:
+        bad.append("a stall: not run")
+    else:
+        if r2["resets"] < 1:
+            bad.append("a stall: three seconds with no block, and the timing was not begun again")
+        if r2["owed"] > PIECE:
+            bad.append("a stall: %.2f s still owed at the end" % (r2["owed"] / SR))
+    for nm, rr in (("behind", r), ("a hiccup", r1)):
+        if rr is not None and rr["resets"]:
+            bad.append("%s: the timing was begun again %d time(s) -- a machine behind is repaid, not reset" % (nm, rr["resets"]))
     for b in bad:
         print("  WRONG  " + b)
     print("rubato after the machine was behind: %d wrong" % len(bad))

@@ -6816,8 +6816,15 @@ int nv_host_pull(nv_host *h, float *L, float *R, int frames)
     }
     // THE SUPERVISOR: owed more than pieces can repay in time -- begun again, with its warning
     if (h->rub_on && !h->reset_time.load(std::memory_order_acquire)) {
-        const long long owed = h->rub_owed_now();
-        if (owed > (long long)(nv_host::RUB_RESET_OWED_S * h->SR)) {
+        const long long owed = h->rub_owed_now(), made = h->rub_made.load(std::memory_order_relaxed);
+        const long long lim = (long long)(nv_host::RUB_RESET_OWED_S * h->SR);
+        if (made != h->sup_made) {
+            h->sup_made = made;
+            h->sup_idle = 0;
+        } else
+            h->sup_idle += frames;
+        if (owed > lim && h->sup_idle > lim) {
+            h->sup_idle = 0;
             h->time_resets.fetch_add(1, std::memory_order_relaxed);
             h->time_forgiven.fetch_add(owed, std::memory_order_relaxed);
             fprintf(stderr, "nvlive: timing begun again: %.2f s behind the device's clock after a stall, let go (the notice shown)\n",
