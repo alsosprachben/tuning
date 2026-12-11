@@ -2138,8 +2138,18 @@ static void units_rig_keep(nv_host *h, int ch)
         g_kept.push_back({p, t});
     }
 }
+static void rig_say(nv_host *h, const char *what)
+{
+    if (!getenv("NV_RIG_DEBUG"))
+        return;
+    std::string t;
+    for (const auto &r : rows_now(h))
+        t += " [row " + std::to_string(r.row) + " ch " + std::to_string(r.channel) + " " + r.name + "]";
+    fprintf(stderr, "nvlive: rig %s:%s\n", what, t.c_str());
+}
 static void units_rig_changed(nv_host *h, int ch)
 {
+    rig_say(h, "after the preset");
     std::lock_guard<std::mutex> lk(g_units_mu);
     std::vector<std::pair<int, std::string>> kept;
     kept.swap(g_kept);
@@ -2161,6 +2171,7 @@ static void units_rig_changed(nv_host *h, int ch)
         ps = rows_now(h);
         for (const auto &r : ps)
             has[p] = has[p] || r.channel == p;
+        rig_say(h, "a track's own back");
         if (!has[p]) {                          // (nothing kept, or it gave no part: a piano, as when it came)
             nv_host::PartSpec sp;
             sp.channel = p;
