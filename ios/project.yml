@@ -52,7 +52,7 @@ targets:
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_CFBundleDisplayName: Clavitone
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.music
-        MARKETING_VERSION: "1.0.4"                # (the store's version; CURRENT_PROJECT_VERSION its build, raised per upload)
+        MARKETING_VERSION: "1.0.5"                # (the store's version; CURRENT_PROJECT_VERSION its build, raised per upload)
         CURRENT_PROJECT_VERSION: "1"
     # THE GPU's KERNEL, as text beside the executable (relocate.h): compiled
     # on the device at run time, as on the Mac -- copied, not built (Xcode
@@ -137,7 +137,7 @@ targets:
         OTHER_LDFLAGS: "$(SRCROOT)/../libnative-ios-$(PLATFORM_NAME).a -framework AudioToolbox -framework AVFoundation -framework CoreAudioKit -framework CoreMIDI -framework Metal -framework MetalKit -framework QuartzCore -framework CoreGraphics -framework UIKit -framework Foundation -lc++ -lz"
         CODE_SIGN_STYLE: Automatic
         DEVELOPMENT_TEAM: WB63Q3HT25         # (Ben's Personal Team: free signing, 7 days an install)
-        MARKETING_VERSION: "1.0.4"
+        MARKETING_VERSION: "1.0.5"
         CURRENT_PROJECT_VERSION: "1"
     info:
       path: AudioUnit-Info.plist
