@@ -305,6 +305,8 @@ void nv_song_mapk_base(int base);
 // the Sound Canvas's display now: its text, how long shown, its page's dots
 int nv_part_display(void *h, char *text, double *text_age, int *page, unsigned char *rows);
 void nv_part_pipeline(void *h, int on);
+void nv_part_outs(void *h, int n, const signed char *of);
+const float *nv_part_out(void *h, int g, int right);
 int nv_part_add_patch(void *h, void *cache, long long pid, double level_db, int nbuckets, int speed, int damper_pedal,
                     int soft_drop, int soft_top, int drums, int program, const unsigned long long *choke, int channel,
                     unsigned excl, int lo, int hi, int transpose);

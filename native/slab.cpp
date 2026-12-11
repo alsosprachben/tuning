@@ -6369,8 +6369,9 @@ struct Part {
             if (!src.empty()) {
                 tap_cols();
                 const TapTab &T = *tap_tab;
-                m = tap_expand((int)tap_colp.size(), tap_colp.data(), tap_colsz.data(), (int)src.size(), src.data(),
-                               set.data(), S.f8[F8_om].data(), S.f8[F8_p0].data(), S.f8[F8_p0R].data(),
+                auto ex = [&](const int64_t *sp, const int32_t *stp, int sn, long d0, long dcap, long long ucap, int64_t *un) {
+                  return tap_expand((int)tap_colp.size(), tap_colp.data(), tap_colsz.data(), sn, sp,
+                               stp, S.f8[F8_om].data(), S.f8[F8_p0].data(), S.f8[F8_p0R].data(),
                                (int64_t *)S.i8[0].data(), (int64_t *)S.i8[1].data(), S.f4[F4_nf].data(),
                                S.f4[F4_aL].data(), S.f4[F4_aR].data(), S.f4[F4_vd].data(), S.f4[F4_vr].data(),
                                S.f4[21].data(), S.f4n[3].data(), S.f4[F4_delL].data(), S.f4[F4_delR].data(),
@@ -6378,10 +6379,37 @@ struct Part {
                                T.eqo.data(), T.nmid.data(), T.dry.data(), T.al0.data(), T.ar0.data(), T.D.data(),
                                T.g.data(), T.fc.data(), T.r.data(), T.hz.data(), T.al1.data(), T.ar1.data(),
                                T.dl.data(), T.vd.data(), T.vr.data(), T.ph.data(), S.f4[F4_re].data(),
-                               pow(10.0, -60.0 / 20.0), n0, n0 + frames, S.pan_beta, rate, IDLE, S.cap,
-                               (int)S.tcap, 0, Slab::TAP_MOOG_COST, S.tap_cap, &units);
+                               pow(10.0, -60.0 / 20.0), n0, n0 + frames, S.pan_beta, rate, IDLE, d0,
+                               (int)dcap, 0, Slab::TAP_MOOG_COST, ucap, un);
+                };
+                if (og_n <= 0) {
+                    m = ex(src.data(), set.data(), (int)src.size(), S.cap, S.tcap, S.tap_cap, &units);
+                } else {
+                    // SEPARATE OUTPUTS: each group's copies together, in the groups' order (og_tap: where each begins)
+                    std::vector<int64_t> s2;
+                    std::vector<int32_t> t2;
+                    for (int g = 0; g <= og_n; g++) {
+                        s2.clear();
+                        t2.clear();
+                        for (size_t q = 0; q < src.size(); q++)
+                            if (og_row((long)src[q]) == g) {
+                                s2.push_back(src[q]);
+                                t2.push_back(set[q]);
+                            }
+                        og_tap[(size_t)g] = m;
+                        if (!s2.empty()) {
+                            int64_t u = 0;
+                            m += ex(s2.data(), t2.data(), (int)s2.size(), S.cap + m, S.tcap - m,
+                                    std::max<long long>(0, S.tap_cap - units), &u);
+                            units += u;
+                        }
+                    }
+                    og_tap[(size_t)og_n + 1] = m;
+                }
             }
         }
+        if (og_n > 0 && !m)
+            std::fill(og_tap.begin(), og_tap.end(), 0);
         S.tap_u = m ? units : 0;
         for (long q = S.cap + m; q < S.cap + S.tap_m; q++)
             S.i8[0][q] = IDLE;
@@ -13862,7 +13890,7 @@ struct Part {
         S.moog_pitch_block(n0, frames, rate, moog_pcells);
         S.moog_shape_block(n0, frames, rate, moog_srows);
         S.moog_fm_block();
-        if (!pipeline || !gp.cl) {
+        if (!pipeline || !gp.cl || og_n > 0) {
             render_now(n0, frames, L, R, SL, SR, sv, sx, sd, blk, master_gain);
             shed_tick(n0 + frames);
             if ((++press_blocks & 3) == 0)
@@ -14074,7 +14102,7 @@ struct Part {
         long act = 0;
         for (long q = 0; q < hi; q++)
             act += S.busy[q] != 0;
-        on_gpu = gp.vb && !gpu_off && act >= gp.gpu_min && frames == blk && n0 % frames == 0 && !busp;
+        on_gpu = gp.vb && !gpu_off && act >= gp.gpu_min && frames == blk && n0 % frames == 0 && !busp && og_n <= 0;
         // A PART'S OWN BUS: its partials rendered apart from their copies in
         // the scratch rows, so the originals sit this block out
         std::vector<long long> &bus_saved = rn.bus_saved;
@@ -14196,7 +14224,39 @@ struct Part {
         if (T != ct_n)
             cpu_pieces(T, frames);
         const long nrows = (long)(keep.size() + xr.size() + dm.size() + mxr.size());
-        if (T > 1 && nrows >= 32L * T) {
+        if (og_n > 0) {
+            // SEPARATE OUTPUTS: each group's rows, then its effect copies, into its own buffers; the mix their sum
+            for (int g = 0; g <= og_n; g++) {
+                std::vector<float> &a = ogL[(size_t)g], &b = ogR[(size_t)g], &c = ogSL[(size_t)g], &d = ogSR[(size_t)g];
+                for (auto *v : {&a, &b, &c, &d})
+                    v->assign((size_t)frames, 0.0f);
+                std::vector<long> *v = rn.rows[1];
+                for (int k = 0; k < 4; k++)
+                    v[k].clear();
+                for (long q = 0; q < hi; q++)
+                    if (S.busy[q] && og_row(q) == g)
+                        (mxq(q) ? v[3] : S.dk[q] >= 0 && sd ? v[2] : fast(q) ? v[1] : v[0]).push_back(q);
+                if (S.tap_m)
+                    for (long q = S.cap + og_tap[(size_t)g]; q < S.cap + og_tap[(size_t)g + 1]; q++)
+                        (mxq(q) ? v[3] : S.dk[q] >= 0 && sd ? v[2] : fast(q) ? v[1] : v[0]).push_back(q);
+                float *gs = SL ? c.data() : nullptr, *gt = SL ? d.data() : nullptr;
+                call_in(svk, v[0].data(), (long)v[0].size(), false, false, nullptr, a.data(), b.data(), gs, gt);
+                call_in(sx, v[1].data(), (long)v[1].size(), false, false, nullptr, a.data(), b.data(), gs, gt);
+                if (!v[2].empty())
+                    call_in(sd, v[2].data(), (long)v[2].size(), false, true, nullptr, a.data(), b.data(), gs, gt);
+                if (!v[3].empty())
+                    call_in(smx, v[3].data(), (long)v[3].size(), false, true, nullptr, a.data(), b.data(), gs, gt);
+                for (long k = 0; k < frames; k++) {
+                    L[k] += a[(size_t)k];
+                    R[k] += b[(size_t)k];
+                }
+                if (SL)
+                    for (long k = 0; k < frames; k++) {
+                        SL[k] += c[(size_t)k];
+                        SR[k] += d[(size_t)k];
+                    }
+            }
+        } else if (T > 1 && nrows >= 32L * T) {
             // CPU THREADS: each kernel's rows cut into T pieces, a piece's share of every kernel in
             // its own buffers, taken by the team's members; then added in the pieces' order
             struct Grp { void *fn; const std::vector<long> *v; bool damp; } grp[4] = {
@@ -14251,7 +14311,7 @@ struct Part {
         } else {
             call(svk, nullptr, hi, true, false);
         }
-        if (S.tap_m) {                      // the taps' scratch rows (Slab.tap_fill), after
+        if (S.tap_m && og_n <= 0) {         // the taps' scratch rows (Slab.tap_fill), after
             std::vector<long> &keep2 = rn.rows[1][0], &xr2 = rn.rows[1][1], &dm2 = rn.rows[1][2], &mx2 = rn.rows[1][3];
             for (auto &v : rn.rows[1])
                 v.clear();
@@ -14309,6 +14369,12 @@ struct Part {
                 L[k] = L[k] + oL[k];
                 R[k] = R[k] + oR[k];
             }
+            const int bg = og_n > 0 && !S.bus_hide.empty() ? og_row(S.bus_hide[0]) : 0;    // (the bus: its first part's group)
+            if (og_n > 0)
+                for (long k = 0; k < frames; k++) {
+                    ogL[(size_t)bg][(size_t)k] += oL[k];
+                    ogR[(size_t)bg][(size_t)k] += oR[k];
+                }
             if (SL) {                       // (the send: through a processor of its own, the effect's output heard)
                 if (!busps)
                     busps = nv_livebus_new(bus_fc, rate, (int)frames, bus_cn, bus_cp, bus_cf);
@@ -14318,6 +14384,11 @@ struct Part {
                         SL[k] = SL[k] + oL[k];
                         SR[k] = SR[k] + oR[k];
                     }
+                    if (og_n > 0)
+                        for (long k = 0; k < frames; k++) {
+                            ogSL[(size_t)bg][(size_t)k] += oL[k];
+                            ogSR[(size_t)bg][(size_t)k] += oR[k];
+                        }
                 }
             }
         }
@@ -14338,6 +14409,14 @@ struct Part {
                 SR[k] *= g;
             }
         }
+        for (int q = 0; q < og_n && !on_gpu; q++)           // (each group's, the same)
+            for (long k = 0; k < frames; k++) {
+                float &a = ogL[(size_t)q][(size_t)k], &b = ogR[(size_t)q][(size_t)k];
+                a *= g;
+                b *= g;
+                a = a < -1.0f ? -1.0f : (a > 1.0f ? 1.0f : a);
+                b = b < -1.0f ? -1.0f : (b > 1.0f ? 1.0f : b);
+            }
     }
 
     // AFTER THE RENDER (live's callback): the master volume (live's Master
@@ -14364,6 +14443,33 @@ struct Part {
     }
     double thresh = 0.70;                           // live.thresh
     std::vector<float> oSL, oSR, oA, oB, oWL, oWR;
+    // SEPARATE OUTPUTS (a host's tracks sharing this engine: nv_part_outs). og_n groups, each
+    // the parts og_of names; a group's rows -- and their effect copies -- rendered into buffers
+    // of its own, on the processor (the GPU's kernel has one output), the mix their sum. Each
+    // goes out with the master volume and its own limiter; THE ROOM, one for all, is heard on
+    // group 0. A part in no group (og_of -1) is in the mix alone (index og_n here).
+    int og_n = 0;
+    signed char og_of[256];
+    std::vector<std::vector<float>> ogL, ogR, ogSL, ogSR;
+    std::vector<long> og_tap;                       // (the effect copies' rows: where each group's begin, tap_fill)
+    int og_row(long q) const
+    {
+        const int c = S.slot_ch[q];
+        if (c < 0)
+            return og_n;
+        const int g = og_of[(c % (1 << 16)) % TONE_SEG];
+        return g < 0 || g >= og_n ? og_n : g;
+    }
+    void outs_set(int n, const signed char *of)
+    {
+        n = std::max(0, std::min(64, n));
+        for (int c = 0; c < 256; c++)
+            og_of[c] = n && of ? of[c] : -1;
+        for (auto *v : {&ogL, &ogR, &ogSL, &ogSR})
+            v->assign((size_t)n + 1, std::vector<float>());
+        og_tap.assign((size_t)n + 2, 0);
+        og_n = n;
+    }
 
     // Live.limit: a soft knee above thresh (libm's tanhf, as live's now)
     void limit(float *x, long n) const
@@ -14394,6 +14500,8 @@ struct Part {
                master_gain);
         // THE MASTER VOLUME (live.master_gain): at its value, or ramping to it
         double want = master_vol, now = mv_now;
+        const float og_w = (float)want;
+        const bool og_ramp = !(want == now);
         if (want == now) {
             float w = (float)want;
             if (want != 1.0)
@@ -14499,6 +14607,22 @@ struct Part {
         }
         limit(L, frames);
         limit(R, frames);
+        for (int g = 0; g < og_n; g++) {                    // SEPARATE OUTPUTS: the volume, the room (group 0's), the limiter
+            float *a = ogL[(size_t)g].data(), *b = ogR[(size_t)g].data();
+            if ((long)ogL[(size_t)g].size() < frames)
+                continue;
+            for (long k = 0; k < frames; k++) {
+                const float w = og_ramp ? mv_g[k] : og_w;
+                a[k] = a[k] * w;
+                b[k] = b[k] * w;
+                if (g == 0 && any_room) {
+                    a[k] = a[k] + oWL[k];
+                    b[k] = b[k] + oWR[k];
+                }
+            }
+            limit(a, frames);
+            limit(b, frames);
+        }
     }
 
     // A HELD MOMENT (the host's rubato): frames from `pos` of the output --
@@ -16696,6 +16820,16 @@ void nv_part_gpu_min(void *h, long gpu_min) { ((nv::slab::Part *)h)->gp.gpu_min 
 // THE PIPELINE (live's TUNING_GPU_PIPELINE): on, every block a block late --
 // the CPU's setup of the next while the GPU renders this one (an OpenCL GPU's)
 void nv_part_pipeline(void *h, int on) { ((nv::slab::Part *)h)->pipeline = on != 0; }
+// SEPARATE OUTPUTS (a host's tracks on one engine): n groups, of[256] each part's group or -1
+// (n 0: none) -- between two blocks, on the audio thread; a group's last block, left or right
+void nv_part_outs(void *h, int n, const signed char *of) { ((nv::slab::Part *)h)->outs_set(n, of); }
+const float *nv_part_out(void *h, int g, int right)
+{
+    nv::slab::Part *P = (nv::slab::Part *)h;
+    if (g < 0 || g >= P->og_n)
+        return nullptr;
+    return (right ? P->ogR : P->ogL)[(size_t)g].data();
+}
 
 // THE REACH (0: none): how far past its start a GPU block may be run on for a
 // held moment -- its partials ringing on from its own descriptors

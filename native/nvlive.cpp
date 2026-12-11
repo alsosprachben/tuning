@@ -502,6 +502,16 @@ int nv_host::run(int argc, char **argv)
             // order) -- between the music's seconds FROM and TO, if given: a
             // machine behind for a while, then not
             const std::string rubo = opt(argc, argv, "rubato", "");
+            // --outs=N (a check's): SEPARATE OUTPUTS, part c in group c mod N; each group's sound
+            // to OUT.wav.gK.raw (float32, interleaved) beside the mix
+            const int outs_n = std::max(0, std::min(16, atoi(opt(argc, argv, "outs", "0").c_str())));
+            std::vector<std::vector<float>> gout((size_t)outs_n);
+            if (outs_n) {
+                signed char of[256];
+                for (int c = 0; c < 256; c++)
+                    of[c] = (signed char)(c % outs_n);
+                nv_part_outs(part, outs_n, of);
+            }
             if (rubo.empty()) {
                 for (long long b = 0; b < nb; b++) {
                     if (g_heard_stop) {         // (an in-process render stopped: nothing written)
@@ -513,6 +523,20 @@ int nv_host::run(int argc, char **argv)
                         std::this_thread::sleep_until(tstart + std::chrono::nanoseconds((long long)((double)(b * BLK) * 1e9 / SR)));
                     one_block(b, buf.data());
                     out.insert(out.end(), buf.begin(), buf.end());
+                    for (int g = 0; g < outs_n; g++) {
+                        const float *gl = nv_part_out(part, g, 0), *gr = nv_part_out(part, g, 1);
+                        for (long long k = 0; k < BLK; k++) {
+                            gout[(size_t)g].push_back(gl[k]);
+                            gout[(size_t)g].push_back(gr[k]);
+                        }
+                    }
+                }
+                for (int g = 0; g < outs_n; g++) {
+                    const std::string gp = std::string(argv[i + 2]) + ".g" + std::to_string(g) + ".raw";
+                    if (FILE *gf = fopen(gp.c_str(), "wb")) {
+                        fwrite(gout[(size_t)g].data(), 4, gout[(size_t)g].size(), gf);
+                        fclose(gf);
+                    }
                 }
             } else {
                 const int cbf = std::max(1, atoi(rubo.c_str()));
