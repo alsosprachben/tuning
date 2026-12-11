@@ -690,6 +690,7 @@ inline int phone_pages(App &a, const std::string &id, float TX, const std::vecto
         if (a.script_page >= 0 && a.script_page < (int)names.size()) {
             hit = a.script_page;
             a.script_page = -1;
+            open_id.clear();
         }
         const std::string nm = (page >= 0 && page < (int)names.size() ? names[(size_t)page] : std::string()) + " \xe2\x96\xbe";
         const float kx = std::min(TX + 6, card_x1(a) - 190);
