@@ -64,7 +64,9 @@ namespace fileplay {
 
 using J = sess::J;
 
-static const char *MODES[] = {"auto", "gm", "ours", "sc55", "sc88", "sc88pro", "sc8850", "cm64", "names", "mt32", "cm64u"};
+static const char *MODES[] = {"auto", "gm", "ours", "sc55", "sc88", "sc88pro", "sc8850", "cm64", "names", "mt32", "cm64u", "mine"};
+// (mine: MY PARTS -- the file as a player at the keys of the parts as they are: its notes, pedals,
+//  wheels and controllers to each channel's parts; its programs, banks and exclusives left out)
 // (the MT-32 family's: cm64 a Sound Canvas's Init CM-64; mt32 / cm64u the unit
 // itself, its exclusives and channels -- mt32.h; all read in the SC-55 map)
 static bool mt32_family(const std::string &m) { return m == "cm64" || m == "mt32" || m == "cm64u"; }
@@ -451,6 +453,7 @@ struct Player {
     std::atomic<double> pos{0.0};
     std::atomic<double> seek_to{-1.0};      // (a place asked for while it plays: the position bar let go)
     double total = 0.0, from_ = 0.0;        // (from_: where PLAY LIVE starts it)
+    bool mine = false;                      // (MY PARTS: its notes to the parts as they are)
     int saved_map = -1;
 
     J state()
@@ -509,6 +512,9 @@ struct Player {
             if (md == "auto" || md.empty())
                 md = I.detected == "gs" ? "" : I.detected;     // ("": GS in the Setup card's standard)
             mode = md.empty() ? "gs" : md;
+            mine = md == "mine";
+            if (mine)
+                md.clear();                     // (read as it is written)
             total = I.total;
             from_ = std::max(0.0, std::min(from, total));
         }
@@ -530,6 +536,8 @@ struct Player {
             nv_midi_event(m, i, iv, &t);
             Midi ev{iv[0], iv[1], iv[2], iv[3], {}};
             ev.v = nv_midi_event_x(m, i);
+            if (mine && (iv[0] == 5 || iv[0] == 6 || (iv[0] == 2 && (iv[2] == 0 || iv[2] == 32))))
+                continue;                       // (MY PARTS: no program, bank or exclusive of the file's)
             if (iv[0] == 6) {
                 const int n = nv_midi_sysex(m, iv[2], x.data(), (int)x.size());
                 if (n <= 0 || n > (int)x.size())
@@ -538,18 +546,18 @@ struct Player {
             }
             evs.push_back({t, std::move(ev)});
         }
-        const unsigned stm = nv_host_stamp_rule(h, m);     // (its stamped channels: a muxed file's)
+        const unsigned stm = mine ? 0 : nv_host_stamp_rule(h, m);     // (its stamped channels: a muxed file's)
         // ITS OCTAVES (A5): only those its notes use built, while it plays --
         // not where its programs are read another way (the MT-32 family's
         // tones, an orchestra by its tracks' names): there, every octave
-        const bool octs = !mt32_family(md) && md != "names";
+        const bool octs = !mt32_family(md) && md != "names" && !mine;
         if (octs)
             h->file_octaves(m, false);          // (a part a channel: file_parts)
         nv_midi_free(m);
         busy = true;
         pos = from_;
-        th = std::thread([this, h, md, stm, octs, evs = std::move(evs)]() mutable {
-            run(h, md, stm, evs);
+        th = std::thread([this, h, md, stm, octs, mine = mine, evs = std::move(evs)]() mutable {
+            run(h, mine ? std::string("mine") : md, stm, evs);
             if (octs)
                 h->file_octaves_off();          // (its patches finished whole: live play after it)
         });
@@ -557,16 +565,18 @@ struct Player {
 
     void run(nv_host *h, const std::string &md, unsigned stm, std::vector<std::pair<double, Midi>> &evs)
     {
+        const bool mine = md == "mine";         // (MY PARTS: the parts, the map and the sounds as they are)
         // 1: THE PARTS, one per channel
-        say("setting up the parts");
-        {
+        if (!mine)
+            say("setting up the parts");
+        if (!mine) {
             J st = h->session_state(h->E.routes);
             file_parts(h, st);
             h->apply_setup(st, false);
         }
         wait_built(h, stop, 120.0);
         // 2: THE MAP its banks are read in (live's standard), put back at the end
-        const int mp = mt32_family(md) ? 1 : map_of(md);
+        const int mp = mine ? -1 : mt32_family(md) ? 1 : map_of(md);
         saved_map = -1;
         if (mp >= 0) {
             saved_map = (int)lround(nv_host_global(h, 13));
@@ -575,7 +585,7 @@ struct Player {
         // 3: ITS SOUNDS BUILT FIRST: each channel's programs (with their banks),
         // a round at a time -- a channel's k-th program in round k
         std::vector<std::vector<std::array<int, 3>>> want(16);
-        {
+        if (!mine) {
             int msb[16] = {}, lsb[16] = {};
             for (const auto &e : evs) {
                 const Midi &v = e.second;
@@ -614,13 +624,13 @@ struct Player {
         }
         // 3b: ...AND IN EACH OTHER ROOM IT PLAYS IN (its reverb changes), built
         // ahead: a change of room then a swap at its block, not a rebuild
-        if (!stop && !h->stopping()) {
+        if (!mine && !stop && !h->stopping()) {
             say("building the file's sounds in its other rooms");
             h->file_rooms_prebuild();
             wait_built(h, stop, 300.0);
         }
         // 4: A RESET (the file's own mode follows at its start), then its events
-        if (!stop && !h->stopping()) {
+        if (!mine && !stop && !h->stopping()) {
             if (md != "gm") {
                 Midi r{6, -1, 0, 0, {}};
                 r.x.assign(GS_RESET, GS_RESET + sizeof GS_RESET);

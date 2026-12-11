@@ -516,6 +516,12 @@ void nv_ui_free(char *s);
 /* the interface's QUIT (call "quit"): set by a host that may be quit from
    it (nvlive); unset, the call is refused */
 extern void (*nv_ui_quit)(void);
+/* a host's tracks on one engine, a preset loaded from the panel of the track on channel ch:
+   nv_ui_rig_keep before it (the other tracks' own states kept), nv_ui_rig_changed after (the
+   preset's parts on every channel are that track's; a track the preset left with no part has
+   its own back) */
+extern void (*nv_ui_rig_keep)(struct nv_host *, int ch);
+extern void (*nv_ui_rig_changed)(struct nv_host *, int ch);
 /* the Files card's: the file export best-quality renders use (nvrender's,
    not --live) and the folder renders go to; at the end, its player and
    render stopped */

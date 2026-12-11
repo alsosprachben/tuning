@@ -1903,6 +1903,8 @@ static void unit_out(J &j, const std::vector<int> &rows)
 extern "C" void nv_ui_watch_free(nv_ui_watch *w) { delete w; }
 extern "C" void nv_ui_free(char *s) { free(s); }
 extern "C" { void (*nv_ui_quit)(void) = nullptr; }
+// (a host's tracks on this engine: the rig's parts were replaced whole -- a preset's)
+extern "C" { void (*nv_ui_rig_keep)(nv_host *, int) = nullptr; void (*nv_ui_rig_changed)(nv_host *, int) = nullptr; }
 
 static char *out_of(const J &j)
 {
@@ -1931,8 +1933,12 @@ extern "C" char *nv_ui_call(nv_host *h, nv_ui_watch *w, const char *req)
         unit_in(w, urows, q, call);
         // (what replaces the whole rig -- every track's parts -- or plays into every channel: not
         //  from one track's panel)
-        static const char *RIG[] = {"preset_load", "scene_recall", "gs_reset", "file_play", "module", "input_set",
-                                    "messenger_set", "quit"};
+        //  (a preset's parts go to the tracks by their channels, those on every channel to this
+        //   track, and a track it leaves with none keeps its own -- nv_ui_rig_changed; a scene's
+        //   levels are each channel's; a file plays the tracks' own parts: its mode MY PARTS)
+        static const char *RIG[] = {"gs_reset", "module", "input_set", "messenger_set", "quit"};
+        if (call == "file_play")
+            q.o["mode"] = sess::str("mine");
         for (const char *k : RIG)
             if (call == k) {
                 r.o["ok"] = sess::boolean(false);
@@ -2759,7 +2765,12 @@ extern "C" char *nv_ui_call(nv_host *h, nv_ui_watch *w, const char *req)
         } else if (call == "preset_save") {
             rc = nv_host_preset_save(h, name.c_str(), msg, sizeof msg);
         } else if (call == "preset_load") {
+            const int uch = w ? w->unit_ch : -1;
+            if (uch >= 0 && nv_ui_rig_keep)
+                nv_ui_rig_keep(h, uch);
             rc = nv_host_preset_load(h, name.c_str(), msg, sizeof msg);
+            if (uch >= 0 && nv_ui_rig_changed)  // (also where it failed: what was kept let go)
+                nv_ui_rig_changed(h, rc == 0 ? uch : -1);
         } else if (call == "preset_midi") {
             // ITS SETUP MEASURE (live.preset_midi) in the music folder's
             // setups/, where the Files card finds it: NAME.mid, the name's
@@ -3002,8 +3013,11 @@ extern "C" char *nv_ui_call(nv_host *h, nv_ui_watch *w, const char *req)
         r.o["error"] = sess::str("no call '" + call + "'");
     }
     r.o["ok"] = sess::boolean(ok);
-    if (w && w->unit_ch >= 0)
+    if (w && w->unit_ch >= 0) {
         unit_out(r, unit_rows(h, w->unit_ch));  // (read again: a layer or a split has just added one)
+        if (J *f = r.get("files") ? &r.o["files"] : nullptr; f && f->is(J::OBJ))
+            f->o["only"] = sess::str("mine");   // (a track's panel: a file plays the tracks' own parts)
+    }
     return out_of(r);
 }
 
@@ -3203,6 +3217,8 @@ extern "C" char *nv_ui_poll(nv_host *h, nv_ui_watch *w)
         put(fs, fj);
         if (fs != w->files_sent) {
             w->files_sent = fs;
+            if (w->unit_ch >= 0 && fj.is(J::OBJ))
+                fj.o["only"] = sess::str("mine");
             r.o["files"] = fj;
             any = true;
         }

@@ -34,7 +34,7 @@ static FilesUi g_fl;
 static const std::vector<std::pair<std::string, std::string>> FL_MODES = {
     {"auto", N_("AUTO")}, {"gm", "GM"}, {"ours", N_("GS: OURS")}, {"sc55", "GS: SC-55"}, {"sc88", "GS: SC-88"},  // i18n-skip
     {"sc88pro", "GS: SC-88Pro"}, {"sc8850", "GS: SC-8850"}, {"cm64", N_("GS: INIT CM-64")}, {"mt32", "MT-32"},  // i18n-skip
-    {"cm64u", "CM-64"}, {"names", N_("ORCHESTRA BY NAMES")}};
+    {"cm64u", "CM-64"}, {"names", N_("ORCHESTRA BY NAMES")}, {"mine", N_("MY PARTS")}};
 inline std::string fl_mode_label(const std::string &k)
 {
     for (const auto &m : FL_MODES)
@@ -363,15 +363,24 @@ inline void draw_files(App &a)
     heading(a, FX + 12, y, T("MODE"), "fl:mode");   // i18n-skip (the help key)
     y += 22;
     {
+        // (a host's track: a file plays the tracks' own parts -- that mode alone)
+        const bool only = str(&F.f, "only") == "mine";
+        if (only)
+            F.mode = "mine";
         std::vector<std::string> w;
         std::vector<bool> lit;
-        for (const auto &m : FL_MODES) {
+        std::vector<size_t> which;
+        for (size_t mi = 0; mi < FL_MODES.size(); mi++) {
+            const auto &m = FL_MODES[mi];
+            if (only && m.first != "mine")
+                continue;
+            which.push_back(mi);
             w.push_back(T(m.second) + (m.first == "auto" && ok ? ": " + fl_mode_label(str(&F.info, "detected")) : ""));
             lit.push_back(F.mode == m.first);
         }
         const int h = flow_buttons(a, "flmode", FX + 12, y, FW - 24, w, lit);
         if (h >= 0) {
-            F.mode = FL_MODES[(size_t)h].first;
+            F.mode = FL_MODES[which[(size_t)h]].first;
             fl_report(a);
         }
         // (the MT-32's velocity acts only in the MT-32's modes -- AUTO's when it finds an MT-32 file: shown there alone)
