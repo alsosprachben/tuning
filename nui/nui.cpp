@@ -331,13 +331,13 @@ static void draw(App &a)
             if (look::key(a, "next", bx + (bw + 4) / 2, 4 + st, (bw - 4) / 2, bh, "\xe2\x96\xb6", false, a.row + 1 < n, 21, false))
                 select(a, a.row + 1);
             const bool muted = pv(a, a.row, "muted") != 0;
-            if (look::key(a, "mute", bx, 4 + 2 * st, bw, bh, T("MUTE"), muted, true, 14) && p)
+            if (look::key(a, "mute", bx, 4 + 2 * st, bw, bh, T("MUTE"), muted, true, 21) && p)
                 part_set(a, a.row, "muted", muted ? 0 : 1);
-            if (look::key(a, "solo", bx, 4 + 3 * st, bw, bh, T("SOLO"), num(p, "solo") == 1, true, 14) && p)
+            if (look::key(a, "solo", bx, 4 + 3 * st, bw, bh, T("SOLO"), num(p, "solo") == 1, true, 21) && p)
                 take_parts(a, call(a, "{\"call\":\"part_solo\",\"row\":" + std::to_string(a.row) + "}"));
-            if (look::key(a, "panic", bx, 4 + 4 * st, bw, bh, T("PANIC"), false, true, 14, false))
+            if (look::key(a, "panic", bx, 4 + 4 * st, bw, bh, T("PANIC"), false, true, 21, false))
                 call(a, "{\"call\":\"panic\"}");
-            if (button(a, "strip_disp", bx, 4 + 5 * st, bw, bh, T("PART"), a.strip_disp, true, 14))
+            if (button(a, "strip_disp", bx, 4 + 5 * st, bw, bh, T("PART"), a.strip_disp, true, 21))
                 a.strip_disp = !a.strip_disp;
             if (a.strip_disp && !a.cards_open) {    // (the display and its seven fields, where the card was)
                 a.org = ImVec2(strip_org.x + strip_w * a.k, strip_org.y + 6.0f * a.k);
