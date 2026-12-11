@@ -768,9 +768,15 @@ inline void draw_setup(App &a)
     {
         // (THE GPU was here, on or off: now in THIS DEVICE, with when it is used, and kept)
         const bool tail = gv(7) > 0.5;
+        if (a.tight) {                  // (the strip's: beside the heading, the knobs' line the body)
+            const float w = text_w(a, a.bold, 14, T("THE ROOM'S TAIL")) + 28;
+            if (button(a, "suswt", BX + BW - 12 - w, y - 116 - 36, w, 32, T("THE ROOM'S TAIL"), tail, true, 14))
+                gset(7, tail ? 0 : 1);
+        } else {
         const int h = flow_buttons(a, "susw", BX + 12, y, BW - 24, {T("THE ROOM'S TAIL")}, {tail});
         if (h == 0)
             gset(7, tail ? 0 : 1);
+        }
     }
     }
     if (p_room) {
