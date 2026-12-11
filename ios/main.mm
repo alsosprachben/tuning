@@ -273,10 +273,66 @@ static int au_check()
     }
 }
 
+// THE UNIT's VIEW, CHECKED (CLAV_AU_CHECK=view): the app as a host -- a window, the unit made out
+// of process, its view controller asked for and put in the window at CLAV_AU_VIEW's size ("W,H",
+// at the window's foot; none: the whole window). It stays up: the caller takes the screen's picture.
+// (main here is SDL's: called with the application already running -- no UIApplicationMain of ours.)
+static int au_view_check()
+{
+    static UIWindow *win;
+    static AVAudioUnit *unit;
+    UIWindowScene *sc = nil;
+    for (UIScene *s in UIApplication.sharedApplication.connectedScenes)
+        if ([s isKindOfClass:[UIWindowScene class]])
+            sc = (UIWindowScene *)s;
+    win = sc ? [[UIWindow alloc] initWithWindowScene:sc] : [[UIWindow alloc] initWithFrame:UIScreen.mainScreen.bounds];
+    UIViewController *root = [UIViewController new];
+    root.view.backgroundColor = UIColor.darkGrayColor;
+    win.rootViewController = root;
+    [win makeKeyAndVisible];
+    AudioComponentDescription d = {};
+    d.componentType = kAudioUnitType_MusicDevice;
+    d.componentSubType = 'Clav';
+    d.componentManufacturer = 'Clvt';
+    [AVAudioUnit instantiateWithComponentDescription:d options:kAudioComponentInstantiation_LoadOutOfProcess
+                                   completionHandler:^(AVAudioUnit *u, NSError *e) {
+        if (!u) {
+            fprintf(stderr, "au-check: no unit: %s\n", e ? e.localizedDescription.UTF8String : "?");
+            exit(1);
+        }
+        unit = u;
+        [u.AUAudioUnit requestViewControllerWithCompletionHandler:^(UIViewController *vc) {
+            dispatch_async(dispatch_get_main_queue(), ^{
+                if (!vc) {
+                    fprintf(stderr, "au-check: the unit gave no view\n");
+                    exit(1);
+                }
+                CGRect b = root.view.bounds, r = b;
+                float w = 0, h = 0;
+                if (const char *v = getenv("CLAV_AU_VIEW"))
+                    if (sscanf(v, "%f,%f", &w, &h) == 2 && w > 0 && h > 0)
+                        r = CGRectMake((b.size.width - w) / 2, b.size.height - h, w, h);
+                [root addChildViewController:vc];
+                vc.view.frame = r;
+                [root.view addSubview:vc.view];
+                [vc didMoveToParentViewController:root];
+                fprintf(stderr, "au-check: the view is up, %.0fx%.0f in a window %.0fx%.0f (it asked for %.0fx%.0f)\n",
+                        r.size.width, r.size.height, b.size.width, b.size.height,
+                        vc.preferredContentSize.width, vc.preferredContentSize.height);
+            });
+        }];
+    }];
+    CFRunLoopRun();
+    return 0;
+}
+
 int main(int argc, char *argv[])
 {
-    if (getenv("CLAV_AU_CHECK"))
+    if (const char *c = getenv("CLAV_AU_CHECK")) {
+        if (!strcmp(c, "view"))
+            return au_view_check();
         return au_check();
+    }
     (void)argc;
     (void)argv;
     // LANDSCAPE ONLY: SDL lets a resizable window turn every way unless told

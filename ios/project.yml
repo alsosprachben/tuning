@@ -19,6 +19,9 @@ targets:
   Clavitone:
     type: application
     platform: iOS
+    # (a scheme written with the project: Xcode makes one of its own only until the project has
+    #  been opened in it once -- after that a regenerated project had none, and xcodebuild no "Clavitone")
+    scheme: {}
     dependencies:
       - target: ClavitoneAudioUnit     # (the Audio Unit: the app carries it in PlugIns/)
     sources:
@@ -73,8 +76,13 @@ targets:
           if [ -z "$TARGET_BUILD_DIR" ] || [ ! -d "$dst" ]; then
             echo "error: no bundle to put the sound data in"; exit 1
           fi
+          # (a checkout with data of its own names the folder in ios/.nvdata: a build started
+          #  from another session -- devloop -- has no NV_DATA of ours)
+          data="${NV_DATA:-$HOME/nvx}"
+          if [ -z "$NV_DATA" ] && [ -f "$SRCROOT/.nvdata" ]; then data="$(cat "$SRCROOT/.nvdata")"; fi
+          echo "the sound data: $data"
           for f in live.nvx file.nvx; do
-            src="${NV_DATA:-$HOME/nvx}/$f"
+            src="$data/$f"
             if [ -r "$src" ]; then
               cp -f "$src" "$dst/$f"
             elif [ "$CONFIGURATION" = "Release" ]; then
@@ -100,8 +108,9 @@ targets:
         UISupportedInterfaceOrientations: [UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
   # THE AUDIO UNIT (version 3, an instrument: au/ClavitoneAU.mm). An app extension the app
   # carries; a host (GarageBand, AUM) runs it in a process of its own, under an allowance of
-  # memory of its own. It links the engine's archive alone (no interface yet) and reads the
-  # app's copy of the sound data (the bundle two folders up): one copy on the device.
+  # memory of its own. It links the engine's archive and compiles the interface itself, hosted
+  # (NUI_HOSTED: no SDL, which an extension cannot run) for its own panel (au/Panel.mm); it reads
+  # the app's copies of the sound data and of ui/ (the bundle two folders up): one copy on the device.
   ClavitoneAudioUnit:
     type: app-extension
     platform: iOS
@@ -109,12 +118,20 @@ targets:
       - path: ../au/ClavitoneAU.mm
         compilerFlags: "-ffp-contract=off"
       - path: ../au/Extension.mm
+      - path: ../au/Panel.mm
+      - path: ../nui/nui.cpp
+        compilerFlags: "-DNUI_HOSTED"
+      - path: ../third_party/imgui-1.93.0/imgui.cpp
+      - path: ../third_party/imgui-1.93.0/imgui_draw.cpp
+      - path: ../third_party/imgui-1.93.0/imgui_tables.cpp
+      - path: ../third_party/imgui-1.93.0/imgui_widgets.cpp
+      - path: ../third_party/imgui-1.93.0/backends/imgui_impl_metal.mm
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.clavitone.app.audiounit
         TARGETED_DEVICE_FAMILY: "1,2"
-        HEADER_SEARCH_PATHS: "$(SRCROOT)/../native"
-        OTHER_LDFLAGS: "$(SRCROOT)/../libnative-ios-$(PLATFORM_NAME).a -framework AudioToolbox -framework AVFoundation -framework CoreAudioKit -framework CoreMIDI -framework Metal -framework UIKit -framework Foundation -lc++ -lz"
+        HEADER_SEARCH_PATHS: "$(SRCROOT)/../native $(SRCROOT)/../nui $(SRCROOT)/../third_party/imgui-1.93.0"
+        OTHER_LDFLAGS: "$(SRCROOT)/../libnative-ios-$(PLATFORM_NAME).a -framework AudioToolbox -framework AVFoundation -framework CoreAudioKit -framework CoreMIDI -framework Metal -framework MetalKit -framework QuartzCore -framework CoreGraphics -framework UIKit -framework Foundation -lc++ -lz"
         CODE_SIGN_STYLE: Automatic
         DEVELOPMENT_TEAM: WB63Q3HT25         # (Ben's Personal Team: free signing, 7 days an install)
         MARKETING_VERSION: "1.0.4"

@@ -478,3 +478,11 @@ static NSString *const kSessionKey = @"com.clavitone.session";
 }
 
 @end
+
+#if TARGET_OS_IPHONE
+// THE FILES CARD's AS-HEARD RENDER on iOS runs nvlive's own loop in the process (fileplay.h: the
+// app cannot start another program there). The unit has no nvlive: a render asked for from its
+// panel fails at once, and the card says so. (A host renders a song itself: its bounce.)
+extern "C" int nv_live_render_test(int, char **) { return 1; }
+extern "C" void nv_live_render_stop(void) {}
+#endif
