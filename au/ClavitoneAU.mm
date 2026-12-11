@@ -384,8 +384,6 @@ NSString *ClavitoneAUMemoryLine(void)
 - (BOOL)canProcessInPlace { return NO; }
 - (BOOL)isMusicDeviceOrEffect { return YES; }
 - (NSTimeInterval)tailTime { return 8.0; }
-// (hosted: what the loop's queue holds ahead -- the host lines its tracks up by it)
-- (NSTimeInterval)latency { return _core.hosted && _core.h ? (double)nv_live_hosted_queue(_core.h) / (double)_core.esr : 0.0; }
 - (void)setRenderingOffline:(BOOL)off
 {
     [super setRenderingOffline:off];
@@ -397,7 +395,9 @@ NSString *ClavitoneAUMemoryLine(void)
 //  a note is heard from the block after it arrives, 2.7 ms at most)
 - (NSTimeInterval)latency
 {
-    return _core.direct ? 0.0 : (Core::TAPS / 2.0) / (double)_core.esr;
+    // (...and, on the app's loop, what its queue holds ahead: the host lines its tracks up by it)
+    const double q = _core.hosted && _core.h ? (double)nv_live_hosted_queue(_core.h) / (double)_core.esr : 0.0;
+    return q + (_core.direct ? 0.0 : (Core::TAPS / 2.0) / (double)_core.esr);
 }
 
 - (BOOL)allocateRenderResourcesAndReturnError:(NSError **)outError
