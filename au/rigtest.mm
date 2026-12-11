@@ -89,7 +89,7 @@ int main(int argc, char **argv)
         auto show = [&](const char *what) {
             printf("%s\n", what);
             for (int k = 0; k < 3; k++)
-                printf("   track %c (channel %d): %s\n", "ABC"[k], [T[k].au enginePart] + 1, names(ask(T[k], "{\"call\":\"hello\"}")).c_str());
+                printf("   track %c (channel %d): %s\n", "ABC"[k], [T[k].au enginePart] + 1, names(ask(T[k], "{\"call\":\"parts\"}")).c_str());
         };
         std::vector<float> bl(1024), br(1024);
         int step = 0;
@@ -141,7 +141,7 @@ int main(int argc, char **argv)
         for (int k = 0; k < 3; k++) {
             printf("   track %c:", "ABC"[k]);
             for (int s = 0; s < 3; s++)
-                printf("  second %d %7.1f", s + 1, rms_db(T[k].L, rate, file_t0 + 0.5 + s * 2.0, file_t0 + 1.9 + s * 2.0));
+                printf("  second %d %7.1f", s + 1, rms_db(T[k].L, rate, file_t0 + 0.4 + s * 2.0, file_t0 + 1.4 + s * 2.0));
             printf("\n");
         }
         return 0;
