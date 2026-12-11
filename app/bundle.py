@@ -1,5 +1,24 @@
 #!/usr/bin/env python3
 """A self-contained Clavitone.app: python3 app/bundle.py [--out=DIR] [--no-exports]
+                                  [--exports=DIR] [--store [--build=N] [--sign=IDENTITY
+                                  --profile=FILE --team=ID] [--pkg=INSTALLER IDENTITY]]
+
+FOR THE MAC APP STORE (--store): the bundle as the store takes it --
+  the version    ui/version.json's, its build --build=N (raised per upload)
+  the sandbox    signed with app/mac/app.entitlements (App Sandbox; files the
+                 player picks; ~/Music for the renders; Bluetooth for MIDI),
+                 the helpers with app/mac/helper.entitlements (the sandbox,
+                 inherited from the app that starts them); the privacy
+                 manifest (ios/PrivacyInfo.xcprivacy) in Resources
+  --sign         the "Apple Distribution: ..." identity (with --team, and
+                 --profile the Mac App Store provisioning profile, embedded);
+                 without it ad hoc -- a sandboxed build to try on this Mac
+  --pkg          the "3rd Party Mac Developer Installer: ..." identity:
+                 DIR/Clavitone-VERSION-BUILD.pkg, what is uploaded
+The helpers' run from the bundle is made BEFORE the store signature (a helper
+signed to inherit a sandbox dies started from a shell). Signing with a real
+identity needs the login keychain: run it in a Terminal of the Mac's own
+session (app/mac/store.sh), not over ssh.
 
 Built from the repo as it stands (run on the Mac, after native.py has built
 the engine and the exports are made -- ~/nvx/live.nvx, ~/nvx/file.nvx):
@@ -47,8 +66,9 @@ INFO_PLIST = """<?xml version="1.0" encoding="UTF-8"?>
   <key>CFBundleName</key><string>Clavitone</string>
   <key>CFBundleDisplayName</key><string>Clavitone</string>
   <key>CFBundlePackageType</key><string>APPL</string>
-  <key>CFBundleShortVersionString</key><string>0.1</string>
-  <key>CFBundleVersion</key><string>1</string>
+  <key>CFBundleShortVersionString</key><string>@VERSION@</string>
+  <key>CFBundleVersion</key><string>@BUILD@</string>
+  <key>ITSAppUsesNonExemptEncryption</key><false/>
   <key>CFBundleIconFile</key><string>Clavitone</string>
   <key>LSMinimumSystemVersion</key><string>15.0</string>
   <key>LSApplicationCategoryType</key><string>public.app-category.music</string>
@@ -93,7 +113,14 @@ def fix_rpaths(path, want):
 
 
 def main(argv):
-    out = next((a.split("=", 1)[1] for a in argv if a.startswith("--out=")), os.path.join(HERE, "dist"))
+    def opt(name, default=None):
+        return next((a.split("=", 1)[1] for a in argv if a.startswith("--" + name + "=")), default)
+    out = opt("out", os.path.join(HERE, "dist"))
+    store = "--store" in argv
+    import json
+    version = json.load(open(os.path.join(REPO, "ui", "version.json")))["version"]
+    build = opt("build", "1")
+    exports = [(n, os.path.join(opt("exports"), n) if opt("exports") else w) for n, w in EXPORTS]
     bad = []
 
     # THE APP: the native interface's program, the bundle around it
@@ -115,7 +142,9 @@ def main(argv):
         os.makedirs(d, exist_ok=True)
     shutil.copy2(prog, os.path.join(mac, "Clavitone"))
     with open(os.path.join(C, "Info.plist"), "w") as fh:
-        fh.write(INFO_PLIST)
+        fh.write(INFO_PLIST.replace("@VERSION@", version).replace("@BUILD@", build))
+    if store:
+        shutil.copy2(os.path.join(REPO, "ios", "PrivacyInfo.xcprivacy"), os.path.join(res, "PrivacyInfo.xcprivacy"))
     # (ui/: the interface's fonts, its help, the library's words; the default presets)
     shutil.copytree(os.path.join(REPO, "ui"), os.path.join(res, "ui"),
                     ignore=shutil.ignore_patterns("presets.json", "scenes.json", "*.tmp"))
@@ -169,7 +198,7 @@ def main(argv):
     for k in KERNELS:
         shutil.copy2(os.path.join(REPO, k), os.path.join(res, k))
     if "--no-exports" not in argv:
-        for name, where in EXPORTS:
+        for name, where in exports:
             p = os.path.expanduser(where)
             if not os.path.exists(p):
                 bad.append("no export %s (native_export.py)" % where)
@@ -222,6 +251,41 @@ def main(argv):
         print("   a render and its room from the bundle: %s (%d images loaded from it, none from the repo)"
               % ("ok" if not (r1.returncode or r2.returncode or loaded) else "FAILED", nlib))
         shutil.rmtree(tmp, ignore_errors=True)
+
+    # FOR THE STORE: signed again, inside out, with the sandbox (see the top)
+    pkg = None
+    if store and not bad:
+        ident, team, prof = opt("sign", "-"), opt("team"), opt("profile")
+        ent_app, ent_help = os.path.join(HERE, "mac", "app.entitlements"), os.path.join(HERE, "mac", "helper.entitlements")
+        if ident != "-" and not (team and prof and os.path.exists(prof)):
+            bad.append("--sign wants --team=ID and --profile=FILE (the Mac App Store provisioning profile)")
+        else:
+            if ident != "-":            # (the store's: the app named to its team, its profile inside)
+                shutil.copy2(prof, os.path.join(C, "embedded.provisionprofile"))
+                tmp_ent = tempfile.mkdtemp(prefix="ent") + "/app.entitlements"
+                txt = open(ent_app).read().replace("</dict>\n</plist>", (
+                    "\t<key>com.apple.application-identifier</key>\n\t<string>%s.com.clavitone.app</string>\n"
+                    "\t<key>com.apple.developer.team-identifier</key>\n\t<string>%s</string>\n</dict>\n</plist>") % (team, team))
+                open(tmp_ent, "w").write(txt)
+                ent_app = tmp_ent
+            sign = ["codesign", "--force", "--timestamp" if ident != "-" else "--timestamp=none", "--options", "runtime",
+                    "--sign", ident]
+            for q in [q for q in glob.glob(os.path.join(fw, "*")) if os.path.isfile(q)]:
+                run(sign + [q])
+            for h in HELPERS:
+                run(sign + ["--entitlements", ent_help, os.path.join(mac, h)])
+            run(sign + ["--entitlements", ent_app, app])
+            r = subprocess.run(["codesign", "--verify", "--deep", "--strict", app], capture_output=True, text=True)
+            if r.returncode:
+                bad.append("the store signature does not verify: %s" % r.stderr[-300:])
+            got = subprocess.run(["codesign", "-d", "--entitlements", "-", app], capture_output=True, text=True)
+            if "com.apple.security.app-sandbox" not in got.stdout + got.stderr:
+                bad.append("the app is not signed with the sandbox")
+            print("   signed for the store (%s), sandboxed" % ("ad hoc: to try here" if ident == "-" else ident))
+            if opt("pkg") and not bad:
+                pkg = os.path.join(out, "Clavitone-%s-%s.pkg" % (version, build))
+                run(["productbuild", "--component", app, "/Applications", "--sign", opt("pkg"), pkg])
+                print("   the installer package: %s" % pkg)
 
     du = run(["du", "-sh", app]).split()[0]
     for b in bad:
