@@ -1022,7 +1022,10 @@ inline void draw_tuning(App &a)
                 const float hh_ = std::max(-h1 / 2, std::min(h1 / 2, (float)v * sc));
                 rect(a, x + bw * 0.2f, hh_ > 0 ? mid - hh_ : mid, bw * 0.6f, std::max(1.0f, std::fabs(hh_)), LCD, 0);
                 char b[16];
-                snprintf(b, sizeof b, std::fabs(v) < 10 ? "%+.1f" : "%+.0f", v);
+                // (bars too narrow for a figure with its tenths: whole cents, and nothing said of a zero)
+                const bool narrow = bw < text_w(a, a.font, 14, "+0.0") + 4;
+                snprintf(b, sizeof b, std::fabs(v) < 10 && !narrow ? "%+.1f" : "%+.0f", v);
+                if (!(narrow && std::fabs(v) < 0.5))
                 text_c(a, a.font, 14, x + bw / 2, hh_ > 0 ? mid - hh_ - a.lh(14) - 3 : mid - hh_ + 3, SILK, b);
             }
             text_c(a, a.font, 14, x + bw / 2, top + h1 + 4, SILK_DIM, NN[i]);

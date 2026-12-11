@@ -39,6 +39,7 @@ struct BuilderUi {
                                         //  one of yours; "organ_stop" a new organ, then the rank on its division)
     std::string name_for, pend_rank, pend_div;   // (the one named; ADD TO ORGAN's rank and division, its organ being named)
     double msg_until = 0, del_armed = 0, rm_armed = 0, wait_until = 0;
+    bool menu_was = false;              // (the strip's pages menu was open last frame)
     bool was_busy = false;
     std::string add_div;                // (ADD TO ORGAN's division: the one last made or looked at, else the organ's first)
     float div_scroll = 0;               // (the division choices' grid, where it scrolls)
@@ -434,7 +435,12 @@ inline void draw_builder(App &a)
             ;                                   // (the name's own page covers the card)
         else if (!PH)
             text(a, a.font, 14, TX, HY + 1, C.msg.empty() ? SILK_DIM : OWN, fit(a, a.font, 14, s, X1 - TX - 8));
-        else {                                  // (the phone's heading row holds its page keys: the words under the organ's keys)
+        else if (a.tight && C.page != 3) {      // (the strip's: the organ's keys on its ORGAN page; the words in the head)
+            const float mx = std::min(TX + 6, card_x1(a) - 190) + 198, mw = X1 - 90 - mx - (flag(&C.d, "busy") ? 156 : 0);
+            const auto ls = wrap_max(a, a.font, 14, s, std::max(40.0f, mw), 2);
+            for (size_t i = 0; i < ls.size(); i++)
+                text(a, a.font, 14, mx, 116 + i * (a.lh(14) + 2), C.msg.empty() ? SILK_DIM : OWN, ls[i]);
+        } else {                                // (the phone's heading row holds its page keys: the words under the organ's keys)
             const auto ls = wrap_max(a, a.font, 14, s, X1 - X0, 1);
             text(a, a.font, 14, X0 + 4, Y0 + BH + 6, C.msg.empty() ? SILK_DIM : OWN, ls.empty() ? std::string() : ls[0]);
         }
@@ -534,8 +540,11 @@ inline void draw_builder(App &a)
     // THE ORGAN's KEYS: NEW ORGAN; its own -- save, revert, delete (two presses); APPLY at the right
     {
         const float kw = IP ? (PH ? 150 : 170) : 220;
+        const bool keys = !a.tight || C.page == 3;      // (the strip's other pages: UNDO alone, in the head)
+        if (a.tight && C.menu_was)      // (the pages' menu lies over this line: its keys not under it)
+            goto keys_done;
         float x = X0;
-        if (button(a, "bdnew", x, Y0, kw, BH, T("NEW ORGAN\xe2\x80\xa6"), false, !busy, BS)) {
+        if (keys && button(a, "bdnew", x, Y0, kw, BH, T("NEW ORGAN\xe2\x80\xa6"), false, !busy, BS)) {
             C.naming = "organ";
             C.name = T("My organ");
         }
@@ -543,7 +552,7 @@ inline void draw_builder(App &a)
         // (every change is saved as it is made: RENAME, UNDO -- the last change, of the organ or of a
         //  pipe, rank or division of yours -- and DELETE)
         const float sw = IP ? (PH ? 100 : 140) : 180;
-        if (on) {
+        if (on && keys) {
             const std::string rn = T("RENAME\xe2\x80\xa6");
             const float rs = text_w(a, a.bold, BS, rn) <= sw - 10 ? BS : 14.0f;   // (a long word a size smaller)
             if (button(a, "bdsave", x, Y0, sw, BH, fit(a, a.bold, rs, rn, sw - 10), false, !busy, rs)) {
@@ -552,7 +561,8 @@ inline void draw_builder(App &a)
             }
             x += sw + 6;
         }
-        if (button(a, "bdundo", x, Y0, sw, BH, T("UNDO"), false, flag(&C.d, "can_undo") && !busy, BS)) {
+        if (button(a, "bdundo", keys ? x : X1 - 84, keys ? Y0 : 112, keys ? sw : 84, keys ? BH : 40, T("UNDO"), false,
+                   flag(&C.d, "can_undo") && !busy, keys ? BS : 14)) {
             J r = call(a, "{\"call\":\"undo\"}");
             bd_say(r.get("error") ? str(&r, "error") : std::string(T("The last change taken back.")));
             bd_take(r);
@@ -562,7 +572,7 @@ inline void draw_builder(App &a)
             C.wait_until = ImGui::GetTime() + 30;
         }
         x += sw + 6;
-        if (on) {
+        if (on && keys) {
             const bool armed = ImGui::GetTime() < C.del_armed;
             if (armed)
                 a.animate = true;
@@ -591,9 +601,12 @@ inline void draw_builder(App &a)
             vl = TF("VOICING {0}%", {std::to_string((int)std::lround(100 * num(&C.d, "progress")))});
         else if (on && !playing && ImGui::GetTime() < C.wait_until)
             vl = T("BUILDING\xe2\x80\xa6");
-        if (!vl.empty() && x + 6 <= vx)
+        if (!vl.empty() && !keys)
+            button(a, "bdapply", X1 - 240, 112, 150, 40, vl, true, false, 14);
+        else if (!vl.empty() && x + 6 <= vx)
             button(a, "bdapply", vx, Y0, vw, BH, vl, true, false, BS);
     }
+keys_done:
 
     // THE PAGES
     static const char *PG[4] = {N_("PIPES"), N_("RANKS"), N_("DIVISIONS"), N_("ORGAN")};
@@ -607,8 +620,11 @@ inline void draw_builder(App &a)
             C.edit_for.clear();
         } else if (h == C.page)
             C.detail[C.page] = false;      // (its key again: back to the list)
+        C.menu_was = a.page_menu;
         if (a.page_menu)
             return;
+        if (a.tight && C.page != 3)
+            BY = Y0;
     } else {
         const float pw = IP ? 170 : 220;
         if (a.script_page >= 0 && a.script_page < 4) {     // (a test's "page N", as on the phone)
