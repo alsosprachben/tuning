@@ -712,7 +712,7 @@ inline void draw_library(App &a)
             if (pdesc.empty())
                 text(a, a.font, 14, x + name_x, y + (th - h14) / 2, isc ? LCD_BG : SILK, fit(a, a.font, 14, p.name, nw - tagw));
             else {
-                const auto dl2 = wrap_max(a, a.font, 14, pdesc, nw, 2);
+                const auto dl2 = wrap_max(a, a.font, 14, pdesc, nw, a.tight ? 1 : 2);
                 const size_t n = dl2.size();
                 const float y0 = y + (th - (1 + n) * h14 - 2 * n) / 2;
                 text(a, a.font, 14, x + name_x, y0, isc ? LCD_BG : SILK, fit(a, a.font, 14, p.name, nw - tagw));
