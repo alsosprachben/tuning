@@ -152,6 +152,13 @@ int main(int argc, char **argv)
             at += n;
             usleep((useconds_t)(1e6 * n / rate));
         }
+        if (argc > 3)                           // (each track's left channel, raw floats: to look at)
+            for (int k = 0; k < 3; k++)
+                if (FILE *f = fopen((std::string(argv[3]) + "." + "ABC"[k] + ".raw").c_str(), "wb")) {
+                    fwrite(T[k].L.data(), 4, T[k].L.size(), f);
+                    fclose(f);
+                }
+        printf("the files began at %.2f and %.2f s\n", file_t0[0], file_t0[1]);
         // THE FILE: channel k's note in its second k (0-based) after it began
         for (int f = 0; f < 2; f++) {
             printf("the file, %s (dB): each track's own channel's note should be its loud one\n", f ? "on the console's keyboards" : "on three instruments");
