@@ -224,12 +224,13 @@ def main(argv):
             if not rp.startswith("@"):
                 bad.append("%s searches %s" % (os.path.relpath(p, app), rp))
 
-    # THE OLDEST SYSTEM IT RUNS ON: what its programs and libraries were built for, the newest of
-    # them (Homebrew's libomp is built for the system it was installed on) -- said as it is
+    # THE OLDEST SYSTEM IT RUNS ON: what its programs and libraries were built for, the newest of them
     def minos(q):
         m = re.findall(r"minos (\d+)\.(\d+)", subprocess.run(["vtool", "-show-build", q], capture_output=True, text=True).stdout)
         return max((int(a), int(b)) for a, b in m) if m else (0, 0)
-    need = max(minos(q) for q in machos if os.path.isfile(q))
+    # (libomp apart: Homebrew stamps it with its SDK's version, newer than the system it runs on --
+    #  with it counted the app would not open on the Mac that built it)
+    need = max(minos(q) for q in machos if os.path.isfile(q) and os.path.basename(q) != "libomp.dylib")
     pl = os.path.join(C, "Info.plist")
     txt = open(pl).read().replace("@MINOS@", "%d.%d" % need)
     open(pl, "w").write(txt)
