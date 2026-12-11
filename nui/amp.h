@@ -233,7 +233,12 @@ inline void draw_amp(App &a)
 {
     AmpUi &M = g_amp;
     const bool IP = a.tab, PH = a.ph;   // (the phone's: its own card from 106, a page a column)
-    const float X0 = PH ? 14 : IP ? 20 : 34, X1 = IP ? (PH ? 818 : 1113) : 1886, HY = PH ? 120 : IP ? 224 : 356,
+    if (a.strip) {                      // (the strip's own layout: the phone's pages, their menu, the area's size)
+        a.tight_req = true;
+        a.tight_card = a.card;
+    }
+    const bool TI = a.tight;
+    const float X0 = PH ? 14 : IP ? 20 : 34, X1 = IP ? (PH ? card_x1(a) : 1113) : 1886, HY = PH ? 120 : IP ? 224 : 356,
                 Y0 = PH ? 160 : IP ? 266 : 394, Y1 = card_y1(a);
     const float LH = a.lh(14) + (IP ? 3 : 4);
     amp_open(a, true);                  // (the engine pushes it as it moves: nui.cpp's poll, amp_take)
@@ -298,8 +303,18 @@ inline void draw_amp(App &a)
         if (organ)
             pages.push_back({3, st ? T("CONE ROTOR") : T("ROTARY")});
         apage = std::max(0, std::min(apage, (int)pages.size() - 1));
+        if (TI && pages.size() > 1) {
+            std::vector<std::string> nm;
+            for (const auto &pg : pages)
+                nm.push_back(pg.second);
+            const int h = phone_pages(a, "amppg", TX, nm, apage);
+            if (h >= 0)
+                apage = h;
+            if (a.page_menu)
+                return;
+        }
         float px_ = TX + 6;
-        for (size_t i = 0; i < pages.size() && pages.size() > 1; i++) {
+        for (size_t i = 0; i < pages.size() && pages.size() > 1 && !TI; i++) {
             const float w = text_w(a, a.font, 21, pages[i].second) + 28;
             const std::string id = "amppage" + std::to_string(i);
             if (button(a, id.c_str(), px_, 112, w, 40, pages[i].second, apage == (int)i, true, 21))
