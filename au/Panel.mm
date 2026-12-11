@@ -25,7 +25,7 @@
 #endif
 }
 
-- (nullable instancetype)initWithFrame:(CGRect)frame engine:(struct nv_host *)engine uiDir:(NSString *)uiDir
+- (nullable instancetype)initWithFrame:(CGRect)frame engine:(struct nv_host *)engine part:(int)part uiDir:(NSString *)uiDir
 {
     id<MTLDevice> dev = MTLCreateSystemDefaultDevice();
     if (!dev || !engine)
@@ -43,6 +43,7 @@
 #endif
     _queue = [dev newCommandQueue];
     _ui = nui::ui_create();
+    nui::ui_unit(_ui, part);
     NSString *fonts = [uiDir stringByAppendingPathComponent:@"fonts"];
     if (!ImGui_ImplMetal_Init(dev) || !nui::ui_load(_ui, engine, fonts.fileSystemRepresentation)) {
         NSLog(@"clavitone panel: the interface did not start (its data: %@)", uiDir);

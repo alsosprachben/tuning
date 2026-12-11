@@ -300,6 +300,11 @@ NSString *ClavitoneAUMemoryLine(void)
     return _core.h;
 }
 
+- (int)enginePart
+{
+    return _core.hosted ? _core.part : -1;
+}
+
 - (NSString *)engineError
 {
     return _engineError;

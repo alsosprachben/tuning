@@ -1796,6 +1796,7 @@ static J files_state()
 struct nv_ui_watch {
     int row = 0, layer = 0;
     std::string parts_sent, synth_sent, build_sent, stops_sent, piano_sent;
+    int unit_ch = -1;                   // (a unit's viewer: the channel whose parts are all it sees; -1 every part)
     bool stops_all = false;             // (its STOPS card shows a console's whole jamb, not its part's keyboard)
     bool piano = false;                 // (its piano card is open: its pedals read each poll)
     bool voicing = false;               // (its VOICE card is open: the part's knobs, and its rebuild, read)
@@ -1839,6 +1840,66 @@ struct nv_ui_watch {
 };
 
 extern "C" nv_ui_watch *nv_ui_watch_new(void) { return new nv_ui_watch(); }
+extern "C" void nv_ui_watch_unit(nv_ui_watch *w, int channel) { w->unit_ch = channel; }
+
+// A UNIT's VIEWER: the rig's rows that are its own (its channel's), in order. What it asks by
+// row is its own numbering (unit_in: to the rig's); what it is told -- every "row", every list
+// of parts -- is put back into it (unit_out). Its selected row is kept on a row of its own.
+static std::vector<int> unit_rows(nv_host *h, int ch)
+{
+    int n = nv_host_parts(h, nullptr, 0);
+    std::vector<nv_host_partinfo> ps((size_t)std::max(0, n));
+    n = nv_host_parts(h, ps.data(), n);
+    std::vector<int> rows;
+    for (int i = 0; i < n && i < (int)ps.size(); i++)
+        if (ps[(size_t)i].channel == ch)
+            rows.push_back(ps[(size_t)i].row);
+    return rows;
+}
+static void unit_keep(nv_ui_watch *w, const std::vector<int> &rows)
+{
+    if (!rows.empty() && std::find(rows.begin(), rows.end(), w->row) == rows.end()) {
+        w->row = rows[0];
+        w->layer = 0;
+        w->synth_sent.clear();
+        w->stops_sent.clear();
+    }
+}
+static void unit_in(nv_ui_watch *w, const std::vector<int> &rows, J &q, const std::string &call)
+{
+    unit_keep(w, rows);
+    auto it = q.o.find("row");
+    if (it != q.o.end() && it->second.is(J::NUM) && it->second.i() >= 0 && !rows.empty())
+        it->second = sess::integer(rows[(size_t)std::min<long>(it->second.i(), (long)rows.size() - 1)]);
+    if (call == "part_set")
+        q.o.erase("channel");                   // (its channel is the track's)
+}
+static void unit_out(J &j, const std::vector<int> &rows)
+{
+    if (j.is(J::OBJ)) {
+        for (auto &kv : j.o) {
+            if (kv.first == "row" && kv.second.is(J::NUM)) {
+                const auto it = std::find(rows.begin(), rows.end(), (int)kv.second.i());
+                kv.second = sess::integer(it == rows.end() ? -1 : (long)(it - rows.begin()));
+                continue;
+            }
+            if (kv.first == "parts" && kv.second.is(J::ARR)) {
+                std::vector<J> own;
+                for (J &e : kv.second.a) {
+                    const J *rw = e.get("row");
+                    if (rw && rw->is(J::NUM) && std::find(rows.begin(), rows.end(), (int)rw->i()) == rows.end())
+                        continue;
+                    own.push_back(std::move(e));
+                }
+                kv.second.a = std::move(own);
+            }
+            unit_out(kv.second, rows);
+        }
+    } else if (j.is(J::ARR)) {
+        for (J &e : j.a)
+            unit_out(e, rows);
+    }
+}
 extern "C" void nv_ui_watch_free(nv_ui_watch *w) { delete w; }
 extern "C" void nv_ui_free(char *s) { free(s); }
 extern "C" { void (*nv_ui_quit)(void) = nullptr; }
@@ -1864,6 +1925,16 @@ extern "C" char *nv_ui_call(nv_host *h, nv_ui_watch *w, const char *req)
         r.o["id"] = *id;
     const J *c = q.get("call");
     const std::string call = c && c->is(J::STR) ? c->s : "";
+    std::vector<int> urows;                     // (a unit's viewer: its own rows)
+    if (w && w->unit_ch >= 0) {
+        urows = unit_rows(h, w->unit_ch);
+        unit_in(w, urows, q, call);
+        if (call == "part_delete" && urows.size() <= 1) {
+            r.o["ok"] = sess::boolean(false);
+            r.o["error"] = sess::str("a track keeps one part (change its sound or mute it)");
+            return out_of(r);
+        }
+    }
     const int row = (int)arg_i(q, "row", w ? w->row : 0);
     bool ok = true;
     if (call == "hello") {
@@ -2921,6 +2992,8 @@ extern "C" char *nv_ui_call(nv_host *h, nv_ui_watch *w, const char *req)
         r.o["error"] = sess::str("no call '" + call + "'");
     }
     r.o["ok"] = sess::boolean(ok);
+    if (w && w->unit_ch >= 0)
+        unit_out(r, unit_rows(h, w->unit_ch));  // (read again: a layer or a split has just added one)
     return out_of(r);
 }
 
@@ -2933,6 +3006,11 @@ extern "C" char *nv_ui_poll(nv_host *h, nv_ui_watch *w)
         return nullptr;
     J r = sess::obj();
     bool any = false;
+    std::vector<int> urows;
+    if (w->unit_ch >= 0) {
+        urows = unit_rows(h, w->unit_ch);
+        unit_keep(w, urows);
+    }
     nv_host_snap s;
     nv_host_snapshot(h, &s);
     const double ts = now_s();
@@ -3243,5 +3321,7 @@ extern "C" char *nv_ui_poll(nv_host *h, nv_ui_watch *w)
             any = true;
         }
     }
+    if (any && w->unit_ch >= 0)
+        unit_out(r, urows);
     return any ? out_of(r) : nullptr;
 }

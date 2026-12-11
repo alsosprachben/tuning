@@ -109,6 +109,10 @@ int main(int argc, char **argv)
                           {9.0, 0, 67, true}, {9.0, 1, 67, true}, {9.0, 2, 67, true},
                           {10.0, 0, 67, false}, {10.0, 1, 67, false}, {10.0, 2, 67, false},
                           {12.0, 0, 62, true}, {12.0, 2, 62, true}, {13.0, 0, 62, false}, {13.0, 2, 62, false}};
+        {                                       // (B an organ: its own sound, chosen as a host's program change would)
+            const uint8_t pc[2] = {0xC0, 19};
+            T[1].midi(AUEventSampleTimeImmediate, 0, 2, pc);
+        }
         std::vector<float> bl(1024), br(1024);
         bool c_made = false, b_gone = false;
         long at = 0;
@@ -162,6 +166,9 @@ int main(int argc, char **argv)
             at += n;
             usleep((useconds_t)(1e6 * n / rate));
         }
+        for (int k = 0; k < 3; k += 2)          // (what each says of itself: a track's own state)
+            if (NSString *t = [T[k].au sessionText])
+                [t writeToFile:[NSString stringWithFormat:@"%s.%c.session.json", argv[2], "ABC"[k]] atomically:YES encoding:NSUTF8StringEncoding error:nil];
         const char *nm = "ABC";
         for (int k = 0; k < 3; k++) {
             const std::string p = std::string(argv[2]) + "." + nm[k] + ".raw";

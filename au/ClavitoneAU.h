@@ -22,6 +22,8 @@ FOUNDATION_EXPORT NSString *ClavitoneAUMemoryLine(void);
 - (nullable NSString *)sessionText;
 // the engine itself (native/host.h's nv_host), for the unit's own panel: the unit's while it lives
 - (nullable void *)engine;
+// its own part of an engine shared with the process's other units (-1: an engine of its own)
+- (int)enginePart;
 // why the engine did not open (nil: it did)
 @property (nonatomic, readonly, nullable) NSString *engineError;
 @end

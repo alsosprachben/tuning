@@ -786,6 +786,7 @@ extern "C" __attribute__((weak)) int nui_power_save(void)
 namespace nui {
 
 struct Ui {
+    int unit_ch = -1;                       // (ui_unit)
     ImGuiContext *ctx = nullptr;
     App a;
     Bdf c7, c7w, c7sc, c7t, fb;             // (the fonts' sources: the atlas reads them while it lives)
@@ -822,6 +823,8 @@ Ui *ui_create()
 }
 
 // (after the renderer is started on the context: the fonts, the engine's state, the test's script)
+void ui_unit(Ui *u, int channel) { u->unit_ch = channel; }
+
 bool ui_load(Ui *u, nv_host *h, const char *fonts_dir)
 {
     ImGui::SetCurrentContext(u->ctx);
@@ -843,6 +846,8 @@ bool ui_load(Ui *u, nv_host *h, const char *fonts_dir)
     a.h = h;
     a.ui_dir = std::string(fonts_dir).substr(0, std::string(fonts_dir).rfind('/'));
     a.w = nv_ui_watch_new();
+    if (u->unit_ch >= 0)
+        nv_ui_watch_unit(a.w, u->unit_ch);
     // (after code7w, a FALLBACK for what code7 lacks: Fusion Pixel 8px
     //  (OFL; Misaki's Japanese, Galmuri's Hangul, Boutique Bitmap's Chinese),
     //  its CJK drawn 7x7 -- code7's height -- so Japanese, Korean and Chinese

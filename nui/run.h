@@ -20,6 +20,7 @@ namespace nui {
 struct Ui;
 
 Ui *ui_create();                                            // the context made; then the renderer started on it
+void ui_unit(Ui *u, int channel);                           // (before ui_load: an Audio Unit's panel, its track's parts alone -- nv_ui_watch_unit)
 bool ui_load(Ui *u, nv_host *h, const char *fonts_dir);     // its fonts (code7's BDFs in fonts_dir), the engine's state
 void ui_finger(Ui &u, unsigned long long id, float x, float y, bool down);   // a finger, in window points
 void ui_finger_up(Ui &u, unsigned long long id, bool canceled);

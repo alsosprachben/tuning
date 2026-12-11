@@ -96,7 +96,7 @@ static NSString *uiDir(void)
     if (_panel || !_unit || ![_unit engine])
         return;
     PlatformView *v = self.view;
-    _panel = [[ClavitonePanelView alloc] initWithFrame:v.bounds engine:(struct nv_host *)[_unit engine] uiDir:uiDir()];
+    _panel = [[ClavitonePanelView alloc] initWithFrame:v.bounds engine:(struct nv_host *)[_unit engine] part:[_unit enginePart] uiDir:uiDir()];
     if (!_panel)
         return;                         // (the card stays)
 #if TARGET_OS_IPHONE

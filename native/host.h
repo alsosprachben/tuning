@@ -502,6 +502,10 @@ void *nv_host_part(nv_host *h);
    the caller's to free (nv_ui_free). Never on the audio thread. */
 typedef struct nv_ui_watch nv_ui_watch;
 nv_ui_watch *nv_ui_watch_new(void);
+/* A UNIT's VIEWER (several Audio Units on one engine, each a track): it sees and edits only
+   the parts on its own channel -- its rows numbered from 0 as if they were the whole rig
+   (-1: every part, the app's) */
+void nv_ui_watch_unit(nv_ui_watch *w, int channel);
 void nv_ui_watch_free(nv_ui_watch *w);
 char *nv_ui_call(nv_host *h, nv_ui_watch *w, const char *request);
 char *nv_ui_poll(nv_host *h, nv_ui_watch *w);

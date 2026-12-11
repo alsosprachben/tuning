@@ -2105,12 +2105,35 @@ static int units_ask(nv_host *h)
     h->og_req.store(true, std::memory_order_release);
     return n;
 }
+// A UNIT's ROWS: the rig's parts on its channel are its own (the first to come takes the rig's
+// first part, which cannot be taken away -- it carries the free strings; a later one is given
+// a part of its own, a piano). Gone, its parts go with it; the first part is muted and waits
+// for the next to come.
+static int g_first = -1;                        // (the unit that holds the rig's first part; -1: none does)
+static std::vector<nv_host_partinfo> rows_now(nv_host *h)
+{
+    int n = nv_host_parts(h, nullptr, 0);
+    std::vector<nv_host_partinfo> ps((size_t)std::max(0, n));
+    n = nv_host_parts(h, ps.data(), n);
+    ps.resize((size_t)std::max(0, n));
+    return ps;
+}
 extern "C" int nv_live_hosted_attach(nv_host *h)
 {
     std::lock_guard<std::mutex> lk(g_units_mu);
     for (int p = 0; p < 16; p++)
         if (p != 9 && !g_unit[p]) {
             g_unit[p] = true;
+            if (g_first < 0) {
+                g_first = p;
+                const std::vector<nv_host_partinfo> ps = rows_now(h);
+                if (!ps.empty())
+                    nv_host_part_set(h, ps[0].row, p, ps[0].lo, ps[0].hi, ps[0].transpose, ps[0].level_db, 0);
+            } else {
+                nv_host::PartSpec sp;
+                sp.channel = p;
+                h->part_add(sp);
+            }
             units_ask(h);
             return p;
         }
@@ -2119,8 +2142,21 @@ extern "C" int nv_live_hosted_attach(nv_host *h)
 extern "C" int nv_live_hosted_detach(nv_host *h, int part)
 {
     std::lock_guard<std::mutex> lk(g_units_mu);
-    if (part >= 0 && part < 16)
+    if (part >= 0 && part < 16 && g_unit[part]) {
         g_unit[part] = false;
+        const std::vector<nv_host_partinfo> ps = rows_now(h);
+        for (size_t i = ps.size(); i-- > 0;) {
+            if (ps[i].channel != part)
+                continue;
+            char why[128];
+            if (i == 0)                         // (the rig's first: kept, silent, on a channel no unit plays)
+                nv_host_part_set(h, ps[0].row, 9, ps[0].lo, ps[0].hi, ps[0].transpose, ps[0].level_db, 1);
+            else
+                nv_host_part_delete(h, ps[i].row, why, sizeof why);
+        }
+        if (g_first == part)
+            g_first = -1;
+    }
     return units_ask(h);
 }
 // (the loop's host while it plays, or NULL: a later unit's way to it)
@@ -2237,6 +2273,7 @@ extern "C" void nv_live_hosted_stop(nv_host *h)
         std::lock_guard<std::mutex> lk(g_units_mu);
         for (bool &u : g_unit)
             u = false;
+        g_first = -1;
     }
     while (!g_hosted_done.load()) {
         nv_live_hosted_take(h, sink.data(), 256, 0);

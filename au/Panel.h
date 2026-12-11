@@ -11,7 +11,8 @@ NS_ASSUME_NONNULL_BEGIN
 @interface ClavitonePanelView : MTKView
 // the engine it shows and sets; uiDir: the interface's data (ui/: its fonts, its languages, its help).
 // nil: no Metal, or the fonts are not there
-- (nullable instancetype)initWithFrame:(CGRect)frame engine:(struct nv_host *)engine uiDir:(NSString *)uiDir;
+// (part: the unit's own part of a shared engine -- its panel shows that track's parts alone; -1 the whole rig)
+- (nullable instancetype)initWithFrame:(CGRect)frame engine:(struct nv_host *)engine part:(int)part uiDir:(NSString *)uiDir;
 // the end, before the engine is freed: no frame after this
 - (void)stop;
 @end
