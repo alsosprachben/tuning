@@ -522,14 +522,14 @@ inline void draw_amp(App &a)
         for (int c : offer)
             if (c != own)
                 ring.push_back(c);
-        const int cols = IP && !a.ph ? 2 : 3;      // (the phone's page the card's width: three across)
-        const float bg = IP ? 6 : 8, bw = (SW - 28 - bg * (cols - 1)) / cols, bh = IP ? 44 : 46;
+        const int cols = TI ? 4 : IP && !a.ph ? 2 : 3;      // (the phone's page the card's width: three across; the strip's four, shorter)
+        const float bg = IP ? 6 : 8, bw = (SW - 28 - bg * (cols - 1)) / cols, bh = TI ? 40 : IP ? 44 : 46;
         for (size_t i = 0; i < ring.size(); i++) {
             const int c = ring[i];
             const float bx = x + 14 + (i % cols) * (bw + bg), by = y + (IP ? 40 : 46) + (i / cols) * (bh + bg);
             const std::string id = "ampcab" + std::to_string(c);
             const std::string lb = c ? label(c) : TF("PATCH'S OWN \xc2\xb7 {0}", {label(own)});
-            if (button(a, id.c_str(), bx, by, bw, bh, lb, c == now)) {
+            if (button(a, id.c_str(), bx, by, bw, bh, TI ? fit(a, a.bold, 14, lb, bw - 10) : lb, c == now)) {
                 a.hold["cabinet"] = {(double)c, ImGui::GetTime() + 0.8};
                 call(a, "{\"call\":\"cabinet_set\",\"row\":" + std::to_string(a.row) + ",\"choice\":"
                             + std::to_string(c ? c : -1) + "}");
@@ -538,9 +538,10 @@ inline void draw_amp(App &a)
         const int rows = ((int)ring.size() + cols - 1) / cols;
         const float ay = y + (IP ? 40 : 46) + rows * (bh + bg) + (IP ? 12 : 18);
         const int shown = now ? now : own;
-        text(a, a.bold, 14, x + 14, ay, SILK, now ? label(now) : TF("PATCH'S OWN \xc2\xb7 {0}", {label(own)}));
+        if (ay + LH <= Y1 - 4)
+            text(a, a.bold, 14, x + 14, ay, SILK, now ? label(now) : TF("PATCH'S OWN \xc2\xb7 {0}", {label(own)}));
         const auto ls = wrap(a, a.font, 14, about(shown), SW - 28);
-        for (size_t i = 0; i < ls.size(); i++)
+        for (size_t i = 0; i < ls.size() && ay + LH * (i + 2) + 4 <= Y1 - 4; i++)    // (as many lines as the tray holds)
             text(a, a.font, 14, x + 14, ay + LH * (i + 1) + 4, SILK_DIM, ls[i]);
     }
 
