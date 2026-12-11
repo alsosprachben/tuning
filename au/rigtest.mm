@@ -68,7 +68,7 @@ int main(int argc, char **argv)
             fprintf(stderr, "rigtest LIVE.nvx FILE.mid\n");
             return 2;
         }
-        const double rate = 44100.0, secs = 24.0;
+        const double rate = 44100.0, secs = 27.0;
         const long total = (long)(secs * rate);
         [ClavitoneAudioUnit setExportPath:[NSString stringWithUTF8String:argv[1]]];
         Track T[3];
@@ -94,30 +94,33 @@ int main(int argc, char **argv)
         std::vector<float> bl(1024), br(1024);
         int step = 0;
         long at = 0;
-        double file_t0 = -1;
+        double file_t0[2] = {-1, -1};
+        auto play = [&](int k, double t) {
+            const std::string f = ask(T[0], std::string("{\"call\":\"file_play\",\"path\":\"") + argv[2] + "\",\"mode\":\"auto\"}");
+            printf("A plays the file: mode %s\n", f.find("\"mode\":\"mine\"") != std::string::npos ? "MY PARTS" : "NOT my parts");
+            file_t0[k] = t;
+        };
         while (at < total) {
             const int n = (int)std::min<long>(512, total - at);
             const double t = at / rate;
             if (step == 0 && t >= 2.0) {
                 show("as they come:");
                 const std::string r = ask(T[2], "{\"call\":\"preset_load\",\"name\":\"trumpet\"}");
-                printf("C loads 'trumpet' (no channels): %s\n", r.substr(0, 160).c_str());
+                printf("C loads 'trumpet' (no channels): %s\n", r.substr(0, 40).c_str());
                 step++;
             } else if (step == 1 && t >= 5.0) {
                 show("after it:");
-                const std::string r = ask(T[0], "{\"call\":\"preset_load\",\"name\":\"wurlitzer-console-channels\"}");
-                printf("A loads 'wurlitzer-console-channels' (channels 1-3): %s\n", r.substr(0, 160).c_str());
+                play(0, t);
                 step++;
-            } else if (step == 2 && t >= 9.0) {
+            } else if (step == 2 && t >= 13.0) {
+                const std::string r = ask(T[0], "{\"call\":\"preset_load\",\"name\":\"wurlitzer-console-channels\"}");
+                printf("A loads 'wurlitzer-console-channels' (channels 1-3): %s\n", r.substr(0, 40).c_str());
+                step++;
+            } else if (step == 3 && t >= 18.0) {
                 show("after it:");
                 const std::string r = ask(T[1], "{\"call\":\"scene_recall\",\"name\":\"none-such\"}");
-                printf("B recalls a scene that is not there: %s\n", r.substr(0, 120).c_str());
-                const std::string f = ask(T[0], std::string("{\"call\":\"file_play\",\"path\":\"") + argv[2] + "\",\"mode\":\"auto\"}");
-                printf("A plays the file: %s\n", f.substr(0, 260).c_str());
-                file_t0 = t;
-                step++;
-            } else if (step == 3 && t >= 20.0) {
-                show("after the file:");
+                printf("B recalls a scene that is not there: %s\n", r.substr(0, 50).c_str());
+                play(1, t);
                 step++;
             }
             for (Track &tr : T) {
@@ -136,13 +139,15 @@ int main(int argc, char **argv)
             at += n;
             usleep((useconds_t)(1e6 * n / rate));
         }
-        // THE FILE: channel k's note in its second k (0-based) after it began -- 0.3 s allowed for the start
-        printf("the file's seconds (dB), each track: its own channel's note should be the loud one\n");
-        for (int k = 0; k < 3; k++) {
-            printf("   track %c:", "ABC"[k]);
-            for (int s = 0; s < 3; s++)
-                printf("  second %d %7.1f", s + 1, rms_db(T[k].L, rate, file_t0 + 0.4 + s * 2.0, file_t0 + 1.4 + s * 2.0));
-            printf("\n");
+        // THE FILE: channel k's note in its second k (0-based) after it began
+        for (int f = 0; f < 2; f++) {
+            printf("the file, %s (dB): each track's own channel's note should be its loud one\n", f ? "on the console's keyboards" : "on three instruments");
+            for (int k = 0; k < 3; k++) {
+                printf("   track %c:", "ABC"[k]);
+                for (int s2 = 0; s2 < 3; s2++)
+                    printf("  note %d %7.1f", s2 + 1, rms_db(T[k].L, rate, file_t0[f] + 0.4 + s2 * 2.0, file_t0[f] + 1.4 + s2 * 2.0));
+                printf("\n");
+            }
         }
         return 0;
     }
