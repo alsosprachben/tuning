@@ -172,14 +172,16 @@ int main(int argc, char **argv)
         // THE STATE: A's own, given to C -- C becomes what A is, A stays; then C's read back
         {
             NSString *sa = [T[0].au sessionText], *sc0 = [T[2].au sessionText];
-            NSDictionary *st = T[0].au.fullState;
+            // (A's state with its program made a flute's: what C is given must change C, and only C)
+            NSMutableDictionary *st = [T[0].au.fullState mutableCopy];
+            st[@"com.clavitone.session"] = [sa stringByReplacingOccurrencesOfString:@"\"program\": 0" withString:@"\"program\": 73"];
             T[2].au.fullState = st;
             NSString *sc1 = nil, *sa1 = nil;
             for (int w = 0; w < 100; w++) {
                 usleep(100000);
                 sc1 = [T[2].au sessionText];
                 sa1 = [T[0].au sessionText];
-                if (![sc1 isEqualToString:sc0] && w > 10)
+                if ([sc1 containsString:@"\"program\": 73"])
                     break;
             }
             auto parts = [](NSString *t) {
@@ -189,7 +191,7 @@ int main(int argc, char **argv)
                     [o appendFormat:@"[ch %@ program %@] ", p[@"channel"], p[@"program"]];
                 return o;
             };
-            printf("state: A says %s; C said %s; C given A's state says %s; A then says %s\n", parts(sa).UTF8String, parts(sc0).UTF8String,
+            printf("state: A says %s; C said %s; C given A's state as a flute (73) says %s; A then says %s\n", parts(sa).UTF8String, parts(sc0).UTF8String,
                    parts(sc1).UTF8String, parts(sa1).UTF8String);
         }
         const char *nm = "ABC";
