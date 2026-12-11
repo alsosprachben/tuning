@@ -22,6 +22,7 @@
 
 #include <algorithm>
 #include <chrono>
+#include <functional>
 #include <cmath>
 #include <cstdio>
 #include <fstream>
@@ -739,36 +740,41 @@ extern "C" __attribute__((weak)) int nui_power_save(void)
 
 // THE WINDOW, on the calling thread until it closes: 0, or why it could not open
 // (stopped: the host's own stop -- Ctrl-C, the engine ending -- asked each turn)
-extern "C" int nui_run(nv_host *h, const char *fonts_dir, int windowed, int (*stopped)(void))
+// THE INTERFACE IN PARTS (nui/run.h). nui_run below is the app's: SDL's window, SDL's events, a
+// loop of its own. A HOST's VIEW (the Audio Unit's, later) has its own window, events and frame
+// clock, so what is not SDL's is here, callable from either: the context and its fonts made
+// (ui_create, ui_load), the fingers and the leaving told (ui_finger, ui_finger_up, ui_leave), the
+// state moved on and "is there a frame to draw" answered (ui_step), the frame drawn into ImGui
+// (ui_draw: the caller presents it, then ui_drawn), and the end (ui_stop, ui_destroy). The loop's
+// own variables are the Ui's members; the code is the loop's, moved.
+namespace nui {
+
+struct Ui {
+    ImGuiContext *ctx = nullptr;
+    App a;
+    Bdf c7, c7w, c7sc, c7t, fb;             // (the fonts' sources: the atlas reads them while it lives)
+    std::vector<Step> script;               // (NUI_SCRIPT: a test's steps)
+    size_t si = 0;
+    std::chrono::steady_clock::time_point t_wait;
+    int settle = 3;                         // (frames to draw after a change: ImGui's own state settles)
+    int pending_up = 0;
+    float tap_x = 0, tap_y = 0;
+    bool dragging = false;                  // (a scripted drag in progress: from, to, its frames left and all)
+    ImVec2 d0, d1;
+    int dframes = 0, dleft = 0;
+    int script_fingers = 0;
+    std::string shot_path;                  // (a shot: the third frame drawn after its step, read before it is shown)
+    int shot_in = 0;
+    bool shoot = false;
+    std::function<void(const std::string &)> key;     // (a scripted key press, as the platform sends one)
+};
+
+Ui *ui_create()
 {
-    using namespace nui;
-    if (!SDL_Init(SDL_INIT_VIDEO)) {
-        fprintf(stderr, "nvlive: --app: no window (%s)\n", SDL_GetError());
-        return 1;
-    }
-    // (the window's size: NUI_SIZE=WxH, for the layouts of other screens -- the iPad mini's 1133x744)
-    int ww = 1920, wh = 1080;
-    if (const char *sz = getenv("NUI_SIZE"))
-        sscanf(sz, "%dx%d", &ww, &wh);
-#if !(defined(__APPLE__) && TARGET_OS_IPHONE)
-    else if (windowed) {                // (a desktop's window: most of the screen it opens on, clear of the menu bar and Dock)
-        SDL_Rect ub;
-        if (SDL_GetDisplayUsableBounds(SDL_GetPrimaryDisplay(), &ub) && ub.w > 0 && ub.h > 0) {
-            // (no wider than 16:9, the laptop layout's widest: a wider window would have bands at its sides)
-            wh = std::min(1324, (int)(ub.h * 0.92f));
-            ww = std::min({1920, (int)(ub.w * 0.92f), (int)(wh * 16.0f / 9.0f)});
-        }
-    }
-#endif
-    // (its graphics: OpenGL on Linux, Metal on macOS and iOS -- gfx.h)
-    SDL_Window *win = gfx_window("Clavitone", ww, wh,
-                                 SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY | (windowed ? 0 : SDL_WINDOW_FULLSCREEN));
-    if (!win) {
-        SDL_Quit();
-        return 1;
-    }
+    Ui *u = new Ui;
     IMGUI_CHECKVERSION();
-    ImGui::CreateContext();
+    u->ctx = ImGui::CreateContext();
+    ImGui::SetCurrentContext(u->ctx);
     ImGuiIO &io = ImGui::GetIO();
     io.IniFilename = nullptr;
     // (lines smoothed by their geometry, not by the font texture's baked rows: the texture is sampled
@@ -776,15 +782,17 @@ extern "C" int nui_run(nv_host *h, const char *fonts_dir, int windowed, int (*st
     //  2026-12-10: "antialias the circular yellow and black value curves around the knobs")
     ImGui::GetStyle().AntiAliasedLinesUseTex = false;
     io.ConfigFlags |= ImGuiConfigFlags_NoMouseCursorChange;
-    if (!gfx_init(win)) {
-        fprintf(stderr, "nvlive: --app: its renderer would not start\n");
-        SDL_DestroyWindow(win);
-        SDL_Quit();
-        return 1;
-    }
+    return u;
+}
 
+// (after the renderer is started on the context: the fonts, the engine's state, the test's script)
+bool ui_load(Ui *u, nv_host *h, const char *fonts_dir)
+{
+    ImGui::SetCurrentContext(u->ctx);
+    ImGuiIO &io = ImGui::GetIO();
+    App &a = u->a;
+    Bdf &c7 = u->c7, &c7w = u->c7w, &c7sc = u->c7sc, &c7t = u->c7t, &fb = u->fb;
     // THE FONT: code7, its wide glyphs merged in; small caps for the bold
-    static Bdf c7, c7w, c7sc;
     auto load = [&](const char *name, Bdf &b) {
         std::ifstream f(std::string(fonts_dir) + "/" + name, std::ios::binary);
         std::stringstream ss;
@@ -793,10 +801,9 @@ extern "C" int nui_run(nv_host *h, const char *fonts_dir, int windowed, int (*st
     };
     if (!load("code7.bdf", c7) || !load("code7sc.bdf", c7sc)) {
         fprintf(stderr, "nvlive: --app: code7's BDFs are not in %s\n", fonts_dir);
-        return 1;
+        return false;
     }
     c7.marks = c7sc.marks = true;
-    App a;
     a.h = h;
     a.ui_dir = std::string(fonts_dir).substr(0, std::string(fonts_dir).rfind('/'));
     a.w = nv_ui_watch_new();
@@ -807,13 +814,11 @@ extern "C" int nui_run(nv_host *h, const char *fonts_dir, int windowed, int (*st
     //  cell would scale apart at 5x), its wide glyphs centred in code7w's 12)
     // (and before it code7t: code7's Thai and Devanagari, a 6x9 cell -- code7's 7 rows and one above and one
     //  below, for their marks -- set to code7's cell, so its glyphs reach a row past the line each way)
-    static Bdf c7t;
     if (load("code7t.bdf", c7t)) {
         c7t.ascent = c7.ascent;
         c7t.descent = c7.descent;
         c7t.marks = true;
     }
-    static Bdf fb;
     if (load("fusion-pixel-8px-monospaced-ja.bdf", fb)) {
         fb.ascent = c7.ascent;
         fb.descent = c7.descent;
@@ -853,19 +858,221 @@ extern "C" int nui_run(nv_host *h, const char *fonts_dir, int windowed, int (*st
     }
 
     const char *sp = getenv("NUI_SCRIPT");
-    std::vector<Step> script = sp ? load_script(home_path(sp).c_str()) : std::vector<Step>();
-    size_t si = 0;
-    auto t_wait = std::chrono::steady_clock::now();
-    int settle = 3;                         // (frames to draw after a change: ImGui's own state settles)
-    int pending_up = 0;
-    float tap_x = 0, tap_y = 0;
-    // a scripted drag in progress: from, to, its frames left and all
-    bool dragging = false;
-    ImVec2 d0, d1;
-    int dframes = 0, dleft = 0;
-    int script_fingers = 0;
-    std::string shot_path;                  // (a shot: the third frame drawn after its step, read before it is shown)
-    int shot_in = 0;
+    u->script = sp ? load_script(home_path(sp).c_str()) : std::vector<Step>();
+    u->t_wait = std::chrono::steady_clock::now();
+    return true;
+}
+
+// a finger where it is, in window points (down: its first touch)
+void ui_finger(Ui &u, unsigned long long id, float x, float y, bool down)
+{
+    if (down)
+        u.a.K.fingers++;                    // (the fingers down: a second one resting makes a drag fine)
+    u.a.touches[id] = ImVec2(x, y);
+    u.a.touch_seen = true;
+}
+
+// a finger lifted, or taken by the system (canceled: the swipe to the app switcher, Control Centre --
+// its key or pad let go now; the app stops drawing as it leaves, so the next frame would come too late)
+void ui_finger_up(Ui &u, unsigned long long id, bool canceled)
+{
+    if (u.a.K.fingers > 0)
+        u.a.K.fingers--;
+    u.a.touches.erase(id);
+    if (canceled)
+        touch_cancel(u.a, id);
+}
+
+// leaving (the background, the focus lost): every finger lifted, every key and pad let go -- SUSTAIN
+// as the player left it
+void ui_leave(Ui &u)
+{
+    ImGui::SetCurrentContext(u.ctx);
+    App &a = u.a;
+    for (const auto &t : std::map<unsigned long long, ImVec2>(a.touches))
+        touch_cancel(a, t.first);
+    touch_cancel(a, ~0ull);
+    a.touches.clear();
+    a.K.fingers = 0;
+    ImGui::GetIO().AddMouseButtonEvent(0, false);
+}
+
+// the state moved on (the engine's news, the script's next step); dirty: an input arrived.
+// True: a frame is to be drawn
+bool ui_step(Ui &u, bool dirty)
+{
+    ImGui::SetCurrentContext(u.ctx);
+    ImGuiIO &io = ImGui::GetIO();
+    App &a = u.a;
+    auto &script = u.script;
+    auto &si = u.si;
+    auto &t_wait = u.t_wait;
+    auto &settle = u.settle;
+    auto &pending_up = u.pending_up;
+    auto &tap_x = u.tap_x;
+    auto &tap_y = u.tap_y;
+    auto &dragging = u.dragging;
+    auto &d0 = u.d0;
+    auto &d1 = u.d1;
+    auto &dframes = u.dframes;
+    auto &dleft = u.dleft;
+    auto &script_fingers = u.script_fingers;
+    auto &shot_path = u.shot_path;
+    auto &shot_in = u.shot_in;
+    if (poll(a))
+        dirty = true;
+    // the script's next step, when its wait is over
+    if (dragging) {                     // (a scripted drag: a step of it each frame)
+        const float t = 1.0f - (float)dleft / dframes;
+        io.AddMousePosEvent(d0.x + (d1.x - d0.x) * t, d0.y + (d1.y - d0.y) * t);
+        if (dleft-- <= 0) {
+            io.AddMouseButtonEvent(0, false);
+            dragging = false;
+        }
+        dirty = true;
+    } else if (si < script.size() && std::chrono::steady_clock::now() >= t_wait && !pending_up && shot_path.empty()) {
+        const Step &st = script[si++];
+        if (st.op == "wait")
+            t_wait = std::chrono::steady_clock::now() + std::chrono::milliseconds(st.ms);
+        else if (st.op == "tap") {
+            tap_x = a.org.x + st.x * a.k;
+            tap_y = a.org.y + st.y * a.k;
+            io.AddMousePosEvent(tap_x, tap_y);
+            io.AddMouseButtonEvent(0, true);
+            pending_up = 2;
+        } else if (st.op == "drag") {
+            d0 = ImVec2(a.org.x + st.x * a.k, a.org.y + st.y * a.k);
+            d1 = ImVec2(a.org.x + st.x1 * a.k, a.org.y + st.y1 * a.k);
+            io.AddMousePosEvent(d0.x, d0.y);
+            io.AddMouseButtonEvent(0, true);
+            dframes = dleft = std::max(2, st.ms / 16);
+            dragging = true;
+        } else if (st.op == "fingers") {
+            a.K.fingers += st.ms - script_fingers;
+            script_fingers = st.ms;
+        } else if (st.op == "shot") {
+            shot_path = home_path(st.arg);
+            shot_in = 3;
+        } else if (st.op == "page") {
+            a.script_page = st.ms;
+        } else if (st.op == "key") {
+            if (u.key)
+                u.key(st.arg);
+        } else if (st.op == "call") {
+            const J r = call(a, st.arg);
+            fprintf(stderr, "nui: call %s -> %s\n", st.arg.c_str(), sess::dump(r).substr(0, 4000).c_str());
+        } else if (st.op == "meters") {
+            g_test_meters = J();
+            sess::parse(st.arg, g_test_meters);
+            test_meters_over(a);
+        } else if (st.op == "quit")
+            a.quit = true;
+        dirty = true;
+    } else if (pending_up && --pending_up == 0) {
+        io.AddMouseButtonEvent(0, false);
+        dirty = true;
+    }
+    if (a.animate) {
+        a.animate = false;
+        dirty = true;
+    }
+    if (a.K.active && !a.K.moved && !a.K.long_fired)
+        dirty = true;               // (a press held still: timed for its long-press)
+    if (dirty)
+        settle = 3;
+    if (settle <= 0)
+        return false;
+    settle--;
+    return true;
+}
+
+// the frame into ImGui (after the platform's and the renderer's NewFrame): the PPM a test's shot
+// asks of this frame, or NULL -- the caller presents the frame, then ui_drawn
+const char *ui_draw(Ui &u)
+{
+    ImGui::SetCurrentContext(u.ctx);
+    ImGui::NewFrame();
+    {
+        Audit &A = audit();
+        A.texts.clear();
+        A.boxes.clear();
+        A.cuts.clear();
+    }
+    draw(u.a);
+    ImGui::Render();
+    u.shoot = !u.shot_path.empty() && --u.shot_in <= 0;
+    if (u.shoot && audit().on)
+        audit_write(getenv("NUI_TEXT_AUDIT"), u.shot_path);
+    return u.shoot ? u.shot_path.c_str() : nullptr;
+}
+
+void ui_drawn(Ui &u)
+{
+    if (u.shoot)
+        u.shot_path.clear();
+}
+
+// the end: the engine's watch let go (ui_stop), then -- the renderer shut down between -- the context
+void ui_stop(Ui *u)
+{
+    nv_ui_watch_free(u->a.w);
+}
+
+void ui_destroy(Ui *u)
+{
+    ImGui::SetCurrentContext(u->ctx);
+    ImGui::DestroyContext(u->ctx);
+    delete u;
+}
+
+}  // namespace nui
+
+extern "C" int nui_run(nv_host *h, const char *fonts_dir, int windowed, int (*stopped)(void))
+{
+    using namespace nui;
+    if (!SDL_Init(SDL_INIT_VIDEO)) {
+        fprintf(stderr, "nvlive: --app: no window (%s)\n", SDL_GetError());
+        return 1;
+    }
+    // (the window's size: NUI_SIZE=WxH, for the layouts of other screens -- the iPad mini's 1133x744)
+    int ww = 1920, wh = 1080;
+    if (const char *sz = getenv("NUI_SIZE"))
+        sscanf(sz, "%dx%d", &ww, &wh);
+#if !(defined(__APPLE__) && TARGET_OS_IPHONE)
+    else if (windowed) {                // (a desktop's window: most of the screen it opens on, clear of the menu bar and Dock)
+        SDL_Rect ub;
+        if (SDL_GetDisplayUsableBounds(SDL_GetPrimaryDisplay(), &ub) && ub.w > 0 && ub.h > 0) {
+            // (no wider than 16:9, the laptop layout's widest: a wider window would have bands at its sides)
+            wh = std::min(1324, (int)(ub.h * 0.92f));
+            ww = std::min({1920, (int)(ub.w * 0.92f), (int)(wh * 16.0f / 9.0f)});
+        }
+    }
+#endif
+    // (its graphics: OpenGL on Linux, Metal on macOS and iOS -- gfx.h)
+    SDL_Window *win = gfx_window("Clavitone", ww, wh,
+                                 SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY | (windowed ? 0 : SDL_WINDOW_FULLSCREEN));
+    if (!win) {
+        SDL_Quit();
+        return 1;
+    }
+    Ui *u = ui_create();
+    if (!gfx_init(win)) {
+        fprintf(stderr, "nvlive: --app: its renderer would not start\n");
+        SDL_DestroyWindow(win);
+        SDL_Quit();
+        return 1;
+    }
+    if (!ui_load(u, h, fonts_dir))
+        return 1;
+    App &a = u->a;
+    u->key = [](const std::string &ka) {    // (a script's key: pressed through SDL's queue)
+        SDL_Event k{};
+        k.type = SDL_EVENT_KEY_DOWN;
+        k.key.mod = ka.find("ctrl+") != std::string::npos ? SDL_KMOD_LCTRL : ka.find("cmd+") != std::string::npos ? SDL_KMOD_LGUI : 0;
+        k.key.key = SDL_GetKeyFromName(ka.substr(ka.rfind('+') + 1).c_str());
+        k.key.down = true;
+        SDL_PushEvent(&k);
+    };
     while (!a.quit && !(stopped && stopped())) {
         bool dirty = false;
         SDL_Event e;
@@ -880,105 +1087,22 @@ extern "C" int nui_run(nv_host *h, const char *fonts_dir, int windowed, int (*st
                     (e.key.mod & (SDL_KMOD_CTRL | SDL_KMOD_GUI)))
                     a.quit = true;
 #endif
-                // (the fingers down: a second one resting makes a drag fine)
-                if (e.type == SDL_EVENT_FINGER_DOWN)
-                    a.K.fingers++;
-                else if ((e.type == SDL_EVENT_FINGER_UP || e.type == SDL_EVENT_FINGER_CANCELED) && a.K.fingers > 0)
-                    a.K.fingers--;
-                // (each finger where it is, in window points: SDL gives it as a fraction of the window)
+                // (the fingers, each where it is in window points: SDL gives it as a fraction of the window)
                 if (e.type == SDL_EVENT_FINGER_DOWN || e.type == SDL_EVENT_FINGER_MOTION) {
                     int ww = 0, wh = 0;
                     SDL_GetWindowSize(win, &ww, &wh);
-                    a.touches[(unsigned long long)e.tfinger.fingerID] = ImVec2(e.tfinger.x * ww, e.tfinger.y * wh);
-                    a.touch_seen = true;
+                    ui_finger(*u, (unsigned long long)e.tfinger.fingerID, e.tfinger.x * ww, e.tfinger.y * wh,
+                              e.type == SDL_EVENT_FINGER_DOWN);
                 } else if (e.type == SDL_EVENT_FINGER_UP || e.type == SDL_EVENT_FINGER_CANCELED)
-                    a.touches.erase((unsigned long long)e.tfinger.fingerID);
-                // (a touch iOS took -- the swipe to the app switcher, Control Centre: its key or pad let go
-                //  now; the app stops drawing as it leaves, so the next frame would come too late)
-                if (e.type == SDL_EVENT_FINGER_CANCELED)
-                    touch_cancel(a, (unsigned long long)e.tfinger.fingerID);
-                // (leaving: every finger lifted, every key and pad let go -- SUSTAIN as the player left it)
+                    ui_finger_up(*u, (unsigned long long)e.tfinger.fingerID, e.type == SDL_EVENT_FINGER_CANCELED);
                 if (e.type == SDL_EVENT_WILL_ENTER_BACKGROUND || e.type == SDL_EVENT_DID_ENTER_BACKGROUND ||
-                    e.type == SDL_EVENT_WINDOW_FOCUS_LOST || e.type == SDL_EVENT_TERMINATING) {
-                    for (const auto &t : std::map<unsigned long long, ImVec2>(a.touches))
-                        touch_cancel(a, t.first);
-                    touch_cancel(a, ~0ull);
-                    a.touches.clear();
-                    a.K.fingers = 0;
-                    io.AddMouseButtonEvent(0, false);
-                }
+                    e.type == SDL_EVENT_WINDOW_FOCUS_LOST || e.type == SDL_EVENT_TERMINATING)
+                    ui_leave(*u);
                 dirty = true;
             } while (SDL_PollEvent(&e));
         }
-        if (poll(a))
-            dirty = true;
-        // the script's next step, when its wait is over
-        if (dragging) {                     // (a scripted drag: a step of it each frame)
-            const float t = 1.0f - (float)dleft / dframes;
-            io.AddMousePosEvent(d0.x + (d1.x - d0.x) * t, d0.y + (d1.y - d0.y) * t);
-            if (dleft-- <= 0) {
-                io.AddMouseButtonEvent(0, false);
-                dragging = false;
-            }
-            dirty = true;
-        } else if (si < script.size() && std::chrono::steady_clock::now() >= t_wait && !pending_up && shot_path.empty()) {
-            const Step &st = script[si++];
-            if (st.op == "wait")
-                t_wait = std::chrono::steady_clock::now() + std::chrono::milliseconds(st.ms);
-            else if (st.op == "tap") {
-                tap_x = a.org.x + st.x * a.k;
-                tap_y = a.org.y + st.y * a.k;
-                io.AddMousePosEvent(tap_x, tap_y);
-                io.AddMouseButtonEvent(0, true);
-                pending_up = 2;
-            } else if (st.op == "drag") {
-                d0 = ImVec2(a.org.x + st.x * a.k, a.org.y + st.y * a.k);
-                d1 = ImVec2(a.org.x + st.x1 * a.k, a.org.y + st.y1 * a.k);
-                io.AddMousePosEvent(d0.x, d0.y);
-                io.AddMouseButtonEvent(0, true);
-                dframes = dleft = std::max(2, st.ms / 16);
-                dragging = true;
-            } else if (st.op == "fingers") {
-                a.K.fingers += st.ms - script_fingers;
-                script_fingers = st.ms;
-            } else if (st.op == "shot") {
-                shot_path = home_path(st.arg);
-                shot_in = 3;
-            } else if (st.op == "page") {
-                a.script_page = st.ms;
-            } else if (st.op == "key") {
-                SDL_Event k{};
-                k.type = SDL_EVENT_KEY_DOWN;
-                const std::string ka = st.arg;
-                k.key.mod = ka.find("ctrl+") != std::string::npos ? SDL_KMOD_LCTRL : ka.find("cmd+") != std::string::npos ? SDL_KMOD_LGUI : 0;
-                k.key.key = SDL_GetKeyFromName(ka.substr(ka.rfind('+') + 1).c_str());
-                k.key.down = true;
-                SDL_PushEvent(&k);
-            } else if (st.op == "call") {
-                const J r = call(a, st.arg);
-                fprintf(stderr, "nui: call %s -> %s\n", st.arg.c_str(), sess::dump(r).substr(0, 4000).c_str());
-            } else if (st.op == "meters") {
-                g_test_meters = J();
-                sess::parse(st.arg, g_test_meters);
-                test_meters_over(a);
-            } else if (st.op == "quit")
-                a.quit = true;
-            dirty = true;
-        } else if (pending_up && --pending_up == 0) {
-            io.AddMouseButtonEvent(0, false);
-            dirty = true;
-        }
-        if (a.animate) {
-            a.animate = false;
-            dirty = true;
-        }
-        if (a.K.active && !a.K.moved && !a.K.long_fired)
-            dirty = true;               // (a press held still: timed for its long-press)
-        if (dirty)
-            settle = 3;
-        if (settle <= 0)
+        if (!ui_step(*u, dirty))
             continue;
-        settle--;
         {                               // (the safe area: the screen's corners and home indicator kept clear)
             SDL_Rect r;
             if (const char *sa = getenv("NUI_SAFE"))
@@ -1001,29 +1125,17 @@ extern "C" int nui_run(nv_host *h, const char *fonts_dir, int windowed, int (*st
             // (nothing to draw into -- in the background: no frame, and a rest,
             //  not a spin; drawn again when it comes back)
             SDL_Delay(100);
-            settle = std::max(settle, 1);
+            u->settle = std::max(u->settle, 1);
             continue;
         }
         ImGui_ImplSDL3_NewFrame();
-        ImGui::NewFrame();
-        {
-            Audit &A = audit();
-            A.texts.clear();
-            A.boxes.clear();
-            A.cuts.clear();
-        }
-        draw(a);
-        ImGui::Render();
-        const bool shoot = !shot_path.empty() && --shot_in <= 0;
-        if (shoot && audit().on)
-            audit_write(getenv("NUI_TEXT_AUDIT"), shot_path);
-        gfx_end(win, shoot ? shot_path.c_str() : nullptr);
-        if (shoot)
-            shot_path.clear();
+        const char *shot = ui_draw(*u);
+        gfx_end(win, shot);
+        ui_drawn(*u);
     }
-    nv_ui_watch_free(a.w);
+    ui_stop(u);
     gfx_shutdown(win);
-    ImGui::DestroyContext();
+    ui_destroy(u);
     SDL_DestroyWindow(win);
     SDL_Quit();
     return 0;
