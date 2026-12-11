@@ -15,7 +15,14 @@
 // card's page, by number), "call JSON" (an API call), "meters JSON" (the
 // display's load figures from here on, over the engine's), "quit" -- with
 // SDL_VIDEODRIVER=offscreen, headless.
+// NUI_HOSTED: the interface inside another program's view (the Audio Unit's panel, au/Panel.mm) --
+// no SDL at all (it cannot run in an app extension on iOS), no window and no loop of ours: the
+// parts of nui/run.h alone, the host's view their caller.
+#ifndef NUI_HOSTED
 #include <SDL3/SDL.h>
+#else
+#include <CoreFoundation/CoreFoundation.h>
+#endif
 #ifdef __APPLE__
 #include <TargetConditionals.h>
 #endif
@@ -32,9 +39,14 @@
 #include <vector>
 
 #include "imgui.h"
+#ifndef NUI_HOSTED
 #include "backends/imgui_impl_sdl3.h"
+#endif
 
+#ifndef NUI_HOSTED
 #include "gfx.h"
+#endif
+#include "run.h"
 
 #include "app.h"
 #include "bdf.h"
@@ -77,6 +89,25 @@ namespace nui {
 // (the system's languages, most wanted first: the first that has a table)
 std::string lang_system()
 {
+#ifdef NUI_HOSTED
+    // (hosted, on Apple's systems: the user's languages as the system lists them, "ja-JP" read as "ja")
+    std::string hr = "en";
+    if (CFArrayRef ls = CFLocaleCopyPreferredLanguages()) {
+        for (CFIndex i = 0; i < CFArrayGetCount(ls); i++) {
+            char buf[32] = "";
+            if (!CFStringGetCString((CFStringRef)CFArrayGetValueAtIndex(ls, i), buf, sizeof buf, kCFStringEncodingUTF8))
+                continue;
+            std::string code(buf);
+            code = code.substr(0, code.find('-'));
+            if (lang_known(code.c_str())) {
+                hr = code;
+                break;
+            }
+        }
+        CFRelease(ls);
+    }
+    return hr;
+#else
     int n = 0;
     SDL_Locale **ls = SDL_GetPreferredLocales(&n);
     std::string r = "en";
@@ -87,6 +118,7 @@ std::string lang_system()
         }
     SDL_free(ls);
     return r;
+#endif
 }
 
 // (SCENES after PARTS: a setup's parts arranged, then saved and brought back -- Ben 2026-11-25)
@@ -1012,6 +1044,20 @@ void ui_drawn(Ui &u)
         u.shot_path.clear();
 }
 
+void ui_current(Ui &u)
+{
+    ImGui::SetCurrentContext(u.ctx);
+}
+
+// the rect the layout fits, in the view's points (a host's view: the whole of it, or clear of its corners)
+void ui_safe(Ui &u, float x, float y, float w, float h)
+{
+    u.a.safe_x = x;
+    u.a.safe_y = y;
+    u.a.safe_w = w;
+    u.a.safe_h = h;
+}
+
 // the end: the engine's watch let go (ui_stop), then -- the renderer shut down between -- the context
 void ui_stop(Ui *u)
 {
@@ -1027,6 +1073,7 @@ void ui_destroy(Ui *u)
 
 }  // namespace nui
 
+#ifndef NUI_HOSTED
 extern "C" int nui_run(nv_host *h, const char *fonts_dir, int windowed, int (*stopped)(void))
 {
     using namespace nui;
@@ -1140,3 +1187,4 @@ extern "C" int nui_run(nv_host *h, const char *fonts_dir, int windowed, int (*st
     SDL_Quit();
     return 0;
 }
+#endif  // NUI_HOSTED

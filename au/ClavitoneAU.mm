@@ -235,6 +235,11 @@ NSString *ClavitoneAUMemoryLine(void)
     g_export_path = [path copy];
 }
 
+- (void *)engine
+{
+    return _core.h;
+}
+
 - (NSString *)engineError
 {
     return _engineError;

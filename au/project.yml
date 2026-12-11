@@ -39,11 +39,23 @@ targets:
       - path: ClavitoneAU.mm
         compilerFlags: "-ffp-contract=off"
       - path: Extension.mm
+      - path: Panel.mm
+      # (the unit's own panel: the app's interface with no SDL -- NUI_HOSTED -- and Dear ImGui on Metal)
+      - path: ../nui/nui.cpp
+        compilerFlags: "-DNUI_HOSTED"
+      - path: ../third_party/imgui-1.93.0/imgui.cpp
+      - path: ../third_party/imgui-1.93.0/imgui_draw.cpp
+      - path: ../third_party/imgui-1.93.0/imgui_tables.cpp
+      - path: ../third_party/imgui-1.93.0/imgui_widgets.cpp
+      - path: ../third_party/imgui-1.93.0/backends/imgui_impl_metal.mm
+      - path: ../ui                 # (as ui/ in its resources: the fonts, the languages, the help)
+        type: folder
+        buildPhase: resources
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.clavitone.auhost.extension
-        HEADER_SEARCH_PATHS: "$(SRCROOT)/../native"
-        OTHER_LDFLAGS: "$(SRCROOT)/../libnative-mac.a -framework AudioToolbox -framework AVFoundation -framework CoreAudioKit -framework CoreAudio -framework CoreMIDI -framework Metal -framework Foundation -framework AppKit"
+        HEADER_SEARCH_PATHS: "$(SRCROOT)/../native $(SRCROOT)/../nui $(SRCROOT)/../third_party/imgui-1.93.0"
+        OTHER_LDFLAGS: "$(SRCROOT)/../libnative-mac.a -framework AudioToolbox -framework AVFoundation -framework CoreAudioKit -framework CoreAudio -framework CoreMIDI -framework Metal -framework MetalKit -framework QuartzCore -framework Foundation -framework AppKit"
         CODE_SIGN_ENTITLEMENTS: Extension.entitlements
         ENABLE_HARDENED_RUNTIME: NO
     postCompileScripts:

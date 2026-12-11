@@ -20,6 +20,8 @@ FOUNDATION_EXPORT NSString *ClavitoneAUMemoryLine(void);
 + (void)setExportPath:(nullable NSString *)path;
 // the session's text as fullState carries it (nil: no engine)
 - (nullable NSString *)sessionText;
+// the engine itself (native/host.h's nv_host), for the unit's own panel: the unit's while it lives
+- (nullable void *)engine;
 // why the engine did not open (nil: it did)
 @property (nonatomic, readonly, nullable) NSString *engineError;
 @end

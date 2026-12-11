@@ -24,9 +24,11 @@ bool ui_load(Ui *u, nv_host *h, const char *fonts_dir);     // its fonts (code7'
 void ui_finger(Ui &u, unsigned long long id, float x, float y, bool down);   // a finger, in window points
 void ui_finger_up(Ui &u, unsigned long long id, bool canceled);
 void ui_leave(Ui &u);                                       // the view left: every finger, key and pad let go
+void ui_current(Ui &u);                                     // its ImGui context made the current one (before the caller's own io calls)
 bool ui_step(Ui &u, bool dirty);
 const char *ui_draw(Ui &u);
 void ui_drawn(Ui &u);
+void ui_safe(Ui &u, float x, float y, float w, float h);     // the rect the layout fits (w 0: the whole view)
 void ui_stop(Ui *u);                                        // the end: this, the renderer shut down, then ui_destroy
 void ui_destroy(Ui *u);
 
