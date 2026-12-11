@@ -119,6 +119,9 @@ targets:
         compilerFlags: "-ffp-contract=off"
       - path: ../au/Extension.mm
       - path: ../au/Panel.mm
+      # (the app's own live loop, hosted: its queue read by the host's render call -- nvlive.cpp, no window of its own)
+      - path: ../native/nvlive.cpp
+        compilerFlags: "-Dmain=nvlive_main -DNV_HOSTED_UI -ffp-contract=off -fno-builtin"
       - path: ../nui/nui.cpp
         compilerFlags: "-DNUI_HOSTED"
       - path: ../third_party/imgui-1.93.0/imgui.cpp

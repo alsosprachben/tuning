@@ -347,6 +347,7 @@ using namespace nvh;
 // "coremidi:N", one end of a socket pair), read and written as the file is
 #ifdef __APPLE__
 #include "macio.h"
+#include "outring.h"
 #endif
 #ifdef __ANDROID__
 #include "androidio.h"
@@ -494,10 +495,20 @@ struct Alsa {
     unsigned null_rate = 48000;
     long long null_frames = 0;
     std::chrono::steady_clock::time_point null_t0;
+    // "host" (--device=host, the Audio Unit's: nvlive.cpp's nv_live_hosted_take): NO DEVICE OF
+    // OURS -- the queue alone, read by the host's render call as a device's callback reads it.
+    // Its target moves while it plays (the card's AUDIO BUFFER), and is never under the most a
+    // render has asked and a block (a queue shorter than one render's worth is dry every time).
+    bool host_dev = false;
+    nv::OutRing hq;
+    unsigned host_asked_us = 0;
+    int host_floor_n = 0;                       // (the most a render had asked when the target was last set)
+    size_t host_floor() const { return (size_t)host_floor_n + (size_t)frames; }
     bool load() { return true; }
     int open(void **p, const char *name, int, int)
     {
         null_dev = name && !strcmp(name, "null");
+        host_dev = name && !strcmp(name, "host");
         *p = &au;
         return 0;
     }
@@ -509,10 +520,18 @@ struct Alsa {
             null_t0 = std::chrono::steady_clock::now();
             return 0;
         }
+        if (host_dev) {                         // (the ring a second long: the longest queue the card may ask is half that)
+            host_asked_us = latency_us;
+            host_floor_n = 0;
+            hq.open((size_t)rate, std::max<size_t>((size_t)((double)latency_us * 1e-6 * rate), host_floor()), rate);
+            return 0;
+        }
         return au.set_params(rate, latency_us, frames);
     }
     long writei(void *, const void *buf, unsigned long n)
     {
+        if (host_dev)
+            return hq.put((const float *)buf, n);
         if (null_dev) {
             null_frames += (long long)n;
             std::this_thread::sleep_until(null_t0 + std::chrono::nanoseconds(null_frames * 1000000000LL / null_rate));
@@ -532,11 +551,13 @@ struct Alsa {
             null_t0 = std::chrono::steady_clock::now();
             return 0;
         }
+        if (host_dev)                           // (the host's stream is the host's: nothing of ours to begin again)
+            return 0;
         return au.restart();
     }
     int close(void *)
     {
-        if (!null_dev)
+        if (!null_dev && !host_dev)
             au.close();
         return 0;
     }
@@ -553,6 +574,13 @@ struct Alsa {
         *eff_us = au.set_fill(latency_us);
         return true;
 #else
+        if (host_dev) {
+            host_asked_us = latency_us;
+            host_floor_n = hq.max_n.load(std::memory_order_relaxed);
+            const size_t f = hq.set_fill(std::max<size_t>((size_t)((double)latency_us * 1e-6 * hq.rate), host_floor()));
+            *eff_us = (unsigned)((double)f * 1e6 / hq.rate);
+            return true;
+        }
         (void)latency_us;
         (void)eff_us;
         return false;
@@ -564,7 +592,7 @@ struct Alsa {
 #ifdef __ANDROID__
         return !null_dev && au.floor_moved();
 #else
-        return false;
+        return host_dev && hq.max_n.load(std::memory_order_relaxed) > host_floor_n;
 #endif
     }
     bool set_bursts(int n, int *frames_now)
@@ -598,6 +626,17 @@ struct Alsa {
         s.xruns = au.xruns();
         return true;
 #else
+        if (host_dev) {
+            s.rate = hq.rate;
+            s.capacity = (int)hq.cap;
+            s.callback_max = hq.max_n.load(std::memory_order_relaxed);
+            s.device_frames = s.callback_max;
+            s.fill = (long long)hq.fill.load(std::memory_order_relaxed);
+            s.floor = (long long)host_floor();
+            s.low = hq.low();
+            s.dry = hq.dry.load(std::memory_order_relaxed);
+            return true;
+        }
         (void)s;
         return false;
 #endif

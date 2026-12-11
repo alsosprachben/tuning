@@ -40,6 +40,9 @@ targets:
         compilerFlags: "-ffp-contract=off"
       - path: Extension.mm
       - path: Panel.mm
+      # (the app's own live loop, hosted: its queue read by the host's render call -- nvlive.cpp, no window of its own)
+      - path: ../native/nvlive.cpp
+        compilerFlags: "-Dmain=nvlive_main -DNV_HOSTED_UI -ffp-contract=off -fno-builtin"
       # (the unit's own panel: the app's interface with no SDL -- NUI_HOSTED -- and Dear ImGui on Metal)
       - path: ../nui/nui.cpp
         compilerFlags: "-DNUI_HOSTED"

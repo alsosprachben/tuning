@@ -25,6 +25,17 @@ AudioComponentDescription ClavitoneAUDescription(void)
 #include <chrono>
 #include <thread>
 
+// THE APP's OWN LOOP UNDER THE UNIT (native/nvlive.cpp, hosted): its audio thread fills a queue as
+// it does for a device, and the host's render call reads the queue as a device's callback would --
+// so the queue's depth (THIS DEVICE's AUDIO BUFFER), borrowed time and the device's kept settings
+// are the app's, at work here (Ben, 2026-12-11: "treat the callback as a consumer of what would
+// have been a low-level output buffer"). One loop a process: a second unit there pulls its
+// engine itself, as every unit did before.
+extern "C" nv_host *nv_live_hosted_start(int argc, char **argv);
+extern "C" void nv_live_hosted_take(nv_host *h, float *out, int n, int wait_ms);
+extern "C" int nv_live_hosted_queue(nv_host *h);
+extern "C" void nv_live_hosted_stop(nv_host *h);
+
 namespace {
 
 // THE ENGINE's RATE TO THE HOST's. The export is rendered at one rate (48 kHz);
@@ -40,6 +51,29 @@ struct Core {
     bool direct = true;
     int have = 0, max_frames = 0;
     std::vector<float> fl, fr, table, out_l, out_r;
+    // (hosted: the engine's frames taken from the app's loop's queue, interleaved there. A host
+    //  rendering faster than the clock -- a bounce -- waits for the loop; one that plays never does)
+    bool hosted = false;
+    std::atomic<bool> offline{false};
+    std::vector<float> il;
+
+    void pull(float *L, float *R, int n)
+    {
+        if (!hosted) {
+            nv_host_pull(h, L, R, n);
+            return;
+        }
+        if ((int)il.size() < 2 * n) {           // (never: setup sizes it for the most a render may ask)
+            memset(L, 0, (size_t)n * sizeof(float));
+            memset(R, 0, (size_t)n * sizeof(float));
+            return;
+        }
+        nv_live_hosted_take(h, il.data(), n, offline.load(std::memory_order_relaxed) ? 2000 : 0);
+        for (int i = 0; i < n; i++) {
+            L[i] = il[2 * i];
+            R[i] = il[2 * i + 1];
+        }
+    }
 
     // THE ENGINE KEPT TURNING WHEN THE HOST DOES NOT RENDER. The engine's messages, its program
     // changes and every question the session asks of it (nv_host_session_text) are answered by
@@ -63,12 +97,16 @@ struct Core {
     {
         quit = false;
         pump = std::thread([this] {
-            std::vector<float> l(PUMP), r(PUMP);
+            std::vector<float> l(PUMP), r(PUMP), both(2 * PUMP);
             const auto period = std::chrono::nanoseconds((long long)(1e9 * PUMP / (double)esr));
             while (!quit) {
                 if (now_ns() - last_pull_ns.load() > IDLE_MS * 1000000LL && !busy.exchange(true)) {
-                    if (now_ns() - last_pull_ns.load() > IDLE_MS * 1000000LL)
-                        nv_host_pull(h, l.data(), r.data(), PUMP);
+                    if (now_ns() - last_pull_ns.load() > IDLE_MS * 1000000LL) {
+                        if (hosted)             // (the loop's writer kept from waiting at a full queue)
+                            nv_live_hosted_take(h, both.data(), PUMP, 0);
+                        else
+                            nv_host_pull(h, l.data(), r.data(), PUMP);
+                    }
                     busy = false;
                 }
                 std::this_thread::sleep_for(period);
@@ -120,6 +158,7 @@ struct Core {
         const size_t cap = (size_t)std::ceil((double)max_n * step) + 4 * TAPS + 16;
         fl.assign(cap, 0.f);
         fr.assign(cap, 0.f);
+        il.assign(2 * std::max(cap, (size_t)max_n), 0.f);
         have = TAPS;                  // (silence before the first frame: the kernel's reach)
         pos = TAPS / 2.0;
     }
@@ -130,14 +169,14 @@ struct Core {
         if (n <= 0)
             return;
         if (direct) {
-            nv_host_pull(h, L, R, n);
+            pull(L, R, n);
             return;
         }
         const int need = (int)std::floor(pos + (double)(n - 1) * step) + TAPS / 2 + 1;
         if (need > have) {
             const int more = std::min(need - have, (int)fl.size() - have);
             if (more > 0) {
-                nv_host_pull(h, fl.data() + have, fr.data() + have, more);
+                pull(fl.data() + have, fr.data() + have, more);
                 have += more;
             }
         }
@@ -267,17 +306,41 @@ NSString *ClavitoneAUMemoryLine(void)
     }
     // nvlive's own options: the first part a piano, no synthesizer of ours to look for, the processor's kernels
     std::vector<std::string> a = {"nvlive", path.fileSystemRepresentation, "--program=0", "--messenger-out=none", "--cpu"};
-    std::vector<char *> argv;
-    for (auto &s : a)
-        argv.push_back(&s[0]);
-    char err[512] = "";
-    nv_host *h = nv_host_open_args((int)argv.size(), argv.data(), err, (int)sizeof err);
-    if (!h) {
-        _engineError = [NSString stringWithFormat:@"the engine did not open: %s", err];
-        return NO;
+    nv_host *h = nullptr;
+    {
+        // THE APP's LOOP, hosted. Its session file and the device's settings beside it
+        // (device.json) in a folder of the unit's own; the session there is a unit's last
+        // autosave, never read -- a new unit starts as a new track, and a project's own state
+        // comes from the host (fullState).
+        NSString *dir = [NSSearchPathForDirectoriesInDomains(NSApplicationSupportDirectory, NSUserDomainMask, YES).firstObject
+                            stringByAppendingPathComponent:@"ClavitoneUnit"];
+        [[NSFileManager defaultManager] createDirectoryAtPath:dir withIntermediateDirectories:YES attributes:nil error:nil];
+        NSString *sess = [dir stringByAppendingPathComponent:@"session.json"];
+        [[NSFileManager defaultManager] removeItemAtPath:sess error:nil];
+        std::vector<std::string> b = a;
+        b.push_back("--app-hosted");
+        b.push_back("--device=host");
+        b.push_back(std::string("--session=") + sess.fileSystemRepresentation);
+        std::vector<char *> bv;
+        for (auto &s : b)
+            bv.push_back(&s[0]);
+        if (!getenv("CLAV_AU_DIRECT"))          // (a test's: the unit's own pull, as a second unit's)
+            h = nv_live_hosted_start((int)bv.size(), bv.data());
+        _core.hosted = h != nullptr;
     }
-    nv_host_set_realtime(h, 1);      // (the render never waits on another thread's lock)
-    nv_host_start(h);
+    if (!h) {
+        std::vector<char *> argv;
+        for (auto &s : a)
+            argv.push_back(&s[0]);
+        char err[512] = "";
+        h = nv_host_open_args((int)argv.size(), argv.data(), err, (int)sizeof err);
+        if (!h) {
+            _engineError = [NSString stringWithFormat:@"the engine did not open: %s", err];
+            return NO;
+        }
+        nv_host_set_realtime(h, 1);      // (the render never waits on another thread's lock)
+        nv_host_start(h);
+    }
     _core.h = h;
     _core.esr = nv_host_rate(h);
     _core.start_pump();
@@ -307,7 +370,10 @@ NSString *ClavitoneAUMemoryLine(void)
 {
     _core.stop_pump();
     if (_core.h) {
-        nv_host_free(_core.h);
+        if (_core.hosted)
+            nv_live_hosted_stop(_core.h);
+        else
+            nv_host_free(_core.h);
         _core.h = nullptr;
     }
 }
@@ -318,6 +384,13 @@ NSString *ClavitoneAUMemoryLine(void)
 - (BOOL)canProcessInPlace { return NO; }
 - (BOOL)isMusicDeviceOrEffect { return YES; }
 - (NSTimeInterval)tailTime { return 8.0; }
+// (hosted: what the loop's queue holds ahead -- the host lines its tracks up by it)
+- (NSTimeInterval)latency { return _core.hosted && _core.h ? (double)nv_live_hosted_queue(_core.h) / (double)_core.esr : 0.0; }
+- (void)setRenderingOffline:(BOOL)off
+{
+    [super setRenderingOffline:off];
+    _core.offline = off;
+}
 - (MIDIProtocolID)AudioUnitMIDIProtocol { return kMIDIProtocol_1_0; }
 
 // (the resampler's reach when the host's rate is not the engine's; the engine's own block is not counted:
@@ -478,11 +551,3 @@ static NSString *const kSessionKey = @"com.clavitone.session";
 }
 
 @end
-
-#if TARGET_OS_IPHONE
-// THE FILES CARD's AS-HEARD RENDER on iOS runs nvlive's own loop in the process (fileplay.h: the
-// app cannot start another program there). The unit has no nvlive: a render asked for from its
-// panel fails at once, and the card says so. (A host renders a song itself: its bounce.)
-extern "C" int nv_live_render_test(int, char **) { return 1; }
-extern "C" void nv_live_render_stop(void) {}
-#endif

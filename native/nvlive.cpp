@@ -137,6 +137,20 @@ extern "C" void nv_live_route_changed(void)
 #endif
 }
 
+// HOSTED (--app-hosted, with --device=host: the Audio Unit's, nv_live_hosted_start below): the
+// app's whole loop -- its audio thread and queue, rubato, THIS DEVICE's settings, the session's
+// saver, the Files card -- with no window of its own (the unit draws the interface in the host's
+// view, au/Panel.mm) and no MIDI input of its own (the host gives the notes: nv_host_midi). The
+// host's render call reads the queue as a device's callback would.
+static std::atomic<nv_host *> g_hosted{nullptr};    // (the hosted loop's host, once it plays)
+static bool arg_hosted(int argc, char **argv)
+{
+    for (int i = 1; i < argc; i++)
+        if (!strcmp(argv[i], "--app-hosted"))
+            return true;
+    return false;
+}
+
 int nv_host::run(int argc, char **argv)
 {
     int rc = open(argc, argv);
@@ -735,8 +749,10 @@ int nv_host::run(int argc, char **argv)
     bool no_panel = !isatty(1), with_ui = false;
     for (int i = 1; i < argc; i++) {
         no_panel = no_panel || !strcmp(argv[i], "--no-panel");
-        with_ui = with_ui || !strcmp(argv[i], "--app") || !strcmp(argv[i], "--app-windowed");
+        with_ui = with_ui || !strcmp(argv[i], "--app") || !strcmp(argv[i], "--app-windowed") || !strcmp(argv[i], "--app-hosted");
     }
+    if (arg_hosted(argc, argv))                 // (the host's notes alone: a keyboard opened here as well would play twice)
+        dev.clear();
     if (dev.empty() || !midi_exists(dev)) {
         if (with_ui) {
             fprintf(stderr, "nvlive: no MIDI input yet -- the Setup card opens one\n");
@@ -812,7 +828,7 @@ int nv_host::run(int argc, char **argv)
         rsync = rsync || !strcmp(argv[i], "--reg-sync");
         nort = nort || !strcmp(argv[i], "--no-rt");
         nopanel = nopanel || !strcmp(argv[i], "--no-panel") || !strcmp(argv[i], "--ui") || !strncmp(argv[i], "--ui=", 5)
-                  || !strcmp(argv[i], "--app") || !strcmp(argv[i], "--app-windowed");
+                  || !strcmp(argv[i], "--app") || !strcmp(argv[i], "--app-windowed") || !strcmp(argv[i], "--app-hosted");
     }
     fprintf(stderr, "nvlive: playing (MIDI %s, audio %s, %u us); %s\n", dev.c_str(), pcmdev.c_str(), lat,
             nopanel ? "Ctrl-C to stop" : "the panel (q to stop)");
@@ -1144,8 +1160,9 @@ int nv_host::run(int argc, char **argv)
     bool app_mode = false, app_windowed = false;
     for (int i = 1; i < argc; i++) {
         app_windowed = app_windowed || !strcmp(argv[i], "--app-windowed");
-        app_mode = app_mode || !strcmp(argv[i], "--app") || !strcmp(argv[i], "--app-windowed");
+        app_mode = app_mode || !strcmp(argv[i], "--app") || !strcmp(argv[i], "--app-windowed") || !strcmp(argv[i], "--app-hosted");
     }
+    const bool hosted = arg_hosted(argc, argv);
     // (the interface's Files card: its export and its renders' folder)
     auto start_ui = [&]() {
         if (!app_mode)
@@ -1205,7 +1222,7 @@ int nv_host::run(int argc, char **argv)
         };
         std::thread app_saver;
         if (app_mode) {
-#ifdef NV_NATIVE_UI
+#if defined(NV_NATIVE_UI) || defined(NV_HOSTED_UI)
             // the session saved every 2 s beside the window, which runs on this thread to its close
             nv_ui_quit = []() { g_stop = true; };
             app_saver = std::thread([&]() {
@@ -1269,6 +1286,14 @@ int nv_host::run(int argc, char **argv)
 #endif
                 }
             });
+            if (hosted) {                       // (no window here: the unit's panel is the host's view -- played until stopped)
+                g_hosted = this;
+                while (!g_stop)
+                    std::this_thread::sleep_for(std::chrono::milliseconds(50));
+                g_hosted = nullptr;
+            }
+#ifdef NV_NATIVE_UI
+            if (!hosted) {
             std::string d = nv_self_exe();
             d = d.substr(0, d.rfind('/') == std::string::npos ? 0 : d.rfind('/'));
             if (d.empty())
@@ -1285,6 +1310,8 @@ int nv_host::run(int argc, char **argv)
                                   nui_stopped);
             if (r == 0)
                 fprintf(stderr, "nvlive: the window closed\n");
+            }
+#endif
             g_stop = true;
             app_saver.join();
 #else
@@ -1967,6 +1994,87 @@ extern "C" int nv_live_render_test(int argc, char **argv)
         test = test || !strcmp(argv[i], "--test");
     g_heard_stop = false;
     return test ? live_main(argc, argv, true) : 2;
+}
+
+// THE HOSTED LOOP's THREE CALLS (the Audio Unit's, au/ClavitoneAU.mm). START: nvlive's command
+// line (--app-hosted and --device=host among it) run on a thread of its own; the host once it
+// plays, or NULL (the loop ended first: its reason on stderr). ONE AT A TIME in a process: the
+// loop's stop is the process's (g_stop), as its real-time guard is.
+static std::thread g_hosted_thread;
+static std::atomic<bool> g_hosted_done{false};
+extern "C" nv_host *nv_live_hosted_start(int argc, char **argv)
+{
+    if (g_hosted_thread.joinable() || !arg_hosted(argc, argv))
+        return nullptr;
+    static std::vector<std::string> kept;       // (the loop reads its options while it runs)
+    static std::vector<char *> kv;
+    kept.assign(argv, argv + argc);
+    kv.clear();
+    for (auto &x : kept)
+        kv.push_back(&x[0]);
+    g_stop = false;
+    g_hosted_done = false;
+    g_hosted = nullptr;
+    g_hosted_thread = std::thread([] {
+        live_main((int)kv.size(), kv.data(), false);     // (its host let go by the stop below, once nothing reads its queue)
+        g_hosted_done = true;
+    });
+    while (!g_hosted.load() && !g_hosted_done.load())
+        std::this_thread::sleep_for(std::chrono::milliseconds(5));
+    if (nv_host *h = g_hosted.load())
+        return h;
+    g_hosted_thread.join();
+    return nullptr;
+}
+
+// TAKE: n frames of the queue, interleaved stereo -- the host's render call, as a device's
+// callback (never waits: silence where the queue is short, counted dry). wait_ms over 0 (a host
+// rendering faster than the clock -- a bounce): waited for, that long at most.
+extern "C" void nv_live_hosted_take(nv_host *h, float *out, int n, int wait_ms)
+{
+#if defined(__APPLE__)
+    if (wait_ms > 0) {
+        const auto until = std::chrono::steady_clock::now() + std::chrono::milliseconds(wait_ms);
+        // (never more than the queue's target is ever queued: a take longer than it is given what there is)
+        const size_t want = std::min<size_t>((size_t)n, h->A.hq.fill.load());
+        while (h->A.hq.queued() < want && !g_stop && std::chrono::steady_clock::now() < until)
+            std::this_thread::sleep_for(std::chrono::microseconds(300));
+    }
+    h->A.hq.take(out, n);
+#else
+    (void)h;
+    (void)wait_ms;
+    memset(out, 0, (size_t)n * 2 * sizeof(float));
+#endif
+}
+
+// the queue's target now, frames at the engine's rate: what the unit tells its host it is late by
+extern "C" int nv_live_hosted_queue(nv_host *h)
+{
+#if defined(__APPLE__)
+    return (int)h->A.hq.fill.load();
+#else
+    (void)h;
+    return 0;
+#endif
+}
+
+// STOP: the loop ended and its host let go (h is gone when this returns). The queue is read on
+// while the loop's writer may still be waiting at it.
+extern "C" void nv_live_hosted_stop(nv_host *h)
+{
+    if (!g_hosted_thread.joinable())
+        return;
+    g_stop = true;
+    std::vector<float> sink(2 * 256);
+    while (!g_hosted_done.load()) {
+        nv_live_hosted_take(h, sink.data(), 256, 0);
+        std::this_thread::sleep_for(std::chrono::milliseconds(1));
+    }
+    g_hosted_thread.join();
+    h->teardown();
+    delete h;
+    g_stop = false;
 }
 
 // --inproc-test=N IN.mid OUT.wav [nvlive's options]: a live host opened and played
