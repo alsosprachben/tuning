@@ -205,7 +205,14 @@ inline void draw_effects(App &a)
     static int page = 0, ppage = 0;
     const bool show_type = PH ? ppage == 0 : !IP || page == 0, show_par = PH ? ppage == 1 : !IP || page == 1,
                show_sys = PH ? ppage >= 2 : !IP || page == 2;
-    const float X0 = PH ? 14 : IP ? 20 : 34, X1 = IP ? (PH ? 818 : 1113) : 1886, Y0 = PH ? 160 : IP ? 266 : 394, HY = PH ? 120 : IP ? 224 : 356,
+    // THE STRIP's (App::tight): the pages a menu; the knobs a line a view; a system effect's
+    // types behind a key, its knobs a line
+    if (a.strip) {
+        a.tight_req = true;
+        a.tight_card = a.card;
+    }
+    const bool TI = a.tight;
+    const float X0 = PH ? 14 : IP ? 20 : 34, X1 = IP ? (PH ? card_x1(a) : 1113) : 1886, Y0 = PH ? 160 : IP ? 266 : 394, HY = PH ? 120 : IP ? 224 : 356,
                 Y1 = card_y1(a);
     const float GH = IP ? 44 : 28, GR = GH + 4, LH = a.lh(14) + (IP ? 3 : 4);    // (a choice's height, its row)
     const float TX = heading(a, X0, HY, T("EFFECTS"), "effects");
@@ -216,6 +223,8 @@ inline void draw_effects(App &a)
         const int h = phone_pages(a, "fxppage", TX, {T("TYPE"), T("KNOBS"), T("REVERB"), T("CHORUS"), T("DELAY"), "EQ"}, ppage);
         if (h >= 0)
             ppage = h;
+        if (a.page_menu)
+            return;
     } else if (IP)
         for (int pg = 0; pg < 3; pg++) {
             static const char *PN[3] = {N_("TYPE"), N_("PARAMETERS"), N_("SYSTEM")};
@@ -226,7 +235,7 @@ inline void draw_effects(App &a)
     const J *x = F.e.get("efx"), *y = F.e.get("sys");
     if (!x || !F.tables)
         return;
-    const float aboutH = IP ? 30 : 44, YB = IP ? (show_type ? Y1 - aboutH - 8 : Y1) : Y1 - aboutH - 8;
+    const float aboutH = TI ? -8 : IP ? 30 : 44, YB = IP ? (show_type ? Y1 - aboutH - 8 : Y1) : Y1 - aboutH - 8;
 
     // THE INSERTION EFFECT
     const float IW = IP ? X1 - X0 : 780, IX = X0;
@@ -394,7 +403,8 @@ inline void draw_effects(App &a)
         // THE PHONE's: every knob -- the type's, HEARD, the sends -- eight a row, two rows a view, the views by ◀ ▶
         rect(a, IX + 12, ky0 - 8, IW - 24, 1, IM_COL32(0x33, 0x36, 0x3a, 255), 0);
         const auto &ps = pit->second;
-        const int n = (int)ps.size() + (rotary ? 1 : 0) + 3, per = 16, views = (n + per - 1) / per;
+        const int kc = TI ? std::max(1, (int)((IW - 24) / 118)) : 8, kr = TI ? 1 : 2;
+        const int n = (int)ps.size() + (rotary ? 1 : 0) + 3, per = kc * kr, views = (n + per - 1) / per;
         static int view = 0;
         view = std::max(0, std::min(view, views - 1));
         if (views > 1) {
@@ -406,16 +416,17 @@ inline void draw_effects(App &a)
             const std::string vs = TF("{0} of {1}", {std::to_string(view + 1), std::to_string(views)});
             text(a, a.font, 14, bx - 10 - text_w(a, a.font, 14, vs), Y0 + 4 + (bh - a.lh(14)) / 2, SILK_DIM, vs);
         }
-        const float cw = (IW - 24) / 8, ch = (Y1 - 4 - ky0) / 2;
+        const float cw = (IW - 24) / kc, ch = (Y1 - 4 - ky0) / kr;
+        const float kdy = TI ? 36 : 26, ksz = TI ? 52 : 44;
         for (int i = view * per; i < std::min(n, (view + 1) * per); i++) {
             const int j = i - view * per;
-            const float cx = IX + 12 + (j % 8 + 0.5f) * cw, cy = ky0 + (j / 8) * ch;
+            const float cx = IX + 12 + (j % kc + 0.5f) * cw, cy = ky0 + (j / kc) * ch;
             if (i < (int)ps.size())
-                draw_param(ps[(size_t)i], cx, cy + 26, cw, 44);
+                draw_param(ps[(size_t)i], cx, cy + kdy, cw, ksz);
             else if (rotary && i == (int)ps.size())
                 draw_heard(cx, cy, cw, 34);
             else
-                draw_send(i - (int)ps.size() - (rotary ? 1 : 0), cx, cy + 26, cw, 44);
+                draw_send(i - (int)ps.size() - (rotary ? 1 : 0), cx, cy + kdy, cw, ksz);
         }
     } else {
         rect(a, IX + 12, ky0 - 8, IW - 24, 1, IM_COL32(0x33, 0x36, 0x3a, 255), 0);
@@ -511,31 +522,55 @@ inline void draw_effects(App &a)
             text(a, a.font, 14, heading(a, bx + 12, by + 10, T(b.name), std::string("fx:") + b.id), by + 11, LCD, b.cc);
             const int tv = fx_val(a, std::string(b.id) + "type", b.type);
             const int tcols = IP ? (bi == 2 ? 5 : 4) : bi == 0 ? 4 : bi == 1 ? 2 : 3;     // (the chorus's and delay's names are longer)
-            const int th = choice_grid(a, std::string("st") + b.id, bx + 12, by + 34, BW - 24, tcols, IP ? GH : 26, *b.types, tv);
+            static bool tsel[3] = {false, false, false};    // (the strip's: the types shown, in the knobs' place)
+            static int kview[3] = {0, 0, 0};
+            if (TI) {
+                const std::string tn_ = (tv >= 0 && tv < (int)b.types->size() ? (*b.types)[(size_t)tv] : std::string("\xe2\x80\x94")) + " \xe2\x96\xbe";
+                if (button(a, (std::string("stk") + b.id).c_str(), bx + BW - 12 - 200, by + 4, 200, 36, fit(a, a.bold, 14, tn_, 188), tsel[bi], true, 14))
+                    tsel[bi] = !tsel[bi];
+            }
+            const int th = !TI || tsel[bi] ? choice_grid(a, std::string("st") + b.id, bx + 12, by + (TI ? 46 : 34), BW - 24, tcols, IP ? GH : 26, *b.types, tv) : -1;
             if (th >= 0) {
                 sys_send(a, 1, b.lo, th, std::string(b.id) + "type");
                 F.about_of = b.id;
+                tsel[bi] = false;
             }
+            if (TI && tsel[bi])
+                continue;
             const int trows = ((int)b.types->size() + tcols - 1) / tcols;
-            float ky = by + 34 + trows * (IP ? GR : 30) + 6;
+            float ky = TI ? by + 46 : by + 34 + trows * (IP ? GR : 30) + 6;
             if (bi == 0 && b.type < 0 && PH) {   // (the phone's: beside its heading, one line)
                 const float nx = bx + 12 + text_w(a, a.bold, 14, T(b.name)) + 40 + text_w(a, a.font, 14, b.cc) + 14;
                 text(a, a.font, 14, nx, by + 11, SILK_DIM,
-                     fit(a, a.font, 14, TF("No GS reverb set: the room is the panel's, {0}.", {str(y, "room")}), bx + BW - 12 - nx));
+                     fit(a, a.font, 14, TF("No GS reverb set: the room is the panel's, {0}.", {str(y, "room")}), bx + BW - 12 - (TI ? 208 : 0) - nx));
             } else if (bi == 0 && b.type < 0) {
                 for (const auto &l : wrap(a, a.font, 14, TF("No GS reverb set: the room is the panel's, {0}.", {str(y, "room")}), BW - 24)) {
                     text(a, a.font, 14, bx + 12, ky, SILK_DIM, l);
                     ky += LH;
                 }
             }
-            const int cols = IP && bi == 2 ? 9 : bi == 1 ? (IP ? 6 : 3) : PH ? 3 : 5, rows = ((int)b.knobs.size() + cols - 1) / cols;
+            // (the strip's: a line of as many as read, the rest by its arrows)
+            const int kpp = TI ? std::max(1, (int)((BW - 24) / 100)) : 100000, nk = (int)b.knobs.size(), kviews = TI ? (nk + kpp - 1) / kpp : 1;
+            kview[bi] = std::max(0, std::min(kview[bi], kviews - 1));
+            if (TI && kviews > 1) {
+                const float ax = bx + BW - 12 - 200 - 100;
+                if (button(a, (std::string("skl") + b.id).c_str(), ax, by + 4, 44, 36, "\xe2\x97\x80", false, kview[bi] > 0, 21) && kview[bi] > 0)
+                    kview[bi]--;
+                if (button(a, (std::string("skr") + b.id).c_str(), ax + 48, by + 4, 44, 36, "\xe2\x96\xb6", false, kview[bi] + 1 < kviews, 21) && kview[bi] + 1 < kviews)
+                    kview[bi]++;
+            }
+            const int cols = TI ? std::min(nk, kpp) : IP && bi == 2 ? 9 : bi == 1 ? (IP ? 6 : 3) : PH ? 3 : 5,
+                      rows = TI ? 1 : ((int)b.knobs.size() + cols - 1) / cols;
             const float cw = (BW - 24) / cols, chh = (by + BH - ky) / std::max(1, rows);
-            for (size_t k = 0; k < b.knobs.size(); k++) {
-                const Kn &kn = b.knobs[k];
+            for (size_t k0 = 0; k0 < b.knobs.size(); k0++) {
+                if (TI && (int)k0 / kpp != kview[bi])
+                    continue;
+                const size_t k = TI ? k0 - (size_t)kview[bi] * kpp : k0;
+                const Kn &kn = b.knobs[k0];
                 const std::string kid = std::string(b.id) + std::to_string(kn.lo);
                 const int v = fx_val(a, kid, kn.v);
                 int picked;
-                const int f = list_knob(a, kid, bx + 12 + (k % cols + 0.5f) * cw, ky + (k / cols) * chh + (IP ? 24 : 22), IP ? 44 : 36,
+                const int f = list_knob(a, kid, bx + 12 + (k % cols + 0.5f) * cw, ky + (k / cols) * chh + (TI ? 40 : IP ? 24 : 22), TI ? 52 : IP ? 44 : 36,
                                         irange(kn.a, kn.z), {}, v, kn.name, false, cw - 6, picked);
                 if (f & K_ACTIVE)
                     F.about_of = b.id;
@@ -546,7 +581,7 @@ inline void draw_effects(App &a)
     }
 
     // WHAT IT IS: the insertion type's line, or the system effect touched's (on the iPad, with the type)
-    if (!show_type)
+    if (!show_type || TI)
         return;
     const float ay = Y1 - aboutH, aw = X1 - X0;
     look::tray(a, X0, ay, aw, aboutH, 8);

@@ -384,6 +384,7 @@ static void draw(App &a)
             ImGui::PopStyleVar(2);
             return;
         }
+        a.page_menu = false;
         a.tight_req = false;            // (asked again by the card drawn now, where it has the strip's own layout)
     } else if (a.tab) {                        // THE iPad's: the panel shorter, the tabs 44 points tall, the card below
         draw_display_tab(a);

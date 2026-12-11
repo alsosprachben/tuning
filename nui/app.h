@@ -68,6 +68,7 @@ struct App {
     // that has one asks for it as it draws (tight_req, tight_card) and is given the area at a
     // point a unit: cw units wide, a.H - 112 tall; a card that has none is the phone's, shrunk
     bool tight = false, tight_req = false;
+    bool page_menu = false;             // (the strip's: a card's pages' menu is over its body -- phone_pages; the card draws no body)
     std::string tight_card;
     float cw = 820;
     // (a phone card drawn at the iPad's height, scrolled under the panel: its foot the iPad mini's)
@@ -683,6 +684,29 @@ inline float heading(App &a, float x, float y, const std::string &t, const std::
 // word; the words a size smaller where a language's do not fit before x1. The page tapped, else -1
 inline int phone_pages(App &a, const std::string &id, float TX, const std::vector<std::string> &names, int page, float x1 = 818)
 {
+    if (a.tight) {                      // THE STRIP's: one key, the page's name; its menu of every page over the body
+        static std::string open_id;
+        int hit = -1;
+        if (a.script_page >= 0 && a.script_page < (int)names.size()) {
+            hit = a.script_page;
+            a.script_page = -1;
+        }
+        const std::string nm = (page >= 0 && page < (int)names.size() ? names[(size_t)page] : std::string()) + " \xe2\x96\xbe";
+        const float kx = std::min(TX + 6, card_x1(a) - 190);
+        if (button(a, (id + "k").c_str(), kx, 112, 190, 40, nm, open_id == id, true, text_w(a, a.bold, 21, nm) <= 178 ? 21 : 14))
+            open_id = open_id == id ? std::string() : id;
+        if (open_id == id) {
+            const float X0 = 14, kw = (card_x1(a) - X0 - 3 * 6) / 4;
+            for (size_t i = 0; i < names.size(); i++)
+                if (button(a, (id + std::to_string(i)).c_str(), X0 + (i % 4) * (kw + 6), 158 + (i / 4) * 46, kw, 40, names[i],
+                           (int)i == page, true, text_w(a, a.bold, 21, names[i]) <= kw - 12 ? 21 : 14)) {
+                    hit = (int)i;
+                    open_id.clear();
+                }
+            a.page_menu = open_id == id;
+        }
+        return hit;
+    }
     float size = 21, pad = 28, tot = 0;
     for (int pass = 0; pass < 3; pass++) {
         tot = 0;
