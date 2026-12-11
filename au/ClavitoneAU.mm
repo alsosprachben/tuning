@@ -321,6 +321,20 @@ NSString *ClavitoneAUMemoryLine(void)
         b.push_back("--app-hosted");
         b.push_back("--device=host");
         b.push_back(std::string("--session=") + sess.fileSystemRepresentation);
+        if (const char *more = getenv("CLAV_AU_ARGS")) {     // (a test's: more of nvlive's options, a space between -- --stall=N:MS)
+            std::string w;
+            for (const char *c = more;; c++) {
+                if (*c && *c != ' ') {
+                    w += *c;
+                    continue;
+                }
+                if (!w.empty())
+                    b.push_back(w);
+                w.clear();
+                if (!*c)
+                    break;
+            }
+        }
         std::vector<char *> bv;
         for (auto &s : b)
             bv.push_back(&s[0]);
