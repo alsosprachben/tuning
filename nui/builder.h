@@ -388,7 +388,11 @@ inline void draw_builder(App &a)
 {
     BuilderUi &C = g_bd;
     const bool IP = a.tab, PH = a.ph;
-    const float X0 = PH ? 14 : IP ? 20 : 34, X1 = IP ? (PH ? 818 : 1113) : 1886, Y0 = PH ? 160 : IP ? 266 : 394, Y1 = card_y1(a),
+    if (a.strip) {                      // (the strip's own layout asked for)
+        a.tight_req = true;
+        a.tight_card = a.card;
+    }
+    const float X0 = PH ? 14 : IP ? 20 : 34, X1 = IP ? (PH ? card_x1(a) : 1113) : 1886, Y0 = PH ? 160 : IP ? 266 : 394, Y1 = card_y1(a),
                 HY = PH ? 120 : IP ? 224 : 356;
     const float BH = IP ? 44 : 46, BS = IP ? 21 : 14;
     const float TX = C.naming.empty() ? heading(a, X0, HY, T("ORGAN BUILDER"), "builder") : X0 + 200;   // (a name's page covers it)
@@ -603,6 +607,8 @@ inline void draw_builder(App &a)
             C.edit_for.clear();
         } else if (h == C.page)
             C.detail[C.page] = false;      // (its key again: back to the list)
+        if (a.page_menu)
+            return;
     } else {
         const float pw = IP ? 170 : 220;
         if (a.script_page >= 0 && a.script_page < 4) {     // (a test's "page N", as on the phone)

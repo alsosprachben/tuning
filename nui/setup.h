@@ -74,7 +74,11 @@ inline void draw_setup(App &a)
         page = 2, ppage = 4;
         a.goto_device = false;
     }
-    const float X0 = PH ? 14 : IP ? 20 : 34, X1 = IP ? (PH ? 818 : 1113) : 1886, Y0 = PH ? 160 : IP ? 266 : 394, Y1 = card_y1(a),
+    if (a.strip) {                      // (the strip's own layout asked for)
+        a.tight_req = true;
+        a.tight_card = a.card;
+    }
+    const float X0 = PH ? 14 : IP ? 20 : 34, X1 = IP ? (PH ? card_x1(a) : 1113) : 1886, Y0 = PH ? 160 : IP ? 266 : 394, Y1 = card_y1(a),
                 HY = PH ? 120 : IP ? 224 : 356;
     const float LH = a.lh(14) + (IP ? 3 : 4);
     const float TX = heading(a, X0, HY, T("SETUP"), "setup");
@@ -83,6 +87,8 @@ inline void draw_setup(App &a)
                                   {T("INPUT"), T("MODULE"), T("SOUND"), T("ROOM"), T("DEVICE")}, ppage);
         if (h >= 0)
             ppage = h;
+        if (a.page_menu)
+            return;
     } else if (IP)
         for (int pg = 0; pg < 3; pg++) {
             const std::string id = "supage" + std::to_string(pg);

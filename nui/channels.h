@@ -103,7 +103,11 @@ inline void draw_channels(App &a)
     if (!C.open)
         channels_card(a, true);
     const bool IP = a.tab, PH = a.ph;
-    const float X0 = PH ? 14 : IP ? 20 : 34, X1 = IP ? (PH ? 818 : 1113) : 1886, HY = PH ? 120 : IP ? 224 : 356;
+    if (a.strip) {                      // (the strip's own layout asked for)
+        a.tight_req = true;
+        a.tight_card = a.card;
+    }
+    const float X0 = PH ? 14 : IP ? 20 : 34, X1 = IP ? (PH ? card_x1(a) : 1113) : 1886, HY = PH ? 120 : IP ? 224 : 356;
     const float Y0 = PH ? 150 : IP ? 256 : 394, YB = card_y1(a) - (PH ? 4 : IP ? 12 : 20);
     const float TX = heading(a, X0, HY, T("CHANNELS"), "channels");
     if (!C.ch.is(J::ARR) || C.ch.a.size() < 16) {

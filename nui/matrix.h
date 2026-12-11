@@ -66,7 +66,11 @@ inline void draw_matrix(App &a)
         mx_take(a, call(a, "{\"call\":\"matrix\"}"));
     const bool IP = a.tab, PH = a.ph;   // (the iPad's: its card from y 210 to card_y1 + 6, no notes box: the ? has them;
                                         //  the phone's from 106, two sources a page)
-    const float X0 = PH ? 14 : IP ? 20 : 34, X1 = IP ? (PH ? 818 : 1113) : 1886, Y0 = PH ? 160 : IP ? 262 : 394, HY = PH ? 120 : IP ? 224 : 356;
+    if (a.strip) {                      // (the strip's own layout asked for)
+        a.tight_req = true;
+        a.tight_card = a.card;
+    }
+    const float X0 = PH ? 14 : IP ? 20 : 34, X1 = IP ? (PH ? card_x1(a) : 1113) : 1886, Y0 = PH ? 160 : IP ? 262 : 394, HY = PH ? 120 : IP ? 224 : 356;
     const float TX = heading(a, X0, HY, T("MATRIX"), "matrix");
     if (!M.m.is(J::OBJ) || M.t.size() < 11)
         return;

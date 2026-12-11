@@ -189,7 +189,11 @@ inline void draw_files(App &a)
     //  panel, a MIDI file's play and render; an audio file's player, its bar and its level, fits)
     const bool IP = a.tab, PH = a.ph;
     static int page = 0;
-    const float X0 = PH ? 14 : IP ? 20 : 34, X1 = IP ? (PH ? 818 : 1113) : 1886, Y0 = PH ? 160 : IP ? 266 : 394, Y1 = card_y1(a),
+    if (a.strip) {                      // (the strip's own layout asked for)
+        a.tight_req = true;
+        a.tight_card = a.card;
+    }
+    const float X0 = PH ? 14 : IP ? 20 : 34, X1 = IP ? (PH ? card_x1(a) : 1113) : 1886, Y0 = PH ? 160 : IP ? 266 : 394, Y1 = card_y1(a),
                 HY = PH ? 120 : IP ? 224 : 356;
     const float LH = a.lh(14) + (IP ? 3 : 4), B21 = IP ? 21 : 14, BB = IP ? 44 : 34;
     const float TX = heading(a, X0, HY, T("FILES"), "files");
@@ -197,6 +201,8 @@ inline void draw_files(App &a)
         const int h = phone_pages(a, "flppage", TX, {T("CHOOSE"), T("PLAY")}, page);
         if (h >= 0)
             page = h;
+        if (a.page_menu)
+            return;
     } else if (IP)
         for (int pg = 0; pg < 2; pg++) {
             const std::string id = "flpage" + std::to_string(pg);

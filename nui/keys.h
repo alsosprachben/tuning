@@ -85,7 +85,11 @@ inline void draw_keys_card(App &a)
 {
     KeysUi &K = g_keys;
     const bool IP = a.tab, PH = a.ph;
-    const float X0 = PH ? 14 : IP ? 20 : 34, X1 = IP ? (PH ? 818 : 1113) : 1886, HY = PH ? 120 : IP ? 224 : 356;
+    if (a.strip) {                      // (the strip's own layout asked for)
+        a.tight_req = true;
+        a.tight_card = a.card;
+    }
+    const float X0 = PH ? 14 : IP ? 20 : 34, X1 = IP ? (PH ? card_x1(a) : 1113) : 1886, HY = PH ? 120 : IP ? 224 : 356;
     const float Y1 = card_y1(a);
     if (K.row != a.row) {               // (another part: what this one held is let go)
         keys_release(a);

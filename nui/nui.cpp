@@ -791,7 +791,7 @@ static std::vector<Step> load_script(const char *path)
             st.y1 = st.y;
         } else if (st.op == "fingers")          // (fingers N: N fingers resting -- fine mode at 2)
             s >> st.ms;
-        else if (st.op == "shot" || st.op == "key")   // (key ctrl+q: a key pressed, its modifier held -- through SDL's queue)
+        else if (st.op == "shot" || st.op == "key" || st.op == "card")   // (card NAME: that card shown; key ctrl+q: a key pressed, its modifier held -- through SDL's queue)
             s >> st.arg;
         else if (st.op == "page")             // (page N: the phone card's page N, wherever its key is in this language)
             s >> st.ms;
@@ -1047,6 +1047,9 @@ bool ui_step(Ui &u, bool dirty)
         } else if (st.op == "shot") {
             shot_path = home_path(st.arg);
             shot_in = 3;
+        } else if (st.op == "card") {
+            a.card = st.arg;
+            a.cards_open = false;
         } else if (st.op == "page") {
             a.script_page = st.ms;
         } else if (st.op == "key") {

@@ -86,7 +86,11 @@ inline void draw_seq(App &a)
             drums_take(a, *x);
     }
     const bool IP = a.tab, PH = a.ph;
-    const float X0 = PH ? 14 : IP ? 20 : 34, X1 = IP ? (PH ? 818 : 1113) : 1886, HY = PH ? 120 : IP ? 224 : 356;
+    if (a.strip) {                      // (the strip's own layout asked for)
+        a.tight_req = true;
+        a.tight_card = a.card;
+    }
+    const float X0 = PH ? 14 : IP ? 20 : 34, X1 = IP ? (PH ? card_x1(a) : 1113) : 1886, HY = PH ? 120 : IP ? 224 : 356;
     const float Y0 = PH ? 156 : IP ? 262 : 404, Y1 = card_y1(a) - (PH ? 2 : 0);
     const float TX = heading(a, X0, HY, T("SEQ"), "seq");
     if (!S.s.is(J::OBJ))

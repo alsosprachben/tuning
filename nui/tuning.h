@@ -732,7 +732,11 @@ inline void draw_tuning(App &a)
     // (the iPad's: its card from y 210 to card_y1 + 6, two pages -- the tuners and their shape; the Eastern tuning)
     const bool IP = a.tab, PH = a.ph;   // (the phone's: its card from 106, five pages -- the tuners, the Clavitone variants and their bridge, the shape, the Eastern)
     static int page = 0, tpage = 0;
-    const float X0 = PH ? 14 : IP ? 20 : 34, X1 = IP ? (PH ? 818 : 1113) : 1886, Y0 = PH ? 160 : IP ? 266 : 394, Y1 = card_y1(a),
+    if (a.strip) {                      // (the strip's own layout asked for)
+        a.tight_req = true;
+        a.tight_card = a.card;
+    }
+    const float X0 = PH ? 14 : IP ? 20 : 34, X1 = IP ? (PH ? card_x1(a) : 1113) : 1886, Y0 = PH ? 160 : IP ? 266 : 394, Y1 = card_y1(a),
                 HY = PH ? 120 : IP ? 224 : 356;
     const float LH = a.lh(14) + (IP ? 3 : 4);
     const float TX = heading(a, X0, HY, nui::T("TUNING"), "tuning");   // (nui::T: the card's T is its state)
@@ -740,6 +744,8 @@ inline void draw_tuning(App &a)
         const int h = phone_pages(a, "tnppage", TX, {nui::T("TUNERS"), nui::T("CLAVITONE"), nui::T("BRIDGE THIRD"), nui::T("SHAPE"), nui::T("EASTERN")}, tpage);
         if (h >= 0)
             tpage = h;
+        if (a.page_menu)
+            return;
     } else
         text(a, a.font, 14, TX, HY + 1, OWN, T.scope ? nui::T("this part") : nui::T("every part"));
     if (IP && !PH) {

@@ -107,7 +107,11 @@ inline void draw_scenes(App &a)
     if (!C.s.is(J::OBJ))
         sc_take(call(a, "{\"call\":\"scenes\",\"open\":1}"));
     const bool IP = a.tab, PH = a.ph;   // (the iPad's: its card from y 210 to card_y1 + 6; the phone's its own height)
-    const float X0 = PH ? 14 : IP ? 20 : 34, X1 = IP ? (PH ? 818 : 1113) : 1886, Y0 = PH ? 156 : IP ? 260 : 394, Y1 = card_y1(a),
+    if (a.strip) {                      // (the strip's own layout asked for)
+        a.tight_req = true;
+        a.tight_card = a.card;
+    }
+    const float X0 = PH ? 14 : IP ? 20 : 34, X1 = IP ? (PH ? card_x1(a) : 1113) : 1886, Y0 = PH ? 156 : IP ? 260 : 394, Y1 = card_y1(a),
                 HY = PH ? 120 : IP ? 224 : 356;
     const float LH = a.lh(14) + (IP ? 3 : 4);
     heading(a, X0, HY, T("SCENES"), "scenes");

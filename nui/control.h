@@ -98,13 +98,19 @@ inline void draw_control(App &a)
     //  height, REMOVE an edit of its own); the routes, buttons alone, scrolling under the keys)
     const bool IP = a.tab, PH = a.ph;
     static int page = 0;
-    const float X0 = PH ? 14 : IP ? 20 : 34, X1 = IP ? (PH ? 818 : 1113) : 1886, Y0 = PH ? 160 : IP ? 266 : 394, Y1 = card_y1(a),
+    if (a.strip) {                      // (the strip's own layout asked for)
+        a.tight_req = true;
+        a.tight_card = a.card;
+    }
+    const float X0 = PH ? 14 : IP ? 20 : 34, X1 = IP ? (PH ? card_x1(a) : 1113) : 1886, Y0 = PH ? 160 : IP ? 266 : 394, Y1 = card_y1(a),
                 HY = PH ? 120 : IP ? 224 : 356;
     const float TX = heading(a, X0, HY, T("CONTROL"), "control");
     if (PH) {
         const int h = phone_pages(a, "ctppage", TX, {T("CONTROLS"), T("ROUTES"), T("METRONOME")}, page);
         if (h >= 0)
             page = h;
+        if (a.page_menu)
+            return;
     } else if (IP)
         for (int pg = 0; pg < 3; pg++) {
             static const char *PG[3] = {N_("CONTROLS"), N_("ROUTES"), N_("METRONOME")};
