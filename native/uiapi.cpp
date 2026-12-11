@@ -1794,6 +1794,7 @@ static J files_state()
 }
 
 struct nv_ui_watch {
+    long tr_sent = 0;                           // (the engine's timing resets as last told: one more is told at once)
     int row = 0, layer = 0;
     std::string parts_sent, synth_sent, build_sent, stops_sent, piano_sent;
     int unit_ch = -1;                   // (a unit's viewer: the channel whose parts are all it sees; -1 every part)
@@ -3096,7 +3097,10 @@ extern "C" char *nv_ui_poll(nv_host *h, nv_ui_watch *w)
         loud = loud || db > -60.0;
         bars.a.push_back(num(std::round(db * 10.0) / 10.0));
     }
-    if (loud || !w->quiet) {
+    // (a timing reset is said though nothing sounds: after a stall nothing may)
+    const long tr_now = h->time_resets.load(std::memory_order_relaxed);
+    if (loud || !w->quiet || tr_now != w->tr_sent) {
+        w->tr_sent = tr_now;
         J m = sess::obj();
         m.o["peak"] = sess::arr();
         for (int c = 0; c < 2; c++)
