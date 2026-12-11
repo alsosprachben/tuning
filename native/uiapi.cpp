@@ -1699,6 +1699,37 @@ J stops_of(nv_host *h, int row, bool all = false)
                 line = sess::arr();
             }
         }
+        // A BUILT-IN CONSOLE's ROWS BY NAME: the keyboard a row's first stop is played from, a row
+        // of couplers "" with "couplers": true -- where the card shows a row at a time, its page's name
+        if (const OrganSpec *og2 = h->organ_of(prog & 127, var); og2 && og2->console && og2->n_kbd > 1 && og2->n_div > 1) {
+            h->lib_load();
+            std::vector<std::string> kn;
+            {
+                std::lock_guard<std::mutex> lk(h->lib_mu);
+                if (auto it = h->lib_kbd_names.find((prog & 127) * 1000 + var); it != h->lib_kbd_names.end())
+                    kn = it->second;
+            }
+            if ((int)kn.size() == og2->n_kbd) {
+                J rn = sess::arr();
+                for (const J &ln : rows.a) {
+                    std::string nm;
+                    const int r0 = !ln.a.empty() && !ln.a[0].a.empty() ? (int)ln.a[0].a[0].d() : -1;
+                    bool cpl = false;
+                    for (int c = 0; c < og2->n_kcpl; c++)
+                        cpl |= og2->kcpl_rank[c] == r0;
+                    if (cpl)
+                        nm = "*";               // (the card's own word: COUPLERS)
+                    else if (r0 >= 0 && r0 < og2->n_rank)
+                        for (int k = 0; k < og2->n_kbd; k++)
+                            if ((og2->kbd_divs[k] >> og2->rank_div[r0]) & 1) {
+                                nm = kn[(size_t)k];
+                                break;
+                            }
+                    rn.a.push_back(sess::str(nm));
+                }
+                o.o["row_names"] = rn;
+            }
+        }
         std::vector<char> d((size_t)nr, 0);
         const int got = nv_host_part_drawn(h, row, d.data(), nr);
         for (int i = 0; i < nr; i++)

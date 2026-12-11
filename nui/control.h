@@ -198,8 +198,7 @@ inline void draw_control(App &a)
             const int i = (int)num(&c, "i"), key = (int)num(&c, "key"), chn = (int)num(&c, "channel", -1);
             const CtKind k = ct_kind(key);
             std::string label = k.label;
-            for (char &ch : label)
-                ch = (char)toupper((unsigned char)ch);
+            nui::up8(label);
             rect(a, x, cy0, cw - 8, ch_, IM_COL32(0x26, 0x2a, 0x2e, 255), 8);
             const float bx = x + (cw - 8) / 2, bottom = cy0 + ch_;
             const std::string id = "ct" + std::to_string(i);
@@ -265,8 +264,7 @@ inline void draw_control(App &a)
         const int i = (int)num(&c, "i"), key = (int)num(&c, "key"), chn = (int)num(&c, "channel", -1);
         const CtKind k = ct_kind(key);
         std::string label = k.label;
-        for (char &ch : label)
-            ch = (char)toupper((unsigned char)ch);
+        nui::up8(label);
         rect(a, x, cy0, cw - 8, ch_, IM_COL32(0x26, 0x2a, 0x2e, 255), 8);
         const float bx = x + (cw - 8) / 2, bottom = cy0 + ch_;
         const std::string id = "ct" + std::to_string(i);
@@ -405,8 +403,7 @@ inline void draw_control(App &a)
         for (const CtKind &k : C.kinds)
             if (k.key >= 0 || k.key == -3) {
                 std::string up = k.label;       // (in capitals, as the FROM row's)
-                for (char &c : up)
-                    c = (char)toupper((unsigned char)c);
+                nui::up8(up);
                 w.push_back(up);
                 lit.push_back(C.dst == k.key);
                 keys.push_back(k.key);

@@ -25,6 +25,24 @@
 #define NC_(ctx, s) s           // (a text with a context, for the catalogue: TC(ctx, it) where drawn)
 
 namespace nui {
+// CAPITALS, of a word that may be translated or a stop's own name: ASCII, and the accented
+// Latin letters (UTF-8's C3 A0-BE but the division sign: "Quintat\xc3\xb6n" was QUINTAT\xc3\xb6N).
+// The sharp s stays: its capital is two letters, and a width was measured for one
+inline void up8(std::string &s)
+{
+    for (size_t i = 0; i < s.size(); i++) {
+        const unsigned char c = (unsigned char)s[i];
+        if (c < 0x80)
+            s[i] = (char)(c >= 'a' && c <= 'z' ? c - 32 : c);
+        else if (c == 0xc3 && i + 1 < s.size()) {
+            const unsigned char d = (unsigned char)s[i + 1];
+            if (d >= 0xa0 && d <= 0xbe && d != 0xb7)
+                s[i + 1] = (char)(d - 0x20);
+            i++;
+        }
+    }
+}
+
 
 struct I18n {
     std::string code = "en";                                  // (the language drawn)

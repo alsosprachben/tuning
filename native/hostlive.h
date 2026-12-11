@@ -2689,6 +2689,9 @@ struct nv_host {
     std::mutex lib_mu;
     bool lib_read = false;
     olib::Libs lib;
+    // (a built-in console's keyboards by name, as its shipped description has them; by program * 1000 +
+    //  variation: the Stops card's pages are named by them where its area shows a row at a time)
+    std::map<int, std::vector<std::string>> lib_kbd_names;
     std::map<std::string, sess::J> lib_organs;          // ("audsley", "french", "german": as shipped, split)
     olib::Libs mine;                                    // (the player's own: pipes.json, ranks.json, divisions.json)
     void lib_load();

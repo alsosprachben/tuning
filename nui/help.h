@@ -209,8 +209,7 @@ inline void draw_help(App &a)
             continue;
         if (r.head) {
             std::string up = r.title;
-            for (char &c : up)
-                c = (char)toupper((unsigned char)c);
+            nui::up8(up);
             text(a, a.bold, 14, NX + 4, y + 12, SILK_DIM, up);
             continue;
         }
@@ -268,8 +267,7 @@ inline void draw_help(App &a)
             if (t.is(J::STR)) {
                 y += 10;
                 std::string up = t.s;
-                for (char &c : up)
-                    c = (char)toupper((unsigned char)c);
+                nui::up8(up);
                 para(a.bold, 14, 0, TW, SILK_DIM, up, 24);
                 continue;
             }
@@ -326,8 +324,7 @@ inline void draw_help(App &a)
     if (!card.empty()) {
         y += 10;
         std::string up = card;
-        for (char &c : up)
-            c = (char)toupper((unsigned char)c);
+        nui::up8(up);
         ops.push_back({2, a.bold, 14, 0, y, 300, 42, SILK, TF("SHOW THE {0} CARD", {T(up)}), card});
         y += 54;
     }

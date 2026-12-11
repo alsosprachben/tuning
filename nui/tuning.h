@@ -920,8 +920,7 @@ inline void draw_tuning(App &a)
     dl()->PushClipRect(P(a, X0, Y0), P(a, X0 + LW, Y1), true);
     for (const auto &h : heads) {
         std::string up = nui::T(h.first);
-        for (char &c : up)
-            c = (char)toupper((unsigned char)c);
+        nui::up8(up);
         text(a, a.bold, 14, X0, Y0 + h.second - T.scroll + 8, SILK, up);
     }
     for (const Tile &t : tiles) {

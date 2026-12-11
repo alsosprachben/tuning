@@ -174,7 +174,10 @@ inline void draw_stops(App &a)
     const J *rows = T.st.get("rows");
     // (the jamb's rows: the engine's; the strip's cut where a row's tabs would be too narrow to read)
     std::vector<std::vector<std::vector<int>>> vrows;
+    std::vector<std::string> row_names;     // (a console's rows by keyboard, a cut row's parts numbered)
     {
+        const J *rnj = T.st.get("row_names");
+        std::vector<int> vsrc;
         const int tmax = TI ? std::max(3, (int)((X1 - X0 - 22) / 80)) : 100000;
         for (int ri = 0; rows && rows->is(J::ARR) && ri < (int)rows->a.size(); ri++) {
             std::vector<std::vector<int>> cur;
@@ -186,6 +189,7 @@ inline void draw_stops(App &a)
                         if (!grp.empty())
                             cur.push_back(grp);
                         vrows.push_back(cur);
+                        vsrc.push_back(ri);
                         cur.clear();
                         grp.clear();
                         cnt = 0;
@@ -196,8 +200,24 @@ inline void draw_stops(App &a)
                 if (!grp.empty())
                     cur.push_back(grp);
             }
-            if (!cur.empty())
+            if (!cur.empty()) {
                 vrows.push_back(cur);
+                vsrc.push_back(ri);
+            }
+        }
+        for (size_t i = 0; rnj && rnj->is(J::ARR) && i < vsrc.size(); i++) {
+            const int ri = vsrc[i];
+            std::string nm = ri < (int)rnj->a.size() ? rnj->a[(size_t)ri].s : "";
+            int of = 0, at = 0;
+            for (size_t k = 0; k < vsrc.size(); k++) {
+                of += vsrc[k] == ri;
+                at += vsrc[k] == ri && k <= i;
+            }
+            if (nm == "*")
+                nm = nui::T("COUPLERS");
+            if (!nm.empty() && of > 1)
+                nm += " " + std::to_string(at);
+            row_names.push_back(nm);
         }
     }
     const int nrows = (int)vrows.size();
@@ -209,12 +229,17 @@ inline void draw_stops(App &a)
         const bool dp = (has_drive || has_kbd) && pg == nrp;
         return dp ? std::string(has_kbd ? nui::T("KEYBOARDS") : nui::T("DRIVE \xc2\xb7 ROTARY"))
                : nrows <= rpp ? std::string(nui::T("STOPS"))
+               : TI && pg < (int)row_names.size() && !row_names[(size_t)pg].empty()
+                     ? [&] {            // (a console's: the keyboard the row's stops are played from)
+                           std::string u = row_names[(size_t)pg];
+                           nui::up8(u);
+                           return u;
+                       }()
                : TI && pg < nrows && !vrows[(size_t)pg].empty() && !vrows[(size_t)pg][0].empty()
                          && vrows[(size_t)pg][0][0] < (int)labels.size()
                      ? [&] {            // (the strip's: a page by its first stop, as a jamb's row is known)
                            std::string u = labels[(size_t)vrows[(size_t)pg][0][0]];
-                           for (char &c : u)
-                               c = (char)toupper((unsigned char)c);
+                           nui::up8(u);
                            return u + "\xe2\x80\xa6";
                        }()
                : std::min(nrows, pg * rpp + rpp) > pg * rpp + 1

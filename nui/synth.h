@@ -211,8 +211,7 @@ inline void syn_ctl(App &a, size_t i, float ccx, float ccy, float cellw, float c
             if (std::fabs(k.steps[s] - pn) < 1e-6)
                 sel = (int)s;
         std::string label = k.generic;
-        for (char &ch : label)
-            ch = (char)toupper((unsigned char)ch);
+        nui::up8(label);
         if (k.steps.size() == 2 && k.words.size() == 2 && k.words[0] == "off" && k.words[1] == "on") {
             const int f = toggle(a, id.c_str(), ccx, ccy - 10, sel == 1, label, own, cellw - 24);
             if (f & K_RESET)
@@ -249,8 +248,7 @@ inline void syn_ctl(App &a, size_t i, float ccx, float ccy, float cellw, float c
         ky += 12;
     }
     std::string label = k.generic;
-    for (char &ch : label)
-        ch = (char)toupper((unsigned char)ch);
+    nui::up8(label);
     const int f = knob(a, id.c_str(), ccx, ky, size, v01, label, words, k.centred, det, cellw - 24, own);
     if (f & K_CHANGED)
         syn_set(a, k, (int)i, v01);
@@ -338,8 +336,7 @@ inline void syn_phone_page(App &a, int page)
         a.lab_x0 = cx0 + 4;
         a.lab_x1 = cx0 + cw - 4;
         std::string up = T(secs[s].name);
-        for (char &ch : up)
-            ch = (char)toupper((unsigned char)ch);
+        nui::up8(up);
         heading(a, cx0 + 12, top + 10, up, std::string("synth:") + secs[s].name);
         const size_t nl = cells[s].size();
         const float gy = top + 34, lh = (bottom - top - 40) / std::max<size_t>(1, nl);
@@ -403,8 +400,7 @@ inline std::vector<SynPage> syn_tight_pages(App &a, float avail)
             return Y.knobs[x].row != Y.knobs[y].row ? Y.knobs[x].row < Y.knobs[y].row : Y.knobs[x].col < Y.knobs[y].col;
         });
         std::string up = T(sec);
-        for (char &ch : up)
-            ch = (char)toupper((unsigned char)ch);
+        nui::up8(up);
         const std::string s = sec;
         SynPage cur;
         float sum = 0;
@@ -605,8 +601,7 @@ inline void draw_synth(App &a, const std::function<float(float, float, float, fl
             if (sy0 > top)
                 rect(a, cx0 + 10, sy0, cw - 20, 1, IM_COL32(0x33, 0x36, 0x3a, 255), 0);
             std::string up = nui::T(sec.first);
-            for (char &ch : up)
-                ch = (char)toupper((unsigned char)ch);
+            nui::up8(up);
             heading(a, cx0 + 12, sy0 + 10, up, "synth:" + sec.first);
             // its grid: rows and columns from the controls' places
             int nr = 1, nc = 1;

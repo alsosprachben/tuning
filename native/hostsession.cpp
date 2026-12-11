@@ -436,6 +436,10 @@ void nv_host::lib_load()
         sess::J d, o;
         if (!sess::load(ui_file(b.file), d) || !d.is(sess::J::OBJ))
             continue;
+        if (const sess::J *c = d.get("console"); c && c->is(sess::J::OBJ))
+            if (const sess::J *k = c->get("keyboards"); k && k->is(sess::J::ARR))
+                for (const sess::J &x : k->a)
+                    lib_kbd_names[b.fp * 1000 + b.fv].push_back(x.is(sess::J::ARR) && !x.a.empty() && x.a[0].is(sess::J::STR) ? x.a[0].s : "");
         olib::split(d, b.src, lib, o, b.fp, b.fv);
         lib_organs[b.src] = o;
     }

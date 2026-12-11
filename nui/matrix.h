@@ -125,8 +125,7 @@ inline void draw_matrix(App &a)
         if (*DG[j])
             text_c(a, a.font, 14, cx, Y0 + (IP ? 3 : 4), SILK_DIM, T(DG[j]));
         std::string d = T(DN[j]);
-        for (char &c : d)
-            c = (char)toupper((unsigned char)c);
+        nui::up8(d);
         text_c(a, a.bold, 14, cx, Y0 + (IP ? 14 : 20), SILK, d);
         if ((j == 3 || j == 7) && !TI)
             rect(a, X0 + SW + j * cw, Y0 + 4, 1, YB - Y0 - 8, IM_COL32(0x3a, 0x3f, 0x45, 255), 0);

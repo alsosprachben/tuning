@@ -529,8 +529,7 @@ inline bool draw_voice_mix(App &a, const J *ks, float X0, float X1, float top)
         return it == by.end() ? nullptr : it->second;
     };
     auto upper = [](std::string s) {
-        for (char &c : s)
-            c = (char)toupper((unsigned char)c);
+        nui::up8(s);
         return s;
     };
     // (the ranks' stops, for their switches: the STOPS card's state)
