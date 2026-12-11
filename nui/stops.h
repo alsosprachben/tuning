@@ -100,7 +100,7 @@ inline void draw_stops(App &a)
     const int prog = (int)num(&T.st, "program", -1);
     const std::string part_name = str(&T.st, "part");
     if (!PH || prog < 0)                // (the phone's display names the part; its row the pages')
-        text(a, a.font, 14, TX, HY + 1, OWN, TF("part {0} \xc2\xb7 {1}", {pad2(a.row + 1), part_name}));
+        text(a, a.font, 14, TI ? X0 : TX, HY + 1, OWN, TF("part {0} \xc2\xb7 {1}", {pad2(a.row + 1), part_name}));
 
     // NO ORGAN: the organs, a tap puts one on the part
     if (prog < 0) {
