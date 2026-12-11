@@ -975,7 +975,9 @@ inline void draw_voice(App &a)
     const int n = (int)ks->a.size();
     // (the strip's, App::tight: as many knobs as the width holds a page, the pages' arrows in the head)
     static int vpg = 0;
-    const int per = TI ? std::max(1, (int)((X1 - X0) / 122)) : n, pages = (n + per - 1) / per;
+    // (a brass instrument's sizes: a page of their own, the last)
+    const bool brass_pg = TI && num(&V.st, "brass_family", 0) > 0 && num(&V.st, "brass_family", 0) <= BRASS_FAMILIES;
+    const int per = TI ? std::max(1, (int)((X1 - X0) / 122)) : n, pages = (n + per - 1) / per + (brass_pg ? 1 : 0);
     vpg = TI ? std::max(0, std::min(vpg, pages - 1)) : 0;
     if (TI && pages > 1) {
         if (button(a, "vpgl", X0, 112, 44, 40, "\xe2\x97\x80", false, vpg > 0, 21) && vpg > 0)
@@ -1094,8 +1096,8 @@ inline void draw_voice(App &a)
                 text_c(a, a.font, 14, cx, ay + j * (a.lh(14) + 2), SILK_DIM, ls[j]);
         }
     }
-    if (chips)
-        voice_brass_chips(a, ks, fam, ky + KS / 2 + 14 + 2 * (a.lh(14) + 2) + (PH ? 4 : 10), X0, X1);
+    if (chips && (!TI || vpg == pages - 1))
+        voice_brass_chips(a, ks, fam, TI ? 164 : ky + KS / 2 + 14 + 2 * (a.lh(14) + 2) + (PH ? 4 : 10), X0, X1);
     back_button(any_own);
 }
 
