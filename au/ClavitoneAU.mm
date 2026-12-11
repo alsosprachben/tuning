@@ -19,6 +19,9 @@ AudioComponentDescription ClavitoneAUDescription(void)
 }
 
 #include <atomic>
+#include <mach/mach.h>
+#include <os/proc.h>
+#include <TargetConditionals.h>
 #include <chrono>
 #include <thread>
 
@@ -188,6 +191,22 @@ NSString *g_export_path = nil;
 
 }  // namespace
 
+// THE MEMORY: what this process is charged with (the figure iOS holds against an extension's
+// allowance, which no document gives: read on the device) and what is left of that allowance
+NSString *ClavitoneAUMemoryLine(void)
+{
+    task_vm_info_data_t v;
+    mach_msg_type_number_t n = TASK_VM_INFO_COUNT;
+    const double used = task_info(mach_task_self(), TASK_VM_INFO, (task_info_t)&v, &n) == KERN_SUCCESS
+                            ? v.phys_footprint / 1048576.0 : -1.0;
+#if TARGET_OS_IPHONE
+    const double left = os_proc_available_memory() / 1048576.0;
+    return [NSString stringWithFormat:@"memory: %.0f MB in use, %.0f MB left by iOS\n(the allowance: %.0f MB)", used, left, used + left];
+#else
+    return [NSString stringWithFormat:@"memory: %.0f MB in use", used];
+#endif
+}
+
 @implementation ClavitoneAudioUnit {
     Core _core;
     AUAudioUnitBus *_outputBus;
@@ -214,6 +233,15 @@ NSString *g_export_path = nil;
     NSString *path = g_export_path;
     if (!path)
         path = [[NSBundle bundleForClass:[ClavitoneAudioUnit class]] pathForResource:@"live" ofType:@"nvx"];
+    // (on iOS the extension lies in the app, App.app/PlugIns/X.appex, and reads the app's own
+    //  copy of the sound data: one copy on the device)
+    if (!path) {
+        NSString *app = [[[NSBundle bundleForClass:[ClavitoneAudioUnit class]].bundlePath
+                             stringByDeletingLastPathComponent] stringByDeletingLastPathComponent];
+        NSString *p = [app stringByAppendingPathComponent:@"live.nvx"];
+        if ([[NSFileManager defaultManager] isReadableFileAtPath:p])
+            path = p;
+    }
     if (!path) {
         _engineError = @"no sound data (live.nvx) in the bundle";
         return NO;

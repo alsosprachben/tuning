@@ -212,8 +212,71 @@ static void audio_session()
                                                   }];
 }
 
+// THE AUDIO UNIT CHECKED FROM ITS OWN APP (CLAV_AU_CHECK=1; a simulator's or a device's): the
+// extension loaded as a host loads it -- in a process of its own -- a chord played through an
+// engine rendering by hand, the level that came back and the unit's state said on stderr.
+static int au_check()
+{
+    @autoreleasepool {
+        AudioComponentDescription d = {};
+        d.componentType = kAudioUnitType_MusicDevice;
+        d.componentSubType = 'Clav';
+        d.componentManufacturer = 'Clvt';
+        __block AVAudioUnit *unit = nil;
+        __block NSError *err = nil;
+        dispatch_semaphore_t sem = dispatch_semaphore_create(0);
+        [AVAudioUnit instantiateWithComponentDescription:d options:kAudioComponentInstantiation_LoadOutOfProcess
+                                       completionHandler:^(AVAudioUnit *u, NSError *e) { unit = u; err = e; dispatch_semaphore_signal(sem); }];
+        // (the extension's registry answers on the main queue: turned by hand while we wait, 60 s)
+        const CFAbsoluteTime t0 = CFAbsoluteTimeGetCurrent();
+        while (dispatch_semaphore_wait(sem, DISPATCH_TIME_NOW) && CFAbsoluteTimeGetCurrent() - t0 < 60.0)
+            CFRunLoopRunInMode(kCFRunLoopDefaultMode, 0.05, false);
+        if (!unit) {
+            fprintf(stderr, "au-check: no unit: %s\n", err ? err.localizedDescription.UTF8String : "no answer in 60 s");
+            return 1;
+        }
+        fprintf(stderr, "au-check: the unit opened in %.1f s\n", CFAbsoluteTimeGetCurrent() - t0);
+        AVAudioEngine *eng = [[AVAudioEngine alloc] init];
+        AVAudioFormat *fmt = [[AVAudioFormat alloc] initStandardFormatWithSampleRate:44100.0 channels:2];
+        [eng enableManualRenderingMode:AVAudioEngineManualRenderingModeOffline format:fmt maximumFrameCount:512 error:&err];
+        [eng attachNode:unit];
+        [eng connect:unit to:eng.mainMixerNode format:fmt];
+        if (![eng startAndReturnError:&err]) {
+            fprintf(stderr, "au-check: the engine did not start: %s\n", err.localizedDescription.UTF8String);
+            return 1;
+        }
+        AVAudioPCMBuffer *buf = [[AVAudioPCMBuffer alloc] initWithPCMFormat:eng.manualRenderingFormat frameCapacity:512];
+        AUScheduleMIDIEventBlock midi = unit.AUAudioUnit.scheduleMIDIEventBlock;
+        double peak = 0.0;
+        for (int k = 0; k < (int)(3.0 * 44100 / 512); k++) {
+            if (k == 40) {
+                const uint8_t keys[] = {48, 60, 64, 67};
+                for (int i = 0; i < 4; i++) {
+                    const uint8_t m[3] = {0x90, keys[i], 100};
+                    midi(AUEventSampleTimeImmediate, 0, 3, m);
+                }
+            }
+            buf.frameLength = 512;
+            if ([eng renderOffline:512 toBuffer:buf error:&err] != AVAudioEngineManualRenderingStatusSuccess)
+                continue;
+            const float *x = buf.floatChannelData[0];
+            for (int i = 0; i < 512; i++)
+                peak = fabs(x[i]) > peak ? fabs(x[i]) : peak;
+            usleep((useconds_t)(1e6 * 512 / 44100));
+        }
+        NSDictionary *st = unit.AUAudioUnit.fullState;
+        NSString *sess = st[@"com.clavitone.session"];
+        fprintf(stderr, "au-check: a chord's peak %.1f dB; the state's session %lu characters\n",
+                20.0 * log10(peak + 1e-12), (unsigned long)sess.length);
+        [eng stop];
+        return peak > 1e-3 && sess.length > 0 ? 0 : 1;
+    }
+}
+
 int main(int argc, char *argv[])
 {
+    if (getenv("CLAV_AU_CHECK"))
+        return au_check();
     (void)argc;
     (void)argv;
     // LANDSCAPE ONLY: SDL lets a resizable window turn every way unless told

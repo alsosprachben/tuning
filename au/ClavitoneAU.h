@@ -12,6 +12,9 @@ NS_ASSUME_NONNULL_BEGIN
 // 'aumu' / 'Clav' / 'Clvt'
 FOUNDATION_EXPORT AudioComponentDescription ClavitoneAUDescription(void);
 
+// the memory this process is charged with and, on iOS, what the system still leaves it (a line to show)
+FOUNDATION_EXPORT NSString *ClavitoneAUMemoryLine(void);
+
 @interface ClavitoneAudioUnit : AUAudioUnit
 // the live export (live.nvx) to open: the bundle's own when nil (a test's, set before the first unit is made)
 + (void)setExportPath:(nullable NSString *)path;

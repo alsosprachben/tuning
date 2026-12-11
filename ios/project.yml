@@ -19,6 +19,8 @@ targets:
   Clavitone:
     type: application
     platform: iOS
+    dependencies:
+      - target: ClavitoneAudioUnit     # (the Audio Unit: the app carries it in PlugIns/)
     sources:
       - path: main.mm
       - path: Assets.xcassets       # (the icon: the LEVEL knob, examples/app_icon.py)
@@ -96,3 +98,41 @@ targets:
         UIStatusBarHidden: true
         UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         UISupportedInterfaceOrientations: [UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+  # THE AUDIO UNIT (version 3, an instrument: au/ClavitoneAU.mm). An app extension the app
+  # carries; a host (GarageBand, AUM) runs it in a process of its own, under an allowance of
+  # memory of its own. It links the engine's archive alone (no interface yet) and reads the
+  # app's copy of the sound data (the bundle two folders up): one copy on the device.
+  ClavitoneAudioUnit:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: ../au/ClavitoneAU.mm
+        compilerFlags: "-ffp-contract=off"
+      - path: ../au/Extension.mm
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.clavitone.app.audiounit
+        TARGETED_DEVICE_FAMILY: "1,2"
+        HEADER_SEARCH_PATHS: "$(SRCROOT)/../native"
+        OTHER_LDFLAGS: "$(SRCROOT)/../libnative-ios-$(PLATFORM_NAME).a -framework AudioToolbox -framework AVFoundation -framework CoreAudioKit -framework CoreMIDI -framework Metal -framework UIKit -framework Foundation -lc++ -lz"
+        CODE_SIGN_STYLE: Automatic
+        DEVELOPMENT_TEAM: WB63Q3HT25         # (Ben's Personal Team: free signing, 7 days an install)
+        MARKETING_VERSION: "1.0.4"
+        CURRENT_PROJECT_VERSION: "1"
+    info:
+      path: AudioUnit-Info.plist
+      properties:
+        CFBundleDisplayName: Clavitone
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.AudioUnit-UI
+          NSExtensionPrincipalClass: ClavitoneAUViewController
+          NSExtensionAttributes:
+            AudioComponents:
+              - description: Clavitone
+                manufacturer: Clvt
+                name: "Clavitone: Clavitone"
+                sandboxSafe: true
+                subtype: Clav
+                type: aumu
+                version: 1
+                tags: [Synthesizer]

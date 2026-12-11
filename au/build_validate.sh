@@ -1,4 +1,5 @@
 #!/bin/bash
+export PATH=/opt/homebrew/bin:$PATH
 # build the Audio Unit extension in the worktree given and run Apple's validation on it
 # (auval sees a version-3 unit only inside the desktop session: a one-off launchd job there)
 W="$1"; cd "$W/au" || exit 1
