@@ -70,7 +70,7 @@ INFO_PLIST = """<?xml version="1.0" encoding="UTF-8"?>
   <key>CFBundleVersion</key><string>@BUILD@</string>
   <key>ITSAppUsesNonExemptEncryption</key><false/>
   <key>CFBundleIconFile</key><string>Clavitone</string>
-  <key>LSMinimumSystemVersion</key><string>15.0</string>
+  <key>LSMinimumSystemVersion</key><string>@MINOS@</string>
   <key>LSApplicationCategoryType</key><string>public.app-category.music</string>
   <key>NSHighResolutionCapable</key><true/>
   <key>NSSupportsAutomaticGraphicsSwitching</key><true/>
@@ -142,7 +142,7 @@ def main(argv):
         os.makedirs(d, exist_ok=True)
     shutil.copy2(prog, os.path.join(mac, "Clavitone"))
     with open(os.path.join(C, "Info.plist"), "w") as fh:
-        fh.write(INFO_PLIST.replace("@VERSION@", version).replace("@BUILD@", build))
+        fh.write(INFO_PLIST.replace("@VERSION@", version).replace("@BUILD@", build))     # (@MINOS@: below, from what is bundled)
     if store:
         shutil.copy2(os.path.join(REPO, "ios", "PrivacyInfo.xcprivacy"), os.path.join(res, "PrivacyInfo.xcprivacy"))
     # (ui/: the interface's fonts, its help, the library's words; the default presets)
@@ -224,6 +224,17 @@ def main(argv):
             if not rp.startswith("@"):
                 bad.append("%s searches %s" % (os.path.relpath(p, app), rp))
 
+    # THE OLDEST SYSTEM IT RUNS ON: what its programs and libraries were built for, the newest of
+    # them (Homebrew's libomp is built for the system it was installed on) -- said as it is
+    def minos(q):
+        m = re.findall(r"minos (\d+)\.(\d+)", subprocess.run(["vtool", "-show-build", q], capture_output=True, text=True).stdout)
+        return max((int(a), int(b)) for a, b in m) if m else (0, 0)
+    need = max(minos(q) for q in machos if os.path.isfile(q))
+    pl = os.path.join(C, "Info.plist")
+    txt = open(pl).read().replace("@MINOS@", "%d.%d" % need)
+    open(pl, "w").write(txt)
+    print("   runs on macOS %d.%d and after (the newest build target among what is bundled)" % need)
+
     # SIGNED (ad hoc: the rewrites broke the build's signatures)
     for p in [q for q in glob.glob(os.path.join(fw, "*")) if os.path.isfile(q)] + \
              [os.path.join(mac, h) for h in HELPERS if os.path.exists(os.path.join(mac, h))]:
@@ -268,8 +279,9 @@ def main(argv):
                     "\t<key>com.apple.developer.team-identifier</key>\n\t<string>%s</string>\n</dict>\n</plist>") % (team, team))
                 open(tmp_ent, "w").write(txt)
                 ent_app = tmp_ent
-            sign = ["codesign", "--force", "--timestamp" if ident != "-" else "--timestamp=none", "--options", "runtime",
-                    "--sign", ident]
+            # (no hardened runtime: the store does not ask for it, and under it an ad hoc build's
+            #  libraries -- no team to match -- are refused at load)
+            sign = ["codesign", "--force", "--timestamp" if ident != "-" else "--timestamp=none", "--sign", ident]
             for q in [q for q in glob.glob(os.path.join(fw, "*")) if os.path.isfile(q)]:
                 run(sign + [q])
             for h in HELPERS:
