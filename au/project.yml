@@ -58,7 +58,7 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.clavitone.auhost.extension
         HEADER_SEARCH_PATHS: "$(SRCROOT)/../native $(SRCROOT)/../nui $(SRCROOT)/../third_party/imgui-1.93.0"
-        OTHER_LDFLAGS: "$(SRCROOT)/../libnative-mac.a -framework AudioToolbox -framework AVFoundation -framework CoreAudioKit -framework CoreAudio -framework CoreMIDI -framework Metal -framework MetalKit -framework QuartzCore -framework Foundation -framework AppKit"
+        OTHER_LDFLAGS: "$(SRCROOT)/../libnative-mac.a -framework AudioToolbox -framework AVFoundation -framework CoreAudioKit -framework CoreAudio -framework CoreMIDI -framework Metal -framework MetalKit -framework QuartzCore -framework Foundation -framework AppKit -lz"
         CODE_SIGN_ENTITLEMENTS: Extension.entitlements
         ENABLE_HARDENED_RUNTIME: NO
     postCompileScripts:
