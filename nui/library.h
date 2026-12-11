@@ -341,7 +341,30 @@ inline void draw_library(App &a)
                 Y1 = card_y1(a);
     const bool searching = !L.q.empty();
     float MX;
-    if (T) {                            // (the families a column that scrolls, 44-point rows)
+    // THE STRIP's (App::tight): the family, the program and the standard a key each in the head,
+    // its menu over the tiles; the tiles two across
+    if (a.strip) {
+        a.tight_req = true;
+        a.tight_card = a.card;
+    }
+    const bool TI = a.tight;
+    static int tmenu = 0;               // (1 the families, 2 the programs, 3 the standards)
+    if (!TI || L.typing)
+        tmenu = 0;
+    if (TI) {
+        if (!L.typing) {
+            std::string fl;
+            for (const Fam &f : fams)
+                if (f.id == L.fam)
+                    fl = f.label.substr(f.label.find_first_not_of(' '));
+            if (button(a, "tfam", FX, FY, 150, fh, fit(a, a.bold, 14, fl, 120) + " \xe2\x96\xbe", tmenu == 1, true, 14))
+                tmenu = tmenu == 1 ? 0 : 1;
+            const float sx = FX + 156 + (lib_banks() ? 202 : 0);
+            if (button(a, "tstd", sx, FY, 84, fh, std::string(L.stdf == "all" ? nui::T("ALL") : L.stdf.c_str()) + " \xe2\x96\xbe", tmenu == 3, true, 14))
+                tmenu = tmenu == 3 ? 0 : 3;
+        }
+        MX = FX;
+    } else if (T) {                            // (the families a column that scrolls, 44-point rows)
         static float fam_scroll = 0;
         const int tap = scroll_list(a, "fams", FX, FY, fw + 8, Y1 - FY, (int)fams.size(), fh + 4, fam_scroll, [&](int i, float y) {
             const bool on = !searching && L.fam == fams[(size_t)i].id;
@@ -376,13 +399,16 @@ inline void draw_library(App &a)
         MX = FX + 2 * fw + fg + 24;
     }
     // THE SEARCH and the count
-    const float MW = (PH ? 820 : T ? 1105 : 1886) - MX, SY = PH ? 112 : T ? 216 : 350, SH = PH ? 40 : T ? 44 : 46,
-                SW = PH ? 250 : T ? 330 : 560;
-    look::lcd_window(a, MX, SY, SW, SH, L.typing);
-    look::lcd_text(a, 21, MX + 12, SY + (SH - a.lh(21)) / 2, L.q.empty() ? LCD_DIM : LCD,
-                   L.q.empty() ? std::string(nui::T("Search patches")) : L.q + (L.typing ? "_" : ""), !L.q.empty());
-    look::glass(a, MX, SY, SW, SH);
-    ImGui::SetCursorScreenPos(P(a, MX, SY));
+    // (the strip's: after its keys; while typing the whole line, thin, the keys under it)
+    const float MW = (PH ? card_x1(a) + 2 : T ? 1105 : 1886) - MX, SY = TI && L.typing ? 110 : PH ? 112 : T ? 216 : 350,
+                SH = TI && L.typing ? 28 : PH ? 40 : T ? 44 : 46;
+    const float SX = TI && !L.typing ? MX + 156 + (lib_banks() ? 202 : 0) + 90 : MX;
+    const float SW = TI ? MX + MW - 2 - SX : PH ? 250 : T ? 330 : 560;
+    look::lcd_window(a, SX, SY, SW, SH, L.typing);
+    look::lcd_text(a, 21, SX + 12, SY + (SH - a.lh(21)) / 2, L.q.empty() ? LCD_DIM : LCD,
+                   L.q.empty() ? fit(a, a.lcd ? a.lcd : a.font, 21, nui::T("Search patches"), SW - 20) : L.q + (L.typing ? "_" : ""), !L.q.empty());
+    look::glass(a, SX, SY, SW, SH);
+    ImGui::SetCursorScreenPos(P(a, SX, SY));
     if (ImGui::InvisibleButton("search", ImVec2(SW * a.k, SH * a.k)))
         L.typing = true;
     tap_yields(a);
@@ -444,6 +470,7 @@ inline void draw_library(App &a)
                 if (f.id == L.fam)
                     what = f.id == "fav" ? std::string(nui::T("Favourites")) : f.label;
     }
+    if (!TI) {
     const float IW = MW - SW - 60, wy = SY + (PH ? 14 : 16);
     float ix = MX + SW + 16;
     if (!what.empty()) {
@@ -466,9 +493,10 @@ inline void draw_library(App &a)
         info_ = fit(a, a.font, 14, info, IW);
     text(a, a.font, 14, ix, wy, SILK_DIM, info_);
     heading(a, ix + text_w(a, a.font, 14, info_) + 4, wy, "", "library");   // (the card's ?)
+    }
 
     // THE STANDARDS: a chip each under the search (what a file of it can select)
-    {
+    if (!TI) {
         const float CY = SY + SH + (PH ? 6 : 8), CH = PH ? 34 : 40, cg = 6, cw = (MW - 7 * cg) / 8;
         for (int i = 0; i < 8; i++) {
             const std::string id = std::string("std") + STD_CHIPS[i];
@@ -481,7 +509,7 @@ inline void draw_library(App &a)
     }
     // (the patch's words are on its tile and on the display: the grid takes the card)
     const float KH = PH ? 40 : 56;      // (a row of the on-screen keys, with its gap)
-    const float TY = PH ? 198 : T ? 322 : 462, TB = L.typing ? Y1 - 5 * KH - 24 : Y1;
+    const float TY = TI ? 158 : PH ? 198 : T ? 322 : 462, TB = L.typing ? Y1 - 5 * KH - 24 : Y1;
 
     // A GM FAMILY's PROGRAMS: a column of its eight (those the standard's filter leaves), the one
     // whose banks show lit -- a tap plays the program itself (its bank 0) and shows its banks
@@ -501,7 +529,32 @@ inline void draw_library(App &a)
             }
         const float PW = PH ? 176 : T ? 236 : 344, prh = PH ? 40 : T ? 44 : 56, pg = PH ? 4 : 6;   // (the iPad's eight in its height)
         const int sel = lib_prog();
-        const int ptap = scroll_list(a, "progs", MX, TY, PW, TB - TY, (int)progs.size(), prh + pg, L.prog_scroll, [&](int i, float y) {
+        int ptap = -1;
+        if (TI) {                       // (the program's key; its menu, the family's eight)
+            std::string pl;
+            for (const Patch *q : progs)
+                if (q->program == sel) {
+                    char pn[8];
+                    snprintf(pn, sizeof pn, "%03d ", q->program);
+                    pl = pn + q->name;
+                }
+            if (button(a, "tprog", MX + 156, FY, 196, fh, fit(a, a.bold, 14, pl, 166) + " \xe2\x96\xbe", tmenu == 2, true, 14))
+                tmenu = tmenu == 2 ? 0 : 2;
+            if (tmenu == 2) {
+                const float kw = (MW - 2 - 3 * 6) / 4;
+                for (size_t i = 0; i < progs.size(); i++) {
+                    char pn[8];
+                    snprintf(pn, sizeof pn, "%03d ", progs[i]->program);
+                    const std::string id = "tpg" + std::to_string(i);
+                    if (button(a, id.c_str(), MX + (i % 4) * (kw + 6), TY + (i / 4) * 46, kw, 40, fit(a, a.bold, 14, pn + progs[i]->name, kw - 12),
+                               progs[i]->program == sel, true, 14)) {
+                        ptap = (int)i;
+                        tmenu = 0;
+                    }
+                }
+            }
+        } else
+        ptap = scroll_list(a, "progs", MX, TY, PW, TB - TY, (int)progs.size(), prh + pg, L.prog_scroll, [&](int i, float y) {
             const Patch &p = *progs[(size_t)i];
             const bool on = p.program == sel;
             look::chip(a, MX, y, PW, prh, on);
@@ -525,8 +578,44 @@ inline void draw_library(App &a)
                                           std::to_string(p.pick) + "}"));
             }
         }
-        GX = MX + PW + (PH ? 8 : 14);
-        GW = MW - PW - (PH ? 8 : 14);
+        if (!TI) {
+            GX = MX + PW + (PH ? 8 : 14);
+            GW = MW - PW - (PH ? 8 : 14);
+        }
+    }
+    if (TI) {
+        GW = MW - 14;                   // (the scroll's place beside the tiles)
+        if (tmenu == 1) {               // (the families: every one a key)
+            const float kw = (MW - 2 - 5 * 6) / 6, kh = std::min(40.0f, (Y1 - TY - 3 * 6) / 4);
+            for (size_t i = 0; i < fams.size(); i++) {
+                const std::string id = "tfm" + fams[i].id;
+                const std::string lb = fams[i].label.substr(fams[i].label.find_first_not_of(' '));
+                if (button(a, id.c_str(), MX + (i % 6) * (kw + 6), TY + (i / 6) * (kh + 6), kw, kh, fit(a, a.bold, 14, lb, kw - 10),
+                           !searching && L.fam == fams[i].id, true, 14)) {
+                    L.fam = fams[i].id;
+                    L.prog = -1;
+                    L.q.clear();
+                    L.scroll = 0;
+                    tmenu = 0;
+                }
+            }
+        }
+        if (tmenu == 3) {               // (the standards)
+            const float kw = (MW - 2 - 3 * 6) / 4;
+            for (int i = 0; i < 8; i++) {
+                const std::string id = std::string("tsd") + STD_CHIPS[i];
+                if (button(a, id.c_str(), MX + (i % 4) * (kw + 6), TY + (i / 4) * 46, kw, 40, i ? STD_CHIPS[i] : nui::T("ALL"),
+                           L.stdf == STD_CHIPS[i], true, 21)) {
+                    L.stdf = STD_CHIPS[i];
+                    L.scroll = 0;
+                    tmenu = 0;
+                }
+            }
+        }
+        if (tmenu) {
+            L.down = false;
+            return;
+        }
     }
 
     // THE TILES: a grid that scrolls under a finger
