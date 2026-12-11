@@ -1904,7 +1904,7 @@ extern "C" void nv_ui_watch_free(nv_ui_watch *w) { delete w; }
 extern "C" void nv_ui_free(char *s) { free(s); }
 extern "C" { void (*nv_ui_quit)(void) = nullptr; }
 // (a host's tracks on this engine: the rig's parts were replaced whole -- a preset's)
-extern "C" { void (*nv_ui_rig_keep)(nv_host *, int) = nullptr; void (*nv_ui_rig_changed)(nv_host *, int) = nullptr; }
+extern "C" { int (*nv_ui_units)(void) = nullptr; void (*nv_ui_rig_first)(int) = nullptr; }
 
 static char *out_of(const J &j)
 {
@@ -2765,12 +2765,59 @@ extern "C" char *nv_ui_call(nv_host *h, nv_ui_watch *w, const char *req)
         } else if (call == "preset_save") {
             rc = nv_host_preset_save(h, name.c_str(), msg, sizeof msg);
         } else if (call == "preset_load") {
+            // FROM A TRACK's PANEL (a host's tracks on this engine): the preset's parts are the
+            // tracks' by their channels, those on every channel this track's; a track it has no
+            // part for keeps its own, as they are -- one setup made of both, applied whole
             const int uch = w ? w->unit_ch : -1;
-            if (uch >= 0 && nv_ui_rig_keep)
-                nv_ui_rig_keep(h, uch);
-            rc = nv_host_preset_load(h, name.c_str(), msg, sizeof msg);
-            if (uch >= 0 && nv_ui_rig_changed)  // (also where it failed: what was kept let go)
-                nv_ui_rig_changed(h, rc == 0 ? uch : -1);
+            J all_;
+            const J *pj = uch >= 0 && nv_ui_units && h->presets_read(all_) ? all_.get(name.c_str()) : nullptr;
+            const J *pp = pj && pj->is(J::OBJ) ? pj->get("parts") : nullptr;
+            if (pp && pp->is(J::ARR) && !pp->a.empty()) {
+                J setup = *pj;
+                J &parts = setup.o["parts"];
+                int has = 0;
+                for (J &e : parts.a) {
+                    if (!e.is(J::OBJ))
+                        continue;
+                    const J *c = e.get("channel");
+                    if (!c || !c->is(J::NUM) || c->i() < 0)
+                        e.o["channel"] = sess::integer(uch);
+                    has |= 1 << ((int)e.o["channel"].i() & 15);
+                }
+                const int units = nv_ui_units();
+                for (int p = 0; p < 16; p++) {
+                    if (!(units >> p & 1) || (has >> p & 1))
+                        continue;
+                    const int n = nv_host_unit_state(h, p, nullptr, 0);
+                    std::string t((size_t)std::max(0, n) + 1, '\0');
+                    J u;
+                    if (n > 0)
+                        nv_host_unit_state(h, p, &t[0], n + 1);
+                    t.resize((size_t)std::max(0, n));
+                    const J *up = n > 0 && sess::parse(t, u) ? u.get("parts") : nullptr;
+                    bool any = false;
+                    for (size_t i = 0; up && up->is(J::ARR) && i < up->a.size(); i++) {
+                        J e = up->a[i];
+                        if (!e.is(J::OBJ))
+                            continue;
+                        e.o["channel"] = sess::integer(p);
+                        parts.a.push_back(e);
+                        any = true;
+                    }
+                    if (!any) {                 // (nothing read of it: a piano, as when it came)
+                        J e = sess::obj();
+                        e.o["program"] = sess::integer(0);
+                        e.o["channel"] = sess::integer(p);
+                        parts.a.push_back(e);
+                    }
+                }
+                h->apply_setup(setup, false);
+                if (nv_ui_rig_first)
+                    nv_ui_rig_first((int)parts.a[0].o["channel"].i() & 15);
+                snprintf(msg, sizeof msg, "loading '%s'", name.c_str());
+                rc = 0;
+            } else
+                rc = nv_host_preset_load(h, name.c_str(), msg, sizeof msg);
         } else if (call == "preset_midi") {
             // ITS SETUP MEASURE (live.preset_midi) in the music folder's
             // setups/, where the Files card finds it: NAME.mid, the name's

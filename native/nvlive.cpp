@@ -2118,74 +2118,26 @@ static std::vector<nv_host_partinfo> rows_now(nv_host *h)
     ps.resize((size_t)std::max(0, n));
     return ps;
 }
-// A PRESET LOADED FROM A TRACK's PANEL (nv_ui_rig_keep before it, nv_ui_rig_changed after): its
-// parts are the tracks' by their channels; those on every channel are the track's that loaded
-// it; a track it leaves with no part has its own back as they were (kept here before the load)
-static std::vector<std::pair<int, std::string>> g_kept;
-static void units_rig_keep(nv_host *h, int ch)
+// A PRESET LOADED FROM A TRACK's PANEL (uiapi's preset_load asks): the tracks there are, a bit
+// each; and, after it, the track that now holds the rig's first part (-1: none does)
+static int units_mask(void)
 {
     std::lock_guard<std::mutex> lk(g_units_mu);
-    g_kept.clear();
-    for (int p = 0; p < 16; p++) {
-        if (!g_unit[p] || p == ch)
-            continue;
-        const int n = nv_host_unit_state(h, p, nullptr, 0);
-        if (n <= 0)
-            continue;
-        std::string t((size_t)n + 1, '\0');
-        nv_host_unit_state(h, p, &t[0], n + 1);
-        t.resize((size_t)n);
-        g_kept.push_back({p, t});
-    }
+    int m = 0;
+    for (int p = 0; p < 16; p++)
+        m |= g_unit[p] ? 1 << p : 0;
+    return m;
 }
-static void rig_say(nv_host *h, const char *what)
+static void units_first(int ch)
 {
-    if (!getenv("NV_RIG_DEBUG"))
-        return;
-    std::string t;
-    for (const auto &r : rows_now(h))
-        t += " [row " + std::to_string(r.row) + " ch " + std::to_string(r.channel) + " " + r.name + "]";
-    fprintf(stderr, "nvlive: rig %s:%s\n", what, t.c_str());
-}
-static void units_rig_changed(nv_host *h, int ch)
-{
-    rig_say(h, "after the preset");
     std::lock_guard<std::mutex> lk(g_units_mu);
-    std::vector<std::pair<int, std::string>> kept;
-    kept.swap(g_kept);
-    if (ch < 0 || ch >= 16 || !g_unit[ch])
-        return;                                 // (the load failed: nothing changed)
-    bool has[16] = {};
-    std::vector<nv_host_partinfo> ps = rows_now(h);
-    for (const auto &r : ps) {
-        if (r.channel < 0)
-            nv_host_part_set(h, r.row, ch, r.lo, r.hi, r.transpose, r.level_db, r.muted);
-        has[r.channel < 0 ? ch : std::min(15, r.channel)] = true;
-    }
-    for (int p = 0; p < 16; p++) {
-        if (!g_unit[p] || has[p])
-            continue;
-        for (const auto &k : kept)
-            if (k.first == p)
-                nv_host_unit_apply(h, p, 0, 0, k.second.c_str());
-        ps = rows_now(h);
-        for (const auto &r : ps)
-            has[p] = has[p] || r.channel == p;
-        rig_say(h, "a track's own back");
-        if (!has[p]) {                          // (nothing kept, or it gave no part: a piano, as when it came)
-            nv_host::PartSpec sp;
-            sp.channel = p;
-            h->part_add(sp);
-        }
-    }
-    ps = rows_now(h);
-    g_first = !ps.empty() && ps[0].channel >= 0 && ps[0].channel < 16 && g_unit[ps[0].channel] ? ps[0].channel : -1;
+    g_first = ch >= 0 && ch < 16 && g_unit[ch] ? ch : -1;
 }
 extern "C" int nv_live_hosted_attach(nv_host *h)
 {
     std::lock_guard<std::mutex> lk(g_units_mu);
-    nv_ui_rig_keep = units_rig_keep;
-    nv_ui_rig_changed = units_rig_changed;
+    nv_ui_units = units_mask;
+    nv_ui_rig_first = units_first;
     for (int p = 0; p < 16; p++)
         if (p != 9 && !g_unit[p]) {
             g_unit[p] = true;
