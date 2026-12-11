@@ -322,6 +322,12 @@ static void draw(App &a)
         if (a.strip) {
             // THE STRIP's COLUMN: the cards' menu, the part keys, PANIC, and the display's page
             const float bx = 4, bw = strip_w - 6, bh = 44, st = 49;
+            if (a.strip_disp && !a.cards_open) {    // (the display and its seven fields, where the card was:
+                                                    //  first, its plate under the column's keys)
+                a.org = ImVec2(strip_org.x + strip_w * a.k, strip_org.y + 6.0f * a.k);
+                draw_display_phone(a);
+                a.org = strip_org;
+            }
             const J *p = part(a, a.row);
             const int n = nparts(a);
             if (button(a, "cards", bx, 4, bw, bh, fit(a, a.bold, 14, title, bw - 22) + " \xe2\x96\xbe", a.cards_open, true, 14))
@@ -339,9 +345,7 @@ static void draw(App &a)
                 call(a, "{\"call\":\"panic\"}");
             if (button(a, "strip_disp", bx, 4 + 5 * st, bw, bh, T("PART"), a.strip_disp, true, 21))
                 a.strip_disp = !a.strip_disp;
-            if (a.strip_disp && !a.cards_open) {    // (the display and its seven fields, where the card was)
-                a.org = ImVec2(strip_org.x + strip_w * a.k, strip_org.y + 6.0f * a.k);
-                draw_display_phone(a);
+            if (a.strip_disp && !a.cards_open) {
                 ImGui::End();
                 ImGui::PopStyleColor();
                 ImGui::PopStyleVar(2);
