@@ -336,7 +336,22 @@ NSString *ClavitoneAUMemoryLine(void)
         if (!c->h || (int)frames > c->max_frames)
             return kAudioUnitErr_TooManyFramesToProcess;
         const int n = (int)frames;
-        if (c->busy.exchange(true)) {            // (our idle pull is inside: silence, this once)
+        if (c->busy.exchange(true)) {
+            // (our idle pull is inside, as the host starts again: silence this once -- and the
+            //  buffer's events given to the engine all the same, at its next block: dropped with
+            //  the buffer, a note-on was lost and its note-off kept, a key's release alone)
+            for (const AURenderEvent *e = ev; e; e = e->head.next) {
+                if (e->head.eventType == AURenderEventMIDI || e->head.eventType == AURenderEventMIDISysEx) {
+                    nv_host_midi(c->h, e->MIDI.data, (int)e->MIDI.length);
+                } else if (e->head.eventType == AURenderEventMIDIEventList) {
+                    const MIDIEventList *list = &e->MIDIEventsList.eventList;
+                    const MIDIEventPacket *p = &list->packet[0];
+                    for (UInt32 i = 0; i < list->numPackets; i++) {
+                        c->ump(p->words, (int)p->wordCount);
+                        p = MIDIEventPacketNext(p);
+                    }
+                }
+            }
             for (UInt32 b = 0; b < out->mNumberBuffers; b++)
                 if (out->mBuffers[b].mData)
                     memset(out->mBuffers[b].mData, 0, (size_t)n * sizeof(float));
