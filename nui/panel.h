@@ -400,7 +400,8 @@ inline void draw_display_tab(App &a)
 inline void draw_display_phone(App &a)
 {
     look::plate(a, -400, -100, a.W + 800, 206);         // (under the safe area's edges too)
-    const float X = 6, Y = 4, W = 560, H = 48;
+    // (the strip's: the whole width, its keys in the strip's column; a jog dial under the fields)
+    const float X = 6, Y = 4, W = a.strip ? 820 : 560, H = 48;
     look::well(a, X - 2, Y - 2, W + 4, H + 4, 5.0f, IM_COL32(0x0b, 0x0c, 0x0e, 255));
     lcd_floor(a, X, Y, W, H);
     const J *p = part(a, a.row);
@@ -432,6 +433,7 @@ inline void draw_display_phone(App &a)
     }
     look::glass(a, X, Y, W, H);
     // the part keys
+    if (!a.strip) {
     const int n = nparts(a);
     const float KX = 572, bw = 60, g = 4;
     if (look::key(a, "prev", KX, Y, bw, 44, T("\xe2\x97\x80 PART"), false, a.row > 0, 21, false))
@@ -443,8 +445,9 @@ inline void draw_display_phone(App &a)
         part_set(a, a.row, "muted", muted ? 0 : 1);
     if (look::key(a, "solo", KX + 3 * (bw + g), Y, bw, 44, T("SOLO"), num(p, "solo") == 1, true, 21) && p)
         take_parts(a, call(a, "{\"call\":\"part_solo\",\"row\":" + std::to_string(a.row) + "}"));
+    }
     // the seven fields: dragged, or held for their sheet (no jog dial: no room)
-    const float FX = 162, FY = 56, FW = 526;
+    const float FX = a.strip ? 6 : 162, FY = 56, FW = a.strip ? 820 : 526;
     look::well(a, FX - 2, FY - 2, FW + 4, 48, 5.0f, IM_COL32(0x0b, 0x0c, 0x0e, 255));
     lcd_floor(a, FX, FY, FW, 44);
     const float fw = (FW - 8 - 6 * 4) / 7.0f;
@@ -464,6 +467,18 @@ inline void draw_display_phone(App &a)
     }
     look::glass(a, FX, FY, FW, 44);
     // (PANIC where QUIT was too: an app leaves as the system has it -- Apple's rule)
+    if (a.strip) {                      // THE STRIP's JOG DIAL: the field selected, its name and value beside it
+        const float cx = 416, cy = 200, r = 84;
+        const int steps = dial(a.K, a.jog, "jog", P(a, cx, cy), r * a.k);
+        if (steps && p)
+            field_set(a, a.field, field_get(a, a.field) + steps);
+        look::dial_cap(a, cx, cy, r, a.jog.rot);
+        if (p) {
+            text(a, a.bold, 21, cx + r + 28, cy - 24, LCD, field_label(a, a.field));
+            text(a, a.font, 28, cx + r + 28, cy - 4, LCD, field_text(a.field, field_get(a, a.field)));
+        }
+        return;
+    }
     if (look::key(a, "panic", 694, 56, 132, 44, T("PANIC"), false, true, 21, false))
         call(a, "{\"call\":\"panic\"}");
 }
