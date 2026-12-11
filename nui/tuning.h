@@ -514,6 +514,12 @@ inline void draw_chains(App &a, float X, float Y, float W, float H, const std::s
     want.route = T.croute;
     const int var = playing ? chain_variant_of(want) : -1;
     const float hx = heading(a, X + 12, Y + 10, nui::T("CLAVITONE"), "tn:key");   // i18n-skip (a help key)
+    // (the strip's, App::tight: the variants behind one key naming the one that plays)
+    const bool TI = a.tight && (part & 1);
+    static bool vopen = false;
+    if (!TI)
+        vopen = false;
+    if (!TI)
     text(a, a.font, 14, hx, Y + 11, LCD,
          fit(a, a.font, 14, !playing ? std::string(nui::T("two chains of pure fifths"))
                             : var >= 0 ? std::string(nui::T(chain_variants()[(size_t)var].name))
@@ -533,9 +539,16 @@ inline void draw_chains(App &a, float X, float Y, float W, float H, const std::s
         return std::string(b);
     };
     const double half = 1200.0 * std::log2(81.0 / 80.0) / 2;
+    if (TI) {
+        const std::string nm = !playing ? std::string(nui::T("two chains of pure fifths"))
+                             : var >= 0 ? std::string(nui::T(chain_variants()[(size_t)var].name)) : std::string(nui::T("your own variant"));
+        const float vw = W - (hx - X) - 12;
+        if (button(a, "tncvk", hx, Y + 4, vw, 32, fit(a, a.font, 14, nm, vw - 40) + " \xe2\x96\xbe", vopen, true, 14))
+            vopen = !vopen;
+    }
     if (part & 1) {
         // THE VARIANTS, by name
-        {
+        if (!TI || vopen) {
             std::vector<std::string> w;
             std::vector<bool> lit;
             for (size_t i = 0; i < chain_variants().size(); i++) {
@@ -550,8 +563,11 @@ inline void draw_chains(App &a, float X, float Y, float W, float H, const std::s
                 T.coct = v.oct;
                 T.croute = v.route;
                 ask = true;
+                vopen = false;
             }
         }
+        if (TI && vopen && !ask)
+            return;
         // THE KEYS, and under each its third and fifth: on pure octaves the model's (exact); else the table's
         const float kw = (W - 24) / 12, kh = PH ? 40 : IP ? 44 : 38, ky = y;
         double th[12], fi[12];
