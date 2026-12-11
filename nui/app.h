@@ -241,7 +241,10 @@ inline float px(const App &a, float size)           // (code7's sizes: whole mul
     const float p = size * a.ts * a.k * fb;
     // (down, never up: a size between two -- the iPad's 21 px drawn at half, 10.5 -- takes the
     //  smaller, so it stays inside the box laid out for it rather than spilling over)
-    return std::max(7.0f, 7.0f * std::floor(p / 7.0f + 0.01f)) / fb;
+    // (the strip's: its scale, 0.80 on an iPhone 16 Pro Max in GarageBand, put the smallest text
+    //  just under a step -- 33.7 px drawn as 28, where the phone's own is 42; "difficult", Ben
+    //  2026-12-11. There a size within a fifth of a step of the next takes it: 35, 4% over its box)
+    return std::max(7.0f, 7.0f * std::floor(p / 7.0f + (a.strip ? 0.2f : 0.01f))) / fb;
 }
 inline ImDrawList *dl() { return ImGui::GetWindowDrawList(); }
 inline float App::lh(float size) const { return px(*this, size) / k; }
