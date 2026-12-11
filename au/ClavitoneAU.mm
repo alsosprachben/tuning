@@ -35,6 +35,13 @@ extern "C" nv_host *nv_live_hosted_start(int argc, char **argv);
 extern "C" void nv_live_hosted_take(nv_host *h, float *out, int n, int wait_ms);
 extern "C" int nv_live_hosted_queue(nv_host *h);
 extern "C" void nv_live_hosted_stop(nv_host *h);
+extern "C" nv_host *nv_live_hosted_now();
+extern "C" int nv_live_hosted_attach(nv_host *h);
+extern "C" int nv_live_hosted_detach(nv_host *h, int part);
+extern "C" void nv_live_hosted_take_part(nv_host *h, int part, float *out, int n, int wait_ms, long long when);
+extern "C" int nv_live_hosted_idle(nv_host *h, int part);
+// (units come and go on any thread: the one loop found, begun, joined and left under this)
+static std::mutex g_loop_mu;
 
 namespace {
 
@@ -54,6 +61,10 @@ struct Core {
     // (hosted: the engine's frames taken from the app's loop's queue, interleaved there. A host
     //  rendering faster than the clock -- a bounce -- waits for the loop; one that plays never does)
     bool hosted = false;
+    // ONE ENGINE FOR EVERY UNIT IN THE PROCESS: the first begins the app's loop, the others join
+    // it; each is ONE PART of its sixteen (part: its notes go there, its sound comes from that
+    // part's own output and queue once there are two)
+    int part = 0;
     std::atomic<bool> offline{false};
     std::vector<float> il;
 
@@ -68,7 +79,7 @@ struct Core {
             memset(R, 0, (size_t)n * sizeof(float));
             return;
         }
-        nv_live_hosted_take(h, il.data(), n, offline.load(std::memory_order_relaxed) ? 2000 : 0);
+        nv_live_hosted_take_part(h, part, il.data(), n, offline.load(std::memory_order_relaxed) ? 2000 : 0, -1);
         for (int i = 0; i < n; i++) {
             L[i] = il[2 * i];
             R[i] = il[2 * i + 1];
@@ -102,9 +113,10 @@ struct Core {
             while (!quit) {
                 if (now_ns() - last_pull_ns.load() > IDLE_MS * 1000000LL && !busy.exchange(true)) {
                     if (now_ns() - last_pull_ns.load() > IDLE_MS * 1000000LL) {
-                        if (hosted)             // (the loop's writer kept from waiting at a full queue)
-                            nv_live_hosted_take(h, both.data(), PUMP, 0);
-                        else
+                        if (hosted) {           // (the loop's writer kept from waiting at a full queue)
+                            if (nv_live_hosted_idle(h, part))
+                                nv_live_hosted_take_part(h, part, both.data(), PUMP, 0, -1);
+                        } else
                             nv_host_pull(h, l.data(), r.data(), PUMP);
                     }
                     busy = false;
@@ -214,7 +226,7 @@ struct Core {
     void midi_in(const uint8_t *d, int n)
     {
         if (n >= 1 && n <= 3 && d[0] >= 0x80 && d[0] < 0xF0) {
-            uint8_t m[3] = {(uint8_t)(d[0] & 0xF0), n > 1 ? d[1] : (uint8_t)0, n > 2 ? d[2] : (uint8_t)0};
+            uint8_t m[3] = {(uint8_t)((d[0] & 0xF0) | (hosted ? part : 0)), n > 1 ? d[1] : (uint8_t)0, n > 2 ? d[2] : (uint8_t)0};
             nv_host_midi(h, m, n);
         } else {
             nv_host_midi(h, d, n);
@@ -340,8 +352,19 @@ NSString *ClavitoneAUMemoryLine(void)
         std::vector<char *> bv;
         for (auto &s : b)
             bv.push_back(&s[0]);
-        if (!getenv("CLAV_AU_DIRECT"))          // (a test's: the unit's own pull, as a second unit's)
-            h = nv_live_hosted_start((int)bv.size(), bv.data());
+        if (!getenv("CLAV_AU_DIRECT")) {        // (a test's: the unit's own pull, an engine of its own)
+            std::lock_guard<std::mutex> lk(g_loop_mu);
+            h = nv_live_hosted_now();           // (the loop another unit began: joined)
+            if (!h)
+                h = nv_live_hosted_start((int)bv.size(), bv.data());
+            if (h) {
+                const int p = nv_live_hosted_attach(h);
+                if (p < 0)
+                    h = nullptr;                // (every part taken: an engine of its own, below)
+                else
+                    _core.part = p;
+            }
+        }
         _core.hosted = h != nullptr;
     }
     if (!h) {
@@ -386,9 +409,11 @@ NSString *ClavitoneAUMemoryLine(void)
 {
     _core.stop_pump();
     if (_core.h) {
-        if (_core.hosted)
-            nv_live_hosted_stop(_core.h);
-        else
+        if (_core.hosted) {
+            std::lock_guard<std::mutex> lk(g_loop_mu);
+            if (nv_live_hosted_detach(_core.h, _core.part) == 0)    // (the last unit: the loop ends)
+                nv_live_hosted_stop(_core.h);
+        } else
             nv_host_free(_core.h);
         _core.h = nullptr;
     }

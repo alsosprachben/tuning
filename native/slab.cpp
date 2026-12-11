@@ -14638,7 +14638,7 @@ struct Part {
     int extend(long long pos, int frames, float *L, float *R, bool first, int look = 0, float *Lx = nullptr,
                float *Rx = nullptr)
     {
-        if (!gp.cl || !pipeline || frames <= 0)
+        if (!gp.cl || !pipeline || frames <= 0 || og_n > 0)     // (separate outputs: the processor's blocks -- the replay)
             return 0;
         if (!Lx || !Rx)
             look = 0;

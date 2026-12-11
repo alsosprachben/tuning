@@ -17,6 +17,7 @@
 #ifndef NV_RUBFILL_H
 #define NV_RUBFILL_H
 
+#include <vector>
 #include <cmath>
 
 namespace nv {
@@ -176,6 +177,30 @@ struct RubFill {
         on = false;
         heard(L, R, n);
     }
+
+    // (interleaved stereo, for the separate outputs: the same three through scratch)
+    std::vector<float> il_l, il_r;
+    void il_in(const float *x, int n)
+    {
+        if ((int)il_l.size() < n) {
+            il_l.resize((size_t)n);
+            il_r.resize((size_t)n);
+        }
+        for (int i = 0; i < n; i++) {
+            il_l[(size_t)i] = x[2 * i];
+            il_r[(size_t)i] = x[2 * i + 1];
+        }
+    }
+    void il_out(float *x, int n) const
+    {
+        for (int i = 0; i < n; i++) {
+            x[2 * i] = il_l[(size_t)i];
+            x[2 * i + 1] = il_r[(size_t)i];
+        }
+    }
+    void heard2(const float *x, int n) { il_in(x, n); heard(il_l.data(), il_r.data(), n); }
+    void gen2(float *x, int n) { il_in(x, n); gen(il_l.data(), il_r.data(), n); il_out(x, n); }
+    void resume2(float *x, int n) { il_in(x, n); resume(il_l.data(), il_r.data(), n); il_out(x, n); }
 };
 
 }  // namespace nv

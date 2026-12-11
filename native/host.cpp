@@ -3205,6 +3205,7 @@ void nv_host::render_block(long long n0, float *buf, bool step)
     }
     long long t1 = rt::now_ns();
     nv_part_output(part, n0, (long)TB, L, R, fn[0], fn[1], fn[2], BLK, master_now);
+    og_take();
     if (void *ap = aplay.load(std::memory_order_acquire))     // (the Files card's audio, beside what is played)
         nv_aplay_mix(ap, L, R, (long)TB);
     last_step_ms = (t1 - t0) / 1e6;
@@ -6271,6 +6272,9 @@ int nv_host_pull_step(nv_host *h, float *L, float *R, int frames, int step)
             L[done + i] = src[2 * i];
             R[done + i] = src[2 * i + 1];
         }
+        for (int g = 0; g < h->og_n; g++)       // (SEPARATE OUTPUTS: each group's, the same frames)
+            std::memcpy(h->og_pull.data() + 2 * ((size_t)g * h->og_pull_n + done),
+                        h->og_blk.data() + 2 * ((size_t)g * B + h->pull_pos), sizeof(float) * 2 * k);
         h->pull_pos += k;
         done += k;
     }
@@ -6427,6 +6431,9 @@ void nv_host::rub_loop()
                 std::this_thread::sleep_for(std::chrono::nanoseconds((long long)(rub_stall_ms * 1e6)));
             float *dst = rub_ring.data() + 2 * (made % rub_cap);
             std::memcpy(dst, play_buf.data(), sizeof(float) * 2 * BLK);   // (rub_cap a multiple of BLK)
+            for (int g = 0; g < og_n; g++)      // (SEPARATE OUTPUTS: each group's block beside it)
+                std::memcpy(og_ring.data() + 2 * ((size_t)g * rub_cap + (size_t)(made % rub_cap)),
+                            og_blk.data() + 2 * (size_t)g * BLK, sizeof(float) * 2 * BLK);
             play_n0 += BLK;
             made_here += BLK;
             rub_made.store(made + BLK, std::memory_order_release);
@@ -6571,6 +6578,7 @@ static int nv_host_pull_rubato(nv_host *h, float *L, float *R, int frames)
     }
     const long long made = h->rub_made.load(std::memory_order_acquire);
     auto at = [h](long long k) { return h->rub_ring.data() + 2 * (k % h->rub_cap); };
+    auto gat = [h](int g, long long k) { return h->og_ring.data() + 2 * ((size_t)g * h->rub_cap + (size_t)(k % h->rub_cap)); };
     auto copy = [&](long long from, int n, int to) {
         for (int i = 0; i < n; i++) {
             const float *s = at(from + i);
@@ -6609,6 +6617,22 @@ static int nv_host_pull_rubato(nv_host *h, float *L, float *R, int frames)
             }
         }
         h->rub_fill.heard(L, R, frames);
+        for (int g = 0; g < h->og_n; g++) {     // (SEPARATE OUTPUTS: the same cut, the same crossing)
+            float *o = h->og_pull.data() + 2 * (size_t)g * h->og_pull_n;
+            for (int i = 0; i < frames; i++) {
+                const float *b = gat(g, lg + cut + i);
+                if (i < XF) {
+                    const float *a = gat(g, lg + i);
+                    const float w = 0.5f - 0.5f * std::cos(3.14159265f * (i + 0.5f) / XF);
+                    o[2 * i] = w * b[0] + (1.0f - w) * a[0];
+                    o[2 * i + 1] = w * b[1] + (1.0f - w) * a[1];
+                } else {
+                    o[2 * i] = b[0];
+                    o[2 * i + 1] = b[1];
+                }
+            }
+            h->og_fill[(size_t)g].heard2(o, frames);
+        }
         h->rub_took.store(lg + cut + frames, std::memory_order_release);
         h->rub_phys.store(ph + frames, std::memory_order_release);
         h->rub_returned.fetch_add(cut, std::memory_order_relaxed);
@@ -6649,6 +6673,20 @@ static int nv_host_pull_rubato(nv_host *h, float *L, float *R, int frames)
         have = (int)std::max<long long>(0, std::min<long long>(made - pos, frames));
         copy(pos, have, 0);
         h->rub_fill.resume(L, R, have);         // (heard)
+    }
+    for (int g = 0; g < h->og_n; g++) {         // (SEPARATE OUTPUTS: what the mix took, each group's own)
+        float *o = h->og_pull.data() + 2 * (size_t)g * h->og_pull_n;
+        for (int i = 0; i < have; i++) {
+            const float *s = gat(g, pos + i);
+            o[2 * i] = s[0];
+            o[2 * i + 1] = s[1];
+        }
+        h->og_fill[(size_t)g].resume2(o, have);
+        if (have < frames) {                    // (a hold: its own replay)
+            h->og_fill[(size_t)g].gen2(o + 2 * have, frames - have);
+            if (h->rub_silent)
+                std::fill(o + 2 * have, o + 2 * frames, 0.0f);
+        }
     }
     pos += have;
     h->rub_took.store(pos, std::memory_order_release);
@@ -6704,6 +6742,11 @@ int nv_host_set_rubato(nv_host *h, int on, double wait_fraction)
         h->rub_evn = 0;
         h->rub_fill = nv::RubFill();
         h->rub_fill.set_rate(h->SR);
+        std::fill(h->og_ring.begin(), h->og_ring.end(), 0.0f);      // (the separate outputs' rings, at rest too)
+        for (auto &f : h->og_fill) {
+            f = nv::RubFill();
+            f.set_rate(h->SR);
+        }
         h->rub_stop = false;
         h->rub_on = true;
         h->rub_thread = std::thread([h] { h->rub_loop(); });
@@ -6733,8 +6776,41 @@ void nv_host_set_rubato_piece(nv_host *h, double seconds) { h->rub_piece_s = sec
 
 void nv_host_set_rubato_return(nv_host *h, int on) { h->rub_return = on != 0; }
 
+// SEPARATE OUTPUTS: n groups (0: none), of[256] each part's group or -1. Called where no block
+// is being made -- before the playing starts, or posted -- with the rubato's rings, if any, at rest
+void nv_host::outs_set(int n, const signed char *of)
+{
+    n = std::max(0, std::min(64, n));
+    og_n = 0;
+    og_pull_n = 0;
+    og_blk.assign((size_t)n * 2 * BLK, 0.0f);
+    og_ring.assign((size_t)n * 2 * std::max<long long>(rub_cap, 512 * BLK), 0.0f);
+    og_fill.assign((size_t)n, nv::RubFill());
+    for (auto &f : og_fill)
+        f.set_rate(SR);
+    if (part)
+        nv_part_outs(part, n, of);
+    og_n = n;
+}
+
+void nv_host::og_take()
+{
+    for (int g = 0; g < og_n; g++) {
+        const float *l = nv_part_out(part, g, 0), *r = nv_part_out(part, g, 1);
+        float *o = og_blk.data() + 2 * (size_t)g * BLK;
+        for (long long k = 0; k < BLK; k++) {
+            o[2 * k] = l ? l[k] : 0.0f;
+            o[2 * k + 1] = r ? r[k] : 0.0f;
+        }
+    }
+}
+
 int nv_host_pull(nv_host *h, float *L, float *R, int frames)
 {
+    if (h->og_n > 0 && h->og_pull_n < frames) {         // (a longer pull than any before: its room)
+        h->og_pull_n = frames;
+        h->og_pull.assign((size_t)h->og_n * 2 * frames, 0.0f);
+    }
     if (h->reset_time.exchange(false, std::memory_order_acq_rel))    // (PANIC's: between two pulls)
         h->render_reset();
     if (h->rub_on)

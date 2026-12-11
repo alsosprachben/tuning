@@ -1115,6 +1115,33 @@ int nv_host::run(int argc, char **argv)
                     }
                 }
             }
+#if defined(__APPLE__) || defined(__ANDROID__)
+            // THE TRACKS CHANGED (a unit came or went: nv_live_hosted_attach): the engine's separate
+            // outputs and their queues set here, between two blocks -- the rubato's thread at rest
+            // for it (begun again just below)
+            if (og_req.exchange(false, std::memory_order_acq_rel)) {
+                int gn;
+                signed char of[256];
+                {
+                    std::lock_guard<std::mutex> lk(og_req_mu);
+                    gn = og_req_n;
+                    memcpy(of, og_req_of, sizeof(of));
+                }
+                if (rubbing) {
+                    nv_host_set_rubato(this, 0, rub_wait);
+                    n0 = play_n0;
+                    rubbing = false;
+                }
+                outs_set(gn, of);
+                A.groups(gn);
+                fprintf(stderr, "nvlive: %s\n", gn ? "several tracks: an output and a queue for each" : "one track: the one queue");
+            }
+#define NV_GROUPS (A.hg_n.load(std::memory_order_relaxed) > 0 && og_n > 0)
+#define NV_PUT(mix, n, src, stride) (NV_GROUPS ? A.put_groups(src, stride, n) : A.writei(A.pcm, mix, n))
+#else
+#define NV_GROUPS false
+#define NV_PUT(mix, n, src, stride) A.writei(A.pcm, mix, n)
+#endif
             const bool want = rub_wish.load(std::memory_order_relaxed);
             if (want != rubbing) {
                 if (want) {
@@ -1138,11 +1165,11 @@ int nv_host::run(int argc, char **argv)
                     out[2 * k] = l[k];
                     out[2 * k + 1] = r[k];
                 }
-                long w = A.writei(A.pcm, out.data(), (unsigned long)P);
+                long w = NV_PUT(out.data(), (unsigned long)P, og_pull.data(), (size_t)og_pull_n);
                 if (w < 0) {
                     underruns += w == -32;
                     if (A.recover(A.pcm, (int)w, 1) >= 0)
-                        A.writei(A.pcm, out.data(), (unsigned long)P);
+                        NV_PUT(out.data(), (unsigned long)P, og_pull.data(), (size_t)og_pull_n);
                     std::lock_guard<std::mutex> lk(pmu);
                     snap.underruns = underruns;
                 }
@@ -1151,7 +1178,7 @@ int nv_host::run(int argc, char **argv)
             const long long tb = rt::now_ns();
             render_block(n0, buf.data());
             warm(tb, BLK, n0 + BLK);                    // (a cold phrase's waiting block)
-            long w = A.writei(A.pcm, buf.data(), (unsigned long)BLK);
+            long w = NV_PUT(buf.data(), (unsigned long)BLK, og_blk.data(), (size_t)BLK);
             if (w < 0) {
                 underruns += w == -32;                  // -EPIPE: the device ran dry
                 // RECOVER AS PORTAUDIO DOES: the device prepared again, half
@@ -1161,9 +1188,9 @@ int nv_host::run(int argc, char **argv)
                 if (A.recover(A.pcm, (int)w, 1) >= 0) {
                     long half = std::max<long>(1, (long)((double)lat * 1e-6 * SR / 2.0 / BLK));
                     std::vector<float> zero(2 * BLK, 0.0f);
-                    for (long q = 0; q < half; q++)
+                    for (long q = 0; q < half && !NV_GROUPS; q++)     // (several tracks: no cushion -- each queue is its own)
                         A.writei(A.pcm, zero.data(), (unsigned long)BLK);
-                    A.writei(A.pcm, buf.data(), (unsigned long)BLK);
+                    NV_PUT(buf.data(), (unsigned long)BLK, og_blk.data(), (size_t)BLK);
                 }
                 std::lock_guard<std::mutex> lk(pmu);
                 snap.underruns = underruns;
@@ -2051,6 +2078,91 @@ extern "C" nv_host *nv_live_hosted_start(int argc, char **argv)
     return nullptr;
 }
 
+// SEVERAL UNITS ON THE ONE LOOP. ATTACH: a unit takes a part of the engine's sixteen -- its
+// own number (never 9, the drums' channel), or -1 with none left; with two or more attached
+// the engine gives each its own output and queue (the loop takes the change between two blocks),
+// with one it plays the one queue as before. DETACH gives the part back: how many are left
+// (0: the caller stops the loop).
+static std::mutex g_units_mu;
+static bool g_unit[16];
+static int units_ask(nv_host *h)
+{
+    int n = 0, top = 0;
+    for (int p = 0; p < 16; p++)
+        if (g_unit[p]) {
+            n++;
+            top = p + 1;
+        }
+    std::lock_guard<std::mutex> lk(h->og_req_mu);
+    h->og_req_n = n >= 2 ? top : 0;
+    for (int c = 0; c < 256; c++)
+        h->og_req_of[c] = (signed char)(c < 16 && g_unit[c] ? c : -1);
+    h->og_req.store(true, std::memory_order_release);
+    return n;
+}
+extern "C" int nv_live_hosted_attach(nv_host *h)
+{
+    std::lock_guard<std::mutex> lk(g_units_mu);
+    for (int p = 0; p < 16; p++)
+        if (p != 9 && !g_unit[p]) {
+            g_unit[p] = true;
+            units_ask(h);
+            return p;
+        }
+    return -1;
+}
+extern "C" int nv_live_hosted_detach(nv_host *h, int part)
+{
+    std::lock_guard<std::mutex> lk(g_units_mu);
+    if (part >= 0 && part < 16)
+        g_unit[part] = false;
+    return units_ask(h);
+}
+// (the loop's host while it plays, or NULL: a later unit's way to it)
+extern "C" nv_host *nv_live_hosted_now() { return g_hosted.load(); }
+
+// TAKE FOR A PART: as nv_live_hosted_take, the part's own queue where several are attached
+// (when: the host's sample time of the first frame, in engine frames, or -1)
+extern "C" void nv_live_hosted_take_part(nv_host *h, int part, float *out, int n, int wait_ms, long long when)
+{
+#if defined(__APPLE__)
+    if (h->A.hg_n.load(std::memory_order_acquire) > part && part >= 0) {
+        h->A.hg_offline.store(wait_ms > 0, std::memory_order_relaxed);
+        if (wait_ms > 0) {
+            const auto until = std::chrono::steady_clock::now() + std::chrono::milliseconds(wait_ms);
+            const size_t want = std::min<size_t>((size_t)n, h->A.hg[part].fill.load());
+            h->A.hg_seen[part].store(h->A.hg_now(), std::memory_order_release);
+            while (h->A.hg[part].queued() < want && !h->A.hg_stale[part].load() && !g_stop
+                   && std::chrono::steady_clock::now() < until)
+                std::this_thread::sleep_for(std::chrono::microseconds(300));
+        }
+        h->A.take_group(part, out, n, when);
+        return;
+    }
+#endif
+    (void)part;
+    (void)when;
+    nv_live_hosted_take(h, out, n, wait_ms);
+}
+
+// (a unit whose host has stopped reading keeps the engine turning by reading itself -- only
+// while no OTHER track is being read: one that is, is the loop's clock. 1: this part may)
+extern "C" int nv_live_hosted_idle(nv_host *h, int part)
+{
+#if defined(__APPLE__)
+    const long long now = h->A.hg_now();
+    for (int g = 0; g < h->A.hg_n.load(std::memory_order_acquire); g++) {
+        const long long seen = h->A.hg_seen[g].load(std::memory_order_acquire);
+        if (g != part && seen && now - seen < 150000000LL)
+            return 0;
+    }
+#else
+    (void)h;
+    (void)part;
+#endif
+    return 1;
+}
+
 // TAKE: n frames of the queue, interleaved stereo -- the host's render call, as a device's
 // callback (never waits: silence where the queue is short, counted dry). wait_ms over 0 (a host
 // rendering faster than the clock -- a bounce): waited for, that long at most.
@@ -2091,8 +2203,17 @@ extern "C" void nv_live_hosted_stop(nv_host *h)
         return;
     g_stop = true;
     std::vector<float> sink(2 * 256);
+    {
+        std::lock_guard<std::mutex> lk(g_units_mu);
+        for (bool &u : g_unit)
+            u = false;
+    }
     while (!g_hosted_done.load()) {
         nv_live_hosted_take(h, sink.data(), 256, 0);
+#if defined(__APPLE__)
+        for (int g = 0; g < h->A.hg_n.load(); g++)      // (several tracks: the writer may be waiting at any of them)
+            h->A.take_group(g, sink.data(), 256, -1);
+#endif
         std::this_thread::sleep_for(std::chrono::milliseconds(1));
     }
     g_hosted_thread.join();

@@ -506,6 +506,145 @@ struct Alsa {
     unsigned host_asked_us = 0;
     int host_floor_n = 0;                       // (the most a render had asked when the target was last set)
     size_t host_floor() const { return (size_t)host_floor_n + (size_t)frames; }
+    // SEVERAL TRACKS ON THE ONE ENGINE (the engine's separate outputs, nv_host::outs_set): a
+    // queue for each group (hg, a part's own number), each read by its own unit's render call;
+    // hg_n over 0: these are written (put_groups), not hq. THE LOOP's CLOCK is every track
+    // that is being read: a block is written to all of them once each has room, so they stay
+    // in step, sample for sample. A track the host has stopped reading (hg_seen older than a
+    // few renders) is left out -- never waited on -- and marked stale: what it still held is
+    // let go at its next take. A track that begins is given silence up to where the others
+    // stand, by the host's own sample times where the takes carry them (hg_end).
+    static const int HG = 16;
+    nv::OutRing hg[HG];
+    std::atomic<long long> hg_seen[HG];         // (its last take, ns; 0: none yet)
+    std::atomic<long long> hg_end[HG];          // (the host's sample time its last take ended at, engine frames; -1: not told)
+    std::atomic<bool> hg_stale[HG];
+    char hg_alive[HG] = {};                     // (the writer's: as it last found them)
+    std::atomic<int> hg_n{0};
+    std::atomic<bool> hg_offline{false};        // (a bounce: every track waited for, however long its host takes)
+    std::mutex hg_mu;
+    std::condition_variable hg_cv;
+    static long long hg_now()
+    {
+        return std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
+    }
+    int host_max_n() const
+    {
+        int m = hq.max_n.load(std::memory_order_relaxed);
+        for (int g = 0; g < HG; g++)
+            m = std::max(m, hg[g].max_n.load(std::memory_order_relaxed));
+        return m;
+    }
+    // (the loop's, between two blocks: n groups from here on -- 0: the one queue again)
+    void groups(int n)
+    {
+        n = std::max(0, std::min((int)HG, n));
+        for (int g = 0; g < HG; g++)
+            if (!hg_alive[g] || g >= n) {
+                hg_alive[g] = false;
+                hg_stale[g].store(true, std::memory_order_release);
+            }
+        hg_n.store(n, std::memory_order_release);
+    }
+    // THE UNIT's RENDER CALL for group g: n frames (when: the host's sample time of the first, in
+    // engine frames, or -1)
+    void take_group(int g, float *out, int n, long long when)
+    {
+        hg_seen[g].store(hg_now(), std::memory_order_release);
+        hg_end[g].store(when >= 0 ? when + n : -1, std::memory_order_release);
+        if (hg_stale[g].exchange(false, std::memory_order_acq_rel)) {
+            // (left out a while: what it held is old -- let go, the writer brings it level again)
+            hg[g].rd.store(hg[g].wr.load(std::memory_order_acquire), std::memory_order_release);
+            memset(out, 0, (size_t)n * 2 * sizeof(float));
+            if (n > hg[g].max_n.load(std::memory_order_relaxed))
+                hg[g].max_n.store(n, std::memory_order_relaxed);
+        } else {
+            hg[g].take(out, n);
+        }
+        hg_cv.notify_one();
+    }
+    // THE LOOP's: n frames to every group -- group g's interleaved at src + 2 g stride
+    long put_groups(const float *src, size_t stride, unsigned long n)
+    {
+        const int G = hg_n.load(std::memory_order_relaxed);
+        bool x = false;
+        for (int g = 0; g < G; g++)
+            x = hg[g].xrun.exchange(false, std::memory_order_acq_rel) || x;
+        if (x)
+            return -EPIPE;
+        unsigned long done = 0;
+        while (done < n) {
+            const long long now = hg_now();
+            const bool off = hg_offline.load(std::memory_order_relaxed);
+            size_t room = SIZE_MAX;
+            int live = 0, ref = -1;
+            size_t refq = 0;
+            for (int g = 0; g < G; g++) {               // (a track already in step and still read: the one a new one is levelled to)
+                const long long seen = hg_seen[g].load(std::memory_order_acquire);
+                const long long dead = std::max<long long>(60000000LL, 3000000000LL * hg[g].max_n.load(std::memory_order_relaxed) / hg[g].rate);
+                const bool al = seen && (off || now - seen < dead) && !hg_stale[g].load(std::memory_order_acquire);
+                if (hg_alive[g] && !al)
+                    hg_stale[g].store(true, std::memory_order_release);
+                if (hg_alive[g] && al && (ref < 0 || hg[g].queued() > refq)) {
+                    ref = g;
+                    refq = hg[g].queued();
+                }
+                if (!al)
+                    hg_alive[g] = false;
+                else if (!hg_alive[g])
+                    hg_alive[g] = 2;                    // (begins now: levelled below)
+            }
+            for (int g = 0; g < G; g++) {
+                if ((int)hg_alive[g] == 2) {
+                    // A TRACK BEGINS: silence up to where the others stand -- by the host's sample
+                    // times where both carry them, else by when each was last read (within half a
+                    // render of each other: the same render cycle)
+                    hg_alive[g] = true;
+                    if (ref >= 0) {
+                        long long z = (long long)hg[ref].queued() - (long long)hg[g].queued();
+                        const long long eg = hg_end[g].load(std::memory_order_acquire), er = hg_end[ref].load(std::memory_order_acquire);
+                        const long long per = (long long)hg[ref].max_n.load(std::memory_order_relaxed);
+                        if (eg >= 0 && er >= 0)
+                            z += er - eg;
+                        else if (std::llabs(hg_seen[g].load() - hg_seen[ref].load()) > 500000000LL * per / hg[ref].rate)
+                            z -= per;
+                        z = std::max<long long>(0, std::min<long long>(z, (long long)hg[g].fill.load() - (long long)hg[g].queued()));
+                        size_t w = hg[g].wr.load(std::memory_order_relaxed);
+                        for (long long i = 0; i < z; i++, w++) {
+                            hg[g].ring[(w % hg[g].cap) * 2] = 0.0f;
+                            hg[g].ring[(w % hg[g].cap) * 2 + 1] = 0.0f;
+                        }
+                        hg[g].wr.store(w, std::memory_order_release);
+                    }
+                }
+                if (!hg_alive[g])
+                    continue;
+                live++;
+                const size_t q = hg[g].queued(), f = hg[g].fill.load(std::memory_order_acquire);
+                room = std::min(room, q < f ? f - q : (size_t)0);
+            }
+            if (!live || !room) {
+                std::unique_lock<std::mutex> lk(hg_mu);
+                hg_cv.wait_for(lk, std::chrono::milliseconds(1));
+                continue;
+            }
+            const size_t k = std::min<size_t>(room, n - done);
+            for (int g = 0; g < G; g++) {
+                if (!hg_alive[g])
+                    continue;
+                const float *b = src + 2 * ((size_t)g * stride + done);
+                size_t w = hg[g].wr.load(std::memory_order_relaxed);
+                for (size_t i = 0; i < k; i++, w++) {
+                    const size_t at = (w % hg[g].cap) * 2;
+                    hg[g].ring[at] = b[2 * i];
+                    hg[g].ring[at + 1] = b[2 * i + 1];
+                }
+                hg[g].wr.store(w, std::memory_order_release);
+            }
+            done += k;
+        }
+        return (long)n;
+    }
     bool load() { return true; }
     int open(void **p, const char *name, int, int)
     {
@@ -526,6 +665,13 @@ struct Alsa {
             host_asked_us = latency_us;
             host_floor_n = 0;
             hq.open((size_t)rate, std::max<size_t>((size_t)((double)latency_us * 1e-6 * rate), host_floor()), rate);
+            for (int g = 0; g < HG; g++) {      // (the tracks' queues, all made here: none is made while one is read)
+                hg[g].open((size_t)rate, hq.fill.load(), rate);
+                hg_seen[g] = 0;
+                hg_end[g] = -1;
+                hg_stale[g] = false;
+                hg_alive[g] = false;
+            }
             return 0;
         }
         return au.set_params(rate, latency_us, frames);
@@ -578,7 +724,7 @@ struct Alsa {
 #else
         if (host_dev) {
             host_asked_us = latency_us;
-            host_floor_n = hq.max_n.load(std::memory_order_relaxed);
+            host_floor_n = host_max_n();
             // THE TARGET: a render's worth AND what was asked. A host takes its whole buffer at once
             // (512 frames where a device's callback takes a block or two), so what was asked is what
             // is LEFT after a take -- the time the engine may be late by, and what rubato's wait goes
@@ -586,6 +732,8 @@ struct Alsa {
             // a held block ran the queue dry nearly every time, 148 dry in 153 holds).
             const size_t ask = std::max<size_t>((size_t)((double)latency_us * 1e-6 * hq.rate), (size_t)frames);
             const size_t f = hq.set_fill((size_t)host_floor_n + ask);
+            for (int g = 0; g < HG; g++)
+                hg[g].set_fill(f);
             *eff_us = (unsigned)((double)(f - std::min(f, (size_t)host_floor_n)) * 1e6 / hq.rate);
             return true;
         }
@@ -600,7 +748,7 @@ struct Alsa {
 #ifdef __ANDROID__
         return !null_dev && au.floor_moved();
 #else
-        return host_dev && hq.max_n.load(std::memory_order_relaxed) > host_floor_n;
+        return host_dev && host_max_n() > host_floor_n;
 #endif
     }
     bool set_bursts(int n, int *frames_now)
@@ -637,12 +785,24 @@ struct Alsa {
         if (host_dev) {
             s.rate = hq.rate;
             s.capacity = (int)hq.cap;
-            s.callback_max = hq.max_n.load(std::memory_order_relaxed);
+            s.callback_max = host_max_n();
             s.device_frames = s.callback_max;
             s.fill = (long long)hq.fill.load(std::memory_order_relaxed);
             s.floor = (long long)host_floor();
             s.low = hq.low();
             s.dry = hq.dry.load(std::memory_order_relaxed);
+            if (const int G = hg_n.load(std::memory_order_relaxed)) {      // (several tracks: the worst of them)
+                s.low = -1;
+                s.dry = 0;
+                for (int g = 0; g < G; g++) {
+                    if (!hg_seen[g].load(std::memory_order_relaxed))
+                        continue;
+                    const long long l = hg[g].low();
+                    if (l >= 0 && (s.low < 0 || l < s.low))
+                        s.low = l;
+                    s.dry += hg[g].dry.load(std::memory_order_relaxed);
+                }
+            }
             return true;
         }
         (void)s;
@@ -2391,6 +2551,21 @@ struct nv_host {
     std::atomic<long long> rub_held{0};     // frames held, ever
     nv::RtSem rub_go, rub_done;
     nv::RubFill rub_fill;                   // the held moment's sound (the callback's)
+    // SEPARATE OUTPUTS (a host's tracks on this engine; nv_part_outs): og_n groups. A block's
+    // -- og_blk, group g's at g x 2 BLK, interleaved -- beside the mix's; through the rubato
+    // each in a ring of its own (og_ring), held and returned as the mix is, a replay of its
+    // own for a held moment (og_fill); a pull's frames in og_pull (group g's at g x 2 x
+    // og_pull_n). Set between two blocks (outs_set, posted)
+    int og_n = 0;
+    std::vector<float> og_blk, og_ring, og_pull;
+    int og_pull_n = 0;
+    std::vector<nv::RubFill> og_fill;
+    void outs_set(int n, const signed char *of);
+    std::atomic<bool> og_req{false};        // (asked by a unit that came or went: taken by the loop between two blocks)
+    std::mutex og_req_mu;
+    int og_req_n = 0;
+    signed char og_req_of[256];
+    void og_take();                         // (after a block: the part's groups into og_blk)
     // RETURNING THE TIME: while frames are owed the render thread renders that
     // much further ahead, and the callback cuts them out of what is made -- a
     // crossfade between the two real streams -- once no event falls in the
