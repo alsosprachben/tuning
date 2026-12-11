@@ -260,6 +260,13 @@ static void draw(App &a)
         a.ts = a.tab ? 0.5f : 1.0f;
     }
     a.k = std::min(ds.x / a.W, ds.y / a.H);
+    // THE STRIP: the phone's layout shrunk to such an area's height drew at 0.59 (Ben, 2026-12-11:
+    // "the pixels are too small"). The card alone is 300 of the layout's 400 units, and the
+    // width left over holds the panel's keys: 0.81 there. (A sheet or the help: the whole layout.)
+    a.strip = a.ph && ds.x / std::max(1.0f, ds.y) > 2.5f && !a.sheet.open && a.help.empty();
+    const float strip_w = a.strip ? std::max(84.0f, std::min(220.0f, std::floor(300.0f * ds.x / std::max(1.0f, ds.y)) - 832.0f)) : 0.0f;
+    if (a.strip)
+        a.k = std::min(ds.x / (832.0f + strip_w), ds.y / 300.0f);
     {                                       // (the sizes as this screen has them: each change said -- NUI_DEBUG_SCALE, or iOS's log)
         static float said_w = 0, said_h = 0;
 #if defined(__APPLE__) && TARGET_OS_IPHONE
@@ -277,6 +284,9 @@ static void draw(App &a)
     }
     a.K.k = a.k;
     a.org = ImVec2(std::floor(sx + (ds.x - a.W * a.k) / 2), std::floor(sy + (ds.y - a.H * a.k) / 2));
+    const ImVec2 strip_org(std::floor(sx + (ds.x - (832.0f + strip_w) * a.k) / 2), std::floor(sy + (ds.y - 300.0f * a.k) / 2));
+    if (a.strip)
+        a.org = strip_org;
     ImGui::SetNextWindowPos(ImVec2(0, 0));
     ImGui::SetNextWindowSize(io.DisplaySize);
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0, 0));
@@ -305,14 +315,45 @@ static void draw(App &a)
     const UrBox ub = underrun_notice(a);            // (its key first: what is under it does not take the touch)
     const int nc = (int)(sizeof CARDS / sizeof CARDS[0]);
     if (a.ph) {                         // THE PHONE's: two rows, then the card (or the cards' menu over it)
-        draw_display_phone(a);
-        draw_corner_jog(a);
         std::string title;
         for (int i = 0; i < nc; i++)
             if (a.card == CARDS[i][0])
                 title = T(CARDS[i][1]);
+        if (a.strip) {
+            // THE STRIP's COLUMN: the cards' menu, the part keys, PANIC, and the display's page
+            const float bx = 4, bw = strip_w - 6, bh = 44, st = 49;
+            const J *p = part(a, a.row);
+            const int n = nparts(a);
+            if (button(a, "cards", bx, 4, bw, bh, fit(a, a.bold, 14, title, bw - 22) + " \xe2\x96\xbe", a.cards_open, true, 14))
+                a.cards_open = !a.cards_open;
+            if (look::key(a, "prev", bx, 4 + st, (bw - 4) / 2, bh, "\xe2\x97\x80", false, a.row > 0, 21, false))
+                select(a, a.row - 1);
+            if (look::key(a, "next", bx + (bw + 4) / 2, 4 + st, (bw - 4) / 2, bh, "\xe2\x96\xb6", false, a.row + 1 < n, 21, false))
+                select(a, a.row + 1);
+            const bool muted = pv(a, a.row, "muted") != 0;
+            if (look::key(a, "mute", bx, 4 + 2 * st, bw, bh, T("MUTE"), muted, true, 14) && p)
+                part_set(a, a.row, "muted", muted ? 0 : 1);
+            if (look::key(a, "solo", bx, 4 + 3 * st, bw, bh, T("SOLO"), num(p, "solo") == 1, true, 14) && p)
+                take_parts(a, call(a, "{\"call\":\"part_solo\",\"row\":" + std::to_string(a.row) + "}"));
+            if (look::key(a, "panic", bx, 4 + 4 * st, bw, bh, T("PANIC"), false, true, 14, false))
+                call(a, "{\"call\":\"panic\"}");
+            if (button(a, "strip_disp", bx, 4 + 5 * st, bw, bh, T("PART"), a.strip_disp, true, 14))
+                a.strip_disp = !a.strip_disp;
+            if (a.strip_disp && !a.cards_open) {    // (the display and its seven fields, where the card was)
+                a.org = ImVec2(strip_org.x + strip_w * a.k, strip_org.y + 6.0f * a.k);
+                draw_display_phone(a);
+                ImGui::End();
+                ImGui::PopStyleColor();
+                ImGui::PopStyleVar(2);
+                return;
+            }
+            a.org = ImVec2(strip_org.x + strip_w * a.k, strip_org.y - 100.0f * a.k);   // (the card's top, 106, at 6)
+        } else {
+        draw_display_phone(a);
+        draw_corner_jog(a);
         if (button(a, "cards", 6, 56, 150, 44, title + " \xe2\x96\xbe", a.cards_open, true, 21))
             a.cards_open = !a.cards_open;
+        }
         look::module(a, 6, 106, 820, a.H - 112, 6.0f);
         if (a.cards_open) {             // (every card a key, and the help: one tap away)
             const float gx = 14, gy = 114, cw = (804 - 4 * 8) / 5.0f, ch = 56;

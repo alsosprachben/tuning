@@ -58,6 +58,11 @@ struct App {
     // (the PHONE's: a landscape phone's safe area, 832x419 points on a 16 Pro Max --
     //  tab set too (its sizes, the iPad's), its own panel and cards; the cards' menu open)
     bool ph = false, cards_open = false;
+    // THE STRIP (a phone's card in an area far wider than tall -- an Audio Unit's panel over a
+    // host's keyboard, 736x242 points in GarageBand on an iPhone 16 Pro Max): the card whole, at
+    // its own height, the panel's keys in a column at its left; the display and its fields a
+    // page of their own (strip_disp)
+    bool strip = false, strip_disp = false;
     // (a phone card drawn at the iPad's height, scrolled under the panel: its foot the iPad mini's)
     bool vcard = false;
     // (its scroll's hand-offs this frame: what a list or the pad grid inside it could not take
