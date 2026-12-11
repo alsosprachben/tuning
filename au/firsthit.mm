@@ -15,11 +15,12 @@ int main(int argc, char **argv)
 {
     @autoreleasepool {
         if (argc < 2) return 2;
-        int vel = 80, program = -1;
+        int vel = 80, program = -1, rotate = 0, struck = 0;   // (--rotate: each strike on the next channel)
         double wait = 0.0, rest = 0.0;      // (--rest: seconds the host does not render before each key, pass 1)
         for (int i = 2; i < argc; i++) {
             if (!strncmp(argv[i], "--vel=", 6)) vel = atoi(argv[i] + 6);
             else if (!strncmp(argv[i], "--wait=", 7)) wait = atof(argv[i] + 7);
+            else if (!strcmp(argv[i], "--rotate")) rotate = 1;
             else if (!strncmp(argv[i], "--rest=", 7)) rest = atof(argv[i] + 7);
             else if (!strncmp(argv[i], "--program=", 10)) program = atoi(argv[i] + 10);
         }
@@ -63,7 +64,8 @@ int main(int argc, char **argv)
         for (int pass = 0; pass < 2; pass++) {
             for (int key = LO; key <= HI; key++) {
                 std::vector<float> x;
-                const uint8_t on[3] = {0x90, (uint8_t)key, (uint8_t)vel}, off[3] = {0x80, (uint8_t)key, 0};
+                const uint8_t ch = (uint8_t)(rotate ? struck++ % 16 : 0);
+                const uint8_t on[3] = {(uint8_t)(0x90 | ch), (uint8_t)key, (uint8_t)vel}, off[3] = {(uint8_t)(0x80 | ch), (uint8_t)key, 0};
                 if (pass == 0 && rest > 0) usleep((useconds_t)(1e6 * rest));
                 midi(AUEventSampleTimeImmediate, 0, 3, on);
                 for (int k = 0; k < ON; k++) pull(&x);

@@ -168,6 +168,20 @@ struct Core {
         }
     }
 
+    // ONE INSTRUMENT: a host's track is one sound, whatever channel its notes come on. GarageBand
+    // on iOS gives each new note the next of the 16 channels (a channel a note, for per-note bends);
+    // the engine under us is 16 parts, its tenth the drums -- every sixteenth note was a drum (Ben,
+    // on the iPad, 2026-12-10). So every channel message is played on the first part.
+    void midi_in(const uint8_t *d, int n)
+    {
+        if (n >= 1 && n <= 3 && d[0] >= 0x80 && d[0] < 0xF0) {
+            uint8_t m[3] = {(uint8_t)(d[0] & 0xF0), n > 1 ? d[1] : (uint8_t)0, n > 2 ? d[2] : (uint8_t)0};
+            nv_host_midi(h, m, n);
+        } else {
+            nv_host_midi(h, d, n);
+        }
+    }
+
     // MIDI 1.0 as a Universal MIDI Packet's words (a host that sends event lists): the channel voice
     // messages as bytes; the rest (utility, system, data) passed over, each its own length
     void ump(const UInt32 *w, int n)
@@ -180,7 +194,7 @@ struct Core {
                 const uint8_t st = (uint8_t)((x >> 16) & 0xFF);
                 const uint8_t msg[3] = {st, (uint8_t)((x >> 8) & 0x7F), (uint8_t)(x & 0x7F)};
                 const int hi = st & 0xF0;
-                nv_host_midi(h, msg, hi == 0xC0 || hi == 0xD0 ? 2 : 3);
+                midi_in(msg, hi == 0xC0 || hi == 0xD0 ? 2 : 3);
             }
             i += words[type];
         }
@@ -342,7 +356,7 @@ NSString *ClavitoneAUMemoryLine(void)
             //  the buffer, a note-on was lost and its note-off kept, a key's release alone)
             for (const AURenderEvent *e = ev; e; e = e->head.next) {
                 if (e->head.eventType == AURenderEventMIDI || e->head.eventType == AURenderEventMIDISysEx) {
-                    nv_host_midi(c->h, e->MIDI.data, (int)e->MIDI.length);
+                    c->midi_in(e->MIDI.data, (int)e->MIDI.length);
                 } else if (e->head.eventType == AURenderEventMIDIEventList) {
                     const MIDIEventList *list = &e->MIDIEventsList.eventList;
                     const MIDIEventPacket *p = &list->packet[0];
@@ -384,7 +398,7 @@ NSString *ClavitoneAUMemoryLine(void)
             switch (e->head.eventType) {
             case AURenderEventMIDI:
             case AURenderEventMIDISysEx:
-                nv_host_midi(c->h, e->MIDI.data, (int)e->MIDI.length);
+                c->midi_in(e->MIDI.data, (int)e->MIDI.length);
                 break;
             case AURenderEventMIDIEventList: {
                 const MIDIEventList *list = &e->MIDIEventsList.eventList;
