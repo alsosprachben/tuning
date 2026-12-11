@@ -11,6 +11,17 @@
 #include <string>
 #include <unistd.h>
 #include <vector>
+#include <mach/mach.h>
+
+// THE MEMORY this process is charged with (what iOS counts against an extension), MB
+static double footprint_mb()
+{
+    task_vm_info_data_t v;
+    mach_msg_type_number_t n = TASK_VM_INFO_COUNT;
+    if (task_info(mach_task_self(), TASK_VM_INFO, (task_info_t)&v, &n) != KERN_SUCCESS)
+        return -1;
+    return v.phys_footprint / 1048576.0;
+}
 
 static void wav(const char *path, const std::vector<float> &l, const std::vector<float> &r, int sr)
 {
@@ -45,12 +56,14 @@ int main(int argc, char **argv)
             else if (!strncmp(argv[i], "--program=", 10)) program = atoi(argv[i] + 10);
         }
         [ClavitoneAudioUnit setExportPath:[NSString stringWithUTF8String:argv[1]]];
+        printf("memory: %.0f MB before the unit\n", footprint_mb());
         NSError *err = nil;
         ClavitoneAudioUnit *au = [[ClavitoneAudioUnit alloc] initWithComponentDescription:ClavitoneAUDescription() options:0 error:&err];
         if (!au) {
             fprintf(stderr, "autest: no unit: %s\n", err.localizedDescription.UTF8String);
             return 1;
         }
+        printf("memory: %.0f MB with the unit made\n", footprint_mb());
         AVAudioFormat *fmt = [[AVAudioFormat alloc] initStandardFormatWithSampleRate:rate channels:2];
         if (![au.outputBusses[0] setFormat:fmt error:&err]) {
             fprintf(stderr, "autest: the format refused: %s\n", err.localizedDescription.UTF8String);
@@ -61,6 +74,7 @@ int main(int argc, char **argv)
             fprintf(stderr, "autest: no render resources: %s\n", err.localizedDescription.UTF8String);
             return 1;
         }
+        printf("memory: %.0f MB with render resources\n", footprint_mb());
         AURenderBlock render = au.renderBlock;
         AUScheduleMIDIEventBlock midi = au.scheduleMIDIEventBlock;
         printf("unit: rate %.0f, latency %.2f ms, tail %.1f s\n", rate, au.latency * 1000.0, au.tailTime);
@@ -113,6 +127,7 @@ int main(int argc, char **argv)
             at += n;
             usleep((useconds_t)(1e6 * n / rate));      // (the host's pace: the engine builds its patches beside it)
         }
+        printf("memory: %.0f MB after %.0f s played\n", footprint_mb(), secs);
         wav(argv[2], L, R, (int)rate);
         // the numbers: each half second's level, the first frame over -60 dB, anything not a number
         int bad = 0;
@@ -140,8 +155,16 @@ int main(int argc, char **argv)
             return 1;
         }
         b.fullState = state;
-        usleep(500000);
-        NSString *t2 = [b sessionText];
+        // (the session is applied as its patches are built: asked until it agrees, 10 s at most)
+        NSString *t2 = nil;
+        int waited = 0;
+        for (; waited < 100; waited++) {
+            usleep(100000);
+            t2 = [b sessionText];
+            if ([t1 isEqualToString:t2]) break;
+        }
+        printf("state: the second unit agreed after %.1f s\n", (waited + 1) * 0.1);
+        printf("memory: %.0f MB with a second unit\n", footprint_mb());
         printf("state: %lu characters; a second unit given it says %s\n", (unsigned long)t1.length,
                [t1 isEqualToString:t2] ? "the same" : "something else");
         if (![t1 isEqualToString:t2]) {

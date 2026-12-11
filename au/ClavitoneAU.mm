@@ -18,6 +18,10 @@ AudioComponentDescription ClavitoneAUDescription(void)
     return d;
 }
 
+#include <atomic>
+#include <chrono>
+#include <thread>
+
 namespace {
 
 // THE ENGINE's RATE TO THE HOST's. The export is rendered at one rate (48 kHz);
@@ -33,6 +37,48 @@ struct Core {
     bool direct = true;
     int have = 0, max_frames = 0;
     std::vector<float> fl, fr, table, out_l, out_r;
+
+    // THE ENGINE KEPT TURNING WHEN THE HOST DOES NOT RENDER. The engine's messages, its program
+    // changes and every question the session asks of it (nv_host_session_text) are answered by
+    // the thread that pulls its audio. A host that has stopped pulling -- its engine paused, a
+    // save as the project closes, a unit made only to be given a state -- would wait on answers
+    // that never come (measured: a state read took seconds and came back unapplied). So a thread
+    // of ours pulls the engine at its own pace into nothing whenever the host has not for IDLE_MS;
+    // `busy` is the one door: the host's render never waits at it (a buffer of silence if our
+    // pull is inside, once, as the host starts again).
+    enum { IDLE_MS = 100, PUMP = 512 };
+    std::atomic<bool> busy{false}, quit{false};
+    std::atomic<long long> last_pull_ns{0};
+    std::thread pump;
+
+    static long long now_ns()
+    {
+        return std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
+    }
+
+    void start_pump()
+    {
+        quit = false;
+        pump = std::thread([this] {
+            std::vector<float> l(PUMP), r(PUMP);
+            const auto period = std::chrono::nanoseconds((long long)(1e9 * PUMP / (double)esr));
+            while (!quit) {
+                if (now_ns() - last_pull_ns.load() > IDLE_MS * 1000000LL && !busy.exchange(true)) {
+                    if (now_ns() - last_pull_ns.load() > IDLE_MS * 1000000LL)
+                        nv_host_pull(h, l.data(), r.data(), PUMP);
+                    busy = false;
+                }
+                std::this_thread::sleep_for(period);
+            }
+        });
+    }
+
+    void stop_pump()
+    {
+        quit = true;
+        if (pump.joinable())
+            pump.join();
+    }
 
     static double bessel0(double x)
     {
@@ -147,6 +193,8 @@ NSString *g_export_path = nil;
     AUAudioUnitBus *_outputBus;
     AUAudioUnitBusArray *_inputBusses, *_outputBusses;
     NSString *_engineError;
+    NSString *_givenState;          // (a state set and not yet the engine's own: see fullState)
+    CFAbsoluteTime _givenAt;
 }
 
 + (void)setExportPath:(NSString *)path
@@ -185,6 +233,7 @@ NSString *g_export_path = nil;
     nv_host_start(h);
     _core.h = h;
     _core.esr = nv_host_rate(h);
+    _core.start_pump();
     return YES;
 }
 
@@ -209,6 +258,7 @@ NSString *g_export_path = nil;
 
 - (void)dealloc
 {
+    _core.stop_pump();
     if (_core.h) {
         nv_host_free(_core.h);
         _core.h = nullptr;
@@ -258,6 +308,13 @@ NSString *g_export_path = nil;
         if (!c->h || (int)frames > c->max_frames)
             return kAudioUnitErr_TooManyFramesToProcess;
         const int n = (int)frames;
+        if (c->busy.exchange(true)) {            // (our idle pull is inside: silence, this once)
+            for (UInt32 b = 0; b < out->mNumberBuffers; b++)
+                if (out->mBuffers[b].mData)
+                    memset(out->mBuffers[b].mData, 0, (size_t)n * sizeof(float));
+            c->last_pull_ns = Core::now_ns();
+            return noErr;
+        }
         float *L = out->mNumberBuffers > 0 ? (float *)out->mBuffers[0].mData : nullptr;
         float *R = out->mNumberBuffers > 1 ? (float *)out->mBuffers[1].mData : nullptr;
         if (!L) {
@@ -303,6 +360,8 @@ NSString *g_export_path = nil;
             c->render(L + done, R + done, n - done);
         for (UInt32 b = 0; b < out->mNumberBuffers; b++)
             out->mBuffers[b].mDataByteSize = (UInt32)(n * sizeof(float));
+        c->last_pull_ns = Core::now_ns();
+        c->busy = false;
         return noErr;
     };
 }
@@ -326,6 +385,17 @@ static NSString *const kSessionKey = @"com.clavitone.session";
 {
     NSMutableDictionary *d = [[super fullState] mutableCopy] ?: [NSMutableDictionary dictionary];
     NSString *t = [self sessionText];
+    // (a state just set is applied as the engine turns -- its program changes are messages, its
+    //  patches are built beside it: a host that reads the state back at once is told what it gave,
+    //  until the engine says the same or 10 s have gone)
+    @synchronized (self) {
+        if (_givenState) {
+            if ((t && [t isEqualToString:_givenState]) || CFAbsoluteTimeGetCurrent() - _givenAt > 10.0)
+                _givenState = nil;
+            else
+                t = _givenState;
+        }
+    }
     if (t)
         d[kSessionKey] = t;
     return d;
@@ -335,8 +405,14 @@ static NSString *const kSessionKey = @"com.clavitone.session";
 {
     [super setFullState:state];
     id t = state[kSessionKey];
-    if (_core.h && [t isKindOfClass:[NSString class]])
-        nv_host_session_apply_text(_core.h, [(NSString *)t UTF8String]);
+    if (_core.h && [t isKindOfClass:[NSString class]]) {
+        if (nv_host_session_apply_text(_core.h, [(NSString *)t UTF8String]) == 0) {
+            @synchronized (self) {
+                _givenState = [(NSString *)t copy];
+                _givenAt = CFAbsoluteTimeGetCurrent();
+            }
+        }
+    }
 }
 
 @end
