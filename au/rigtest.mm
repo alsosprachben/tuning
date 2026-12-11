@@ -113,6 +113,7 @@ int main(int argc, char **argv)
             printf("A plays the file: mode %s\n", f.find("\"mode\":\"mine\"") != std::string::npos ? "MY PARTS" : "NOT my parts");
             file_t0[k] = t;
         };
+        const double wall0 = CFAbsoluteTimeGetCurrent();
         while (at < total) {
             const int n = (int)std::min<long>(512, total - at);
             const double t = at / rate;
@@ -150,7 +151,11 @@ int main(int argc, char **argv)
                 memcpy(&tr.L[(size_t)at], bl.data(), (size_t)n * 4);
             }
             at += n;
-            usleep((useconds_t)(1e6 * n / rate));
+            // (the host's clock: each cycle due at its own time, so a second of sound is a second by the clock --
+            //  the file plays by the clock)
+            const double due = wall0 + at / rate, nowc = CFAbsoluteTimeGetCurrent();
+            if (due > nowc)
+                usleep((useconds_t)(1e6 * (due - nowc)));
         }
         if (argc > 3)                           // (each track's left channel, raw floats: to look at)
             for (int k = 0; k < 3; k++)
@@ -165,7 +170,7 @@ int main(int argc, char **argv)
             for (int k = 0; k < 3; k++) {
                 printf("   track %c:", "ABC"[k]);
                 for (int s2 = 0; s2 < 3; s2++)
-                    printf("  note %d %7.1f", s2 + 1, rms_db(T[k].L, rate, file_t0[f] + 0.4 + s2 * 2.0, file_t0[f] + 1.4 + s2 * 2.0));
+                    printf("  note %d %7.1f", s2 + 1, rms_db(T[k].L, rate, file_t0[f] + 0.5 + s2 * 2.0, file_t0[f] + 1.5 + s2 * 2.0));
                 printf("\n");
             }
         }
