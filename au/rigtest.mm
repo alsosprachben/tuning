@@ -113,7 +113,7 @@ int main(int argc, char **argv)
             printf("A plays the file: mode %s\n", f.find("\"mode\":\"mine\"") != std::string::npos ? "MY PARTS" : "NOT my parts");
             file_t0[k] = t;
         };
-        const double wall0 = CFAbsoluteTimeGetCurrent();
+        double wall0 = CFAbsoluteTimeGetCurrent();
         while (at < total) {
             const int n = (int)std::min<long>(512, total - at);
             const double t = at / rate;
@@ -136,6 +136,15 @@ int main(int argc, char **argv)
                 printf("B recalls a scene that is not there: %s\n", r.substr(0, 50).c_str());
                 play(1, t);
                 step++;
+            }
+            // (RIG_HOLD=AT:SECS, a test's: the host itself stops for SECS at AT -- no track is rendered, as a
+            //  host held up or put aside; its clock goes on)
+            static bool held = false;
+            if (const char *hd = getenv("RIG_HOLD"); hd && !held && t >= atof(hd)) {
+                held = true;
+                const char *c = strchr(hd, ':');
+                usleep((useconds_t)(1e6 * (c ? atof(c + 1) : 3.0)));
+                wall0 += c ? atof(c + 1) : 3.0;
             }
             for (Track &tr : T) {
                 AudioBufferList *abl = (AudioBufferList *)calloc(1, sizeof(AudioBufferList) + sizeof(AudioBuffer));
