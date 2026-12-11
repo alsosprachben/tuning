@@ -86,8 +86,21 @@ int main(int argc, char **argv)
             nv_ui_watch_unit(t.w, [t.au enginePart]);
             t.L.assign((size_t)total, 0.0f);
         }
+        nv_ui_watch *whole = nv_ui_watch_new();
         auto show = [&](const char *what) {
             printf("%s\n", what);
+            {                                   // (the rig whole: each part's name and channel)
+                char *r = nv_ui_call((nv_host *)[T[0].au engine], whole, "{\"call\":\"parts\"}");
+                std::string s = r ? r : "", line;
+                nv_ui_free(r);
+                for (size_t i = s.find("\"channel\":"); i != std::string::npos; i = s.find("\"channel\":", i + 1)) {
+                    const size_t nm = s.find("\"name\":\"", i), rw = s.find("\"row\":", i);
+                    line += " [ch " + s.substr(i + 10, s.find_first_of(",}", i) - i - 10) + " " +
+                            (nm == std::string::npos ? "?" : s.substr(nm + 8, s.find('"', nm + 8) - nm - 8)) + " row " +
+                            (rw == std::string::npos ? "?" : s.substr(rw + 6, s.find_first_of(",}", rw) - rw - 6)) + "]";
+                }
+                printf("   the rig:%s\n", line.c_str());
+            }
             for (int k = 0; k < 3; k++)
                 printf("   track %c (channel %d): %s\n", "ABC"[k], [T[k].au enginePart] + 1, names(ask(T[k], "{\"call\":\"parts\"}")).c_str());
         };
