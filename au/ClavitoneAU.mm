@@ -1,5 +1,6 @@
 // ClavitoneAU.mm -- see ClavitoneAU.h
 #import "ClavitoneAU.h"
+#include <mutex>
 #import <AVFoundation/AVFoundation.h>
 #import <CoreMIDI/CoreMIDI.h>
 #include <algorithm>

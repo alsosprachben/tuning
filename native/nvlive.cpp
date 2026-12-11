@@ -2083,6 +2083,7 @@ extern "C" nv_host *nv_live_hosted_start(int argc, char **argv)
 // the engine gives each its own output and queue (the loop takes the change between two blocks),
 // with one it plays the one queue as before. DETACH gives the part back: how many are left
 // (0: the caller stops the loop).
+extern "C" void nv_live_hosted_take(nv_host *h, float *out, int n, int wait_ms);
 static std::mutex g_units_mu;
 static bool g_unit[16];
 static int units_ask(nv_host *h)
