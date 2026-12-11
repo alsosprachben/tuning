@@ -236,7 +236,11 @@ static void draw(App &a)
 #endif
         // (the iPad's on an iPad's shape; a Mac's or a desktop's window keeps the laptop's down
         //  to 1.45 -- a 16:10 screen, a window with its title bar -- its cards as tall as the window)
-#if defined(__APPLE__) && TARGET_OS_IPHONE
+#if defined(NUI_HOSTED)
+        // (hosted -- a panel in another program's window, never a whole screen: the iPad's layout at
+        //  any shape, the laptop's being for 1920 points across)
+        const float narrow = 1.0e6f;
+#elif defined(__APPLE__) && TARGET_OS_IPHONE
         const float narrow = 1.65f;
 #else
         const float narrow = 1.45f;

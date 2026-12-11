@@ -108,7 +108,8 @@
         id<MTLCommandBuffer> cmd = [_queue commandBuffer];
         id<MTLRenderCommandEncoder> enc = [cmd renderCommandEncoderWithDescriptor:rpd];
         ImGui_ImplMetal_NewFrame(rpd);
-        const char *shot = nui::ui_draw(*_ui);     // (a test's script asked for this frame's pixels: NUI_SCRIPT's "shot")
+        const char *shot = nui::ui_draw(*_ui);
+        if (getenv("PANEL_DEBUG")) fprintf(stderr, "frame: mouse %.0f,%.0f down %d want %d size %.0fx%.0f dt %.3f\n", io.MousePos.x, io.MousePos.y, (int)io.MouseDown[0], (int)io.WantCaptureMouse, io.DisplaySize.x, io.DisplaySize.y, io.DeltaTime);     // (a test's script asked for this frame's pixels: NUI_SCRIPT's "shot")
         ImGui_ImplMetal_RenderDrawData(ImGui::GetDrawData(), cmd, enc);
         [enc endEncoding];
         id<MTLBuffer> buf = nil;
