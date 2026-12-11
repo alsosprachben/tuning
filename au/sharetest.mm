@@ -169,6 +169,29 @@ int main(int argc, char **argv)
         for (int k = 0; k < 3; k += 2)          // (what each says of itself: a track's own state)
             if (NSString *t = [T[k].au sessionText])
                 [t writeToFile:[NSString stringWithFormat:@"%s.%c.session.json", argv[2], "ABC"[k]] atomically:YES encoding:NSUTF8StringEncoding error:nil];
+        // THE STATE: A's own, given to C -- C becomes what A is, A stays; then C's read back
+        {
+            NSString *sa = [T[0].au sessionText], *sc0 = [T[2].au sessionText];
+            NSDictionary *st = T[0].au.fullState;
+            T[2].au.fullState = st;
+            NSString *sc1 = nil, *sa1 = nil;
+            for (int w = 0; w < 100; w++) {
+                usleep(100000);
+                sc1 = [T[2].au sessionText];
+                sa1 = [T[0].au sessionText];
+                if (![sc1 isEqualToString:sc0] && w > 10)
+                    break;
+            }
+            auto parts = [](NSString *t) {
+                NSDictionary *d = t ? [NSJSONSerialization JSONObjectWithData:[t dataUsingEncoding:NSUTF8StringEncoding] options:0 error:nil] : nil;
+                NSMutableString *o = [NSMutableString string];
+                for (NSDictionary *p in d[@"parts"])
+                    [o appendFormat:@"[ch %@ program %@] ", p[@"channel"], p[@"program"]];
+                return o;
+            };
+            printf("state: A says %s; C said %s; C given A's state says %s; A then says %s\n", parts(sa).UTF8String, parts(sc0).UTF8String,
+                   parts(sc1).UTF8String, parts(sa1).UTF8String);
+        }
         const char *nm = "ABC";
         for (int k = 0; k < 3; k++) {
             const std::string p = std::string(argv[2]) + "." + nm[k] + ".raw";

@@ -2574,6 +2574,8 @@ struct nv_host {
     int og_pull_n = 0;
     std::vector<nv::RubFill> og_fill;
     void outs_set(int n, const signed char *of);
+    int apply_unit = -1;                    // (apply_setup for a unit's state: its channel, nv_host_unit_apply; -1 the whole rig)
+    bool apply_unit_first = false, apply_unit_globals = false;
     std::atomic<bool> og_req{false};        // (asked by a unit that came or went: taken by the loop between two blocks)
     std::mutex og_req_mu;
     int og_req_n = 0;

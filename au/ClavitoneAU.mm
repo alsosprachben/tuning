@@ -42,6 +42,8 @@ extern "C" int nv_live_hosted_detach(nv_host *h, int part);
 extern "C" void nv_live_hosted_take_part(nv_host *h, int part, float *out, int n, int wait_ms, long long when);
 extern "C" int nv_live_hosted_idle(nv_host *h, int part);
 extern "C" long long nv_live_hosted_when(nv_host *h, int part);
+extern "C" int nv_live_hosted_state(nv_host *h, int part, char *buf, int cap);
+extern "C" int nv_live_hosted_state_apply(nv_host *h, int part, const char *text);
 extern "C" void nv_live_hosted_midi_at(nv_host *h, const uint8_t *msg, int n, long long frame);
 // (units come and go on any thread: the one loop found, begun, joined and left under this)
 static std::mutex g_loop_mu;
@@ -571,11 +573,15 @@ static NSString *const kSessionKey = @"com.clavitone.session";
 {
     if (!_core.h)
         return nil;
-    const int n = nv_host_session_text(_core.h, nullptr, 0);
+    // (hosted: its own part of the shared engine, and a copy of what the tracks share)
+    const int n = _core.hosted ? nv_live_hosted_state(_core.h, _core.part, nullptr, 0) : nv_host_session_text(_core.h, nullptr, 0);
     if (n <= 0)
         return nil;
     std::vector<char> buf((size_t)n + 1);
-    nv_host_session_text(_core.h, buf.data(), n + 1);
+    if (_core.hosted)
+        nv_live_hosted_state(_core.h, _core.part, buf.data(), n + 1);
+    else
+        nv_host_session_text(_core.h, buf.data(), n + 1);
     return [[NSString alloc] initWithBytes:buf.data() length:(NSUInteger)n encoding:NSUTF8StringEncoding];
 }
 
@@ -604,7 +610,8 @@ static NSString *const kSessionKey = @"com.clavitone.session";
     [super setFullState:state];
     id t = state[kSessionKey];
     if (_core.h && [t isKindOfClass:[NSString class]]) {
-        if (nv_host_session_apply_text(_core.h, [(NSString *)t UTF8String]) == 0) {
+        if ((_core.hosted ? nv_live_hosted_state_apply(_core.h, _core.part, [(NSString *)t UTF8String])
+                          : nv_host_session_apply_text(_core.h, [(NSString *)t UTF8String])) == 0) {
             @synchronized (self) {
                 _givenState = [(NSString *)t copy];
                 _givenAt = CFAbsoluteTimeGetCurrent();

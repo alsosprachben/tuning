@@ -1436,12 +1436,14 @@ void nv_host::apply_setup(const sess::J &setup, bool at_start)
         {
             std::lock_guard<std::mutex> lk(parts_mu);
             for (size_t i = 0; i < pats.size(); i++)
-                if (!pats[i].gone && pats[i].pi != 0 && pats[i].pid != 2 && pats[i].pid != 3)
+                if (!pats[i].gone && pats[i].pi != 0 && pats[i].pid != 2 && pats[i].pid != 3
+                    && (apply_unit < 0 || pats[i].channel == apply_unit))      // (a unit's state: its own parts alone)
                     away.push_back(i);
         }
         std::string why;
         for (size_t i : away)
             part_delete(i, why);
+        if (apply_unit < 0 || apply_unit_globals) {     // (what every track shares: the unit that sets it, alone)
         // ...THE ROUTES REPLACED (--pedal-key's own kept)
         if ((x = setup.get("routes")) && x->is(sess::J::ARR)) {
             std::vector<std::array<int, 7>> rs;
@@ -1510,6 +1512,7 @@ void nv_host::apply_setup(const sess::J &setup, bool at_start)
             }
             if (tn->s != cur)
                 set_tuner(tn->s);
+        }
         }
     }
     static const char *KEYS[6] = {"master_db", "headroom_db", "thresh", "bend_range", "mod_cents", "press_db"};
@@ -1661,7 +1664,12 @@ void nv_host::apply_setup(const sess::J &setup, bool at_start)
             if (sp.map > 0)
                 sp.program = kit_in_map(base, sp.map);
             sp.channel = chv && chv->is(sess::J::NUM) ? (int)chv->i() & 15 : -1;
-            if (const sess::J *kb = sp.channel >= 0 ? pd.get("keyboards") : nullptr)  // (an organ console's: live's Part.keyboards)
+            // (a unit's state: every part of it on the unit's channel; the first onto the rig's
+            //  first part only where the unit holds that)
+            const bool first = k == 0 && (apply_unit < 0 || apply_unit_first);
+            if (apply_unit >= 0)
+                sp.channel = apply_unit;
+            if (const sess::J *kb = sp.channel >= 0 && apply_unit < 0 ? pd.get("keyboards") : nullptr)  // (an organ console's: live's Part.keyboards)
                 if (kb->is(sess::J::ARR))
                     for (const sess::J &x : kb->a)
                         if (x.is(sess::J::NUM) && sp.kbd.size() < 6)
@@ -1762,7 +1770,7 @@ void nv_host::apply_setup(const sess::J &setup, bool at_start)
                     sp.syn[1].clear();
                 }
             }
-            if (k == 0) {                       // (its natural voice: for the program it is to play)
+            if (first) {                       // (its natural voice: for the program it is to play)
                 std::lock_guard<std::mutex> lk(parts_mu);
                 if (!pats.empty()) {
                     pats[0].nat = sp.nat;
@@ -1771,7 +1779,7 @@ void nv_host::apply_setup(const sess::J &setup, bool at_start)
                     pats[0].nat_var = sp.var & 4095;
                 }
             }
-            if (k == 0) {                       // (its knobs, behind its program: posted after its swap)
+            if (first) {                       // (its knobs, behind its program: posted after its swap)
                 for (int lay = 0; lay < 2; lay++)
                     for (const auto &kv : sp.syn[lay]) {
                         const int mk = kv.first, l = lay;
@@ -1779,14 +1787,14 @@ void nv_host::apply_setup(const sess::J &setup, bool at_start)
                         post([this, l, mk, v](long long) { nv_part_synth_set_later(part, pats[0].pi, l, mk, v); });
                     }
             }
-            if (k == 0 && sp.oid && at_start) { // (a user organ: its whole key asked, knobs and organ in its id)
+            if (first && sp.oid && at_start) { // (a user organ: its whole key asked, knobs and organ in its id)
                 const int p = sp.program, v = sp.var;
                 post([this, p, v](long long) {
                     if (!pats.empty() && !pats[0].is(p, false, v))
                         ask(0, p, false, v);
                 });
             }
-            if (k == 0) {                       // (at the start its program is the part's already)
+            if (first) {                       // (at the start its program is the part's already)
                 part_set(0, sp.channel, sp.lo, sp.hi, sp.tr, sp.level, sp.muted);
                 part_keyboards(0, sp.kbd);
                 if (at_start && sp.program >= 128)      // (...but a map's own set: picked, its knobs posted after)
@@ -1863,7 +1871,7 @@ void nv_host::apply_setup(const sess::J &setup, bool at_start)
         }
     // THE ORGAN's STOPS: drawn as the part's were (parts[0].drawn, by name) --
     // now if the organ is in, else once it is swapped in (pending_drawn)
-    if (parts && parts->is(sess::J::ARR) && !parts->a.empty()) {
+    if (parts && parts->is(sess::J::ARR) && !parts->a.empty() && (apply_unit < 0 || apply_unit_first)) {
         const sess::J *dn = parts->a[0].get("drawn"), *pg = parts->a[0].get("program"), *dv = parts->a[0].get("drums");
         const int want_p = pg && pg->is(sess::J::NUM) ? (int)pg->i() & 127 : -1;
         // (its organ's ranks, its VARIATION's where it is one -- the 60's organs are
@@ -2799,6 +2807,58 @@ int nv_host_session_text(nv_host *h, char *buf, int cap)
         buf[n] = 0;
     }
     return (int)t.size();
+}
+
+// A UNIT's STATE (several Audio Units on one engine, each a track: nvlive.cpp's hosted loop).
+// What a unit says of itself: the session as it stands with only the parts on ITS channel --
+// what every track shares (the tuning, the room, the levels) is in each unit's copy. Given
+// back: its parts replace the parts on its channel (first: the unit holds the rig's first
+// part); what is shared is taken only where globals says so (the first unit of a song to be
+// given its state -- the others' copies say the same, or are older).
+int nv_host_unit_state(nv_host *h, int channel, char *buf, int cap)
+{
+    sess::J j = h->session_state(lib_routes(h));
+    if (sess::J *ps = j.is(sess::J::OBJ) && j.o.count("parts") ? &j.o["parts"] : nullptr; ps && ps->is(sess::J::ARR)) {
+        std::vector<sess::J> own;
+        for (sess::J &pd : ps->a) {
+            const sess::J *c = pd.get("channel");
+            if (c && c->is(sess::J::NUM) && (int)c->i() == channel)
+                own.push_back(std::move(pd));
+        }
+        ps->a = std::move(own);
+    }
+    const std::string t = sess::dump(j);
+    if (buf && cap > 0) {
+        const size_t n = std::min(t.size(), (size_t)cap - 1);
+        memcpy(buf, t.data(), n);
+        buf[n] = 0;
+    }
+    return (int)t.size();
+}
+
+int nv_host_unit_apply(nv_host *h, int channel, int first, int globals, const char *text)
+{
+    sess::J d;
+    if (!text || !sess::parse(text, d) || !d.is(sess::J::OBJ))
+        return -1;
+    sess::J setup = d;
+    if (!globals) {                             // (its parts alone)
+        setup = sess::obj();
+        if (const sess::J *ps = d.get("parts"))
+            setup.o["parts"] = *ps;
+    } else {
+        if (!h->session.is(sess::J::OBJ))
+            h->session = sess::obj();
+        for (const auto &kv : d.o)
+            if (kv.first != "parts")
+                h->session.o[kv.first] = kv.second;
+    }
+    h->apply_unit = channel;
+    h->apply_unit_first = first != 0;
+    h->apply_unit_globals = globals != 0;
+    h->apply_setup(setup, false);
+    h->apply_unit = -1;
+    return 0;
 }
 
 int nv_host_session_apply_text(nv_host *h, const char *text)

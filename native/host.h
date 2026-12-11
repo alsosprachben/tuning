@@ -242,6 +242,9 @@ int nv_host_session_text(nv_host *h, char *buf, int cap);
 /* ...and taken back, as nv_host_session_load takes the file: 0, or -1 if the
    text is not a session */
 int nv_host_session_apply_text(nv_host *h, const char *text);
+/* a unit's own state on an engine it shares (the parts on its channel; hostsession.cpp) */
+int nv_host_unit_state(nv_host *h, int channel, char *buf, int cap);
+int nv_host_unit_apply(nv_host *h, int channel, int first, int globals, const char *text);
 
 /* ---- AN ORGAN's STOPS (livetui's stop rows: the first part's organ) ----
    program's ranks: how many (0 not an organ), their names '\n'-separated */

@@ -2159,6 +2159,21 @@ extern "C" int nv_live_hosted_detach(nv_host *h, int part)
     }
     return units_ask(h);
 }
+// A UNIT's STATE, read and given back (nv_host_unit_state, nv_host_unit_apply): the first unit
+// to be given one since the loop began sets what every track shares
+static bool g_shared_given = false;
+extern "C" int nv_live_hosted_state(nv_host *h, int part, char *buf, int cap) { return nv_host_unit_state(h, part, buf, cap); }
+extern "C" int nv_live_hosted_state_apply(nv_host *h, int part, const char *text)
+{
+    bool first, globals;
+    {
+        std::lock_guard<std::mutex> lk(g_units_mu);
+        first = g_first == part;
+        globals = !g_shared_given;
+        g_shared_given = true;
+    }
+    return nv_host_unit_apply(h, part, first, globals, text);
+}
 // (the loop's host while it plays, or NULL: a later unit's way to it)
 extern "C" nv_host *nv_live_hosted_now() { return g_hosted.load(); }
 
@@ -2274,6 +2289,7 @@ extern "C" void nv_live_hosted_stop(nv_host *h)
         for (bool &u : g_unit)
             u = false;
         g_first = -1;
+        g_shared_given = false;
     }
     while (!g_hosted_done.load()) {
         nv_live_hosted_take(h, sink.data(), 256, 0);
