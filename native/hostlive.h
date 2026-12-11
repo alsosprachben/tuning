@@ -577,8 +577,14 @@ struct Alsa {
         if (host_dev) {
             host_asked_us = latency_us;
             host_floor_n = hq.max_n.load(std::memory_order_relaxed);
-            const size_t f = hq.set_fill(std::max<size_t>((size_t)((double)latency_us * 1e-6 * hq.rate), host_floor()));
-            *eff_us = (unsigned)((double)f * 1e6 / hq.rate);
+            // THE TARGET: a render's worth AND what was asked. A host takes its whole buffer at once
+            // (512 frames where a device's callback takes a block or two), so what was asked is what
+            // is LEFT after a take -- the time the engine may be late by, and what rubato's wait goes
+            // by (measured with the target at the floor alone, 640 frames under 512-frame renders:
+            // a held block ran the queue dry nearly every time, 148 dry in 153 holds).
+            const size_t ask = std::max<size_t>((size_t)((double)latency_us * 1e-6 * hq.rate), (size_t)frames);
+            const size_t f = hq.set_fill((size_t)host_floor_n + ask);
+            *eff_us = (unsigned)((double)(f - std::min(f, (size_t)host_floor_n)) * 1e6 / hq.rate);
             return true;
         }
         (void)latency_us;
