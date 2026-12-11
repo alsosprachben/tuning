@@ -114,12 +114,18 @@ inline void draw_scenes(App &a)
     const float X0 = PH ? 14 : IP ? 20 : 34, X1 = IP ? (PH ? card_x1(a) : 1113) : 1886, Y0 = PH ? 156 : IP ? 260 : 394, Y1 = card_y1(a),
                 HY = PH ? 120 : IP ? 224 : 356;
     const float LH = a.lh(14) + (IP ? 3 : 4);
-    heading(a, X0, HY, T("SCENES"), "scenes");
+    const float TX = heading(a, X0, HY, T("SCENES"), "scenes");
     if (!C.s.is(J::OBJ))
         return;
     if (ImGui::GetTime() > C.msg_until)
         C.msg.clear();
     const std::string info = !C.msg.empty() ? C.msg : flag(&C.s, "kept") ? "" : T("No session file: presets and scenes cannot be kept.");
+    if (a.tight) {                      // (the strip's: between the page's key and the save key, two lines)
+        const float mx = std::min(TX + 6, card_x1(a) - 190) + 198, mw = X1 - 206 - mx;
+        const auto ls = wrap_max(a, a.font, 14, info, std::max(40.0f, mw), 2);
+        for (size_t i = 0; i < ls.size(); i++)
+            text(a, a.font, 14, mx, 116 + i * (a.lh(14) + 2), C.msg.empty() ? SILK_DIM : OWN, ls[i]);
+    } else
     text(a, a.font, 14, X1 - text_w(a, a.font, 14, info), HY + 1, C.msg.empty() ? SILK_DIM : OWN, info);
     if (!C.msg.empty())
         a.animate = true;
@@ -168,8 +174,22 @@ inline void draw_scenes(App &a)
     }
 
     // THE PRESETS: the whole setup
-    const float gap = IP ? 6 : 10, PW = (X1 - X0 - gap) / 2, SW = X1 - X0 - gap - PW, SX = X0 + PW + gap;
+    // (the strip's, App::tight: a page each, the card's width; its save key in the head)
+    const bool TI = a.tight;
+    static int tpg = 0;
+    if (TI) {
+        const int h = phone_pages(a, "sctpage", TX, {T("PRESETS"), T("SCENES")}, tpg);
+        if (h >= 0)
+            tpg = h;
+        if (a.page_menu)
+            return;
+    }
+    const float gap = IP ? 6 : 10, PW = TI ? X1 - X0 : (X1 - X0 - gap) / 2, SW = TI ? X1 - X0 : X1 - X0 - gap - PW, SX = TI ? X0 : X0 + PW + gap;
+    const float LT = TI ? 8 : 40, LHt = TI ? Y1 - Y0 - 16 : Y1 - Y0 - (IP ? 104 : 110);    // (a list's top in its tray, its height)
+    const float SKW = 200, SKX = X1 - SKW;      // (the strip's save key)
+    if (!TI || tpg == 0) {
     look::tray(a, X0, Y0, PW, Y1 - Y0, 9);
+    if (!TI)
     text(a, a.font, 14, heading(a, X0 + 12, Y0 + 10, T("PRESETS"), "sc:presets"), Y0 + 11, LCD,   // i18n-skip (a help key)
          T("the whole setup: parts, routes, tuning, effects"));
     auto parts_say = [&](const J &p) {
@@ -189,24 +209,29 @@ inline void draw_scenes(App &a)
         const std::string t = str(&p, "tuner");
         return s + (t.empty() ? "" : " \xc2\xb7 " + t);
     };
-    sc_list(a, "scp", X0 + 12, Y0 + 40, PW - 24, Y1 - Y0 - (IP ? 104 : 110), C.s.get("presets"), C.sel_preset, C.scroll_p, parts_say,
+    sc_list(a, "scp", X0 + 12, Y0 + LT, PW - 24, LHt, C.s.get("presets"), C.sel_preset, C.scroll_p, parts_say,
             {{T("LOAD"), "preset_load"}, {T("SAVE OVER"), "preset_save"}, {T("DELETE"), "preset_delete"}, {T("AS MIDI"), "preset_midi"}});
-    if (button(a, "presetsave", X0 + 12, Y1 - (IP ? 54 : 58), IP ? PW - 24 : 300, 44, T("SAVE THIS SETUP AS\xe2\x80\xa6"), false, true, IP ? 21 : 14)) {
+    if (button(a, "presetsave", TI ? SKX : X0 + 12, TI ? 112 : Y1 - (IP ? 54 : 58), TI ? SKW : IP ? PW - 24 : 300, TI ? 40 : 44,
+               T("SAVE THIS SETUP AS\xe2\x80\xa6"), false, true, TI ? 14 : IP ? 21 : 14)) {
         C.naming = "preset_save";
         C.name.clear();
     }
+    }
+    if (TI && tpg != 1)
+        return;
 
     // THE SCENES: each channel's controls
     look::tray(a, SX, Y0, SW, Y1 - Y0, 9);
+    if (!TI)
     text(a, a.font, 14, heading(a, SX + 12, Y0 + 10, T("SCENES"), "sc:scenes"), Y0 + 11, LCD, T("each channel's levels, pans and sends"));   // i18n-skip (a help key)
-    sc_list(a, "scs", SX + 12, Y0 + 40, SW - 24, Y1 - Y0 - (IP ? 104 : 110), C.s.get("scenes"), C.sel_scene, C.scroll_s,
+    sc_list(a, "scs", SX + 12, Y0 + LT, SW - 24, LHt, C.s.get("scenes"), C.sel_scene, C.scroll_s,
             [](const J &c) {
                 const int n = (int)num(&c, "n");
                 return n == 1 ? TF("{0} setting", {std::to_string(n)}) : TF("{0} settings", {std::to_string(n)});
             },
             {{T("RECALL"), "scene_recall"}, {T("SAVE OVER"), "scene_save"}, {T("DELETE"), "scene_delete"}});
-    if (button(a, "scenesave", SX + 12, Y1 - (IP ? 54 : 58), IP ? SW - 24 : 320, 44, IP ? T("SAVE THE CONTROLS\xe2\x80\xa6") : T("SAVE THE CONTROLS AS\xe2\x80\xa6"),
-               false, true, IP ? 21 : 14)) {
+    if (button(a, "scenesave", TI ? SKX : SX + 12, TI ? 112 : Y1 - (IP ? 54 : 58), TI ? SKW : IP ? SW - 24 : 320, TI ? 40 : 44, IP ? T("SAVE THE CONTROLS\xe2\x80\xa6") : T("SAVE THE CONTROLS AS\xe2\x80\xa6"),
+               false, true, TI ? 14 : IP ? 21 : 14)) {
         C.naming = "scene_save";
         C.name.clear();
     }
