@@ -1189,5 +1189,8 @@
  "DYNAMICS": "DYNAMIK",
  "BASS/TREBLE": "BASS/DISKANT",
  "How far soft playing is from loud. A piano's own range is wider than General MIDI's 16 dB, which a file's reset brings back.": "Wie weit leises Spiel von lautem entfernt ist. Der eigene Umfang eines Klaviers ist größer als die 16 dB von General MIDI, die der Reset einer Datei zurückbringt.",
- "Tips the keyboard's balance about middle C. Right lifts the treble and lowers the bass.": "Kippt die Balance der Klaviatur um das mittlere C. Nach rechts wird der Diskant lauter und der Bass leiser."
+ "Tips the keyboard's balance about middle C. Right lifts the treble and lowers the bass.": "Kippt die Balance der Klaviatur um das mittlere C. Nach rechts wird der Diskant lauter und der Bass leiser.",
+ "MAIN": "HAUPT",
+ "FILTER ENV": "FILTER-HÜLLK.",
+ "AMP ENV": "AMP-HÜLLK."
 }

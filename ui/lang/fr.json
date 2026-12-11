@@ -1189,5 +1189,8 @@
  "DYNAMICS": "DYNAMIQUE",
  "BASS/TREBLE": "GRAVES/AIGUS",
  "How far soft playing is from loud. A piano's own range is wider than General MIDI's 16 dB, which a file's reset brings back.": "L'écart entre le jeu doux et le jeu fort. La plage propre d'un piano dépasse les 16 dB de General MIDI, que le reset d'un fichier rétablit.",
- "Tips the keyboard's balance about middle C. Right lifts the treble and lowers the bass.": "Incline l'équilibre du clavier autour du do central. À droite, les aigus montent et les graves baissent."
+ "Tips the keyboard's balance about middle C. Right lifts the treble and lowers the bass.": "Incline l'équilibre du clavier autour du do central. À droite, les aigus montent et les graves baissent.",
+ "MAIN": "PRINCIPAL",
+ "FILTER ENV": "ENV. FILTRE",
+ "AMP ENV": "ENV. AMPLI"
 }
