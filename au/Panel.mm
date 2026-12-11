@@ -5,6 +5,8 @@
 
 #include <algorithm>
 #include <cfloat>
+#include <cstdio>
+#include <vector>
 
 #include "imgui.h"
 #include "backends/imgui_impl_metal.h"
@@ -34,6 +36,7 @@
     self.colorPixelFormat = MTLPixelFormatBGRA8Unorm;
     self.clearColor = MTLClearColorMake(0.106, 0.114, 0.125, 1.0);      // (the app's: nui.cpp's gfx_begin)
     self.preferredFramesPerSecond = 60;
+    self.framebufferOnly = NO;          // (a test's shot blits from the drawable)
     self.delegate = self;
 #if TARGET_OS_IPHONE
     self.multipleTouchEnabled = YES;
@@ -105,11 +108,39 @@
         id<MTLCommandBuffer> cmd = [_queue commandBuffer];
         id<MTLRenderCommandEncoder> enc = [cmd renderCommandEncoderWithDescriptor:rpd];
         ImGui_ImplMetal_NewFrame(rpd);
-        nui::ui_draw(*_ui);
+        const char *shot = nui::ui_draw(*_ui);     // (a test's script asked for this frame's pixels: NUI_SCRIPT's "shot")
         ImGui_ImplMetal_RenderDrawData(ImGui::GetDrawData(), cmd, enc);
         [enc endEncoding];
+        id<MTLBuffer> buf = nil;
+        const NSUInteger w = drawable.texture.width, h = drawable.texture.height;
+        if (shot) {
+            buf = [self.device newBufferWithLength:w * h * 4 options:MTLResourceStorageModeShared];
+            id<MTLBlitCommandEncoder> bl = [cmd blitCommandEncoder];
+            [bl copyFromTexture:drawable.texture sourceSlice:0 sourceLevel:0 sourceOrigin:MTLOriginMake(0, 0, 0)
+                     sourceSize:MTLSizeMake(w, h, 1) toBuffer:buf destinationOffset:0 destinationBytesPerRow:w * 4
+              destinationBytesPerImage:w * h * 4];
+            [bl endEncoding];
+        }
         [cmd presentDrawable:drawable];
         [cmd commit];
+        if (buf) {                      // (as the app's gfx_end: a PPM, BGRA to RGB, top row first)
+            [cmd waitUntilCompleted];
+            const unsigned char *src = (const unsigned char *)buf.contents;
+            if (FILE *f = fopen(shot, "wb")) {
+                fprintf(f, "P6\n%d %d\n255\n", (int)w, (int)h);
+                std::vector<unsigned char> row(w * 3);
+                for (NSUInteger y = 0; y < h; y++) {
+                    for (NSUInteger x = 0; x < w; x++) {
+                        const unsigned char *q = src + (y * w + x) * 4;
+                        row[x * 3] = q[2];
+                        row[x * 3 + 1] = q[1];
+                        row[x * 3 + 2] = q[0];
+                    }
+                    fwrite(row.data(), 1, row.size(), f);
+                }
+                fclose(f);
+            }
+        }
         nui::ui_drawn(*_ui);
     }
 }
