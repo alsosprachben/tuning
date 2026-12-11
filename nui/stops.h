@@ -89,9 +89,14 @@ inline void draw_stops(App &a)
         T.for_row = a.row;
     }
     const bool IP = a.tab, PH = a.ph;   // (the iPad's: its card from y 210 to card_y1 + 6; the phone's from 106, paged)
-    const float X0 = PH ? 14 : IP ? 20 : 34, X1 = IP ? (PH ? 818 : 1113) : 1886, HY = PH ? 120 : IP ? 224 : 356,
+    if (a.strip) {                      // (the strip's own layout: a row of as many tabs as read, a page each)
+        a.tight_req = true;
+        a.tight_card = a.card;
+    }
+    const bool TI = a.tight;
+    const float X0 = PH ? 14 : IP ? 20 : 34, X1 = IP ? (PH ? card_x1(a) : 1113) : 1886, HY = PH ? 120 : IP ? 224 : 356,
                 Y0_ = PH ? 160 : IP ? 260 : 394, Y1_ = card_y1(a);
-    const float TX = heading(a, X0, HY, nui::T("STOPS"), "stops");   // (nui::T: the card's T is its state)
+    const float TX = TI ? X0 - 6 : heading(a, X0, HY, nui::T("STOPS"), "stops");   // (nui::T: the card's T is its state)
     const int prog = (int)num(&T.st, "program", -1);
     const std::string part_name = str(&T.st, "part");
     if (!PH || prog < 0)                // (the phone's display names the part; its row the pages')
@@ -106,7 +111,7 @@ inline void draw_stops(App &a)
             for (const J &pg : T.organs.a)
                 for (const Patch &p : L.patches)
                     if (!p.drums && p.variation == 0 && p.program == (int)pg.d()) {
-                        const float ow = a.ph ? 260 : 290;      // (the phone's three narrower)
+                        const float ow = a.tight ? 200 : a.ph ? 260 : 290;      // (the phone's three narrower)
                         const float x = X0 + (i % (IP ? 3 : 4)) * (ow + 10), y = Y0_ + 56 + (i / (IP ? 3 : 4)) * 64;
                         const std::string id = "org" + std::to_string(p.pick);
                         ImGui::SetCursorScreenPos(P(a, x, y));
@@ -167,20 +172,62 @@ inline void draw_stops(App &a)
     const J *kbs = kbp ? kbp->get("keyboards") : nullptr;
     const bool has_kbd = !has_drive && kbs && kbs->is(J::ARR) && !kbs->a.empty();
     const J *rows = T.st.get("rows");
-    const int nrows = rows && rows->is(J::ARR) ? (int)rows->a.size() : 0;
+    // (the jamb's rows: the engine's; the strip's cut where a row's tabs would be too narrow to read)
+    std::vector<std::vector<std::vector<int>>> vrows;
+    {
+        const int tmax = TI ? std::max(3, (int)((X1 - X0 - 22) / 80)) : 100000;
+        for (int ri = 0; rows && rows->is(J::ARR) && ri < (int)rows->a.size(); ri++) {
+            std::vector<std::vector<int>> cur;
+            int cnt = 0;
+            for (const J &g : rows->a[(size_t)ri].a) {
+                std::vector<int> grp;
+                for (const J &rv : g.a) {
+                    if (cnt == tmax) {
+                        if (!grp.empty())
+                            cur.push_back(grp);
+                        vrows.push_back(cur);
+                        cur.clear();
+                        grp.clear();
+                        cnt = 0;
+                    }
+                    grp.push_back((int)rv.d());
+                    cnt++;
+                }
+                if (!grp.empty())
+                    cur.push_back(grp);
+            }
+            if (!cur.empty())
+                vrows.push_back(cur);
+        }
+    }
+    const int nrows = (int)vrows.size();
     // (the phone's pages: the jamb's rows two at a time, then a tonewheel organ's drive and rotary)
     static int spage = 0;
-    const int rpp = 2, nrp = (nrows + rpp - 1) / rpp, npages = nrp + (has_drive || has_kbd ? 1 : 0);
-    if (PH) {
+    static bool smenu = false;
+    const int rpp = TI ? 1 : 2, nrp = (nrows + rpp - 1) / rpp, npages = nrp + (has_drive || has_kbd ? 1 : 0);
+    auto page_lb = [&](int pg) {
+        const bool dp = (has_drive || has_kbd) && pg == nrp;
+        return dp ? std::string(has_kbd ? nui::T("KEYBOARDS") : nui::T("DRIVE \xc2\xb7 ROTARY"))
+               : nrows <= rpp ? std::string(nui::T("STOPS"))
+               : std::min(nrows, pg * rpp + rpp) > pg * rpp + 1
+                     ? TF("ROWS {0}\xe2\x80\x93{1}", {std::to_string(pg * rpp + 1), std::to_string(std::min(nrows, pg * rpp + rpp))})
+                     : TF("ROWS {0}", {std::to_string(pg * rpp + 1)});
+    };
+    if (!TI)
+        smenu = false;
+    if (TI) {                           // (the strip's: the page's key, its menu over the jamb)
+        spage = std::max(0, std::min(spage, npages - 1));
+        if (npages > 1) {
+            if (button(a, "stpk", X0, 112, 190, 40, page_lb(spage) + " \xe2\x96\xbe", smenu, true, 21))
+                smenu = !smenu;
+        } else
+            smenu = false;
+        text(a, a.font, 14, X0 + (npages > 1 ? 202 : 0), 126, SILK_DIM, info);
+    } else if (PH) {
         spage = std::max(0, std::min(spage, npages - 1));
         float px_ = TX + 6;
         for (int pg = 0; pg < npages && npages > 1; pg++) {
-            const bool dp = (has_drive || has_kbd) && pg == nrp;
-            const std::string lb = dp ? std::string(has_kbd ? nui::T("KEYBOARDS") : nui::T("DRIVE \xc2\xb7 ROTARY"))
-                                 : nrows <= 2 ? std::string(nui::T("STOPS"))
-                                 : std::min(nrows, pg * rpp + rpp) > pg * rpp + 1
-                                       ? TF("ROWS {0}\xe2\x80\x93{1}", {std::to_string(pg * rpp + 1), std::to_string(std::min(nrows, pg * rpp + rpp))})
-                                       : TF("ROWS {0}", {std::to_string(pg * rpp + 1)});
+            const std::string lb = page_lb(pg);
             const float w = text_w(a, a.font, 21, lb) + 28;
             const std::string id = "stpage" + std::to_string(pg);
             if (button(a, id.c_str(), px_, 112, w, 40, lb, spage == pg, true, 21))
@@ -205,6 +252,18 @@ inline void draw_stops(App &a)
                 stops_take(*s2, a);
         }
     }
+    if (TI && smenu) {                  // (every page a key)
+        const float kw = (X1 - X0 - 3 * 6) / 4;
+        for (int pg = 0; pg < npages; pg++) {
+            const std::string id = "stpm" + std::to_string(pg);
+            if (button(a, id.c_str(), X0 + (pg % 4) * (kw + 6), 158 + (pg / 4) * 46, kw, 40, page_lb(pg), spage == pg, true,
+                       text_w(a, a.bold, 21, page_lb(pg)) <= kw - 12 ? 21 : 14)) {
+                spage = pg;
+                smenu = false;
+            }
+        }
+        return;
+    }
     const bool drive_page = PH && (has_drive || has_kbd) && spage == nrp;
     const int r0 = PH ? spage * rpp : 0, r1 = PH ? std::min(nrows, r0 + rpp) : nrows;      // (the rows shown)
 
@@ -215,27 +274,26 @@ inline void draw_stops(App &a)
     const float tg = IP ? 6 : 10, gg = IP ? 16 : 26, rp = IP ? 8 : 12;
     float tw = 150;
     for (int ri = 0; ri < nrows; ri++) {
-        const J &row = rows->a[(size_t)ri];
+        const auto &row = vrows[(size_t)ri];
         int nt = 0;
-        const int ng = (int)row.a.size();
-        for (const J &g : row.a)
-            nt += (int)g.a.size();
+        const int ng = (int)row.size();
+        for (const auto &g : row)
+            nt += (int)g.size();
         if (nt)
             tw = std::min(tw, (JX1 - X0 - 2 * 14 - (ng - 1) * gg - (nt - ng) * tg) / nt);
     }
     const float th = rh - 2 * rp;
     for (int ri = r0; ri < r1 && !drive_page; ri++) {
-        const J &row = rows->a[(size_t)ri];
+        const auto &row = vrows[(size_t)ri];
         const float y = JY0 + (ri - r0) * (rh + rgap);
         look::tray(a, X0, y, JX1 - X0, rh, 10);
         float x = X0 + 14;
-        for (size_t gi = 0; gi < row.a.size(); gi++) {
+        for (size_t gi = 0; gi < row.size(); gi++) {
             if (gi) {
                 rect(a, x + gg / 2, y + rp, 1, rh - 2 * rp, IM_COL32(0x3a, 0x3f, 0x45, 255), 0);
                 x += gg;
             }
-            for (const J &rv : row.a[gi].a) {
-                const int r = (int)rv.d();
+            for (const int r : row[gi]) {
                 const bool on = r >= 0 && r < (int)drawn.size() && drawn[(size_t)r];
                 const float ty = y + rp;
                 const std::string id = "tab" + std::to_string(r);
