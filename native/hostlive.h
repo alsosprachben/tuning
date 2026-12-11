@@ -516,6 +516,18 @@ struct Alsa {
     // stand, by the host's own sample times where the takes carry them (hg_end).
     static const int HG = 16;
     nv::OutRing hg[HG];
+    // THE ENGINE's FRAME OF A QUEUE's FRAME: (a queue's count of frames written) + off is the
+    // engine's own frame of that sample -- marked by the loop after each write (host_mark), the
+    // same from write to write but for a held moment or time returned. A unit stamps a note by
+    // it (nvlive.cpp's nv_live_hosted_when): the note's place in the host's buffer, kept.
+    std::atomic<long long> host_off{0}, hg_off[HG];
+    void host_mark(long long next)
+    {
+        host_off.store(next - (long long)hq.wr.load(std::memory_order_relaxed), std::memory_order_release);
+        for (int g = 0; g < hg_n.load(std::memory_order_relaxed); g++)
+            if (hg_alive[g])
+                hg_off[g].store(next - (long long)hg[g].wr.load(std::memory_order_relaxed), std::memory_order_release);
+    }
     std::atomic<long long> hg_seen[HG];         // (its last take, ns; 0: none yet)
     std::atomic<long long> hg_end[HG];          // (the host's sample time its last take ended at, engine frames; -1: not told)
     std::atomic<bool> hg_stale[HG];
@@ -2543,6 +2555,7 @@ struct nv_host {
     // return lets the logical catch up. MIDI comes in physical time and is
     // placed in logical (nv_host_midi_at: less the difference)
     std::atomic<long long> rub_phys{0};
+    long long rub_base = 0;                 // (the engine's frame the rubato's ring began at: its frame k is rub_base + k)
     long long rub_owed_now() const { return rub_phys.load(std::memory_order_relaxed) - rub_took.load(std::memory_order_relaxed); }
     bool rub_hold = false;                  // the last callback ended in a hold (the logical waiting)
     bool rub_ringing = false;               // ...filled by the partials ringing on (else the replay)

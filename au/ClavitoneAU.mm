@@ -41,6 +41,8 @@ extern "C" int nv_live_hosted_attach(nv_host *h);
 extern "C" int nv_live_hosted_detach(nv_host *h, int part);
 extern "C" void nv_live_hosted_take_part(nv_host *h, int part, float *out, int n, int wait_ms, long long when);
 extern "C" int nv_live_hosted_idle(nv_host *h, int part);
+extern "C" long long nv_live_hosted_when(nv_host *h, int part);
+extern "C" void nv_live_hosted_midi_at(nv_host *h, const uint8_t *msg, int n, long long frame);
 // (units come and go on any thread: the one loop found, begun, joined and left under this)
 static std::mutex g_loop_mu;
 
@@ -66,6 +68,9 @@ struct Core {
     // it; each is ONE PART of its sixteen (part: its notes go there, its sound comes from that
     // part's own output and queue once there are two)
     int part = 0;
+    // (hosted: the engine's frame the event now being given belongs at -- the render block sets
+    //  it for each event from the queue's place and the event's offset; -1: played as it comes)
+    long long ev_at = -1;
     std::atomic<bool> offline{false};
     std::vector<float> il;
 
@@ -228,7 +233,10 @@ struct Core {
     {
         if (n >= 1 && n <= 3 && d[0] >= 0x80 && d[0] < 0xF0) {
             uint8_t m[3] = {(uint8_t)((d[0] & 0xF0) | (hosted ? part : 0)), n > 1 ? d[1] : (uint8_t)0, n > 2 ? d[2] : (uint8_t)0};
-            nv_host_midi(h, m, n);
+            if (hosted && ev_at >= 0)
+                nv_live_hosted_midi_at(h, m, n, ev_at);
+            else
+                nv_host_midi(h, m, n);
         } else {
             nv_host_midi(h, d, n);
         }
@@ -508,9 +516,16 @@ NSString *ClavitoneAUMemoryLine(void)
         // hears it from its next block)
         const AUEventSampleTime now = (AUEventSampleTime)ts->mSampleTime;
         int done = 0;
+        // (hosted: the engine's frame of this buffer's first -- the queue's place, less the frames
+        //  taken from it and not yet given out by the rate's conversion)
+        const long long base = c->hosted ? nv_live_hosted_when(c->h, c->part) - (c->direct ? 0 : (long long)(c->have - (int)c->pos)) : -1;
         for (const AURenderEvent *e = ev; e; e = e->head.next) {
             long long off = (long long)(e->head.eventSampleTime - now);
             off = off < done ? done : off > n ? n : off;
+            c->ev_at = base >= 0 ? base + (long long)((double)off * c->step) : -1;
+            if (c->hosted) {
+                // (stamped: the audio is not cut at the event -- the loop places it)
+            } else
             if ((int)off > done) {
                 c->render(L + done, R + done, (int)off - done);
                 done = (int)off;
@@ -533,6 +548,7 @@ NSString *ClavitoneAUMemoryLine(void)
                 break;
             }
         }
+        c->ev_at = -1;
         if (done < n)
             c->render(L + done, R + done, n - done);
         for (UInt32 b = 0; b < out->mNumberBuffers; b++)

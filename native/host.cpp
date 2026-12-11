@@ -6736,6 +6736,7 @@ int nv_host_set_rubato(nv_host *h, int on, double wait_fraction)
             h->play_buf.assign(2 * h->BLK, 0.0f);   // (nvlive --test's host is not opened through nv_host_open_args)
         h->rub_cap = 512 * h->BLK;          // (1.4 s at 128: room for the most that may be owed, and a cut past it)
         h->rub_ring.assign(2 * h->rub_cap, 0.0f);
+        h->rub_base = h->play_n0;
         h->rub_made = h->rub_took = h->rub_want = 0;
         h->rub_phys = 0;
         h->rub_hold = h->rub_ringing = false;
@@ -6822,11 +6823,16 @@ int nv_host_pull(nv_host *h, float *L, float *R, int frames)
 // render: nv_host_snapshot's n0 counts them): heard at the start of the block
 // that sample falls in -- as nvlive --test places a file's events -- or at
 // the next block if that one is gone
-void nv_host_midi_at(nv_host *h, const uint8_t *msg, int n, long long frame)
+static void midi_at(nv_host *h, const uint8_t *msg, int n, long long frame, bool engine);
+void nv_host_midi_at(nv_host *h, const uint8_t *msg, int n, long long frame) { midi_at(h, msg, n, frame, false); }
+// ...stamped with the ENGINE's own frame (the hosted loop's units, which know it from their
+// queue: nv_live_hosted_when) -- nothing borrowed to take off
+void nv_host_midi_engine_at(nv_host *h, const uint8_t *msg, int n, long long frame) { midi_at(h, msg, n, frame, true); }
+static void midi_at(nv_host *h, const uint8_t *msg, int n, long long frame, bool engine)
 {
     // (rubato: the device frames ahead of the render by what is borrowed --
     // the event heard that much later, as everything since the hold)
-    if (h->rub_on && frame > 0)
+    if (h->rub_on && frame > 0 && !engine)
         frame -= h->rub_owed_now();
     if (n >= 3 && (msg[0] & 0xF0) == 0x90 && msg[2] > 0)
         h->hold_kick.store(true, std::memory_order_relaxed);    // (the render thread kept busy from its next waking)

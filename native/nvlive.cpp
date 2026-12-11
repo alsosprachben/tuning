@@ -1136,9 +1136,11 @@ int nv_host::run(int argc, char **argv)
                 A.groups(gn);
                 fprintf(stderr, "nvlive: %s\n", gn ? "several tracks: an output and a queue for each" : "one track: the one queue");
             }
+#define NV_MARK(next) A.host_mark(next)
 #define NV_GROUPS (A.hg_n.load(std::memory_order_relaxed) > 0 && og_n > 0)
 #define NV_PUT(mix, n, src, stride) (NV_GROUPS ? A.put_groups(src, stride, n) : A.writei(A.pcm, mix, n))
 #else
+#define NV_MARK(next) (void)0
 #define NV_GROUPS false
 #define NV_PUT(mix, n, src, stride) A.writei(A.pcm, mix, n)
 #endif
@@ -1173,6 +1175,7 @@ int nv_host::run(int argc, char **argv)
                     std::lock_guard<std::mutex> lk(pmu);
                     snap.underruns = underruns;
                 }
+                NV_MARK(rub_base + rub_took.load(std::memory_order_relaxed));
                 continue;
             }
             const long long tb = rt::now_ns();
@@ -1196,6 +1199,7 @@ int nv_host::run(int argc, char **argv)
                 snap.underruns = underruns;
             }
             n0 += BLK;
+            NV_MARK(n0);
         }
         if (rubbing) {
             nv_host_set_rubato(this, 0, rub_wait);
@@ -2146,6 +2150,31 @@ extern "C" void nv_live_hosted_take_part(nv_host *h, int part, float *out, int n
     nv_live_hosted_take(h, out, n, wait_ms);
 }
 
+// A NOTE's PLACE KEPT: the engine's frame at which the NEXT frame this part's unit reads will be
+// heard had it been played now -- the queue's place plus the wait every note is given (the
+// queue's target and a block: what the unit tells its host it is late by). A unit stamps each
+// event with this plus the event's own offset in the host's buffer (nv_live_hosted_midi_at), so
+// notes keep their spacing inside a buffer, and the same instant on two tracks is one instant.
+extern "C" void nv_host_midi_engine_at(nv_host *h, const uint8_t *msg, int n, long long frame);
+extern "C" long long nv_live_hosted_when(nv_host *h, int part)
+{
+#if defined(__APPLE__)
+    if (part >= 0 && h->A.hg_n.load(std::memory_order_acquire) > part)
+        return (long long)h->A.hg[part].rd.load(std::memory_order_acquire) + h->A.hg_off[part].load(std::memory_order_acquire)
+               + (long long)h->A.hg[part].fill.load(std::memory_order_relaxed) + h->BLK;
+    return (long long)h->A.hq.rd.load(std::memory_order_acquire) + h->A.host_off.load(std::memory_order_acquire)
+           + (long long)h->A.hq.fill.load(std::memory_order_relaxed) + h->BLK;
+#else
+    (void)h;
+    (void)part;
+    return 0;
+#endif
+}
+extern "C" void nv_live_hosted_midi_at(nv_host *h, const uint8_t *msg, int n, long long frame)
+{
+    nv_host_midi_engine_at(h, msg, n, frame);
+}
+
 // (a unit whose host has stopped reading keeps the engine turning by reading itself -- only
 // while no OTHER track is being read: one that is, is the loop's clock. 1: this part may)
 extern "C" int nv_live_hosted_idle(nv_host *h, int part)
@@ -2189,7 +2218,7 @@ extern "C" void nv_live_hosted_take(nv_host *h, float *out, int n, int wait_ms)
 extern "C" int nv_live_hosted_queue(nv_host *h)
 {
 #if defined(__APPLE__)
-    return (int)h->A.hq.fill.load();
+    return (int)h->A.hq.fill.load() + (int)h->BLK;     // (and the block a stamped note is given: nv_live_hosted_when)
 #else
     (void)h;
     return 0;
