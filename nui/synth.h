@@ -375,6 +375,87 @@ inline void syn_phone_page(App &a, int page)
     }
 }
 
+// THE STRIP's SYNTH PAGES (App::tight): a line of controls each, at the phone's own sizes --
+// a section's rows cut where the area's width ends, the Oscillators' and the Envelopes' rows
+// pages of their own; the page chosen from a menu of them all, one key in the head
+struct SynPage {
+    std::string name;
+    std::vector<size_t> ks;
+    std::vector<float> w;
+};
+inline float syn_tminw(App &a, const Knob &k)
+{
+    if (k.steps.empty())
+        return k.kind == "wave" || k.kind == "subwave" ? 104 : k.kind == "hz" ? 112 : 96;
+    return std::max(84.0f, syn_minw(a, k) + 8);
+}
+inline std::vector<SynPage> syn_tight_pages(App &a, float avail)
+{
+    SynthUi &Y = g_syn;
+    static const char *SECS[] = {N_("Oscillators"), N_("Mixer"), N_("Filter"), N_("Envelopes"), N_("LFO 1"), N_("Left hand"), N_("Delay")};
+    std::vector<SynPage> pages;
+    for (const char *sec : SECS) {
+        std::vector<size_t> ks;
+        for (size_t i = 0; i < Y.knobs.size(); i++)
+            if (Y.knobs[i].column == sec)
+                ks.push_back(i);
+        std::sort(ks.begin(), ks.end(), [&](size_t x, size_t y) {
+            return Y.knobs[x].row != Y.knobs[y].row ? Y.knobs[x].row < Y.knobs[y].row : Y.knobs[x].col < Y.knobs[y].col;
+        });
+        std::string up = T(sec);
+        for (char &ch : up)
+            ch = (char)toupper((unsigned char)ch);
+        const std::string s = sec;
+        SynPage cur;
+        float sum = 0;
+        for (size_t i : ks) {
+            const int row = Y.knobs[i].row;
+            const std::string g = s == "Oscillators" ? (row == 1 ? T("OSC 1") : row == 2 ? T("OSC 2") : "1\xe2\x86\x92" "2")
+                                  : s == "Envelopes" && row <= 2 ? (row == 1 ? T("FILTER ENV") : T("AMP ENV")) : up;
+            const float w = syn_tminw(a, Y.knobs[i]);
+            if (!cur.ks.empty() && (g != cur.name || sum + w > avail)) {
+                pages.push_back(cur);
+                cur = SynPage();
+                sum = 0;
+            }
+            cur.name = g;
+            cur.ks.push_back(i);
+            cur.w.push_back(w);
+            sum += w;
+        }
+        if (!cur.ks.empty())
+            pages.push_back(cur);
+    }
+    // (a name over several pages: numbered)
+    for (size_t i = 0; i + 1 < pages.size(); i++)
+        if (pages[i + 1].name == pages[i].name) {
+            const std::string base = pages[i].name;
+            int n = 1;
+            for (size_t j = i; j < pages.size() && pages[j].name == base; j++)
+                pages[j].name = base + " " + std::to_string(n++);
+        }
+    return pages;
+}
+inline void syn_tight_page(App &a, const SynPage &pg)
+{
+    const float X0 = 14, X1 = card_x1(a), top = 158, bottom = card_y1(a);
+    look::tray(a, X0, top, X1 - X0, bottom - top, 8);
+    a.lab_x0 = X0 + 4;
+    a.lab_x1 = X1 - 4;
+    float sum = 0;
+    for (float w : pg.w)
+        sum += w;
+    const float gx = X0 + 6, gw = X1 - X0 - 12, k = std::min(1.5f, sum > 0 ? gw / sum : 1.0f);
+    float x = gx + (gw - sum * k) / 2;
+    const float cy = (top + bottom) / 2 + 8;
+    for (size_t c = 0; c < pg.ks.size(); c++) {
+        const float w = pg.w[c] * k;
+        syn_ctl(a, pg.ks[c], x + w / 2, cy, w, x, gx, gx + gw);
+        x += w;
+    }
+    a.lab_x0 = a.lab_x1 = 0;
+}
+
 // (head: the VOICE card's -- a synth part's NATURAL VOICE | PANEL switch in
 // the title's place, its right end returned; none, the card's own title)
 inline void draw_synth(App &a, const std::function<float(float, float, float, float)> &head = nullptr)
@@ -388,8 +469,13 @@ inline void draw_synth(App &a, const std::function<float(float, float, float, fl
     const int layers = (int)num(&Y.synth, "layers");
     const bool T = a.tab;               // (the iPad's: its card from y 210 to card_y1 + 6, two pages)
     const bool PH = a.ph;               // (the phone's: its own card from y 106, five pages)
+    if (a.strip) {                      // (the strip's own layout: asked for each frame drawn)
+        a.tight_req = true;
+        a.tight_card = a.card;
+    }
+    const bool TI = a.tight;
     const float HX = PH ? 14 : T ? 22 : 34, HY = PH ? 120 : T ? 224 : 356, BY = PH ? 112 : T ? 216 : 346, BH = PH ? 40 : T ? 44 : 38,
-                HX1 = PH ? 818 : T ? 1105 : 1886;
+                HX1 = PH ? card_x1(a) : T ? 1105 : 1886;
     const float TX = head ? head(HX, HY, BY, BH)
                           : heading(a, HX, HY, nui::T("SYNTH"), "synth");   // (nui::T: the bool T here is the iPad's)
     if (layers <= 0) {
@@ -403,8 +489,16 @@ inline void draw_synth(App &a, const std::function<float(float, float, float, fl
     if (!PH && !(head && T))            // (the phone's display names the part; its row is the pages')
         text(a, a.font, 14, TX + (head ? 16 : 0), HY + 1, OWN, fit(a, a.font, 14, TF("part {0} \xc2\xb7 {1}", {pad2(a.row + 1), p ? str(p, "name") : std::string()}), head ? 520 : T ? 200 : 900));
     // (the iPad's two pages: the sound's sources and shaping; its movement and time)
-    static int page = 0, ppage = 0;
-    if (PH) {                           // (the phone's five: a section or two each, a line of controls)
+    static int page = 0, ppage = 0, tpage = 0;
+    static bool tmenu = false;
+    std::vector<SynPage> tpages;
+    if (TI) {                           // (the strip's: one key, the page's name -- its menu over the body)
+        tpages = syn_tight_pages(a, card_x1(a) - 14 - 12);
+        tpage = std::max(0, std::min(tpage, (int)tpages.size() - 1));
+        const std::string nm = tpages.empty() ? std::string() : tpages[(size_t)tpage].name + " \xe2\x96\xbe";
+        if (button(a, "sytpage", TX + 6, BY, 150, BH, nm, tmenu, true, text_w(a, a.bold, 21, nm) <= 138 ? 21 : 14))
+            tmenu = !tmenu;
+    } else if (PH) {                           // (the phone's five: a section or two each, a line of controls)
         static const char *PN[5] = {N_("OSC"), N_("MIX \xc2\xb7 FILTER"), N_("ENV"), N_("LFO"), N_("DELAY")};
         static const float PW[5] = {62, 118, 62, 62, 78};
         float px_ = TX + 6;
@@ -425,7 +519,7 @@ inline void draw_synth(App &a, const std::function<float(float, float, float, fl
     int changed = 0;
     for (const Knob &k : Y.knobs)
         changed += syn_own(k);
-    const float bbw = a.ph ? 124 : T ? (layers >= 2 ? 200 : 360) : 420;
+    const float bbw = TI ? 112 : a.ph ? 124 : T ? (layers >= 2 ? 200 : 360) : 420;
     if (button(a, "synback", HX1 - bbw, BY, bbw, BH,
                changed ? PH ? TF("{0} \xc2\xb7 BACK", {std::to_string(changed)})
                             : T && layers >= 2 ? TF("{0} CHANGED \xc2\xb7 BACK", {std::to_string(changed)})
@@ -440,8 +534,8 @@ inline void draw_synth(App &a, const std::function<float(float, float, float, fl
     if (layers >= 2)
         for (int l = 0; l < 2; l++) {
             const std::string id = "layer" + std::to_string(l);
-            if (button(a, id.c_str(), HX1 - bbw - (a.ph ? 116 : T ? 176 : 260) + l * (a.ph ? 56 : T ? 86 : 124), BY,
-                       a.ph ? 52 : T ? 82 : 120, BH, a.ph ? (l ? "B" : "A") : l ? nui::T("LAYER B") : nui::T("LAYER A"),
+            if (button(a, id.c_str(), HX1 - bbw - (TI ? 92 : a.ph ? 116 : T ? 176 : 260) + l * (TI ? 44 : a.ph ? 56 : T ? 86 : 124), BY,
+                       TI ? 40 : a.ph ? 52 : T ? 82 : 120, BH, a.ph ? (l ? "B" : "A") : l ? nui::T("LAYER B") : nui::T("LAYER A"),
                        Y.layer == l, true, T ? 14 : 14)) {
                 Y.layer = l;
                 take_parts(a, call(a, "{\"call\":\"select\",\"row\":" + std::to_string(a.row) + ",\"layer\":" + std::to_string(l) + "}"));
@@ -449,6 +543,21 @@ inline void draw_synth(App &a, const std::function<float(float, float, float, fl
             }
         }
 
+    if (TI) {
+        if (tmenu) {                    // (every page a key)
+            const float X0 = 14, gap = 6, kw = (card_x1(a) - X0 - 3 * gap) / 4, kh = 40;
+            for (size_t i = 0; i < tpages.size(); i++) {
+                const std::string id = "sytp" + std::to_string(i);
+                if (button(a, id.c_str(), X0 + (i % 4) * (kw + gap), 158 + (i / 4) * (kh + gap), kw, kh, tpages[i].name,
+                           (int)i == tpage, true, text_w(a, a.bold, 21, tpages[i].name) <= kw - 12 ? 21 : 14)) {
+                    tpage = (int)i;
+                    tmenu = false;
+                }
+            }
+        } else if (!tpages.empty())
+            syn_tight_page(a, tpages[(size_t)tpage]);
+        return;
+    }
     if (PH) {
         syn_phone_page(a, ppage);
         return;

@@ -63,6 +63,13 @@ struct App {
     // its own height, the panel's keys in a column at its left; the display and its fields a
     // page of their own (strip_disp)
     bool strip = false, strip_disp = false;
+    // THE STRIP's OWN LAYOUT (Ben, 2026-12-11: code7's dots at least 2 points square -- the
+    // phone's own least text, 14 points -- "and just deal with the sub-card explosion"): a card
+    // that has one asks for it as it draws (tight_req, tight_card) and is given the area at a
+    // point a unit: cw units wide, a.H - 112 tall; a card that has none is the phone's, shrunk
+    bool tight = false, tight_req = false;
+    std::string tight_card;
+    float cw = 820;
     // (a phone card drawn at the iPad's height, scrolled under the panel: its foot the iPad mini's)
     bool vcard = false;
     // (its scroll's hand-offs this frame: what a list or the pad grid inside it could not take
@@ -232,6 +239,7 @@ inline float page_kx(const App &a, int n, int pg, float x0, float w = 190)
     return a.ph ? 818 - n * (a.ph && n > 2 ? 130 : 160) + 4 + pg * (n > 2 ? 130 : 160) : x0 + pg * (w + 6);
 }
 inline float page_kw(const App &a, int n, float w = 190) { return a.ph ? (n > 2 ? 126 : 156) : w; }
+inline float card_x1(const App &a) { return a.tight ? a.cw - 2.0f : 818.0f; }      // (the phone's card's right edge, inside)
 inline float card_y1(const App &a) { return a.vcard ? 728.0f : a.ph ? a.H - 12.0f : a.tab ? a.H - 16.0f : a.H - 24.0f; }
 inline float px(const App &a, float size)           // (code7's sizes: whole multiples of its 7 device pixels)
 {
@@ -241,10 +249,7 @@ inline float px(const App &a, float size)           // (code7's sizes: whole mul
     const float p = size * a.ts * a.k * fb;
     // (down, never up: a size between two -- the iPad's 21 px drawn at half, 10.5 -- takes the
     //  smaller, so it stays inside the box laid out for it rather than spilling over)
-    // (the strip's: its scale, 0.80 on an iPhone 16 Pro Max in GarageBand, put the smallest text
-    //  just under a step -- 33.7 px drawn as 28, where the phone's own is 42; "difficult", Ben
-    //  2026-12-11. There a size within a fifth of a step of the next takes it: 35, 4% over its box)
-    return std::max(7.0f, 7.0f * std::floor(p / 7.0f + (a.strip ? 0.2f : 0.01f))) / fb;
+    return std::max(7.0f, 7.0f * std::floor(p / 7.0f + 0.01f)) / fb;
 }
 inline ImDrawList *dl() { return ImGui::GetWindowDrawList(); }
 inline float App::lh(float size) const { return px(*this, size) / k; }

@@ -774,6 +774,14 @@ inline bool draw_synth_voice(App &a)
     // (the switch, in the title's place)
     auto head = [&](float HX, float HY, float BY, float BH) -> float {
         const float bw = PH || IP ? 134 : 220;
+        if (a.tight) {                  // (the strip's: the keys as wide as their words)
+            if (has ? button(a, "vnat0", HX, BY, 128, BH, T("NATURAL VOICE"), view == 0, true, 14)
+                    : button(a, "vdef_page", HX, BY, 128, BH, T("DEFAULT"), view == 2, true, 14))
+                V.view = has ? 0 : 2;
+            if (button(a, "vnat1", HX + 132, BY, 66, BH, T("PANEL"), view == 1, true, 14))
+                V.view = 1;
+            return HX + 198;
+        }
         const float y = PH || IP ? BY : HY - 12;
         const float h = PH || IP ? BH : 40;
         if (has ? button(a, "vnat0", HX, y, bw, h, T("NATURAL VOICE"), view == 0, true, 14)

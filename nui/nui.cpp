@@ -261,32 +261,32 @@ static void draw(App &a)
     }
     a.k = std::min(ds.x / a.W, ds.y / a.H);
     // THE STRIP: the phone's layout shrunk to such an area's height drew at 0.59 (Ben, 2026-12-11:
-    // "the pixels are too small"). The card alone is 300 of the layout's 400 units, and the
-    // width left over holds the panel's keys: 0.81 there. (A sheet or the help: the whole layout.)
+    // "the pixels are too small"). A column of keys at the left, a point a unit; the card beside
+    // it -- its own layout for the area where it has one (App::tight), else the phone's card
+    // shrunk to fit. (A sheet or the help: the whole layout.)
     a.strip = a.ph && ds.x / std::max(1.0f, ds.y) > 2.5f && !a.sheet.open && a.help.empty();
-    const float strip_w = a.strip ? std::max(84.0f, std::min(220.0f, std::floor(300.0f * ds.x / std::max(1.0f, ds.y)) - 832.0f)) : 0.0f;
-    if (a.strip)
-        a.k = std::min(ds.x / (832.0f + strip_w), ds.y / 300.0f);
-    {                                       // (the sizes as this screen has them: each change said -- NUI_DEBUG_SCALE, or iOS's log)
-        static float said_w = 0, said_h = 0;
-#if defined(__APPLE__) && TARGET_OS_IPHONE
-        const bool say = true;
-#else
-        const bool say = getenv("NUI_DEBUG_SCALE") != nullptr;
-#endif
-        if (say && (io.DisplaySize.x != said_w || io.DisplaySize.y != said_h)) {
-            said_w = io.DisplaySize.x;
-            said_h = io.DisplaySize.y;
-            fprintf(stderr, "nui: display %.1fx%.1f, safe %.0f,%.0f %.0fx%.0f, framebuffer scale %.2f, k %.3f, px(14) %.2f\n",
-                    io.DisplaySize.x, io.DisplaySize.y, a.safe_x, a.safe_y, a.safe_w, a.safe_h,
-                    io.DisplayFramebufferScale.x, a.k, px(a, 14));
+    a.tight = a.strip && a.tight_req && a.tight_card == a.card && !a.cards_open && !a.strip_disp;
+    a.cw = 820.0f;
+    const float strip_col = 88.0f;
+    float strip_k = 1.0f;
+    ImVec2 strip_card(0, 0), strip_disp_org(0, 0);
+    if (a.strip) {
+        strip_k = std::min((ds.x - strip_col) / 832.0f, ds.y / 300.0f);
+        const float cx = sx + strip_col + (ds.x - strip_col - 832.0f * strip_k) / 2, cy = sy + (ds.y - 300.0f * strip_k) / 2;
+        strip_card = ImVec2(std::floor(cx), std::floor(cy - 100.0f * strip_k));     // (the card's top, 106, at 6)
+        strip_disp_org = ImVec2(std::floor(cx), std::floor(cy + 6.0f * strip_k));
+        if (a.tight) {
+            strip_k = 1.0f;
+            a.cw = ds.x - strip_col - 2.0f;
+            a.H = ds.y + 106.0f;
+            strip_card = ImVec2(std::floor(sx + strip_col - 6.0f), std::floor(sy + 3.0f - 106.0f));
         }
+        a.k = 1.0f;                     // (the column's)
     }
     a.K.k = a.k;
     a.org = ImVec2(std::floor(sx + (ds.x - a.W * a.k) / 2), std::floor(sy + (ds.y - a.H * a.k) / 2));
-    const ImVec2 strip_org(std::floor(sx + (ds.x - (832.0f + strip_w) * a.k) / 2), std::floor(sy + (ds.y - 300.0f * a.k) / 2));
     if (a.strip)
-        a.org = strip_org;
+        a.org = ImVec2(std::floor(sx), std::floor(sy));
     ImGui::SetNextWindowPos(ImVec2(0, 0));
     ImGui::SetNextWindowSize(io.DisplaySize);
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0, 0));
@@ -321,29 +321,35 @@ static void draw(App &a)
                 title = T(CARDS[i][1]);
         if (a.strip) {
             // THE STRIP's COLUMN: the cards' menu, the part keys, PANIC, and the display's page
-            const float bx = 4, bw = strip_w - 6, bh = 44, st = 49;
+            const ImVec2 col_org = a.org;
+            const float bx = 3, bw = strip_col - 6, bh = 44, st = std::max(45.0f, (ds.y - 6.0f - bh) / 4.0f);
+            auto card_scale = [&](const ImVec2 &o) {
+                a.k = a.K.k = strip_k;
+                a.org = o;
+            };
             if (a.strip_disp && !a.cards_open) {    // (the display and its seven fields, where the card was:
                                                     //  first, its plate under the column's keys)
-                a.org = ImVec2(strip_org.x + strip_w * a.k, strip_org.y + 6.0f * a.k);
+                card_scale(strip_disp_org);
                 draw_display_phone(a);
-                a.org = strip_org;
+                a.k = a.K.k = 1.0f;
+                a.org = col_org;
             }
             const J *p = part(a, a.row);
             const int n = nparts(a);
-            if (button(a, "cards", bx, 4, bw, bh, fit(a, a.bold, 14, title, bw - 22) + " \xe2\x96\xbe", a.cards_open, true, 14))
+            if (button(a, "cards", bx, 3, bw, bh, fit(a, a.bold, 14, title, bw - 22) + " \xe2\x96\xbe", a.cards_open, true, 14))
                 a.cards_open = !a.cards_open;
-            if (look::key(a, "prev", bx, 4 + st, (bw - 4) / 2, bh, "\xe2\x97\x80", false, a.row > 0, 21, false))
+            if (look::key(a, "prev", bx, 3 + st, (bw - 4) / 2, bh, "\xe2\x97\x80", false, a.row > 0, 21, false))
                 select(a, a.row - 1);
-            if (look::key(a, "next", bx + (bw + 4) / 2, 4 + st, (bw - 4) / 2, bh, "\xe2\x96\xb6", false, a.row + 1 < n, 21, false))
+            if (look::key(a, "next", bx + (bw + 4) / 2, 3 + st, (bw - 4) / 2, bh, "\xe2\x96\xb6", false, a.row + 1 < n, 21, false))
                 select(a, a.row + 1);
             const bool muted = pv(a, a.row, "muted") != 0;
-            if (look::key(a, "mute", bx, 4 + 2 * st, bw, bh, T("MUTE"), muted, true, 21) && p)
+            if (look::key(a, "mute", bx, 3 + 2 * st, (bw - 4) / 2, bh, T("MUTE"), muted, true, 14) && p)
                 part_set(a, a.row, "muted", muted ? 0 : 1);
-            if (look::key(a, "solo", bx, 4 + 3 * st, bw, bh, T("SOLO"), num(p, "solo") == 1, true, 21) && p)
+            if (look::key(a, "solo", bx + (bw + 4) / 2, 3 + 2 * st, (bw - 4) / 2, bh, T("SOLO"), num(p, "solo") == 1, true, 14) && p)
                 take_parts(a, call(a, "{\"call\":\"part_solo\",\"row\":" + std::to_string(a.row) + "}"));
-            if (look::key(a, "panic", bx, 4 + 4 * st, bw, bh, T("PANIC"), false, true, 21, false))
+            if (look::key(a, "panic", bx, 3 + 3 * st, bw, bh, T("PANIC"), false, true, 21, false))
                 call(a, "{\"call\":\"panic\"}");
-            if (button(a, "strip_disp", bx, 4 + 5 * st, bw, bh, T("PART"), a.strip_disp, true, 21))
+            if (button(a, "strip_disp", bx, 3 + 4 * st, bw, bh, T("PART"), a.strip_disp, true, 21))
                 a.strip_disp = !a.strip_disp;
             if (a.strip_disp && !a.cards_open) {
                 ImGui::End();
@@ -351,14 +357,14 @@ static void draw(App &a)
                 ImGui::PopStyleVar(2);
                 return;
             }
-            a.org = ImVec2(strip_org.x + strip_w * a.k, strip_org.y - 100.0f * a.k);   // (the card's top, 106, at 6)
+            card_scale(strip_card);
         } else {
         draw_display_phone(a);
         draw_corner_jog(a);
         if (button(a, "cards", 6, 56, 150, 44, title + " \xe2\x96\xbe", a.cards_open, true, 21))
             a.cards_open = !a.cards_open;
         }
-        look::module(a, 6, 106, 820, a.H - 112, 6.0f);
+        look::module(a, 6, 106, a.cw, a.H - 112, 6.0f);
         if (a.cards_open) {             // (every card a key, and the help: one tap away)
             const float gx = 14, gy = 114, cw = (804 - 4 * 8) / 5.0f, ch = 56;
             for (int i = 0; i <= nc; i++) {
@@ -378,6 +384,7 @@ static void draw(App &a)
             ImGui::PopStyleVar(2);
             return;
         }
+        a.tight_req = false;            // (asked again by the card drawn now, where it has the strip's own layout)
     } else if (a.tab) {                        // THE iPad's: the panel shorter, the tabs 44 points tall, the card below
         draw_display_tab(a);
         draw_keys_tab(a);
