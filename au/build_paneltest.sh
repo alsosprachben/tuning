@@ -11,6 +11,9 @@ for f in $IM/imgui.cpp $IM/imgui_draw.cpp $IM/imgui_tables.cpp $IM/imgui_widgets
 done
 clang++ -std=c++17 -O2 -fobjc-arc -I$IM -c $IM/backends/imgui_impl_metal.mm -o .nvbuild-paneltest/imgui_impl_metal.o || exit 1
 clang++ -std=c++17 -O2 -DNUI_HOSTED -Inative -Inui -I$IM -c nui/nui.cpp -o .nvbuild-paneltest/nui.o 2>&1 | grep -E "error" | head -5
+# (the app's loop, which the unit plays through: nvlive.cpp with its main renamed, as the extension compiles it)
+clang++ -std=c++17 -O2 -ffp-contract=off -fno-builtin -Dmain=nvlive_main -DNV_HOSTED_UI -Inative -Inui -I$IM -c native/nvlive.cpp \
+  -o .nvbuild-paneltest/nvlive.o 2>&1 | grep -E " error" | head -5
 clang++ -std=c++17 -O2 -fobjc-arc -ffp-contract=off -Inative -Inui -Iau -I$IM au/paneltest.mm au/Panel.mm au/ClavitoneAU.mm \
   .nvbuild-paneltest/*.o libnative-mac.a $F -o paneltest 2>&1 | grep -E "error|undefined|Undefined" | head -8 | cut -c1-200
 ls -la paneltest | cut -c1-80
