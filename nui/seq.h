@@ -95,6 +95,18 @@ inline void draw_seq(App &a)
     const float TX = heading(a, X0, HY, T("SEQ"), "seq");
     if (!S.s.is(J::OBJ))
         return;
+    // THE STRIP's (App::tight): three pages -- the tempo's fields; the lanes' pattern; their timing --
+    // PLAY and SAVE MIDI in the head on each
+    const bool TI = a.tight;
+    static int tsq = 1;
+    if (TI) {
+        const int h = phone_pages(a, "sqtpage", TX, {T("TEMPO"), T("PATTERN"), T("TIMING")}, tsq);
+        if (h >= 0)
+            tsq = h;
+        S.page = tsq == 2 ? 1 : 0;
+    }
+    const bool tr = !TI || (tsq == 0 && !S.save_open);      // (the transport's fields drawn)
+    const float save_w = text_w(a, a.bold, 21, T("SAVE MIDI \xe2\x96\xb8")) + 28;
     const bool on = num(&S.s, "on") != 0;
     const int bpm = (int)std::lround(num(&S.s, "bpm", 120)), spb = (int)num(&S.s, "spb", 4), ch = (int)num(&S.s, "ch", 9);
     const int swing = (int)std::lround(num(&S.s, "swing", 50));
@@ -126,7 +138,8 @@ inline void draw_seq(App &a)
             S.saved.clear();
             S.save_err.clear();
         }
-        text(a, a.font, 14, TX, HY + 1, OWN, fit(a, a.font, 14, sub, X1 - sw - 12 - TX));
+        if (!TI)
+            text(a, a.font, 14, TX, HY + 1, OWN, fit(a, a.font, 14, sub, X1 - sw - 12 - TX));
     }
 
     // THE TRANSPORT: PLAY/STOP, TEMPO, SWING, STEPS A BEAT
@@ -134,7 +147,7 @@ inline void draw_seq(App &a)
     float x = X0;
     {
         const float pw = PH ? 110 : IP ? 140 : 170;
-        if (button(a, "sqplay", x, Y0, pw, fh, on ? T("STOP") : T("PLAY \xe2\x96\xb6"), on, on || prow >= 0, 21)) {
+        if (button(a, "sqplay", TI ? X1 - save_w - 106 : x, TI ? 112 : Y0, TI ? 100 : pw, TI ? 40 : fh, on ? T("STOP") : T("PLAY \xe2\x96\xb6"), on, on || prow >= 0, 21)) {
             if (on)
                 seq_take(call(a, "{\"call\":\"seq_run\",\"on\":0}"));
             else {
@@ -142,9 +155,14 @@ inline void draw_seq(App &a)
                 seq_take(call(a, "{\"call\":\"seq_run\",\"on\":1,\"ch\":" + std::to_string(pc < 0 ? 9 : pc) + "}"));
             }
         }
-        x += pw + g;
+        if (!TI)
+            x += pw + g;
     }
+    if (TI && a.page_menu)
+        return;
     auto top_field = [&](const char *id, const char *f, float w, int val, int lo, int hi, const std::string &label, const std::string &shown) {
+        if (!tr)
+            return;
         w = std::max(w, text_w(a, a.lcd ? a.lcd : a.font, 14, label) + 26);     // (a language's longer label: the field wider)
         float v = (float)val;
         const int fl = lcd_field(a, id, x, Y0, w, fh, v, (float)lo, (float)hi, label, shown, false, PH ? 14 : 21);
@@ -156,7 +174,7 @@ inline void draw_seq(App &a)
     top_field("sqbpm", "bpm", tw, bpm, 20, 300, T("TEMPO"), std::to_string(bpm));
     top_field("sqswing", "swing", tw, swing, 50, 75, T("SWING"), std::to_string(swing) + "%");
     top_field("sqspb", "spb", tw, spb, 1, 8, T("STEPS A BEAT"), std::to_string(spb));
-    {
+    if (tr) {
         const std::string sl = T("SYNC");
         const float sw_ = text_w(a, a.bold, 21, sl) + 28;
         if (button(a, "sqsync", x, Y0, sw_, fh, sl, false, on, 21))
@@ -164,7 +182,9 @@ inline void draw_seq(App &a)
         x += sw_ + g;
     }
     const bool all = !IP;               // (the laptop: every lane number at once; else a page of them)
-    if (!all) {
+    if (TI && tsq == 0 && !S.save_open)
+        return;
+    if (!all && !TI) {
         float yy = Y0 + (fh - 44) / 2;
         const std::vector<std::string> pg = {T("PATTERN"), T("TIMING")};
         float pw2 = 0;
@@ -179,7 +199,7 @@ inline void draw_seq(App &a)
     const float RH = PH ? 34 : IP ? 46 : 62, RG = PH ? 4 : 6;
     const float DB = PH ? 120 : IP ? 170 : 240, FW = PH ? 50 : IP ? 66 : 84, MB = PH ? 40 : IP ? 50 : 64;
     const float SB = PH ? 30 : IP ? 30 : 28;
-    const float HDY = Y0 + fh + (PH ? 8 : 12), LY0 = HDY + a.lh(14) + 4;
+    const float HDY = TI ? Y0 + 2 : Y0 + fh + (PH ? 8 : 12), LY0 = HDY + a.lh(14) + 4;
     const float view = Y1 - LY0, content = nv::SEQ_LANES * (RH + RG);
     const bool scrolls = content > view + 1;
     const float LX1 = X1 - (scrolls ? SB + 8 : 0);
