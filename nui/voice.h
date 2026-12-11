@@ -585,14 +585,20 @@ inline bool draw_voice_mix(App &a, const J *ks, float X0, float X1, float top)
     if (!n)
         return false;
     const float cw = (X1 - X0) / n;
-    const float KS = PH ? 56 : IP ? 72 : 96;
-    const float ly = y, sy = ly + 2 * (a.lh(14) + 2) + (PH ? 18 : 26), ky = sy + (PH ? 40 : 56) + KS / 2;
+    // (the strip's, App::tight: a name's line, the switch without its word, the knob with its figure alone)
+    const bool TI = a.tight;
+    const float KS = TI ? 48 : PH ? 56 : IP ? 72 : 96;
+    const float ly = y, sy = TI ? ly + a.lh(14) + 16 : ly + 2 * (a.lh(14) + 2) + (PH ? 18 : 26),
+                ky = TI ? sy + 22 + KS / 2 : sy + (PH ? 40 : 56) + KS / 2;
     const double now = ImGui::GetTime();
     bool any_own = false;
     static std::map<int, float> drag;   // (a level being turned: its position, the words follow it)
     for (int i = 0; i < n; i++) {
         const Col &c = cols[(size_t)i];
         const float cx = X0 + cw * (i + 0.5f);
+        if (TI)
+            text_c(a, a.bold, 14, cx, ly, SILK, fit(a, a.bold, 14, c.label, cw - 4));
+        else
         label_c(a, a.bold, 14, cx, ly, SILK, c.label, cw - 8);
         // (its switch: a rank's stop, or a VOICE knob's 0 / 1)
         if (c.stop >= 0) {
@@ -600,7 +606,7 @@ inline bool draw_voice_mix(App &a, const J *ks, float X0, float X1, float top)
             drawn.resize(snames.size(), 0);
             const bool on = drawn[(size_t)c.stop] != 0;
             const std::string id = "voice_st" + std::to_string(i);
-            const int f = toggle(a, id.c_str(), cx, sy, on, on ? T("on") : T("off"), false, cw - 8);
+            const int f = toggle(a, id.c_str(), cx, sy, on, TI ? "" : on ? T("on") : T("off"), false, cw - 8);
             if (f & K_TAP) {
                 drawn[(size_t)c.stop] = !on;
                 g_stops.mine = drawn;
@@ -623,7 +629,7 @@ inline bool draw_voice_mix(App &a, const J *ks, float X0, float X1, float top)
             any_own = any_own || own;
             const bool on = v >= 0.5;
             const std::string id = "voice_sw" + std::to_string(kn);
-            const int f = toggle(a, id.c_str(), cx, sy, on, on ? T("on") : T("off"), own, cw - 8);
+            const int f = toggle(a, id.c_str(), cx, sy, on, TI ? "" : on ? T("on") : T("off"), own, cw - 8);
             if (f & K_RESET) {
                 V.mine.erase(kn);
                 V.acted = now;
@@ -656,7 +662,7 @@ inline bool draw_voice_mix(App &a, const J *ks, float X0, float X1, float top)
         char w[24];
         snprintf(w, sizeof w, "%+.1f dB", dg != drag.end() ? shown : v);
         const std::string id = "voice_lv" + std::to_string(kn);
-        const int f = knob(a, id.c_str(), cx, ky, KS, v01, T("LEVEL"), w, false, {(float)((0.0 - lo) / (hi - lo))},
+        const int f = knob(a, id.c_str(), cx, ky, KS, v01, TI ? "" : T("LEVEL"), w, false, {(float)((0.0 - lo) / (hi - lo))},
                            cw - 10, own);
         if (f & K_ACTIVE)
             drag[kn] = v01;
