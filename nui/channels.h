@@ -134,7 +134,17 @@ inline void draw_channels(App &a)
     else
         cols = {C_VOL, C_EXP, C_PAN, C_MOD, C_BEND, C_PRESS, C_SUS, C_SOST, C_SOFT, C_PORTA, C_REV, C_CHO, C_DLY, C_MONO, C_HELD};
     const float CW = PH ? 36 : IP ? 60 : 72, SW = PH ? 230 : IP ? 300 : 420, NW = PH ? 30 : 50;
-    const float hh = PH ? 18 : IP ? 26 : 34, rh = (YB - Y0 - hh) / 16;
+    // (the strip's, App::tight: eight channels a view, the other eight by its arrows)
+    const bool TI = a.tight;
+    static int chpg = 0;
+    const int nr = TI ? 8 : 16, c0 = TI ? chpg * 8 : 0;
+    if (TI) {
+        if (button(a, "chpl", X1 - 92, 110, 44, 36, "\xe2\x97\x80", false, chpg > 0, 21))
+            chpg = 0;
+        if (button(a, "chpr", X1 - 44, 110, 44, 36, "\xe2\x96\xb6", false, chpg < 1, 21))
+            chpg = 1;
+    }
+    const float hh = PH ? 18 : IP ? 26 : 34, rh = (YB - Y0 - hh) / nr;
     const float sz = 14;
     look::tray(a, X0, Y0, X1 - X0, YB - Y0, 9);
     const float vx0 = X0 + NW + SW;     // (the values' columns, spread over what is left)
@@ -144,9 +154,9 @@ inline void draw_channels(App &a)
     for (size_t j = 0; j < cols.size(); j++)
         text_c(a, a.bold, sz, vx0 + (j + 0.5f) * cw, Y0 + (hh - a.lh(sz)) / 2, SILK,
                fit(a, a.bold, sz, cols[j] == C_BEND ? TC("col", "BEND") : std::string(T(HEAD[cols[j]])), cw - 4));
-    for (int c = 0; c < 16; c++) {
+    for (int c = c0; c < c0 + nr; c++) {
         const J &e = C.ch.a[(size_t)c];
-        const float ry = Y0 + hh + c * rh, ty = ry + (rh - a.lh(sz)) / 2;
+        const float ry = Y0 + hh + (c - c0) * rh, ty = ry + (rh - a.lh(sz)) / 2;
         rect(a, X0 + 6, ry, X1 - X0 - 12, 1, IM_COL32(0x2c, 0x30, 0x35, 255), 0);
         // (the row a key: that channel whole)
         ImGui::SetCursorScreenPos(P(a, X0, ry));
