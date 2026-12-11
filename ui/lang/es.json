@@ -1193,5 +1193,8 @@
  "MAIN": "PRINCIPAL",
  "FILTER ENV": "ENV. FILTRO",
  "AMP ENV": "ENV. AMPLITUD",
- "MY PARTS": "MIS PARTES"
+ "MY PARTS": "MIS PARTES",
+ "TIMING RESET AFTER A STALL": "TIEMPO REINICIADO TRAS UNA PARADA",
+ "Timing resets after a stall": "Reinicios del tiempo tras una parada",
+ "{0} ({1} s let go)": "{0} ({1} s perdonados)"
 }

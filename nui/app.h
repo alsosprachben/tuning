@@ -100,6 +100,8 @@ struct App {
     // dropout was (seconds), until when the notice shows and from when it may show again;
     // its key's rect and state this frame; and the Setup card asked for its DEVICE page
     double ur_seen = -1.0, ur_show_until = 0.0, ur_quiet_until = 0.0;
+    double tr_seen = -1.0;              // (the engine's timing resets seen: one more, the notice says so)
+    bool ur_timing = false;             // (the notice shown is a timing reset's)
     std::vector<double> ur_at;
     bool ur_held = false, goto_device = false;
     float lab_x0 = 0, lab_x1 = 0;       // (the panel centred labels stay inside, while a card draws one; 0, 0 none)

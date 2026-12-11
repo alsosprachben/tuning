@@ -2600,6 +2600,13 @@ struct nv_host {
     // source when the late block comes, and the waveform a splice is matched to)
     enum { RUB_LOOK = 512, RUB_SEEK = 960 };
     static constexpr double RUB_MAX_OWED_S = 0.1;   // (the most borrowed before a return is made beside an event)
+    // THE SUPERVISOR (Ben, 2026-12-11: "never forget a debt without a warning"): behind the device's
+    // clock by more than this -- a stall of seconds, past what pieces repay while anyone still
+    // plays to the beat it was -- the timing is begun again as PANIC begins it, the debt let go,
+    // counted here and SAID (the interface's notice, whose key opens THIS DEVICE)
+    static constexpr double RUB_RESET_OWED_S = 0.5;
+    std::atomic<long> time_resets{0};
+    std::atomic<long long> time_forgiven{0};        // (frames let go by them, in all)
     // A RETURN IS MADE IN PIECES: no more than this cut at once, so the render
     // thread is never asked further ahead than a piece (nv_host_pull_rubato)
     static constexpr double RUB_PIECE_S = 0.02;

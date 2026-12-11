@@ -1193,5 +1193,8 @@
  "MAIN": "HAUPT",
  "FILTER ENV": "FILTER-HÜLLK.",
  "AMP ENV": "AMP-HÜLLK.",
- "MY PARTS": "MEINE PARTS"
+ "MY PARTS": "MEINE PARTS",
+ "TIMING RESET AFTER A STALL": "TIMING NACH STILLSTAND NEU",
+ "Timing resets after a stall": "Timing-Neustarts nach Stillstand",
+ "{0} ({1} s let go)": "{0} ({1} s erlassen)"
 }

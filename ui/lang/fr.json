@@ -1193,5 +1193,8 @@
  "MAIN": "PRINCIPAL",
  "FILTER ENV": "ENV. FILTRE",
  "AMP ENV": "ENV. AMPLI",
- "MY PARTS": "MES PARTIES"
+ "MY PARTS": "MES PARTIES",
+ "TIMING RESET AFTER A STALL": "TEMPS RELANCÉ APRÈS UN BLOCAGE",
+ "Timing resets after a stall": "Relances du temps après un blocage",
+ "{0} ({1} s let go)": "{0} ({1} s abandonnées)"
 }

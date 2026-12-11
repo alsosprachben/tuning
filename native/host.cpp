@@ -4410,6 +4410,8 @@ sess::J nv_host::device_state()
     }
     read.o["low_ms"] = sess::real(has && st.low >= 0 && st.rate ? std::round(10000.0 * st.low / st.rate) / 10.0 : -1.0);
     read.o["underruns"] = sess::integer(underruns);
+    read.o["time_resets"] = sess::integer(time_resets.load(std::memory_order_relaxed));
+    read.o["time_forgiven_ms"] = sess::integer((long)(1000.0 * (double)time_forgiven.load(std::memory_order_relaxed) / SR));
     read.o["xruns"] = sess::integer(has ? st.xruns : -1);
     read.o["blocks"] = sess::integer(blocks);
     read.o["over"] = sess::integer(over);
@@ -6811,6 +6813,17 @@ int nv_host_pull(nv_host *h, float *L, float *R, int frames)
     if (h->og_n > 0 && h->og_pull_n < frames) {         // (a longer pull than any before: its room)
         h->og_pull_n = frames;
         h->og_pull.assign((size_t)h->og_n * 2 * frames, 0.0f);
+    }
+    // THE SUPERVISOR: owed more than pieces can repay in time -- begun again, with its warning
+    if (h->rub_on && !h->reset_time.load(std::memory_order_acquire)) {
+        const long long owed = h->rub_owed_now();
+        if (owed > (long long)(nv_host::RUB_RESET_OWED_S * h->SR)) {
+            h->time_resets.fetch_add(1, std::memory_order_relaxed);
+            h->time_forgiven.fetch_add(owed, std::memory_order_relaxed);
+            fprintf(stderr, "nvlive: timing begun again: %.2f s behind the device's clock after a stall, let go (the notice shown)\n",
+                    (double)owed / h->SR);
+            h->reset();
+        }
     }
     if (h->reset_time.exchange(false, std::memory_order_acq_rel))    // (PANIC's: between two pulls)
         h->render_reset();

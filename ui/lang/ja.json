@@ -1193,5 +1193,8 @@
  "MAIN": "メイン",
  "FILTER ENV": "フィルターENV",
  "AMP ENV": "アンプENV",
- "MY PARTS": "自分のパート"
+ "MY PARTS": "自分のパート",
+ "TIMING RESET AFTER A STALL": "停止後にタイミングをリセット",
+ "Timing resets after a stall": "停止後のタイミングリセット",
+ "{0} ({1} s let go)": "{0}（{1} 秒を破棄）"
 }

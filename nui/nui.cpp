@@ -161,10 +161,18 @@ static UrBox underrun_notice(App &a)
         if (a.ur_seen >= 0.0 && tot > a.ur_seen && (a.ur_at.empty() || now - a.ur_at.back() >= EVERY))
             a.ur_at.push_back(now);
         a.ur_seen = tot;                // (a count that fell -- PANIC's reset, the output opened again -- begins again)
+        // (the engine's supervisor let a debt go after a stall: said at once, each time)
+        const double tr = num(&a.meters, "time_resets");
+        if (a.tr_seen >= 0.0 && tr > a.tr_seen) {
+            a.ur_show_until = now + 2 * SHOW;
+            a.ur_timing = true;
+        }
+        a.tr_seen = tr;
     }
     while (!a.ur_at.empty() && now - a.ur_at.front() > SPAN)
         a.ur_at.erase(a.ur_at.begin());
-    if ((int)a.ur_at.size() >= MANY && now >= a.ur_quiet_until) {
+    if ((int)a.ur_at.size() >= MANY && now >= a.ur_quiet_until && now >= a.ur_show_until) {
+        a.ur_timing = false;
         a.ur_show_until = now + SHOW;
         a.ur_quiet_until = now + QUIET;
         a.ur_at.clear();
@@ -172,7 +180,7 @@ static UrBox underrun_notice(App &a)
     if (now >= a.ur_show_until && !a.ur_held)
         return b;
     a.animate = true;                   // (frames until it is gone)
-    const std::string word = T("UNDERRUNS"), key = T("DEVICE SETUP");
+    const std::string word = a.ur_timing ? T("TIMING RESET AFTER A STALL") : T("UNDERRUNS"), key = T("DEVICE SETUP");
     b.on = true;
     const float sz = 21;                // (a key's letters, as the cards')
     b.h = 56;
@@ -204,7 +212,7 @@ static void underrun_notice_draw(App &a, const UrBox &b)
     rect(a, b.x - 1, b.y - 1, b.w + 2, b.h + 2, BAD, 7.0f);
     rect(a, b.x, b.y, b.w, b.h, PAGE, 6.0f);
     audit_box(a, b.x, b.y, b.w - b.bw - 6, b.h);
-    text(a, a.bold, sz, b.x + b.tx, b.y + (b.h - a.lh(sz)) / 2 - 1, BAD, T("UNDERRUNS"));
+    text(a, a.bold, sz, b.x + b.tx, b.y + (b.h - a.lh(sz)) / 2 - 1, BAD, a.ur_timing ? T("TIMING RESET AFTER A STALL") : T("UNDERRUNS"));
     audit_box(a, b.bx, b.y + 6, b.bw, b.h - 12);
     look::key_cap(a, b.bx, b.y + 6, b.bw, b.h - 12, a.ur_held, true);
     text_c(a, a.bold, sz, b.bx + b.bw / 2, b.y + 6 + (a.ur_held ? look::cap_sink(b.h - 12) : 0.0f) + (b.h - 12 - a.lh(sz)) / 2 - 1, SILK,

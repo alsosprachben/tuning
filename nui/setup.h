@@ -570,6 +570,11 @@ inline void draw_setup(App &a)
             char pc[32];
             snprintf(pc, sizeof pc, "%.1f%%", blocks > 0.0 ? 100.0 * late / blocks : 0.0);
             line(T("Underruns"), n0(dry), dry > 0.0);
+            {   // (the supervisor's: a stall of more than half a second, the time it was behind let go -- said, counted here)
+                const double tr = num(rd, "time_resets") - base("time_resets");
+                const double ms = num(rd, "time_forgiven_ms") - base("time_forgiven_ms");
+                line(T("Timing resets after a stall"), tr > 0.0 ? TF("{0} ({1} s let go)", {n0(tr), n1(ms / 1000.0)}) : n0(tr), tr > 0.0);
+            }
             line(T("Blocks late"), pc, false);
             line(T("Partials thinned"), n0(shed), false);
             {
