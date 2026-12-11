@@ -318,6 +318,8 @@ NSString *ClavitoneAUMemoryLine(void)
         NSString *sess = [dir stringByAppendingPathComponent:@"session.json"];
         [[NSFileManager defaultManager] removeItemAtPath:sess error:nil];
         std::vector<std::string> b = a;
+        if (!getenv("CLAV_AU_CPU"))             // the GPU as in the app (the device card's rows); a test's: the processor only
+            b.pop_back();
         b.push_back("--app-hosted");
         b.push_back("--device=host");
         b.push_back(std::string("--session=") + sess.fileSystemRepresentation);
