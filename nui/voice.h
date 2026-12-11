@@ -712,7 +712,7 @@ inline void voice_default_keys(App &a, float x, float y, float h, bool any_own)
     }
     const bool PH = a.ph;
     const float f = PH ? 14 : 21, gap = 6;
-    const float w0 = PH ? 168 : 230, w1 = PH ? 110 : 150, w2 = PH ? 180 : 250;
+    const float w0 = a.tight ? 130 : PH ? 168 : 230, w1 = a.tight ? 80 : PH ? 110 : 150, w2 = a.tight ? 150 : PH ? 180 : 250;
     if (button(a, "vdef_set", x, y, w0, h, T("SET DEFAULT"), false, any_own || V.vd_has, f)) {
         ask("set");
         V.acted = now;
@@ -796,7 +796,7 @@ inline bool draw_synth_voice(App &a)
         return true;
     }
     if (view == 2) {
-        const float X0 = PH ? 14 : IP ? 20 : 34, X1 = PH ? 818 : IP ? 1113 : 1886, HY = PH ? 120 : IP ? 224 : 356;
+        const float X0 = PH ? 14 : IP ? 20 : 34, X1 = PH ? card_x1(a) : IP ? 1113 : 1886, HY = PH ? 120 : IP ? 224 : 356;
         const float BY = PH ? 112 : IP ? 216 : 346, BH = PH ? 40 : IP ? 44 : 38;
         head(PH ? 14 : IP ? 22 : 34, HY, BY, BH);
         const auto ls = wrap(a, a.font, PH ? 14 : 21,
@@ -812,29 +812,41 @@ inline bool draw_synth_voice(App &a)
         voice_default_keys(a, X0, by, bh, own > 0);
         return true;
     }
-    const float X0 = PH ? 14 : IP ? 20 : 34, X1 = PH ? 818 : IP ? 1113 : 1886, HY = PH ? 120 : IP ? 224 : 356;
+    const float X0 = PH ? 14 : IP ? 20 : 34, X1 = PH ? card_x1(a) : IP ? 1113 : 1886, HY = PH ? 120 : IP ? 224 : 356;
     const float BY = PH ? 112 : IP ? 216 : 346, BH = PH ? 40 : IP ? 44 : 38;
     const float TX = head(PH ? 14 : IP ? 22 : 34, HY, BY, BH);   // (where the panel's draws it: no jump between the two)
+    const bool TI = a.tight;
+    const float NX = TI ? TX + 104 : X0, NY = TI ? 126 : PH ? 168 : IP ? 276 : 424;   // (its line: the strip's in the head)
     if (!PH)
         text(a, a.font, 14, TX + 16, HY + 1, OWN,
              fit(a, a.font, 14, TF("part {0} \xc2\xb7 {1}", {pad2(a.row + 1), V.nat_part}), IP ? 300 : 700));
     const std::string ins = str(&V.nat, "instrument");
     const int note = (int)num(&V.nat, "note", 0);
     if (note) {                         // (a fitted pipe's: where the line below would be)
-        text(a, a.font, PH ? 14 : 21, X0, PH ? 168 : IP ? 276 : 424, note == 1 ? LCD : OWN,
-             fit(a, a.font, PH ? 14 : 21, T(pipe_note_text(note)), X1 - X0));
+        text(a, a.font, PH ? 14 : 21, NX, NY, note == 1 ? LCD : OWN,
+             fit(a, a.font, PH ? 14 : 21, T(pipe_note_text(note)), X1 - NX));
         static double again = 0;
         if (note == 1 && ImGui::GetTime() > again) {    // (being simulated: asked again until it is not)
             again = ImGui::GetTime() + 0.4;
             nat_refresh(a);
         }
     } else
-        text(a, a.font, PH ? 14 : 21, X0, PH ? 168 : IP ? 276 : 424, SILK_DIM,
-             TF("Modelled on the {0}'s VOICE card.", {T(ins.c_str())}));
+        text(a, a.font, PH ? 14 : 21, NX, NY, SILK_DIM,
+             fit(a, a.font, PH ? 14 : 21, TF("Modelled on the {0}'s VOICE card.", {T(ins.c_str())}), X1 - NX));
     const int n = (int)ks->a.size();
-    const float cw = (X1 - X0) / n;
+    // (the strip's, App::tight: as many knobs as the width holds a page, the pages' arrows in the head)
+    static int npg = 0;
+    const int per = TI ? std::max(1, (int)((X1 - X0) / 122)) : n, pages = (n + per - 1) / per;
+    npg = TI ? std::max(0, std::min(npg, pages - 1)) : 0;
+    if (TI && pages > 1) {
+        if (button(a, "npgl", (TX + 6), 112, 44, 40, "\xe2\x97\x80", false, npg > 0, 21) && npg > 0)
+            npg--;
+        if (button(a, "npgr", (TX + 6) + 48, 112, 44, 40, "\xe2\x96\xb6", false, npg + 1 < pages, 21) && npg + 1 < pages)
+            npg++;
+    }
+    const float cw = (X1 - X0) / std::min(n, per);
     const float KS = PH ? 64 : IP ? 84 : 110;
-    const float ky = PH ? 214 + KS / 2 : IP ? 330 + KS / 2 : 490 + KS / 2;
+    const float ky = TI ? 162 + KS / 2 : PH ? 214 + KS / 2 : IP ? 330 + KS / 2 : 490 + KS / 2;
     const double now = ImGui::GetTime();
     static std::map<std::string, float> drag;
     static std::map<std::string, std::pair<double, double>> mine;   // (let go: shown at its value till the engine has it)
@@ -852,6 +864,8 @@ inline bool draw_synth_voice(App &a)
                 mine.erase(mt);
         }
         any_own = any_own || own;
+        if (i / per != npg)
+            continue;
         float v01 = (float)std::max(0.0, std::min(1.0, (x - lo) / (hi - lo)));
         auto dg = drag.find(nm);
         if (dg != drag.end())
@@ -860,7 +874,7 @@ inline bool draw_synth_voice(App &a)
         char w[24];
         snprintf(w, sizeof w, "%+.0f%%", 100.0 * shown);
         const std::string id = "vnat_" + nm;
-        const float cx = X0 + cw * (i + 0.5f);
+        const float cx = X0 + cw * (i - npg * per + 0.5f);
         const int f = knob(a, id.c_str(), cx, ky, KS, v01, T(voice_label(nm)), w, false,
                            {(float)((0.0 - lo) / (hi - lo))}, cw - 10, own);
         if (f & K_ACTIVE)
@@ -888,7 +902,7 @@ inline bool draw_synth_voice(App &a)
         voice_default_keys(a, X0, by, bh, any_own);
     }
     if (any_own) {
-        const float bw = PH ? 200 : 260, bh = PH ? 40 : 46, by = PH ? card_y1(a) - bh : IP ? card_y1(a) - bh - 10 : 980;
+        const float bw = a.tight ? 180 : PH ? 200 : 260, bh = PH ? 40 : 46, by = PH ? card_y1(a) - bh : IP ? card_y1(a) - bh - 10 : 980;
         if (button(a, "vnat_back", X1 - bw, by, bw, bh, T("ALL AS THE PATCH"), false, true, PH ? 14 : 21)) {
             mine.clear();
             call(a, "{\"call\":\"natural_forget\",\"row\":" + std::to_string(a.row) + ",\"name\":\"\"}");
@@ -903,6 +917,10 @@ inline bool draw_synth_voice(App &a)
 inline void draw_voice(App &a)
 {
     VoiceUi &V = g_voice;
+    if (a.strip) {                      // (the strip's own layout: the knobs in pages)
+        a.tight_req = true;
+        a.tight_card = a.card;
+    }
     if (draw_synth_voice(a))
         return;
     if ((int)num(&V.st, "row", -1) != a.row) {
@@ -911,14 +929,15 @@ inline void draw_voice(App &a)
             voice_take(a, *p);
     }
     const bool IP = a.tab, PH = a.ph;
-    const float X0 = PH ? 14 : IP ? 20 : 34, X1 = PH ? 818 : IP ? 1113 : 1886, HY = PH ? 120 : IP ? 224 : 356;
-    const float TX = heading(a, X0, HY, T("VOICE"), "voice");
+    const float X0 = PH ? 14 : IP ? 20 : 34, X1 = PH ? card_x1(a) : IP ? 1113 : 1886, HY = PH ? 120 : IP ? 224 : 356;
+    const bool TI = a.tight;
+    const float TX = TI ? X0 + 90 : heading(a, X0, HY, T("VOICE"), "voice");
     const J *ks = V.st.get("knobs");
     const std::string part = str(&V.st, "part");
     const bool building = num(&V.st, "building", 0) != 0;
     // (the part, and what is happening: a rebuild through a setting just made)
     {
-        const float ty = PH ? HY - a.lh(14) * 0.5f : HY + 4;
+        const float ty = TI ? 126 : PH ? HY - a.lh(14) * 0.5f : HY + 4;
         float x = TX + 16;
         text(a, a.font, 14, x, ty, SILK_DIM, part);
         x += text_w(a, a.font, 14, part) + 18;
@@ -942,7 +961,7 @@ inline void draw_voice(App &a)
         }
         if (!any_own)
             return;
-        const float bw = PH ? 200 : 260, bh = PH ? 40 : 46, by = PH ? card_y1(a) - bh : IP ? card_y1(a) - bh - 10 : 980;
+        const float bw = a.tight ? 180 : PH ? 200 : 260, bh = PH ? 40 : 46, by = PH ? card_y1(a) - bh : IP ? card_y1(a) - bh - 10 : 980;
         if (button(a, "voice_back", X1 - bw, by, bw, bh, T("ALL AS THE VOICE"), false, true, PH ? 14 : 21)) {
             V.acted = ImGui::GetTime();
             V.mine.clear();
@@ -954,9 +973,19 @@ inline void draw_voice(App &a)
         return;
     }
     const int n = (int)ks->a.size();
-    const float W = X1 - X0, cw = W / n;
+    // (the strip's, App::tight: as many knobs as the width holds a page, the pages' arrows in the head)
+    static int vpg = 0;
+    const int per = TI ? std::max(1, (int)((X1 - X0) / 122)) : n, pages = (n + per - 1) / per;
+    vpg = TI ? std::max(0, std::min(vpg, pages - 1)) : 0;
+    if (TI && pages > 1) {
+        if (button(a, "vpgl", X0, 112, 44, 40, "\xe2\x97\x80", false, vpg > 0, 21) && vpg > 0)
+            vpg--;
+        if (button(a, "vpgr", X0 + 48, 112, 44, 40, "\xe2\x96\xb6", false, vpg + 1 < pages, 21) && vpg + 1 < pages)
+            vpg++;
+    }
+    const float W = X1 - X0, cw = W / std::min(n, per);
     const float KS = PH ? 64 : IP ? 84 : 110;
-    const float ky = PH ? 172 + KS / 2 : IP ? 300 + KS / 2 : 470 + KS / 2;
+    const float ky = TI ? 162 + KS / 2 : PH ? 172 + KS / 2 : IP ? 300 + KS / 2 : 470 + KS / 2;
     bool any_own = false;
     const double now = ImGui::GetTime();
     bool guitar = false;                // (an acoustic guitar's knobs: its BODY among them -- PLUCK its own words)
@@ -1003,6 +1032,8 @@ inline void draw_voice(App &a)
                 V.mine.erase(mt);
         }
         any_own = any_own || own;
+        if (i / per != vpg)
+            continue;
         auto to01 = [&](double x) {
             const double t = lg ? std::log(x / lo) / std::log(hi / lo) : (x - lo) / (hi - lo);
             return (float)std::max(0.0, std::min(1.0, t));
@@ -1010,7 +1041,7 @@ inline void draw_voice(App &a)
         auto from01 = [&](float t) { return lg ? lo * std::pow(hi / lo, (double)t) : lo + (hi - lo) * t; };
         float v01 = to01(v);
         const std::string id = "voice_k" + name;
-        const float cx = X0 + cw * (i + 0.5f);
+        const float cx = X0 + cw * (i - vpg * per + 0.5f);
         static std::map<int, float> drag;   // (a knob being turned: its position, the words follow it)
         auto dg = drag.find(kn);
         if (dg != drag.end())
