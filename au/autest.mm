@@ -160,7 +160,9 @@ int main(int argc, char **argv)
         int waited = 0;
         for (; waited < 100; waited++) {
             usleep(100000);
-            t2 = [b sessionText];
+            // (the second unit is its own track of the one engine: the same but for its channel)
+            t2 = [[b sessionText] stringByReplacingOccurrencesOfString:[NSString stringWithFormat:@"\"channel\": %d", [b enginePart]]
+                                                            withString:[NSString stringWithFormat:@"\"channel\": %d", [au enginePart]]];
             if ([t1 isEqualToString:t2]) break;
         }
         printf("state: the second unit agreed after %.1f s\n", (waited + 1) * 0.1);
