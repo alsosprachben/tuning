@@ -14083,6 +14083,9 @@ struct Part {
                 SR[k] = 0.0f;
             }
         }
+        for (int g = 0; g <= og_n && og_n > 0; g++)        // (SEPARATE OUTPUTS: silent until their rows are added)
+            for (auto *v : {&ogL[(size_t)g], &ogR[(size_t)g], &ogSL[(size_t)g], &ogSR[(size_t)g]})
+                v->assign((size_t)frames, 0.0f);
         // ...and after it, knobs_advance: each slot's level now is where the
         // next block's ramp starts (aLp, aRp)
         struct Advance {
@@ -14228,8 +14231,6 @@ struct Part {
             // SEPARATE OUTPUTS: each group's rows, then its effect copies, into its own buffers; the mix their sum
             for (int g = 0; g <= og_n; g++) {
                 std::vector<float> &a = ogL[(size_t)g], &b = ogR[(size_t)g], &c = ogSL[(size_t)g], &d = ogSR[(size_t)g];
-                for (auto *v : {&a, &b, &c, &d})
-                    v->assign((size_t)frames, 0.0f);
                 std::vector<long> *v = rn.rows[1];
                 for (int k = 0; k < 4; k++)
                     v[k].clear();
