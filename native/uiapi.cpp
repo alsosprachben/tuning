@@ -3223,7 +3223,7 @@ extern "C" char *nv_ui_poll(nv_host *h, nv_ui_watch *w)
             int n = nv_host_parts(h, nullptr, 0);
             std::vector<nv_host_partinfo> ps((size_t)std::max(0, n));
             n = nv_host_parts(h, ps.data(), n);
-            if (w->row >= 0 && w->row < n && ps[(size_t)w->row].channel >= 0)
+            if (w->row >= 0 && w->row < n && ps[(size_t)w->row].channel >= 0 && ps[(size_t)w->row].channel < nv_host::NV_HCH)
                 ch = ps[(size_t)w->row].channel;
         }
         J hits = sess::arr();

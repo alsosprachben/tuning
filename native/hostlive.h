@@ -1766,11 +1766,13 @@ struct nv_host {
         return r;
     }
     bool rxbank;
-    int chdr[16] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0};    // each channel drums (live's ch_drums)
+    // (THE HOST's CHANNELS: port A's 0-15 and a two-port file's port B, 16-31 -- the reader's channel + 16 x port)
+    enum { NV_HCH = 32 };
+    int chdr[NV_HCH] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 1};    // each channel drums (live's ch_drums: port A's 10th alone)
     // THE CHANNELS CARD's: each channel's program change as last heard (-1 none since the start
     // or a reset), the bank it came with, its variation key (asked's); and the state read between
     // two blocks (nv_part_chanview), the last one handed back while the next is taken
-    std::atomic<int> ch_prog[16], ch_msb[16], ch_lsb[16], ch_var[16];
+    std::atomic<int> ch_prog[NV_HCH], ch_msb[NV_HCH], ch_lsb[NV_HCH], ch_var[NV_HCH];
     std::mutex cv_mu;
     std::vector<double> cv_now;
     std::atomic<bool> cv_asked{false};
@@ -2388,13 +2390,13 @@ struct nv_host {
     std::atomic<int> solo_n{0};
     void part_solo(size_t row);
     // EACH CHANNEL's ACTIVITY (live.meter), and its CC7 and CC11 as heard
-    std::array<std::pair<double, double>, 16> meter{};
+    std::array<std::pair<double, double>, NV_HCH> meter{};
     // each channel's keys struck, a count each and the last velocity (the
     // touch interface's drum pads light from them)
-    std::array<std::array<std::atomic<unsigned>, 128>, 16> key_hits{};
-    std::array<std::array<unsigned char, 128>, 16> key_vel{};
-    int hvol[16] = {100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100};
-    int hexpr[16] = {127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127};
+    std::array<std::array<std::atomic<unsigned>, 128>, NV_HCH> key_hits{};
+    std::array<std::array<unsigned char, 128>, NV_HCH> key_vel{};
+    int hvol[NV_HCH] = {100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100};
+    int hexpr[NV_HCH] = {127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127};
     std::map<int, std::map<int, std::array<int, 2>>> hdedit;
     int hn_msb[16] = {127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127};
     int hn_lsb[16] = {127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127, 127};

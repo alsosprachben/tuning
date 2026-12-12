@@ -1365,7 +1365,7 @@ int nv_host::scene_recall(const std::vector<std::string> &events)
     for (const auto &e : events) {
         int ch, c, v;
         if (sscanf(e.c_str(), "control_change channel=%d control=%d value=%d", &ch, &c, &v) == 3)
-            cc.push_back({ch & 15, c, v});
+            cc.push_back({ch & 31, c, v});      // (port B's stay port B's)
         else if (!e.compare(0, 12, "sysex data=(")) {
             std::vector<uint8_t> d;
             const char *p = e.c_str() + 12;
@@ -1395,7 +1395,7 @@ int nv_host::scene_recall(const std::vector<std::string> &events)
         }
         double st[16 * 13];
         nv_part_chanstate(part, st);
-        bool want_mono[16] = {};
+        bool want_mono[32] = {};
         for (const auto &m : cc)
             if (m[1] == 126)
                 want_mono[m[0]] = true;
@@ -1403,7 +1403,7 @@ int nv_host::scene_recall(const std::vector<std::string> &events)
             if (m[1] == 1 && cres && (pch < 0 || pch == m[0]))
                 continue;
             if (m[1] == 126 || m[1] == 127) {
-                if ((m[1] == 126) != (st[13 * m[0] + 12] != 0.0))
+                if (m[0] >= 16 || (m[1] == 126) != (st[13 * m[0] + 12] != 0.0))     // (port B's: sent as it is)
                     engine_event(2, m[0], m[1], m[2]);
                 continue;
             }
@@ -1625,7 +1625,7 @@ void nv_host::apply_setup(const sess::J &setup, bool at_start)
         if (const sess::J *l = x->get("parts"))
             for (const sess::J &c : l->a)
                 want.push_back((int)c.i());
-        for (int ch = 0; ch < 16; ch++)
+        for (int ch = 0; ch < 32; ch++)         // (port B's parts too: 16-31)
             send('c', ch, std::find(want.begin(), want.end(), ch) != want.end());
     }
     // THE USER DRUM SETS (live.udrum_recall): each setting sent again
@@ -1677,7 +1677,7 @@ void nv_host::apply_setup(const sess::J &setup, bool at_start)
                 if (kb->is(sess::J::ARR))
                     for (const sess::J &x : kb->a)
                         if (x.is(sess::J::NUM) && sp.kbd.size() < 6)
-                            sp.kbd.push_back(x.i() < 0 ? -1 : (int)x.i() & 15);
+                            sp.kbd.push_back(x.i() < 0 ? -1 : (int)x.i() & 31);
             if (!sp.kbd.empty())
                 sp.kbd[0] = sp.channel;
             sp.keyboard = sp.drums ? -1 : (int)num("keyboard", -1);     // (a keyboard part: its keyboard on the console)

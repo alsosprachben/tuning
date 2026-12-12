@@ -1511,7 +1511,7 @@ int nv_host::open(int argc, char **argv)
     // BANK SELECT, as live hears it: each channel's CC0 and CC32 latched until
     // a program change reads them, Rx.BANK SELECT (off after GM 1's System
     // On), the map CC32 0 reads in (blockrender.DEFAULT_MAP: TUNING_MAP)
-    for (int c = 0; c < 16; c++)
+    for (int c = 0; c < NV_HCH; c++)
         ch_prog[c] = ch_msb[c] = ch_lsb[c] = ch_var[c] = -1;
     rxbank = true;
     tmap_ = nv_env("TUNING_MAP");
@@ -1557,15 +1557,15 @@ int nv_host::open(int argc, char **argv)
         rxbank = lvl != 1;
         bmsb.clear();
         blsb.clear();
-        for (int c = 0; c < 16; c++)
+        for (int c = 0; c < NV_HCH; c++) {
             ch_prog[c] = ch_msb[c] = ch_lsb[c] = ch_var[c] = -1;
-        for (int c = 0; c < 16; c++) {
             chdr[c] = c == 9;
-            hn_msb[c] = hn_lsb[c] = 127;
         }
+        for (int c = 0; c < 16; c++)
+            hn_msb[c] = hn_lsb[c] = 127;
         hdedit.clear();
         hrmap.clear();
-        for (int c = 0; c < 16; c++) {
+        for (int c = 0; c < NV_HCH; c++) {
             hvol[c] = 100;
             hexpr[c] = 127;
         }
@@ -2117,7 +2117,7 @@ int nv_host::open(int argc, char **argv)
             }
         }
         const int var = en > 0 && !E.vents[en].ls.empty() ? E.vslot_v[E.vents[en].ls[0][0]] : 0;
-        if (ch >= 0 && ch < 16)
+        if (ch >= 0 && ch < NV_HCH)
             ch_var[ch] = var;
         // THE USER BANK (program 19, banks USER_BANK0..: free in every map): the player's organ in
         // that slot, as the card's pick has it -- its frame's program and variation, its oid in the
@@ -2877,13 +2877,13 @@ void nv_host::render_block(long long n0, float *buf, bool step)
             last_ctl_ns = std::chrono::duration_cast<std::chrono::nanoseconds>(
                               std::chrono::steady_clock::now().time_since_epoch()).count();
         }
-        if (m.type == 5 && m.ch >= 0 && m.ch < 16 && nv_part_mpe_member(part, m.ch))
+        if (m.type == 5 && m.ch >= 0 && m.ch < NV_HCH && nv_part_mpe_member(part, m.ch))
             continue;                   // (an MPE member's program change: ignored, 2.3.3 -- live._mpe_route)
         if (m.type == 5) {
             // the channel's drums state as live resolves it (resolve_patch: GM
             // 2's banks under Rx.BANK SELECT, else as it was), to the part
             // (its drum keys' own settings go with a drum set change)
-            if (m.ch >= 0 && m.ch < 16) {
+            if (m.ch >= 0 && m.ch < NV_HCH) {       // (port B's too: its bank, its drums state, the card's)
                 auto bi = bmsb.find(m.ch);
                 const int bm = bi != bmsb.end() ? bi->second : 0;
                 auto li = blsb.find(m.ch);
@@ -3041,7 +3041,7 @@ void nv_host::render_block(long long n0, float *buf, bool step)
             nv_part_sysex(part, m.x.data(), (int)m.x.size());
             continue;
         }
-        if (m.ch >= 0 && m.ch < 16) {                  // (each channel's activity: the panel's 16 bars)
+        if (m.ch >= 0 && m.ch < NV_HCH) {              // (each channel's activity: the panel's bars, both ports')
             if (m.type == 0 && m.b > 0) {               // (...and its keys': the drum pads)
                 key_vel[(size_t)m.ch][(size_t)(m.a & 127)] = (unsigned char)m.b;
                 key_hits[(size_t)m.ch][(size_t)(m.a & 127)].fetch_add(1, std::memory_order_relaxed);
@@ -3639,7 +3639,7 @@ void nv_host::m2_out(const std::vector<nv::ump::Ev> &out)
 {
     for (const auto &e : out) {
         if (e.type == 5)
-            nv_part_event(part, 5, e.ch, e.a, e.ch >= 0 && e.ch < 16 ? chdr[e.ch] : 0);
+            nv_part_event(part, 5, e.ch, e.a, e.ch >= 0 && e.ch < NV_HCH ? chdr[e.ch] : 0);
         else
             engine_raw(e.type, e.ch, e.a, e.b, e.v);
     }
@@ -5637,7 +5637,7 @@ void nv_host::part_keyboards(size_t row, std::vector<int> chs)
     double level;
     bool muted;
     for (int &c : chs)
-        c = c < 0 ? -1 : c & 15;
+        c = c < 0 ? -1 : c & 31;
     if (!chs.empty() && chs[0] < 0)         // (the first is the part's own channel: it has one)
         chs.clear();
     {
@@ -5946,7 +5946,7 @@ bool nv_host::part_layer(size_t row, int keyboard)
         std::vector<char> taken(16, 0);
         taken[9] = 1;
         for (const PartAt &pa : pats)
-            if (!pa.gone && pa.channel >= 0)
+            if (!pa.gone && pa.channel >= 0 && pa.channel < 16)     // (a port B part's: not one of these sixteen)
                 taken[(size_t)pa.channel] = 1;
         for (int c = 0; c < 16; c++)
             if (!taken[(size_t)c]) {

@@ -1495,7 +1495,11 @@ int nv_host::run(int argc, char **argv)
         H.panic = [&]() { reset(); };           // (the key is the rendering's reset: hostlive.h)
         H.part_solo = [&](int i) { part_solo((size_t)i); };
         H.mpe_zones = [&]() { return nv_part_mpe_zones(part); };
-        H.meters = [&]() { return meter; };
+        H.meters = [&]() {                      // (the panel's sixteen bars: port A's)
+            std::array<std::pair<double, double>, 16> m16;
+            std::copy(meter.begin(), meter.begin() + 16, m16.begin());
+            return m16;
+        };
         H.gs_reset = [&]() {                    // (as a sequencer sends it: through the queue, live.gs_reset)
             std::vector<uint8_t> x{0x41, 0x10, 0x42, 0x12, 0x40, 0x00, 0x7F, 0x00, 0x41};
             enqueue(Midi{6, 0, 0, 0, x});

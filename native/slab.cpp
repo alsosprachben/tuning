@@ -14848,7 +14848,7 @@ struct Part {
     int seq_held[nv::SEQ_LANES] = {-1, -1, -1, -1, -1, -1, -1, -1};
     std::atomic<long> seq_pos{-1};              // (the beat's step last passed: -1 stopped)
     std::atomic<long> l_pos[nv::SEQ_LANES] = {};   // (each lane's step last passed: its playhead)
-    std::atomic<unsigned> *hit_ctr = nullptr;   // (the host's key_hits, [16][128]: the pads lit by its notes)
+    std::atomic<unsigned> *hit_ctr = nullptr;   // (the host's key_hits, [32][128]: the pads lit by its notes)
     unsigned char *hit_vel = nullptr;
     std::vector<std::vector<uint8_t>> seq_sxs;  // (none: core's exclusives, for its notes)
     struct SqEv {
@@ -14867,7 +14867,7 @@ struct Part {
         e.b = v > 0 ? v : 64;
         e.x = NAN;
         core(e, seq_sxs, at);
-        if (v > 0 && hit_ctr && ch >= 0 && ch < 16) {
+        if (v > 0 && hit_ctr && ch >= 0 && ch < 32) {
             hit_vel[ch * 128 + key] = (unsigned char)v;
             hit_ctr[ch * 128 + key].fetch_add(1, std::memory_order_relaxed);
         }
