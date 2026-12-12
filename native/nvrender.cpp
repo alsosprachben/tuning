@@ -4936,6 +4936,16 @@ static int run(int argc, char **argv)
                         rest[r] = 0;
                     }
             }
+            if (getenv("NV_BUS_TRACE")) {       // (a check's: each bus, and the rows on it)
+                std::vector<long long> cnt(buses.size() + 1, 0);
+                for (long long r = 0; r < P; r++)
+                    cnt[busrow[r]]++;
+                fprintf(stderr, "nvrender: %lld row(s) on no bus\n", cnt[0]);
+                for (size_t q = 0; q < buses.size(); q++)
+                    fprintf(stderr, "nvrender: bus %zu: channel %lld, kind %d, %s, dry %g effect %g, %zu span(s): %lld row(s)\n", q,
+                            buses[q].ch, buses[q].kind, buses[q].part ? "a part's" : "a tone's own", buses[q].dry, buses[q].wet,
+                            buses[q].spans.size(), cnt[q + 1]);
+            }
         }
     }
     // efxbus's processors on a part's signal (in, at the output's scale), into y
