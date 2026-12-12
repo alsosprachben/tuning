@@ -39,6 +39,15 @@ def _target():
 
 
 TARGET = _target()
+# THE OLDEST macOS the build runs on (TUNING_MACOS_MIN, e.g. 14.0: the store's
+# bundle, app/bundle.py --store). Under it nothing links Homebrew's libomp, which
+# is built for the system it was installed on: the kernels compile without
+# OpenMP, as the iPad's do -- the native engine threads them itself
+# (native/team.h); only Python's renders lose their threads, so it is not the
+# setting for a working tree's everyday libraries.
+MACOS_MIN = os.environ.get("TUNING_MACOS_MIN", "") if DARWIN else ""
+if MACOS_MIN:               # (clang and the linker read it themselves: every command, ours or not)
+    os.environ["MACOSX_DEPLOYMENT_TARGET"] = MACOS_MIN
 
 
 def retarget():
@@ -48,14 +57,16 @@ def retarget():
     command in their stamps and rebuild themselves."""
     import glob
     stamp = os.path.join(HERE, ".build_target")
-    want = " ".join(TARGET)
+    want = " ".join(TARGET + (["macos-min=" + MACOS_MIN] if MACOS_MIN else []))
     try:
         with open(stamp) as f:
             if f.read().strip() == want:
                 return
     except OSError:
         pass
-    for lib in glob.glob(os.path.join(HERE, "lib*.so")) + glob.glob(os.path.join(HERE, "lib*.dylib")):
+    # (and the Mac app's entry objects, rebuilt by mtime as the libraries are)
+    for lib in glob.glob(os.path.join(HERE, "lib*.so")) + glob.glob(os.path.join(HERE, "lib*.dylib")) + \
+            glob.glob(os.path.join(HERE, ".nvbuild", "mac_*.o")):
         try:
             os.remove(lib)
         except OSError:
@@ -75,10 +86,16 @@ def cmd(c):
         return c
     out, omp = [], False
     for a in c:
-        if a == "gcc":
+        if a in ("gcc", "clang"):
             out.append("clang")
-        elif a == "g++":
+            if MACOS_MIN:
+                out.append("-mmacosx-version-min=" + MACOS_MIN)
+        elif a in ("g++", "clang++"):
             out.append("clang++")
+            if MACOS_MIN:
+                out.append("-mmacosx-version-min=" + MACOS_MIN)
+        elif a == "-fopenmp" and MACOS_MIN:
+            continue
         elif a == "-fopenmp":
             out += ["-Xpreprocessor", "-fopenmp", "-I" + os.path.join(OMP, "include")]
             omp = True
@@ -89,7 +106,7 @@ def cmd(c):
         else:
             out.append(a)
     linking = "-c" not in c
-    if linking and (omp or "-shared" in c):
+    if linking and (omp or "-shared" in c) and not MACOS_MIN:
         out += ["-L" + os.path.join(OMP, "lib"), "-lomp"]
     if linking:                                     # (nvlive's devices: native/macio.h)
         out += ["-framework", "CoreMIDI", "-framework", "AudioToolbox", "-framework", "CoreAudio",

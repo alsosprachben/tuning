@@ -15,6 +15,13 @@ FOR THE MAC APP STORE (--store): the bundle as the store takes it --
                  without it ad hoc -- a sandboxed build to try on this Mac
   --pkg          the "3rd Party Mac Developer Installer: ..." identity:
                  DIR/Clavitone-VERSION-BUILD.pkg, what is uploaded
+  --macos-min    the oldest macOS it is offered for (default 14.0): everything
+                 is built for it (toolchain.py TUNING_MACOS_MIN) -- the
+                 repo's libraries are REBUILT under it, without OpenMP (the
+                 engine threads the kernels itself; Homebrew's libomp is
+                 built for this Mac's system only), and rebuilt again by the
+                 next everyday build; a bundled file built for a newer
+                 system fails the bundle
 The helpers' run from the bundle is made BEFORE the store signature (a helper
 signed to inherit a sandbox dies started from a shell). Signing with a real
 identity needs the login keychain: run it in a Terminal of the Mac's own
@@ -117,6 +124,9 @@ def main(argv):
         return next((a.split("=", 1)[1] for a in argv if a.startswith("--" + name + "=")), default)
     out = opt("out", os.path.join(HERE, "dist"))
     store = "--store" in argv
+    macos_min = opt("macos-min", "14.0") if store else None
+    if macos_min:               # (before toolchain.py is read: native imports it)
+        os.environ["TUNING_MACOS_MIN"] = macos_min
     import json
     version = json.load(open(os.path.join(REPO, "ui", "version.json")))["version"]
     build = opt("build", "1")
@@ -231,6 +241,15 @@ def main(argv):
     # (libomp apart: Homebrew stamps it with its SDK's version, newer than the system it runs on --
     #  with it counted the app would not open on the Mac that built it)
     need = max(minos(q) for q in machos if os.path.isfile(q) and os.path.basename(q) != "libomp.dylib")
+    if macos_min:               # (the store's: what was asked for, and nothing bundled newer than it)
+        want = tuple(int(x) for x in (macos_min.split(".") + ["0"])[:2])
+        for q in machos:
+            if os.path.isfile(q) and minos(q) > want:
+                bad.append("%s is built for macOS %d.%d, newer than %s" % ((os.path.relpath(q, app),) + minos(q) + (macos_min,)))
+        sdl = os.path.join(REPO, "third_party", "sdl3-macos", "lib", "libSDL3.a")
+        if os.path.exists(sdl) and minos(sdl) > want:
+            bad.append("third_party/sdl3-macos is built for macOS %d.%d: remove it and run examples/third_party.py" % minos(sdl))
+        need = want
     pl = os.path.join(C, "Info.plist")
     txt = open(pl).read().replace("@MINOS@", "%d.%d" % need)
     open(pl, "w").write(txt)

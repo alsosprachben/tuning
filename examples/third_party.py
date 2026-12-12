@@ -92,7 +92,8 @@ def build_sdl3_macos():
            "SHARED", "VULKAN", "DIALOG", "TRAY", "GPU"]
     cfg = ["cmake", "-S", src, "-B", bld, "-DCMAKE_BUILD_TYPE=Release", "-DCMAKE_INSTALL_PREFIX=" + prefix,
            "-DSDL_STATIC=ON", "-DSDL_OPENGL=ON", "-DSDL_METAL=ON", "-DCMAKE_OSX_ARCHITECTURES=arm64",
-           "-DCMAKE_POSITION_INDEPENDENT_CODE=ON"] + ["-DSDL_%s=OFF" % o for o in off]
+           "-DCMAKE_POSITION_INDEPENDENT_CODE=ON",
+           "-DCMAKE_OSX_DEPLOYMENT_TARGET=14.0"]        # (the oldest macOS the app is offered for: native.py MAC_MIN) + ["-DSDL_%s=OFF" % o for o in off]
     subprocess.check_call(cfg, stdout=subprocess.DEVNULL)
     subprocess.check_call(["cmake", "--build", bld, "-j", str(min(8, os.cpu_count() or 2))], stdout=subprocess.DEVNULL)
     subprocess.check_call(["cmake", "--install", bld], stdout=subprocess.DEVNULL)
