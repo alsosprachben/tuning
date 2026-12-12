@@ -4832,7 +4832,10 @@ static int run(int argc, char **argv)
                 pp.insert(e.a);
         pbus_p.reserve(pp.size());
         for (long long c : pp) {
-            const double *first = nullptr;
+            // (the chain it first has, by its NUMBER: fx_chain makes chains as it is asked, and the
+            //  table they are kept in moves as it grows -- a pointer taken here was left behind,
+            //  the bus read from freed memory: kind 0, dry 0, effect 0, and the render silent)
+            int first_cq = -1;
             long long start = -1;
             std::vector<std::pair<long long, long long>> spans;
             for (double t : fx_ts) {
@@ -4841,8 +4844,8 @@ static int run(int argc, char **argv)
                     return 2;
                 const double *fc = cq >= 0 ? fxch.data() + (size_t)NV_FXN * cq : nullptr;
                 bool on = fc && fc[25] != 0.0;
-                if (on && !first)
-                    first = fc;
+                if (on && first_cq < 0)
+                    first_cq = cq;
                 if (on && start < 0)
                     start = (long long)nearbyint(t * SR);
                 if (!on && start >= 0) {
@@ -4852,8 +4855,9 @@ static int run(int argc, char **argv)
             }
             if (start >= 0)
                 spans.push_back(std::make_pair(start, (long long)1 << 62));
-            if (!first)
+            if (first_cq < 0)
                 continue;
+            const double *first = fxch.data() + (size_t)NV_FXN * first_cq;
             std::array<double, 40> bp = {};
             for (int q = 0; q < 5; q++)
                 bp[q] = first[26 + q];
