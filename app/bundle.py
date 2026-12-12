@@ -124,7 +124,7 @@ def main(argv):
         return next((a.split("=", 1)[1] for a in argv if a.startswith("--" + name + "=")), default)
     out = opt("out", os.path.join(HERE, "dist"))
     store = "--store" in argv
-    macos_min = opt("macos-min", "14.0") if store else None
+    macos_min = opt("macos-min", os.environ.get("TUNING_MACOS_MIN") or "14.0") if store else None
     if macos_min:               # (before toolchain.py is read: native imports it)
         os.environ["TUNING_MACOS_MIN"] = macos_min
     import json
