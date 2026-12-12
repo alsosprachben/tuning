@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Does the live engine play a two-port file's port B?
 
-    python3 examples/twoport_live_check.py NVLIVE LIVE.nvx
+    python3 examples/twoport_live_check.py NVLIVE LIVE.nvx [--app=OUTDIR]
 
 A file of two ports (FF 21): port A's channel 1 a piano's C4, port B's channel 1 a flute's C5
 (its own program change), port B's channel 10 a snare. The reader gives port B channels 16-31;
@@ -11,6 +11,11 @@ PLAY LIVE lays a two-port file out) must take its own port's notes and no other'
 one part on channel 0, port B's to the one on channel 16 on the flute, the snare to the drum
 set on channel 25 -- and the flute is heard at its pitch (the render's spectrum, 523 Hz).
 The session is a copy made here: nvlive writes its session back at the end.
+
+--app=OUTDIR: the Files card's PLAY LIVE too -- the app run headless and silent with a script
+(examples/device_settings_check.py's run), the file played: the player itself must lay out a
+part for each of port B's channels the file uses (channels 16 and 25 here), build port B's
+flute ahead, and the same three notes go each to its one part.
 """
 import json
 import os
@@ -102,6 +107,32 @@ def main():
           % (", ".join("%d part" % took.get(k, (0, ""))[0] for k in want), hz, db))
     for b in bad:
         print("   " + b[:200])
+    app = [x[6:] for x in sys.argv[3:] if x.startswith("--app=")]
+    if app:
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        from device_settings_check import run
+        os.makedirs(app[0], exist_ok=True)
+        open(os.path.join(app[0], "session.json"), "w").write("{}\n")
+        os.environ["NV_PART_TRACE"] = "1"
+        rc, text, rp = run(nvx, app[0], "twoport", ["wait 2000", 'call {"call":"file_play","path":%s,"mode":"auto","from":0}'
+                                                     % json.dumps(mid), "wait 14000", 'call {"call":"file_stop"}', "wait 500"])
+        took = {}
+        for l in text.splitlines():
+            g = re.match(r"nvlive: channel (\d+) key (\d+): (\d+) of \d+ patch\(es\) take it:(.*)", l)
+            if g and (int(g.group(1)), int(g.group(2))) not in took:
+                took[(int(g.group(1)), int(g.group(2)))] = (int(g.group(3)), g.group(4).strip())
+        n0 = len(bad)
+        for k, w in want.items():
+            n, who = took.get(k, (0, "never told"))
+            if n != 1 or w not in who:
+                bad.append("PLAY LIVE: channel %d key %d: %d part(s) took it: %s" % (k[0], k[1], n, who))
+        if rc != 0:
+            bad.append("PLAY LIVE: the app ended %d" % rc)
+        if "0 note(s) asked of a template not built" not in text:
+            bad.append("PLAY LIVE: notes asked of a template not built (port B's sounds not built ahead)")
+        print("PLAY LIVE: %s" % ("each note to its one part" if len(bad) == n0 else "wrong"))
+        for b in bad[n0:]:
+            print("   " + b[:200])
     print("OK" if not bad else "WRONG")
     sys.exit(0 if not bad else 1)
 
