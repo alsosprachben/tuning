@@ -173,6 +173,11 @@ def main(argv):
     if not any(os.path.basename(p) == "libnative.so" for p in libs):
         print("no libnative.so in %s: build the engine first (native.py)" % REPO)
         return 1
+    if not any(os.path.basename(p).startswith("libsynth") for p in libs):
+        # (the kernels are built by the exports' making; a change of build target removes them)
+        print("no kernels (libsynth*.so) in %s: make the exports first (examples/native_export.py%s)"
+              % (REPO, ", under TUNING_MACOS_MIN=%s" % macos_min if macos_min else ""))
+        return 1
     omp = None
     for p in libs:
         shutil.copy2(p, os.path.join(fw, os.path.basename(p)))
