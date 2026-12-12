@@ -295,6 +295,9 @@ def main(argv):
                 ent_app = tmp_ent
             # (no hardened runtime: the store does not ask for it, and under it an ad hoc build's
             #  libraries -- no team to match -- are refused at load)
+            # (a downloaded profile carries com.apple.quarantine, and the store refuses a package
+            #  with it on any file, error 91109: every extended attribute goes before signing)
+            run(["xattr", "-cr", app])
             sign = ["codesign", "--force", "--timestamp" if ident != "-" else "--timestamp=none", "--sign", ident]
             for q in [q for q in glob.glob(os.path.join(fw, "*")) if os.path.isfile(q)]:
                 run(sign + [q])
@@ -307,6 +310,9 @@ def main(argv):
             got = subprocess.run(["codesign", "-d", "--entitlements", "-", app], capture_output=True, text=True)
             if "com.apple.security.app-sandbox" not in got.stdout + got.stderr:
                 bad.append("the app is not signed with the sandbox")
+            xa = subprocess.run(["xattr", "-lr", app], capture_output=True, text=True).stdout
+            if "com.apple.quarantine" in xa:
+                bad.append("a file in the app is still quarantined: %s" % xa[:300])
             print("   signed for the store (%s), sandboxed" % ("ad hoc: to try here" if ident == "-" else ident))
             if opt("pkg") and not bad:
                 pkg = os.path.join(out, "Clavitone-%s-%s.pkg" % (version, build))
