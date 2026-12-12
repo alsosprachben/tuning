@@ -112,6 +112,8 @@ static double median(std::vector<double> v)
     return n % 2 ? v[n / 2] : (v[n / 2 - 1] + v[n / 2]) / 2.0;
 }
 
+static const char *port_b(int ch) { return ch >= 16 ? "port B " : ""; }
+
 struct Result {
     std::vector<std::string> findings;
     bool muxed = false;         // every note stamped with its own program (_multiplexed)
@@ -155,6 +157,7 @@ static Result check(const std::vector<std::vector<const MsgT *>> &tracks, int tp
     std::vector<std::string> track_names;
     for (size_t ti = 0; ti < tracks.size(); ti++) {
         std::string label;
+        int port = 0;
         std::map<std::pair<int, int>, std::vector<long long>> held;
         for (const MsgT *m : tracks[ti]) {
             const long long now = m->tick;
@@ -166,11 +169,15 @@ static Result check(const std::vector<std::vector<const MsgT *>> &tracks, int tp
                     label = a == std::string::npos ? "" : nm.substr(a, b - a + 1);
                     track_names.push_back(label);
                 }
+                // (a two-port file's: a track's port, as the reader's -- port B's channels 16-31,
+                //  parts of their own, not port A's sharing a channel)
+                if (m->meta == 0x21 && !m->data.empty())
+                    port = m->data[0] ? 1 : 0;
                 continue;
             }
             if (m->status == 0xF0)
                 continue;
-            const int kind = m->status & 0xF0, ch = m->status & 0x0F;
+            const int kind = m->status & 0xF0, ch = (m->status & 0x0F) + 16 * port;
             if (kind == 0xC0) {
                 programs[ch].push_back({sec(now), m->d0, label});
             } else if (kind == 0xB0) {
@@ -244,8 +251,8 @@ static Result check(const std::vector<std::vector<const MsgT *>> &tracks, int tp
                 const std::string &t = std::get<2>(at_zero[i]);
                 sh.push_back(fmt("%d %s%s", p, p < 128 ? GM_NAMES[p] : "?", t.empty() ? "" : (" [" + t + "]").c_str()));
             }
-            F.push_back(fmt("ch%d: %d program changes at tick 0; only the last takes effect. Shadowed: %s",
-                            ch, (int)at_zero.size(), join(sh, ", ").c_str()));
+            F.push_back(fmt("%sch%d: %d program changes at tick 0; only the last takes effect. Shadowed: %s",
+                            port_b(ch), ch % 16, (int)at_zero.size(), join(sh, ", ").c_str()));
         }
 
         // -- one channel, two instruments
@@ -282,20 +289,20 @@ static Result check(const std::vector<std::vector<const MsgT *>> &tracks, int tp
                 for (const auto &s : seen)
                     det.push_back(fmt("%.0f-%.0fs %s (%d notes, median %.3fs)", std::get<0>(s), std::get<0>(s) + window,
                                       std::get<1>(s).c_str(), std::get<2>(s), std::get<3>(s)));
-                F.push_back(fmt("ch%d carries both figuration and sustained writing -- one program cannot be right "
-                                "for both: %s", ch, join(det, "; ").c_str()));
+                F.push_back(fmt("%sch%d carries both figuration and sustained writing -- one program cannot be right "
+                                "for both: %s", port_b(ch), ch % 16, join(det, "; ").c_str()));
             }
         }
 
         // -- pitched material on the drum channel
-        if (ch == 9 && !nt.empty()) {
+        if (ch % 16 == 9 && !nt.empty()) {
             std::set<int> ps;
             for (const auto &x : nt)
                 ps.insert(std::get<2>(x));
             const int lo = *ps.begin(), hi = *ps.rbegin();
             if (ps.size() >= 5 && hi - lo <= 24)
-                F.push_back(fmt("ch9 (GM percussion) holds %d notes across %d pitches spanning %d semitones -- looks "
-                                "like a pitched part. Tracks: %s", (int)nt.size(), (int)ps.size(), hi - lo,
+                F.push_back(fmt("%sch9 (GM percussion) holds %d notes across %d pitches spanning %d semitones -- looks "
+                                "like a pitched part. Tracks: %s", port_b(ch), (int)nt.size(), (int)ps.size(), hi - lo,
                                 parts.empty() ? "(unnamed)" : join(parts, ", ").c_str()));
             std::vector<std::string> strangers;
             for (const auto &n : parts) {
@@ -307,15 +314,15 @@ static Result check(const std::vector<std::vector<const MsgT *>> &tracks, int tp
                     strangers.push_back("'" + n + "'");
             }
             if (!strangers.empty())
-                F.push_back(fmt("ch9 (GM percussion) carries named instrument part%s %s -- GM will read their pitches "
+                F.push_back(fmt("%sch9 (GM percussion) carries named instrument part%s %s -- GM will read their pitches "
                                 "as kit sounds. Check the score before deleting them as stray drums.",
-                                strangers.size() == 1 ? "" : "s", join(strangers, ", ").c_str()));
+                                port_b(ch), strangers.size() == 1 ? "" : "s", join(strangers, ", ").c_str()));
         }
 
         // -- controller fights
         if (ctrl_tracks[ch].size() > 1 && names[ch].size() > 1 && !muxed)
-            F.push_back(fmt("ch%d: %d tracks write controllers to it (last write wins), and it carries %d named parts "
-                            "-- their dynamics will be wrong for one of them: %s", ch, (int)ctrl_tracks[ch].size(),
+            F.push_back(fmt("%sch%d: %d tracks write controllers to it (last write wins), and it carries %d named parts "
+                            "-- their dynamics will be wrong for one of them: %s", port_b(ch), ch % 16, (int)ctrl_tracks[ch].size(),
                             (int)names[ch].size(), join(parts, ", ").c_str()));
 
         // -- volumes that mean silence, only where a note sounds under them
@@ -336,7 +343,7 @@ static Result check(const std::vector<std::vector<const MsgT *>> &tracks, int tp
                 under = under || (when <= o && o < until);
             if (!under)
                 continue;
-            F.push_back(fmt("ch%d: CC7=%d from %.1fs is %s in GM, and notes sound under it", ch, value, when,
+            F.push_back(fmt("%sch%d: CC7=%d from %.1fs is %s in GM, and notes sound under it", port_b(ch), ch % 16, value, when,
                             value ? fmt("%.0f dB", 40 * std::log10(value / 127.0)).c_str() : "silence"));
         }
 
@@ -352,8 +359,8 @@ static Result check(const std::vector<std::vector<const MsgT *>> &tracks, int tp
                         break;
                     first.push_back(std::to_string(v));
                 }
-                F.push_back(fmt("ch%d: %d CC11 events with %d distinct values (%s...) -- this voice reads CC11 as a "
-                                "STOP BITFIELD, so these draw ranks rather than set a level", ch,
+                F.push_back(fmt("%sch%d: %d CC11 events with %d distinct values (%s...) -- this voice reads CC11 as a "
+                                "STOP BITFIELD, so these draw ranks rather than set a level", port_b(ch), ch % 16,
                                 (int)expression[ch].size(), (int)vals.size(), join(first, ", ").c_str()));
             }
         }
@@ -381,8 +388,8 @@ static Result check(const std::vector<std::vector<const MsgT *>> &tracks, int tp
                     hint = "  The file's own shadowed program " + join(fits, " / ") + " covers it -- try that first.";
                 else if (names[ch].empty())
                     hint = "  No track on this channel is named, so a name-driven remap had nothing to go on.";
-                F.push_back(fmt("ch%d: %d of %d notes lie outside %s (%d-%d); written range is %d-%d -- wrong program?%s",
-                                ch, out, (int)nt.size(), GM_NAMES[cp], lo, hi, wlo, whi, hint.c_str()));
+                F.push_back(fmt("%sch%d: %d of %d notes lie outside %s (%d-%d); written range is %d-%d -- wrong program?%s",
+                                port_b(ch), ch % 16, out, (int)nt.size(), GM_NAMES[cp], lo, hi, wlo, whi, hint.c_str()));
             }
         }
     }

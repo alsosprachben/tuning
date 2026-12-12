@@ -128,6 +128,10 @@ def _registerable(program):
         return False
 
 
+def _port_b(ch):
+    return 'port B ' if ch >= 16 else ''
+
+
 def _gather(mid, sec):
     """Collect per-channel notes, programs, controllers and track names."""
     notes = defaultdict(list)          # channel -> [(onset, duration, note)]
@@ -141,29 +145,33 @@ def _gather(mid, sec):
     for ti, track in enumerate(mid.tracks):
         now = 0
         label = ''
+        port = 0        # (a two-port file's: port B's channels 16-31, parts of their own)
         held = {}
         for msg in track:
             now += msg.time
+            if msg.type == 'midi_port':
+                port = 1 if msg.port else 0
+            ch = getattr(msg, 'channel', 0) + 16 * port
             if msg.type == 'track_name':
                 label = msg.name.strip()
                 track_names.append(label)
             elif msg.type == 'program_change':
-                programs[msg.channel].append((sec(now), msg.program, label))
+                programs[ch].append((sec(now), msg.program, label))
             elif msg.type == 'control_change':
-                ctrl_tracks[msg.channel].add(ti)
+                ctrl_tracks[ch].add(ti)
                 if msg.control == 7:
-                    volumes[msg.channel].append((sec(now), msg.value))
+                    volumes[ch].append((sec(now), msg.value))
                 elif msg.control == 11:
-                    expression[msg.channel].append((sec(now), msg.value))
+                    expression[ch].append((sec(now), msg.value))
             elif msg.type == 'note_on' and msg.velocity:
-                held.setdefault((msg.channel, msg.note), []).append(now)
+                held.setdefault((ch, msg.note), []).append(now)
                 if label:
-                    names[msg.channel].add(label)
+                    names[ch].add(label)
             elif msg.type in ('note_off', 'note_on'):
-                stack = held.get((msg.channel, msg.note))
+                stack = held.get((ch, msg.note))
                 if stack:
                     on = stack.pop(0)
-                    notes[msg.channel].append(
+                    notes[ch].append(
                         (sec(on), sec(now) - sec(on), msg.note))
     return notes, programs, volumes, expression, names, ctrl_tracks, track_names
 
@@ -226,11 +234,11 @@ def check(path, window=60.0):
                  if chosen and chosen[1] < len(GM_NAMES) else "(none)")
         parts = sorted(names[ch])
         if muxed:
-            print("   ch%-3d %5d notes   %s"
-                  % (ch, len(notes[ch]), ", ".join(parts) or "(unnamed)"))
+            print("   %sch%-3d %5d notes   %s"
+                  % (_port_b(ch), ch % 16, len(notes[ch]), ", ".join(parts) or "(unnamed)"))
         else:
-            print("   ch%-3d %-18s %5d notes   %s"
-                  % (ch, label, len(notes[ch]),
+            print("   %sch%-3d %-18s %5d notes   %s"
+                  % (_port_b(ch), ch % 16, label, len(notes[ch]),
                      ", ".join(parts[:3]) + (" ..." if len(parts) > 3 else "")))
 
         # -- programs that never take effect
@@ -241,8 +249,8 @@ def check(path, window=60.0):
                              " [%s]" % t if t else "")
                 for _, p, t in at_zero[:-1])
             findings.append(
-                "ch%d: %d program changes at tick 0; only the last takes "
-                "effect. Shadowed: %s" % (ch, len(at_zero), shadowed))
+                "%sch%d: %d program changes at tick 0; only the last takes "
+                "effect. Shadowed: %s" % (_port_b(ch), ch % 16, len(at_zero), shadowed))
 
         # -- one channel, two instruments
         if notes[ch] and not muxed:
@@ -263,21 +271,21 @@ def check(path, window=60.0):
                     "%.0f-%.0fs %s (%d notes, median %.3fs)"
                     % (s, s + window, k, n, d) for s, k, n, d in seen)
                 findings.append(
-                    "ch%d carries both figuration and sustained writing -- "
-                    "one program cannot be right for both: %s" % (ch, detail))
+                    "%sch%d carries both figuration and sustained writing -- "
+                    "one program cannot be right for both: %s" % (_port_b(ch), ch % 16, detail))
 
         # -- pitched material on the drum channel.  Two ways it shows up: the
         #    whole channel is one pitched part, or (worse, because the drums
         #    around it look fine) a named instrument shares the channel with a
         #    real kit.  Read the track names before the note numbers.
-        if ch == 9 and notes[ch]:
+        if ch % 16 == 9 and notes[ch]:
             pitches = sorted({n for _, _, n in notes[ch]})
             if len(pitches) >= 5 and max(pitches) - min(pitches) <= 24:
                 findings.append(
-                    "ch9 (GM percussion) holds %d notes across %d pitches "
+                    "%sch9 (GM percussion) holds %d notes across %d pitches "
                     "spanning %d semitones -- looks like a pitched part. "
                     "Tracks: %s"
-                    % (len(notes[ch]), len(pitches),
+                    % (_port_b(ch), len(notes[ch]), len(pitches),
                        max(pitches) - min(pitches),
                        ", ".join(sorted(names[ch])) or "(unnamed)"))
             strangers = [n for n in sorted(names[ch])
@@ -286,19 +294,19 @@ def check(path, window=60.0):
                                      'tom', 'hat', 'rhythm', 'batt'))]
             if strangers:
                 findings.append(
-                    "ch9 (GM percussion) carries named instrument part%s %s -- "
+                    "%sch9 (GM percussion) carries named instrument part%s %s -- "
                     "GM will read their pitches as kit sounds. Check the score "
                     "before deleting them as stray drums."
-                    % ("" if len(strangers) == 1 else "s",
+                    % (_port_b(ch), "" if len(strangers) == 1 else "s",
                        ", ".join(repr(s) for s in strangers)))
 
         # -- controller fights
         if len(ctrl_tracks[ch]) > 1 and len(names[ch]) > 1 and not muxed:
             findings.append(
-                "ch%d: %d tracks write controllers to it (last write wins), "
+                "%sch%d: %d tracks write controllers to it (last write wins), "
                 "and it carries %d named parts -- their dynamics will be "
                 "wrong for one of them: %s"
-                % (ch, len(ctrl_tracks[ch]), len(names[ch]),
+                % (_port_b(ch), ch % 16, len(ctrl_tracks[ch]), len(names[ch]),
                    ", ".join(sorted(names[ch]))))
 
         # -- volumes that mean silence, but only where they actually bite.
@@ -316,8 +324,8 @@ def check(path, window=60.0):
                 continue
             db = (40 * __import__('math').log10(value / 127)) if value else float('-inf')
             findings.append(
-                "ch%d: CC7=%d from %.1fs is %s in GM, and notes sound under it"
-                % (ch, value, when, "silence" if not value else "%.0f dB" % db))
+                "%sch%d: CC7=%d from %.1fs is %s in GM, and notes sound under it"
+                % (_port_b(ch), ch % 16, value, when, "silence" if not value else "%.0f dB" % db))
 
         # -- CC11 on a REGISTERED voice is a stop bitfield, not expression.
         #    An organ or harpsichord here reads CC11 as which stops are drawn
@@ -338,10 +346,10 @@ def check(path, window=60.0):
             #    BWV 542 three); a swell takes many.
             if _registerable(chosen[1]) and len(vals) > 6:
                 findings.append(
-                    "ch%d: %d CC11 events with %d distinct values (%s...) -- this "
+                    "%sch%d: %d CC11 events with %d distinct values (%s...) -- this "
                     "voice reads CC11 as a STOP BITFIELD, so these draw ranks "
                     "rather than set a level"
-                    % (ch, len(expression[ch]), len(vals),
+                    % (_port_b(ch), ch % 16, len(expression[ch]), len(vals),
                        ", ".join(str(v) for v in vals[:5])))
 
         # -- notes the assigned instrument cannot play.  When this fires, the
@@ -367,9 +375,9 @@ def check(path, window=60.0):
                     hint = ("  No track on this channel is named, so a "
                             "name-driven remap had nothing to go on.")
                 findings.append(
-                    "ch%d: %d of %d notes lie outside %s (%d-%d); "
+                    "%sch%d: %d of %d notes lie outside %s (%d-%d); "
                     "written range is %d-%d -- wrong program?%s"
-                    % (ch, len(out), len(notes[ch]),
+                    % (_port_b(ch), ch % 16, len(out), len(notes[ch]),
                        GM_NAMES[chosen[1]], lo, hi,
                        written_lo, written_hi, hint))
 

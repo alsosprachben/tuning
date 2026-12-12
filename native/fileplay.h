@@ -312,7 +312,12 @@ static Info inspect(const std::string &path, const std::string &mode = "")
     // ORCHESTRA BY NAMES worth trying: named parts sharing channels (the
     // check's controller fights, a named part on the drum channel), or more
     // named tracks than channels -- an MT-32 era orchestral file's shape
-    if (!I.muxed && (fights > 0 || named > 16) && named >= 4) {
+    // (a two-port file has 32 channels: its 27 named parts are not too many)
+    bool two_ports = false;
+    for (int c = 16; c < NCH; c++)
+        two_ports = two_ports || used[(size_t)c];
+    const int room_for = two_ports ? 32 : 16;
+    if (!I.muxed && (fights > 0 || named > room_for) && named >= 4) {
         I.suggest = "names";
         I.suggest_why = fights ? N_("its named parts share channels") : N_("it names more parts than there are channels");
     }
