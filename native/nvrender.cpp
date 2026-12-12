@@ -1086,6 +1086,7 @@ static int add_user_organs(Export &E, const std::string &path, std::string &why)
 // the export's own, or another it carries -- every class's room bytes
 // written in (the map is private: the file untouched), its name the
 // sidecar's; false where the export has no such room
+static std::string g_player_room;
 static bool use_room(Export &E, const std::string &name)
 {
     if (name == E.room)
@@ -1253,6 +1254,8 @@ static int run(int argc, char **argv)
             g_gpu = g_stream = true;        // (the GPU renders the stream's windows: streamrender's gpu=)
         else if (!strncmp(argv[i], "--eastern=", 10))
             east = argv[i] + 10;
+        else if (!strncmp(argv[i], "--room=", 7))
+            g_player_room = argv[i] + 7;    // (the player's room: a file that names none is in it)
         else if (!strncmp(argv[i], "--natural=", 10))
             g_natural = strcmp(argv[i] + 10, "0") && strcmp(argv[i] + 10, "off");
         else if (!strncmp(argv[i], "--a=", 4))
@@ -1792,7 +1795,16 @@ static int run(int argc, char **argv)
             dfb = v;
         // (the room: TUNING_ROOM's, else the macro's, else the export's --
         // patched in from the export's rooms where it carries them)
-        const std::string want = !fx ? std::string(tr) : mac >= 0 && mac <= 7 ? std::string(ROOMS[mac]) : E.room;
+        // (--room: the PLAYER's, the Setup card's -- where the file names none, as live plays
+        //  it; one the export does not carry is left the export's, not refused)
+        std::string want = !fx ? std::string(tr) : mac >= 0 && mac <= 7 ? std::string(ROOMS[mac]) : E.room;
+        if (fx && !(mac >= 0 && mac <= 7) && !g_player_room.empty()) {
+            bool has = g_player_room == E.room;
+            for (const auto &r : E.rooms)
+                has = has || r.name == g_player_room;
+            if (has)
+                want = g_player_room;
+        }
         if (want != E.room) {
             const std::string was = E.room;
             if (!use_room(E, want)) {
@@ -6953,6 +6965,7 @@ extern "C" int nv_render_main(int argc, char **argv)
     std::fill(g_pk, g_pk + NCOLS, 0);
     std::fill(g_po, g_po + NCOLS, 0);
     g_stream = g_stream_why_only = g_stream_only = g_gpu = false;
+    g_player_room.clear();
     g_prog_pass.store(0);
     g_stop_req.store(false);
     g_prog_done.store(0);

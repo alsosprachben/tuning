@@ -962,10 +962,11 @@ struct Render {
             env.push_back("TUNING_MT32_VEL=0");
         std::string exe = nv_self_exe();
         exe = exe.substr(0, exe.rfind('/') + 1);
-        std::string tuner, east;
+        std::string tuner, east, room;
         bool natural = true;
         {
             std::lock_guard<std::mutex> lk(h->bmu);
+            room = !h->user_room.empty() ? h->user_room : h->room_now;      // (the Setup card's)
             tuner = h->tuner_now;
             east = h->east_now;
             natural = h->nat_asked;             // (natural tunings: the rig's switch)
@@ -1082,6 +1083,8 @@ struct Render {
                 common.push_back("--eastern=" + east);
             if (!natural)
                 common.push_back("--natural=0");
+            if (!room.empty())                  // (the player's room, where the file names none)
+                common.push_back("--room=" + room);
             // (streamed: the render reads the song first and, where it cannot stream,
             // stops saying why (--stream-only: exit 3) -- asked before a whole render,
             // with no pass of its own to find out)
