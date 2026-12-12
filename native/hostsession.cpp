@@ -1667,7 +1667,7 @@ void nv_host::apply_setup(const sess::J &setup, bool at_start)
             sp.map = sp.drums ? std::max(0, (int)num("map", 0)) : 0;
             if (sp.map > 0)
                 sp.program = kit_in_map(base, sp.map);
-            sp.channel = chv && chv->is(sess::J::NUM) ? (int)chv->i() & 15 : -1;
+            sp.channel = chv && chv->is(sess::J::NUM) ? (int)chv->i() & 31 : -1;      // (16-31: a two-port file's port B)
             // (a unit's state: every part of it on the unit's channel; the first onto the rig's
             //  first part only where the unit holds that)
             const bool first = k == 0 && (apply_unit < 0 || apply_unit_first);
