@@ -155,11 +155,12 @@ inline void draw_parts(App &a)
         const int lo = (int)pv(a, i, "lo"), hi = (int)pv(a, i, "hi", 127);
         const float y = ly0 + i * lane, x0 = kb.left(lo), x1 = kb.right(hi);
         const bool sel = i == a.row, dim = pv(a, i, "muted") != 0 || num(part(a, i), "solo") == 2;
-        rect(a, x0, y + 1, std::max(4.0f, x1 - x0), lane - 3, sel ? IM_COL32(0x5a, 0x41, 0x12, 255)
+        const float lh_ = std::max(1.5f, lane - 3);      // (a thin lane's band: never nothing)
+        rect(a, x0, y + 1, std::max(4.0f, x1 - x0), lh_, sel ? IM_COL32(0x5a, 0x41, 0x12, 255)
                                                                    : dim ? IM_COL32(0x2a, 0x2a, 0x2a, 255)
                                                                          : IM_COL32(0x45, 0x34, 0x14, 255), 3);
-        rect(a, x0, y + 1, 5, lane - 3, LCD, 0);
-        rect(a, x1 - 5, y + 1, 5, lane - 3, LCD, 0);
+        rect(a, x0, y + 1, 5, lh_, LCD, 0);
+        rect(a, x1 - 5, y + 1, 5, lh_, LCD, 0);
         if (lane >= (PH ? 12 : T ? 10 : 14))
             text(a, a.font, 14, x0 + 9, y + (lane - 14) / 2, dim ? SILK_DIM : LCD,
                  lane_label(a, pad2(i + 1) + " " + str(part(a, i), "name"), TF("{0} to {1}", {note_name(lo), note_name(hi)}),
