@@ -236,7 +236,7 @@ def main(argv):
 
     # THE OLDEST SYSTEM IT RUNS ON: what its programs and libraries were built for, the newest of them
     def minos(q):
-        m = re.findall(r"minos (\d+)\.(\d+)", subprocess.run(["vtool", "-show-build", q], capture_output=True, text=True).stdout)
+        m = re.findall(r"minos (\d+)\.(\d+)", subprocess.run(["otool", "-l", q], capture_output=True, text=True).stdout)   # (otool: an archive's members too)
         return max((int(a), int(b)) for a, b in m) if m else (0, 0)
     # (libomp apart: Homebrew stamps it with its SDK's version, newer than the system it runs on --
     #  with it counted the app would not open on the Mac that built it)
