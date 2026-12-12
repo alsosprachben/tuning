@@ -15,13 +15,9 @@ FOR THE MAC APP STORE (--store): the bundle as the store takes it --
                  without it ad hoc -- a sandboxed build to try on this Mac
   --pkg          the "3rd Party Mac Developer Installer: ..." identity:
                  DIR/Clavitone-VERSION-BUILD.pkg, what is uploaded
-  --macos-min    the oldest macOS it is offered for (default 14.0): everything
-                 is built for it (toolchain.py TUNING_MACOS_MIN) -- the
-                 repo's libraries are REBUILT under it, without OpenMP (the
-                 engine threads the kernels itself; Homebrew's libomp is
-                 built for this Mac's system only), and rebuilt again by the
-                 next everyday build; a bundled file built for a newer
-                 system fails the bundle
+  the system     every bundled program and library must be built for
+                 macOS 14.0 or before (--macos-min another; toolchain.py
+                 builds for it): one built for a newer system fails the bundle
 The helpers' run from the bundle is made BEFORE the store signature (a helper
 signed to inherit a sandbox dies started from a shell). Signing with a real
 identity needs the login keychain: run it in a Terminal of the Mac's own
@@ -36,12 +32,10 @@ the engine and the exports are made -- ~/nvx/live.nvx, ~/nvx/file.nvx):
                  -- its Info.plist written here, DIR/Clavitone.app (default
                  app/dist); ui/ (fonts, help, the library's words, the
                  default presets) in Resources
-  Frameworks     the engine's libraries (libnative and the kernels, every
-                 *.so the repo holds) and libomp, each one's links rewritten
-                 to @rpath, found beside one another (@loader_path) -- the
-                 engine takes a library its export records from beside
-                 libnative (native/relocate.h), so the bundle never loads the
-                 repo's
+  Frameworks     libnative.so, the engine: the kernels and the convolver
+                 are linked into it (native/kernels.h), so none of Python's
+                 libraries (libsynth*.so, their OpenMP) goes with it; its
+                 links rewritten to @rpath
   MacOS          the helpers beside the app: nvlive (Render, as you hear it),
                  nvrender and nvroomtail (best quality)
   Resources      the GPU kernel's sources (gpukernel.metal, gpukernel.cl,
@@ -125,8 +119,6 @@ def main(argv):
     out = opt("out", os.path.join(HERE, "dist"))
     store = "--store" in argv
     macos_min = opt("macos-min", os.environ.get("TUNING_MACOS_MIN") or "14.0") if store else None
-    if macos_min:               # (before toolchain.py is read: native imports it)
-        os.environ["TUNING_MACOS_MIN"] = macos_min
     import json
     version = json.load(open(os.path.join(REPO, "ui", "version.json")))["version"]
     build = opt("build", "1")
@@ -169,14 +161,11 @@ def main(argv):
         run(["iconutil", "-c", "icns", iset, "-o", os.path.join(res, "Clavitone.icns")])
 
     # FRAMEWORKS: the engine's libraries and libomp
-    libs = sorted(glob.glob(os.path.join(REPO, "*.so")))
+    # (libnative alone: the kernels and the convolver are linked into it -- native/kernels.h --
+    #  and the repo's other libraries are Python's own builds, never loaded by the app)
+    libs = [p for p in [os.path.join(REPO, "libnative.so")] if os.path.exists(p)]
     if not any(os.path.basename(p) == "libnative.so" for p in libs):
         print("no libnative.so in %s: build the engine first (native.py)" % REPO)
-        return 1
-    if not any(os.path.basename(p).startswith("libsynth") for p in libs):
-        # (the kernels are built by the exports' making; a change of build target removes them)
-        print("no kernels (libsynth*.so) in %s: make the exports first (examples/native_export.py%s)"
-              % (REPO, ", under TUNING_MACOS_MIN=%s" % macos_min if macos_min else ""))
         return 1
     omp = None
     for p in libs:

@@ -39,13 +39,13 @@ def _target():
 
 
 TARGET = _target()
-# THE OLDEST macOS the build runs on (TUNING_MACOS_MIN, e.g. 14.0: the store's
-# bundle, app/bundle.py --store). Under it nothing links Homebrew's libomp, which
-# is built for the system it was installed on: the kernels compile without
-# OpenMP, as the iPad's do -- the native engine threads them itself
-# (native/team.h); only Python's renders lose their threads, so it is not the
-# setting for a working tree's everyday libraries.
-MACOS_MIN = os.environ.get("TUNING_MACOS_MIN", "") if DARWIN else ""
+# THE OLDEST macOS a build here runs on: 14.0, every command's deployment
+# target (TUNING_MACOS_MIN another) -- the app's programs and libnative are
+# then the store's as they stand. OpenMP stays for Python's kernels (Homebrew's
+# libomp, built for this Mac's system: they are never bundled); a library that
+# calls nothing of it does not record it (-dead_strip_dylibs), so libnative,
+# whose kernels the engine threads itself (native/team.h), links none.
+MACOS_MIN = (os.environ.get("TUNING_MACOS_MIN") or "14.0") if DARWIN else ""
 if MACOS_MIN:               # (clang and the linker read it themselves: every command, ours or not)
     os.environ["MACOSX_DEPLOYMENT_TARGET"] = MACOS_MIN
 
@@ -94,8 +94,6 @@ def cmd(c):
             out.append("clang++")
             if MACOS_MIN:
                 out.append("-mmacosx-version-min=" + MACOS_MIN)
-        elif a == "-fopenmp" and MACOS_MIN:
-            continue
         elif a == "-fopenmp":
             out += ["-Xpreprocessor", "-fopenmp", "-I" + os.path.join(OMP, "include")]
             omp = True
@@ -106,8 +104,8 @@ def cmd(c):
         else:
             out.append(a)
     linking = "-c" not in c
-    if linking and (omp or "-shared" in c) and not MACOS_MIN:
-        out += ["-L" + os.path.join(OMP, "lib"), "-lomp"]
+    if linking and (omp or "-shared" in c):
+        out += ["-L" + os.path.join(OMP, "lib"), "-lomp", "-Wl,-dead_strip_dylibs"]
     if linking:                                     # (nvlive's devices: native/macio.h)
         out += ["-framework", "CoreMIDI", "-framework", "AudioToolbox", "-framework", "CoreAudio",
                 "-framework", "CoreFoundation", "-framework", "Metal", "-framework", "Foundation"]
