@@ -171,6 +171,7 @@ double nv_midi_total(void *p);
 int nv_midi_display_n(void *p);
 const uint8_t *nv_midi_display(void *p, int i, int *n, double *t);
 int nv_midi_n_notes(void *p);
+int nv_midi_resets(void *p);
 int nv_midi_n_ccs(void *p);
 int nv_midi_n_pws(void *p);
 int nv_midi_master(void *p);
@@ -1300,6 +1301,19 @@ static int run(int argc, char **argv)
     if (!midi) {
         fprintf(stderr, "nvrender: refused: the reader (%d)\n", err);
         return 2;
+    }
+    // A FILE THAT RESETS THE DEVICE: its CC11 expression, not the organs' stop word's first byte
+    // (tonelib.FILE_EXPRESSION / word_ccs: the byte's controller one no file sends, the swell
+    //  by a box on CC7 alone) -- the organs' tables are this render's own, in memory
+    if (nv_midi_resets(midi)) {
+        const size_t norg = E.organ_mem.size() * 8 / sizeof(OrganSpec);
+        for (size_t i = 0; i < norg; i++) {
+            OrganSpec &og = E.organs[i];
+            if (og.n_wccs > 0 && og.wccs[0] == 11) {
+                og.wccs[0] = -1;
+                og.swells = og.n_box > 0 && og.box_cc[0] == 7;
+            }
+        }
     }
     if (E.k.size() <= K_GM_EXPR) {
         fprintf(stderr, "nvrender: %s is an export from before the bend passes (native_export.py again)\n", argv[1]);

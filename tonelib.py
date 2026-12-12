@@ -35312,13 +35312,30 @@ def console_routes(cls, kbd, note, drawn=None):
     return out
 
 
+# IN A FILE THAT RESETS THE DEVICE (GM System On, GS Reset: a Sound Canvas's file, its CC11
+# expression as on every voice), CC11 IS NOT THE STOP WORD's FIRST BYTE (Ben, 2026-12-12: "the
+# organ expression mapping to stops is just a convenience for live playing ... Stop usage in a
+# file should use our extensions"). The word's first seven stops stay the default's; its other
+# bytes (CC43 on) draw as ever; CC7 and CC11 are the channel's volume and expression, as on a
+# voice whose word lives elsewhere (the harmonium's). blockrender.prepare sets it per file;
+# nvrender does the same to its organs' tables (wccs[0] -1, swells by the box alone).
+FILE_EXPRESSION = [False]
+
+
+def word_ccs(cls):
+    """A registered voice's stop word's controllers, as this file reads them: -1 where CC11 is
+    the file's expression (FILE_EXPRESSION) -- a controller no file sends."""
+    w = tuple(getattr(cls, 'stop_word_ccs', (11, 43)))
+    return tuple(-1 if c == 11 and FILE_EXPRESSION[0] else c for c in w)
+
+
 def organ_swells(cls):
     """Is an organ's CC7 its swell, its channel's levels its own (native's
     OrganSpec.swells): its stop word on CC11 (CC7 the swell), or its first
     swell box's pedal CC7. Its notes then sit at unity, its rows do the rest."""
     if not getattr(cls, 'registerable', False):
         return False
-    return (tuple(getattr(cls, 'stop_word_ccs', (11, 43)))[0] == 11
+    return (word_ccs(cls)[0] == 11
             or (n_swell_boxes(cls) > 0 and box_cc(cls, 0) == 7))
 
 

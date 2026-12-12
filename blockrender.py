@@ -2344,7 +2344,7 @@ def registration_blocks(ch, prop, ccs, nblk, amp=None, recalls=(), boxes=None):
     # church organ's is CC11 | CC43<<7 | CC44<<14 | CC45<<21, 28 stops (its
     # added ranks past bit 13). A file that sends only CC11/CC43 draws
     # what it always drew: the higher bytes start at the default's.
-    wccs = tuple(getattr(prop, 'stop_word_ccs', (11, 43)))
+    wccs = T.word_ccs(prop)
     ev = in_order(ccs.get(ch, [])); ds = getattr(prop,'default_stops',1); cres = 0.0; vol = 1.0
     wbytes = [(ds >> (7 * i)) & 0x7F for i in range(len(wccs))]
     # (CC7 the swell where the stop word is on CC11, or the first swell box's pedal is CC7:
@@ -2690,6 +2690,21 @@ _GS_FILE = [False]       # ...and whether it speaks GS at all (patch_map.GS_TRIM
 
 
 
+def _file_resets(path):
+    """Does the file reset the device -- GM System On, GM 2 System On, a GS Reset (_parse's
+    gmon; the reader's kind 9)? Then its CC11 is expression on every voice
+    (tonelib.FILE_EXPRESSION)."""
+    try:
+        mid = _open_midi(path)
+        for tr in getattr(mid, 'tracks', ()):
+            for m in tr:
+                if m.type == 'sysex' and (gm_on_level(m.data) or parse_gs_reset(m.data)):
+                    return True
+    except Exception:
+        return False
+    return False
+
+
 def prepare(path, tuner='hybrid440', sink=None, natural=None):
     """_prepare, in the room the file's GS reverb macro chose -- where nobody
     chose one (TUNING_ROOM) -- and the room put back after; the file's reverb
@@ -2698,6 +2713,7 @@ def prepare(path, tuner='hybrid440', sink=None, natural=None):
     live.tuner_for); None: NATURAL's say."""
     fx, eq, eqsw, dly, gs, cho = gs_setup(path)
     _GS_FILE[0] = bool(gs)
+    T.FILE_EXPRESSION[0] = _file_resets(path)   # (CC11 its expression, not a stop word's byte)
     # ...and its GS chorus, the device (chorus.gs_device): Chorus 3 as a reset
     # leaves it, then the file's
     _GS_CHO.clear()
@@ -2894,7 +2910,7 @@ def _prep_prolongement(ccs, notes, total):
     lo, hi = T.HARMONIUM_PROLONG_KEYS
     for ch, pc in chans.items():
         bit = [r[0] for r in pc.stop_ranks].index('prolongement')
-        wccs = tuple(pc.stop_word_ccs)
+        wccs = T.word_ccs(pc)
         if bit // 7 >= len(wccs):
             continue
         ccb, sh = wccs[bit // 7], bit % 7
@@ -3157,7 +3173,7 @@ def _prep_console_notes(ccs, ch_progs, notes, nblk):
         kbd = _console_kbd(ccs, chs)
         # (the registration: every console channel's stop word, couplers, crescendo
         #  and pedals, on the home channel)
-        reg = set(getattr(pc, 'stop_word_ccs', (11, 43))) | {4, T.COUPLER_CC} \
+        reg = set(T.word_ccs(pc)) | {4, T.COUPLER_CC} \
             | {T.box_cc(pc, b) for b in range(T.n_swell_boxes(pc))}
         merged = list(ccs.get(home, []))
         for c in chs[1:]:
@@ -3336,7 +3352,7 @@ def _prep_organ_rows(_CMXEV, ccs, ch_progs, nblk, notes):
                 s = np.ones_like(s)
             crow_of[_orgk]=len(Srows); Srows.append(s)
             for r in pr.stop_ranks: k=r[0]; grow_of[(_orgk,k)]=len(Grows); Grows.append(g[k])
-            if (tuple(getattr(pr, 'stop_word_ccs', (11, 43)))[0] == 11   # only what swells shapes the swell
+            if (T.word_ccs(pr)[0] == 11   # only what swells shapes the swell
                     and not getattr(pr, 'swell_divisions', None)):
                 _laws.append((crow_of[_orgk], (pr.swell_floor, pr.swell_gain_power,
                                              pr.swell_hf_max, pr.swell_hf_ref_hz)))

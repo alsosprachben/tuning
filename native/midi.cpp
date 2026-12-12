@@ -2602,6 +2602,15 @@ const char *nv_midi_finding(void *p, int i)
     return i >= 0 && i < (int)v.size() ? v[(size_t)i].c_str() : nullptr;
 }
 int nv_midi_muxed(void *p) { return ((nv::Parsed *)p)->muxed; }
+// Does the file reset the device (GM System On, GM 2 System On, a GS Reset: the kind 9 events)?
+// blockrender._file_resets -- then its CC11 is expression, not an organ's stop word's byte
+int nv_midi_resets(void *p)
+{
+    for (const nv::PitchEv &e : ((nv::Parsed *)p)->pitch)
+        if (e.kind == 9)
+            return 1;
+    return 0;
+}
 
 // ORCHESTRA BY TRACK NAMES (TUNING_PARTS=names): its line per part (nullptr
 // past the last), and the same-pitch overlaps if every part shared a

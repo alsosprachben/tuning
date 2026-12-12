@@ -155,6 +155,7 @@ static Result check(const std::vector<std::vector<const MsgT *>> &tracks, int tp
     std::map<int, std::set<std::string>> names;
     std::map<int, std::set<size_t>> ctrl_tracks;
     std::vector<std::string> track_names;
+    bool resets = false;
     for (size_t ti = 0; ti < tracks.size(); ti++) {
         std::string label;
         int port = 0;
@@ -175,8 +176,16 @@ static Result check(const std::vector<std::vector<const MsgT *>> &tracks, int tp
                     port = m->data[0] ? 1 : 0;
                 continue;
             }
-            if (m->status == 0xF0)
+            if (m->status == 0xF0) {
+                // (a reset -- GM System On, GM 2 System On, a GS Reset or the SC-88's mode set: the
+                //  file's CC11 is then expression on every voice, tonelib.FILE_EXPRESSION)
+                const auto &d = m->data;
+                resets = resets || (d.size() >= 4 && d[0] == 0x7E && d[2] == 0x09 && (d[3] == 0x01 || d[3] == 0x03))
+                         || (d.size() >= 8 && d[0] == 0x41 && d[2] == 0x42 && d[3] == 0x12
+                             && ((d[4] == 0x40 && d[5] == 0x00 && d[6] == 0x7F && d[7] == 0x00)
+                                 || (d[4] == 0x00 && d[5] == 0x00 && d[6] == 0x7F)));
                 continue;
+            }
             const int kind = m->status & 0xF0, ch = (m->status & 0x0F) + 16 * port;
             if (kind == 0xC0) {
                 programs[ch].push_back({sec(now), m->d0, label});
@@ -352,7 +361,7 @@ static Result check(const std::vector<std::vector<const MsgT *>> &tracks, int tp
             std::set<int> vals;
             for (const auto &e : expression[ch])
                 vals.insert(e.second);
-            if (registerable(cp) && vals.size() > 6) {
+            if (registerable(cp) && vals.size() > 6 && !resets) {
                 std::vector<std::string> first;
                 for (int v : vals) {
                     if (first.size() == 5)

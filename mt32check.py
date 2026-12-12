@@ -176,6 +176,22 @@ def _gather(mid, sec):
     return notes, programs, volumes, expression, names, ctrl_tracks, track_names
 
 
+def _resets(mid):
+    """Does the file reset the device (GM System On, GM 2 System On, a GS Reset or the SC-88's
+    mode set)? Its CC11 is then expression on every voice (tonelib.FILE_EXPRESSION)."""
+    for track in mid.tracks:
+        for msg in track:
+            if msg.type != 'sysex':
+                continue
+            d = tuple(msg.data)
+            if len(d) >= 4 and d[0] == 0x7E and d[2] == 0x09 and d[3] in (0x01, 0x03):
+                return True
+            if (len(d) >= 8 and d[0] == 0x41 and d[2] == 0x42 and d[3] == 0x12
+                    and (d[4:8] == (0x40, 0x00, 0x7F, 0x00) or d[4:7] == (0x00, 0x00, 0x7F))):
+                return True
+    return False
+
+
 def _multiplexed(mid):
     """True if this file stamps each note with its own patch.
 
@@ -344,7 +360,7 @@ def check(path, window=60.0):
             #    correctly-registered BWV 542 as broken. A stop mask takes a few
             #    values over and over (the registered Italian Concerto uses two,
             #    BWV 542 three); a swell takes many.
-            if _registerable(chosen[1]) and len(vals) > 6:
+            if _registerable(chosen[1]) and len(vals) > 6 and not _resets(mid):
                 findings.append(
                     "%sch%d: %d CC11 events with %d distinct values (%s...) -- this "
                     "voice reads CC11 as a STOP BITFIELD, so these draw ranks "
