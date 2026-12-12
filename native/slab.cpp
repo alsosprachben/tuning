@@ -4908,6 +4908,15 @@ struct Part {
         for (int i = 0; i < (int)patches.size(); i++)
             if (claims(i, ch, note))
                 out.push_back(i);
+        static const bool trace = getenv("NV_PART_TRACE") != nullptr;   // (a check's: who takes each note)
+        if (trace) {
+            std::string w;
+            for (int i : out)
+                w += " " + std::to_string(i) + "(ch " + std::to_string(patches[i].channel) + ", program "
+                     + std::to_string(patches[i].program) + ")";
+            fprintf(stderr, "nvlive: channel %d key %d: %d of %d patch(es) take it:%s\n", ch, note, (int)out.size(),
+                    (int)patches.size(), w.c_str());
+        }
         return out;
     }
     struct Force {
