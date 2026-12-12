@@ -235,6 +235,7 @@ static void *read_mode(const std::vector<uint8_t> &b, const std::string &mode, i
 // WHAT A FILE IS: its length, the channels it plays, its programs, and the
 // mode it asks for (auto's: a GS Reset GS, GM System On GM, MT-32 exclusives
 // the CM-64 map; none, GS in the Setup card's standard)
+static const int NCH = 32;              // (a file's channels: port A's 0-15, port B's 16-31)
 struct Info {
     bool ok = false;
     std::string err, detected, why;
@@ -263,7 +264,7 @@ static Info inspect(const std::string &path, const std::string &mode = "")
     I.ok = true;
     I.total = nv_midi_total(m);
     bool gsr = false, gm = false, mt = false, banked = false;
-    std::vector<char> used(16, 0);
+    std::vector<char> used(NCH, 0);         // (both ports': 16-31 port B's)
     std::set<std::pair<int, int>> progs;
     std::vector<uint8_t> x(65536);
     const int ne = nv_midi_n_events(m);
@@ -271,7 +272,7 @@ static Info inspect(const std::string &path, const std::string &mode = "")
         int iv[4];
         double t;
         nv_midi_event(m, i, iv, &t);
-        if (iv[0] == 0 && iv[1] >= 0 && iv[1] < 16 && iv[3] > 0)
+        if (iv[0] == 0 && iv[1] >= 0 && iv[1] < NCH && iv[3] > 0)
             used[(size_t)iv[1]] = 1;
         else if (iv[0] == 5)
             progs.insert({iv[1], iv[2]});
@@ -324,7 +325,7 @@ static Info inspect(const std::string &path, const std::string &mode = "")
             nv_midi_free(q);
         }
     }
-    for (int c = 0; c < 16; c++)
+    for (int c = 0; c < NCH; c++)
         if (used[(size_t)c])
             I.chans.push_back(c);
     I.programs = (int)progs.size();
@@ -350,7 +351,9 @@ static Info inspect(const std::string &path, const std::string &mode = "")
 // THE FILE's PARTS: one per channel, as a Sound Canvas's -- the session's
 // first part's settings for each (its tuner, its room), program 1, every key;
 // 10 the drum set nvlive keeps beside the first, else one of its own
-static void file_parts(nv_host *h, J &st)
+// (A TWO-PORT FILE's: a part too for each of port B's channels its notes use -- portb, 16-31 --
+//  a drum set on its channel 10; none given, the sixteen as ever)
+static void file_parts(nv_host *h, J &st, const std::vector<int> &portb = {})
 {
     J *ps = st.get("parts") ? &st.o["parts"] : nullptr;
     J first = ps && ps->is(J::ARR) && !ps->a.empty() ? ps->a[0] : sess::obj();
@@ -364,12 +367,18 @@ static void file_parts(nv_host *h, J &st)
             kept_drums = kept_drums || (!pa.gone && pa.pid == 2 && pa.drums);
     }
     J a = sess::arr();
-    for (int ch = 0; ch < 16; ch++) {
+    std::vector<int> chs;
+    for (int ch = 0; ch < 16; ch++)
+        chs.push_back(ch);
+    for (int ch : portb)
+        if (ch >= 16 && ch < NCH)
+            chs.push_back(ch);
+    for (int ch : chs) {
         if (ch == 9 && kept_drums)
             continue;
         J p = first;
         p.o["program"] = sess::integer(0);
-        p.o["drums"] = sess::boolean(ch == 9);
+        p.o["drums"] = sess::boolean(ch % 16 == 9);
         p.o["channel"] = sess::integer(ch);
         p.o["lo"] = sess::integer(0);
         p.o["hi"] = sess::integer(127);
@@ -403,8 +412,9 @@ static bool wait_built(nv_host *h, const std::atomic<bool> &stop, double secs)
 static size_t chase(nv_host *h, const std::vector<std::pair<double, Midi>> &evs, double at)
 {
     static const int ORDERED[] = {0, 6, 32, 38, 96, 97, 98, 99, 100, 101, 120, 121, 123, 124, 125, 126, 127};
-    int last_cc[16][128], bend[16], press[16];
-    for (int c = 0; c < 16; c++) {
+    static int last_cc[NCH][128];               // (one player: its own thread's)
+    int bend[NCH], press[NCH];
+    for (int c = 0; c < NCH; c++) {
         for (int k = 0; k < 128; k++)
             last_cc[c][k] = -1;
         bend[c] = INT_MIN;          // (a wheel's value is signed)
@@ -413,7 +423,7 @@ static size_t chase(nv_host *h, const std::vector<std::pair<double, Midi>> &evs,
     size_t i = 0;
     for (; i < evs.size() && evs[i].first < at; i++) {
         const Midi &v = evs[i].second;
-        const bool chn = v.ch >= 0 && v.ch < 16;
+        const bool chn = v.ch >= 0 && v.ch < NCH;
         if (v.type == 2 && chn && v.a >= 0 && v.a < 128) {
             if (std::find(std::begin(ORDERED), std::end(ORDERED), v.a) != std::end(ORDERED)) {
                 if (v.a == 121) {
@@ -432,7 +442,7 @@ static size_t chase(nv_host *h, const std::vector<std::pair<double, Midi>> &evs,
         else if (v.type == 5 || v.type == 6)
             h->enqueue(Midi(v));
     }
-    for (int c = 0; c < 16; c++) {
+    for (int c = 0; c < NCH; c++) {
         for (int k = 0; k < 128; k++)
             if (last_cc[c][k] >= 0)
                 h->enqueue(Midi{2, c, k, last_cc[c][k], {}});
@@ -571,7 +581,11 @@ struct Player {
             say("setting up the parts");
         if (!mine) {
             J st = h->session_state(h->E.routes);
-            file_parts(h, st);
+            std::set<int> pb;                   // (port B's channels its notes use)
+            for (const auto &e : evs)
+                if (e.second.type == 0 && e.second.ch >= 16 && e.second.ch < NCH && e.second.b > 0)
+                    pb.insert(e.second.ch);
+            file_parts(h, st, std::vector<int>(pb.begin(), pb.end()));
             h->apply_setup(st, false);
         }
         wait_built(h, stop, 120.0);
@@ -584,12 +598,12 @@ struct Player {
         }
         // 3: ITS SOUNDS BUILT FIRST: each channel's programs (with their banks),
         // a round at a time -- a channel's k-th program in round k
-        std::vector<std::vector<std::array<int, 3>>> want(16);
+        std::vector<std::vector<std::array<int, 3>>> want(NCH);
         if (!mine) {
-            int msb[16] = {}, lsb[16] = {};
+            int msb[NCH] = {}, lsb[NCH] = {};
             for (const auto &e : evs) {
                 const Midi &v = e.second;
-                if (v.ch < 0 || v.ch >= 16)
+                if (v.ch < 0 || v.ch >= NCH)
                     continue;
                 if (v.type == 2 && v.a == 0)
                     msb[v.ch] = v.b;
@@ -610,7 +624,7 @@ struct Player {
         }
         size_t done = 0;
         for (size_t k = 0; k < rounds && !stop && !h->stopping(); k++) {
-            for (int c = 0; c < 16; c++) {
+            for (int c = 0; c < NCH; c++) {
                 const auto &w = want[(size_t)c];
                 if (k >= w.size())
                     continue;
@@ -652,7 +666,7 @@ struct Player {
         auto go_to = [&](double at, bool sounding) {
             if (sounding) {
                 h->panic();
-                for (int c = 0; c < 16; c++) {
+                for (int c = 0; c < NCH; c++) {
                     for (int cc : {64, 66, 67})
                         h->enqueue(Midi{2, c, cc, 0, {}});
                     h->enqueue(Midi{2, c, 121, 0, {}});
@@ -695,7 +709,7 @@ struct Player {
         // STOPPED: the notes let go, every channel's pedals up and wheel centred
         h->file_report();                       // (its notes missed, its patches' size: the A5 checks)
         h->panic();
-        for (int c = 0; c < 16; c++) {
+        for (int c = 0; c < NCH; c++) {
             for (int cc : {64, 66, 67})
                 h->enqueue(Midi{2, c, cc, 0, {}});
             h->enqueue(Midi{4, c, 0, 0, {}});
@@ -958,7 +972,7 @@ struct Render {
         }
         // (the as-heard render's session: this one's, the file's parts in)
         J st = h->session_state(h->E.routes);
-        file_parts(h, st);
+        file_parts(h, st, I.chans);
         st.o["std_map"] = sess::integer(mp);
         std::string sjs;
         put(sjs, st);

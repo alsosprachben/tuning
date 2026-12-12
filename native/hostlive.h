@@ -1148,7 +1148,7 @@ inline void file_octave_masks(void *m, std::map<int, std::array<unsigned, 256>> 
         // (the channel as the engine hears it -- the two-port gap: port B's
         // notes reach the part on port A's channel (ch & 15), its program
         // changes only a part listening everywhere (merged), as asked() has it)
-        const int type = iv[0], raw = iv[1], ch = iv[1] & 15;
+        const int type = iv[0], ch = merged ? iv[1] & 15 : iv[1] & 63;     // (port B's its own, 16-31: a part a channel)
         if (type == 6) {
             const int n = nv_midi_sysex(m, iv[2], x.data(), (int)x.size());
             if (n >= 8 && x[0] == 0x41 && x[2] == 0x42 && x[3] == 0x12) {
@@ -1182,8 +1182,6 @@ inline void file_octave_masks(void *m, std::map<int, std::array<unsigned, 256>> 
                 }
             }
         } else if (type == 5) {
-            if (!merged && raw >= 16)
-                continue;                       // (port B's: no part on its channel hears it)
             // (a change heard from the next block -- a note at its moment plays
             // the program before: within half a second, both have its octave)
             const int pc = merged ? 0 : ch;
