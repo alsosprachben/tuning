@@ -95,6 +95,8 @@ targets:
     info:
       path: Info.plist
       properties:
+        CFBundleShortVersionString: $(MARKETING_VERSION)     # (the build settings', so ios/store.sh's build number reaches the plist)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         ITSAppUsesNonExemptEncryption: false   # (no encryption of our own: the store's export question answered)
         NSBluetoothAlwaysUsageDescription: "Clavitone uses Bluetooth to connect wireless MIDI keyboards and adapters."   # (the Setup card's BLUETOOTH MIDI)
         UILaunchScreen: {}               # (a launch screen: without one iOS runs the app at 1024x768, an old iPad's, scaled)
@@ -143,6 +145,8 @@ targets:
       path: AudioUnit-Info.plist
       properties:
         CFBundleDisplayName: Clavitone
+        CFBundleShortVersionString: $(MARKETING_VERSION)     # (the app's own version and build: the store wants them alike)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         NSExtension:
           NSExtensionPointIdentifier: com.apple.AudioUnit-UI
           NSExtensionPrincipalClass: ClavitoneAUViewController
