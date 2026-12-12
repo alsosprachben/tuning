@@ -6228,6 +6228,7 @@ struct Part {
     void *bus_cn = nullptr, *bus_cp = nullptr, *bus_cf = nullptr;     // (convolver.c's: the reverbs')
     void *busp = nullptr, *busps = nullptr;     // the mix's processor, the send's (made at its first use)
     std::vector<double> bus_key;
+    long bus_builds = 0;                    // (how often the bus was made: a check's count)
     const double *bus_fc = nullptr;
     // live._bus_owner: the bus this block -- the effect's parts when its type
     // has one, else a tone's own with notes sounding on its effect channel
@@ -6274,7 +6275,20 @@ struct Part {
                 key.insert(key.end(), fc + 176, fc + 203);
             key.push_back((double)frames);
         }
-        if (key != bus_key) {
+        // (bit for bit: a Reverb's HF Damp at Bypass is a NaN in the record, never equal to itself
+        //  -- compared as numbers the bus was made again at every block, the whole budget gone)
+        const bool same = key.size() == bus_key.size()
+                          && (key.empty() || !memcmp(key.data(), bus_key.data(), key.size() * sizeof(double)));
+        if (!same) {
+            bus_builds++;
+            static const bool trace = getenv("NV_BUS_TRACE") != nullptr;    // (a check's: each making told)
+            if (trace) {
+                bool nan = false;
+                for (double v : key)
+                    nan = nan || v != v;
+                fprintf(stderr, "nvlive: the part's bus made (%ld so far) at block %lld: kind %g%s\n", bus_builds,
+                        n0 / (frames > 0 ? frames : 1), fc ? fc[25] : 0.0, nan ? ", a NaN in its setting" : "");
+            }
             if (busp)
                 nv_livebus_free(busp);
             if (busps)

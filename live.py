@@ -8669,7 +8669,9 @@ class Live:
         -- and kept running on silence after the notes, for a reverb's tail."""
         ex, chans = self._bus_owner()
         spec = (ex['bus'], ex.get('bus_mix', (0.0, 1.0))) if ex is not None else None
-        key = None if spec is None else (spec[0][0], tuple(sorted(spec[0][1].items())), tuple(spec[1]), frames)
+        # (as text: a Reverb's HF Damp at Bypass is a NaN, never equal to itself -- compared as
+        #  numbers the bus would be made again at every block)
+        key = None if spec is None else repr((spec[0][0], tuple(sorted(spec[0][1].items())), tuple(spec[1]), frames))
         if key != getattr(self, "_bus_key", None):
             if getattr(self, "_busp", None) is not None:
                 self._busp.close()
