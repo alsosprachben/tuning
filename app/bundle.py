@@ -274,9 +274,9 @@ def main(argv):
         mid = os.path.join(REPO, "tests", "live", "midi", "chords3.mid")
         env = dict(os.environ, DYLD_PRINT_LIBRARIES="1")
         r1 = subprocess.run([os.path.join(mac, "nvrender"), fxp, mid, os.path.join(tmp, "c.wav"),
-                             "--stream", "--gpu"], capture_output=True, text=True, env=env, cwd=tmp)
+                             "--stream", "--gpu"], capture_output=True, text=True, errors="replace", env=env, cwd=tmp)
         r2 = subprocess.run([os.path.join(mac, "nvroomtail"), os.path.join(tmp, "c.wav"), os.path.join(tmp, "f.wav"),
-                             "--export=" + fxp], capture_output=True, text=True, env=env, cwd=tmp)
+                             "--export=" + fxp], capture_output=True, text=True, errors="replace", env=env, cwd=tmp)
         loaded = [ln for ln in (r1.stderr + r2.stderr).splitlines()
                   if "dyld" in ln and REPO in ln and os.path.realpath(app) not in ln and app not in ln]
         nlib = len([ln for ln in (r1.stderr + r2.stderr).splitlines() if "dyld" in ln and app in ln])

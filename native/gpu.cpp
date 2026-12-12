@@ -989,8 +989,11 @@ double nv_cl_win_check(void *h, const void *G, const void *D, long dn, const voi
                        int mg, long long n0, int send, const float *res, char *why, int whylen)
 {
 #ifdef __APPLE__
-    if (((Handle *)h)->metal)
+    if (((Handle *)h)->metal) {
+        if (why && whylen > 0)
+            snprintf(why, (size_t)whylen, "Metal: not checked");
         return -999.0;
+    }
 #endif
     std::string w;
     const double e = CLG->win_check(G, D, (size_t)dn, C, S, ng, frames, mg, n0, send, res, w);

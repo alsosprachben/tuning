@@ -383,7 +383,7 @@ struct GpuFile {
                 }
                 if (win_checks > 0) {
                     win_checks--;
-                    char why[400];
+                    char why[400] = "";
                     const double e = nv_cl_win_check(cl, G.p, D.p, D.bytes(), C.p, SB.p, (int)ng, BLK, mg,
                                                      (long long)wb * BLK, sendW ? 1 : 0, res.data(), why, sizeof why);
                     fprintf(stderr, "nvrender: --gpu: a window checked on the CPU: %s %.0f dB (%s)\n",
