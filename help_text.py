@@ -110,7 +110,9 @@ HELP = {
                ['CH', 'The channel it listens to; ALL is every channel.'],
                ['MUTE / SOLO', 'As the panel keys, for this part.'],
                ['VEL / FIXED',
-                "VEL: how hard you play sets how loud. FIXED: every key sounds the same, as an organ's keys do."]]},
+                "VEL: how hard you play sets how loud. FIXED: every key sounds the same, as an organ's keys do."],
+               ['B1 to B16',
+                "A second MIDI port's channels. A file written for two ports loads a part for each channel it uses on either one, and the CH field goes on past 16 to B1, B2 and so on."]]},
     'library': {'title': 'Library',
      'intro': 'Every patch, to play on the selected part.',
      'terms': [['Families (left)',
@@ -626,7 +628,9 @@ HELP = {
                ['A channel tapped', 'All of it: the bank and program, the bend and mod ranges, its tuning, the sound '
                                     'controllers (CC71-78), and every controller it has been sent, by number and name. '
                                     'ALL CHANNELS goes back.'],
-               ['Since when', 'A GS or GM reset clears what it remembers of program changes and controllers.']],
+               ['Since when', 'A GS or GM reset clears what it remembers of program changes and controllers.'],
+               ['A / B',
+                "A file written for two MIDI ports has 32 channels. While its parts are loaded, A and B choose which port's 16 channels are shown; the second port's are numbered B1 to B16."]],
      'see': ['matrix', 'parts', 'fl:play']},
     'matrix': {'title': 'Matrix',
      'intro': "What each controller moves on the selected part's channel. A row is a controller; a column is what it "

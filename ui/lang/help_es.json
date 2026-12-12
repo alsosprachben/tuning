@@ -4474,5 +4474,21 @@
  "toc/credits": {
   "en": "About",
   "t": "Acerca de"
+ },
+ "parts/terms/16/0": {
+  "en": "B1 to B16",
+  "t": "B1 a B16"
+ },
+ "parts/terms/16/1": {
+  "en": "A second MIDI port's channels. A file written for two ports loads a part for each channel it uses on either one, and the CH field goes on past 16 to B1, B2 and so on.",
+  "t": "Los canales de un segundo puerto MIDI. Un archivo escrito para dos puertos carga una parte por cada canal que usa en cualquiera de ellos, y el campo CH sigue después del 16 con B1, B2 y así sucesivamente."
+ },
+ "channels/terms/5/0": {
+  "en": "A / B",
+  "t": "A / B"
+ },
+ "channels/terms/5/1": {
+  "en": "A file written for two MIDI ports has 32 channels. While its parts are loaded, A and B choose which port's 16 channels are shown; the second port's are numbered B1 to B16.",
+  "t": "Un archivo escrito para dos puertos MIDI tiene 32 canales. Mientras sus partes están cargadas, A y B eligen de qué puerto se muestran los 16 canales; los del segundo puerto se numeran de B1 a B16."
  }
 }
