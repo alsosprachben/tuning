@@ -57,7 +57,7 @@ def retarget():
     command in their stamps and rebuild themselves."""
     import glob
     stamp = os.path.join(HERE, ".build_target")
-    want = " ".join(TARGET + (["macos-min=" + MACOS_MIN] if MACOS_MIN else []))
+    want = " ".join(TARGET + (["macos-min=" + MACOS_MIN, "openmp"] if MACOS_MIN else []))   # (openmp: a tree built without it rebuilds)
     try:
         with open(stamp) as f:
             if f.read().strip() == want:
