@@ -1878,6 +1878,8 @@ struct nv_ui_watch {
     unsigned hit_n[128] = {};
     int learning = 0;                   // (a key being learnt as the sustain pedal)
     bool quiet = false;                 // (the last meters sent were silence: none until something sounds)
+    long fig_sent[4] = {-1, -1, -1, -1};    // (...or a figure the display shows moves: the load's percent, the voices,
+                                        //  the late blocks and underruns, as last sent)
     long tick = 0;
 };
 
@@ -3140,8 +3142,18 @@ extern "C" char *nv_ui_poll(nv_host *h, nv_ui_watch *w)
     }
     // (a timing reset is said though nothing sounds: after a stall nothing may)
     const long tr_now = h->time_resets.load(std::memory_order_relaxed);
-    if (loud || !w->quiet || tr_now != w->tr_sent) {
+    // (THE FIGURES THE DISPLAY SHOWS, sent when they move though nothing sounds: the bars fall under
+    //  their floor while the last notes still ring, and the load and the voices told then were the
+    //  last told -- the display kept that load for good, never the idle engine's)
+    const long fig[4] = {s.budget_ms > 0 ? std::lround(100.0 * s.ms_mean / s.budget_ms) : 0, std::lround(s.eng[0]), (long)s.over,
+                         (long)s.underruns};
+    bool moved = false;
+    for (int i = 0; i < 4; i++)
+        moved = moved || fig[i] != w->fig_sent[i];
+    if (loud || !w->quiet || tr_now != w->tr_sent || moved) {
         w->tr_sent = tr_now;
+        for (int i = 0; i < 4; i++)
+            w->fig_sent[i] = fig[i];
         J m = sess::obj();
         m.o["peak"] = sess::arr();
         for (int c = 0; c < 2; c++)
