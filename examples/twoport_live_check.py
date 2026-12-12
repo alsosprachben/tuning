@@ -4,7 +4,8 @@
     python3 examples/twoport_live_check.py NVLIVE LIVE.nvx [--app=OUTDIR]
 
 A file of two ports (FF 21): port A's channel 1 a piano's C4, port B's channel 1 a flute's C5
-(its own program change), port B's channel 10 a snare. The reader gives port B channels 16-31;
+(its own program change), port B's channel 10 a snare; and port A's part 9 switched to a drum
+part by the file's own exclusive (use for rhythm part), its set chosen, a snare. The reader gives port B channels 16-31;
 a part on each (a session of 32, the drum sets on channel 10 of each port, as the Files card's
 PLAY LIVE lays a two-port file out) must take its own port's notes and no other's. nvlive
 --test plays it with NV_PART_TRACE (who takes each note): right when port A's note goes to the
@@ -51,6 +52,16 @@ def make(path):
     d.append(mido.MetaMessage('midi_port', port=1))
     d += [mido.Message('note_on', channel=9, note=38, velocity=110, time=6720),
           mido.Message('note_off', channel=9, note=38, time=240)]
+    # (port A's part 9 made a drum part by the file -- GS's "use for rhythm part", 40 19 15 -- then its
+    #  drum set chosen and a snare: the live engine must be told, or the snare plays a guitar)
+    r = mido.MidiTrack()
+    m.tracks.append(r)
+    r.append(mido.MetaMessage('midi_port', port=0))
+    body = [0x40, 0x19, 0x15, 0x02]
+    r += [mido.Message('sysex', data=[0x41, 0x10, 0x42, 0x12] + body + [(128 - sum(body) % 128) % 128], time=240),
+          mido.Message('program_change', channel=8, program=25, time=480),
+          mido.Message('note_on', channel=8, note=38, velocity=110, time=6960),
+          mido.Message('note_off', channel=8, note=38, time=240)]
     m.save(path)
 
 
@@ -85,7 +96,7 @@ def main():
     make(mid)
     session(ses)
     r = subprocess.run([nvlive, nvx, "--test", mid, out, "--session=" + ses, "--programs", "--cpu",
-                        "--messenger-out=none", "--no-register", "--seconds=9"],
+                        "--messenger-out=none", "--no-register", "--seconds=10"],
                        env=dict(os.environ, NV_PART_TRACE="1"), capture_output=True, text=True, errors="replace")
     took = {}
     for l in r.stderr.splitlines():
@@ -93,7 +104,8 @@ def main():
         if g and (int(g.group(1)), int(g.group(2))) not in took:        # (its note-on: the first told)
             took[(int(g.group(1)), int(g.group(2)))] = (int(g.group(3)), g.group(4).strip())
     hz, db = peak_hz(out, 4.3, 5.3) if r.returncode == 0 else (0.0, -999.0)
-    want = {(0, 60): "(ch 0, program 0)", (16, 72): "(ch 16, program 73)", (25, 38): "(ch 25,"}
+    want = {(0, 60): "(ch 0, program 0)", (16, 72): "(ch 16, program 73)", (25, 38): "(ch 25, drum set",
+            (8, 38): "(ch 8, drum set 25)"}
     bad = []
     for k, w in want.items():
         n, who = took.get(k, (0, "never told"))

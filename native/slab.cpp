@@ -4912,8 +4912,8 @@ struct Part {
         if (trace) {
             std::string w;
             for (int i : out)
-                w += " " + std::to_string(i) + "(ch " + std::to_string(patches[i].channel) + ", program "
-                     + std::to_string(patches[i].program) + ")";
+                w += " " + std::to_string(i) + "(ch " + std::to_string(patches[i].channel) + ", "
+                     + (patches[i].drums ? "drum set " : "program ") + std::to_string(patches[i].program) + ")";
             fprintf(stderr, "nvlive: channel %d key %d: %d of %d patch(es) take it:%s\n", ch, note, (int)out.size(),
                     (int)patches.size(), w.c_str());
         }
@@ -15825,11 +15825,11 @@ int nv_part_chan_cc(void *h, int ch, int cc);
 void nv_part_chanview(void *h, double *out)
 {
     nv::slab::Part *P = (nv::slab::Part *)h;
-    int held[16] = {};
+    int held[32] = {};                      // (both ports': 16-31 a two-port file's port B)
     for (const auto &k : P->down)
-        if (k.first >= 0 && k.first < 16)
+        if (k.first >= 0 && k.first < 32)
             held[k.first]++;
-    for (int c = 0; c < 16; c++) {
+    for (int c = 0; c < 32; c++) {
         double *o = out + NV_CV_N * c;
         o[NV_CV_VOL] = P->vol[c];
         o[NV_CV_EXPR] = P->expr[c];

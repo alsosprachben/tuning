@@ -1724,6 +1724,11 @@ static int parse(const uint8_t *buf, long long len, Parsed &P)
                     bsel[ch2] = 0;              // (_var: a drum part's no variation)
                 if (!seen_note)
                     P.gs |= !m.ours;
+                // (...and to the live engine as it came: its part on that channel becomes a drum set
+                //  or melodic again there, live._sysex's -- not passed on, a file's second drum part
+                //  played its drum notes on the melodic program of the same number)
+                P.events.push_back(LiveEv{t, 6, -1, (int)P.sysex.size(), 0});
+                P.sysex.push_back(d);
                 continue;
             }
             // THE GS SYSTEM EFFECTS and EQ (gs_setup): read by the first note, after it nothing

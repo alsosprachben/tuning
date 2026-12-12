@@ -53,6 +53,13 @@ struct PartsUi {
 };
 static PartsUi g_parts;
 
+// A PART's CHANNEL, as its CH field reads (the value: its channel + 1, 0 every channel): 1-16
+// port A's, plain as ever; B1-B16 a two-port file's port B (the engine's channels 16-31)
+inline std::string ch_text(int v)
+{
+    return v <= 0 ? std::string(nui::T("ALL")) : v <= 16 ? std::to_string(v) : "B" + std::to_string(v - 16);
+}
+
 // A STRIP's NAME: its first words beside the number, the rest on the line under
 inline void strip_name(App &a, const std::string &nm, float x1, float y, float x2, float w1, float lh, bool dim)
 {
@@ -137,10 +144,11 @@ inline void draw_parts(App &a)
     for (int k = 0; k < 128; k += 12)
         text(a, a.font, 14, kb.left(k) + 3, ky + kh + 3, SILK_DIM, note_name(k));
     // THE LANES: a part each over its keys (taller for few parts)
+    // (past sixteen parts -- a two-port file's -- thinner: the strips keep their room)
     const float lane = TI ? std::max(5.0f, std::min(20.0f, std::floor(120.0f / std::max(1, n))))
-                     : PH ? std::max(5.0f, std::min(16.0f, std::floor(40.0f / std::max(1, n))))
-                     : T ? std::max(6.0f, std::min(22.0f, std::floor(88.0f / std::max(1, n))))
-                         : std::max(10.0f, std::min(24.0f, std::floor(150.0f / std::max(1, n))));
+                     : PH ? std::max(n > 16 ? 3.0f : 5.0f, std::min(16.0f, std::floor(40.0f / std::max(1, n))))
+                     : T ? std::max(n > 16 ? 4.0f : 6.0f, std::min(22.0f, std::floor(88.0f / std::max(1, n))))
+                         : std::max(n > 16 ? 5.0f : 10.0f, std::min(24.0f, std::floor(150.0f / std::max(1, n))));
     const float ly0 = ky + kh + (PH ? 10 : T ? 12 : 20);
     PartsUi &U = g_parts;
     for (int i = 0; i < n; i++) {
@@ -209,10 +217,32 @@ inline void draw_parts(App &a)
         return;
     }
     const float sy = ly0 + n * lane + 14, sh = card_y1(a) - sy;
-    const float gap = 10, sw = std::max(108.0f, std::min(240.0f, (X1 - X0 - gap * (n - 1)) / std::max(1, n)));
-    for (int i = 0; i < n; i++) {
+    // (more parts than fit at a strip's least width -- a two-port file's 27: a page at a time, the
+    //  arrows in a column of their own at the right, the selected part kept in view)
+    const float gap = 10, SW0 = 108.0f;
+    const bool paged = n > (int)((X1 - X0 + gap) / (SW0 + gap));
+    const float XE = paged ? X1 - 96 : X1, SWP = 160.0f;       // (a page's strips wider: their names whole)
+    const int cnt = paged ? std::max(1, (int)((XE - X0 + gap) / (SWP + gap))) : n;
+    int i0 = 0;
+    if (paged) {
+        PartsUi &U = g_parts;
+        if (a.row < U.first)
+            U.first = a.row;
+        if (a.row >= U.first + cnt)
+            U.first = a.row - cnt + 1;
+        U.first = std::max(0, std::min(U.first, std::max(0, n - cnt)));
+        if (button(a, "lpl", X1 - 82, sy + 8, 82, 44, "\xe2\x97\x80", false, U.first > 0, 21) && U.first > 0)
+            U.first = std::max(0, U.first - cnt);
+        if (button(a, "lpr", X1 - 82, sy + 60, 82, 44, "\xe2\x96\xb6", false, U.first + cnt < n, 21) && U.first + cnt < n)
+            U.first = std::min(n - cnt, U.first + cnt);
+        text(a, a.font, 14, X1 - 82, sy + 114, SILK_DIM, std::to_string(U.first + 1) + "\xe2\x80\x93" + std::to_string(std::min(n, U.first + cnt)));
+        text(a, a.font, 14, X1 - 82, sy + 114 + a.lh(14), SILK_DIM, "/ " + std::to_string(n));
+        i0 = U.first;
+    }
+    const float sw = std::max(SW0, std::min(240.0f, (XE - X0 - gap * (cnt - 1)) / std::max(1, cnt)));
+    for (int i = i0; i < n && i < i0 + cnt; i++) {
         const J *p = part(a, i);
-        const float x = X0 + i * (sw + gap), cx = x + sw / 2;
+        const float x = X0 + (i - i0) * (sw + gap), cx = x + sw / 2;
         const bool sel = i == a.row, dim = pv(a, i, "muted") != 0 || num(p, "solo") == 2;
         look::tray(a, x, sy, sw, sh, 8);
         if (sel)
@@ -253,7 +283,7 @@ inline void draw_parts(App &a)
         if (f & K_RESET)
             part_set(a, i, "transpose", 0);
         float ch = (float)pv(a, i, "channel", -1) + 1;
-        f = lcd_field(a, cid.c_str(), x + 14 + fw, fy, fw, 44, ch, 0, 16, nui::T("CH"), ch ? std::to_string((int)ch) : nui::T("ALL"),
+        f = lcd_field(a, cid.c_str(), x + 14 + fw, fy, fw, 44, ch, 0, 32, nui::T("CH"), ch_text((int)ch),
                       false, 14);
         if (f & K_CHANGED)
             part_set(a, i, "channel", ch - 1);
@@ -358,7 +388,7 @@ inline void draw_strips_tab(App &a, float X0, float X1, float sy, float Y1)
         if (f & K_RESET)
             part_set(a, i, "transpose", 0);
         float ch = (float)pv(a, i, "channel", -1) + 1;
-        f = lcd_field(a, cid.c_str(), x + 11 + fw, fy, fw, 44, ch, 0, 16, T("CH"), ch ? std::to_string((int)ch) : T("ALL"), false, 21);
+        f = lcd_field(a, cid.c_str(), x + 11 + fw, fy, fw, 44, ch, 0, 32, T("CH"), ch_text((int)ch), false, 21);
         if (f & K_CHANGED)
             part_set(a, i, "channel", ch - 1);
         // MUTE, SOLO, and the touch, at the foot
@@ -456,7 +486,7 @@ inline void draw_strips_phone(App &a, float X0, float X1, float sy, float Y1, fl
         if (f & K_RESET)
             part_set(a, i, "transpose", 0);
         float ch = (float)pv(a, i, "channel", -1) + 1;
-        f = lcd_field(a, cid.c_str(), x + 9 + fw, fy, fw, fh, ch, 0, 16, T("CH"), ch ? std::to_string((int)ch) : T("ALL"), false, 21);
+        f = lcd_field(a, cid.c_str(), x + 9 + fw, fy, fw, fh, ch, 0, 32, T("CH"), ch_text((int)ch), false, 21);
         if (f & K_CHANGED)
             part_set(a, i, "channel", ch - 1);
         const float bw = (sw - 18) / 3;

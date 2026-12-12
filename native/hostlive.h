@@ -1167,8 +1167,8 @@ inline void file_octave_masks(void *m, std::map<int, std::array<unsigned, 256>> 
                     prev_macro = macro;
                     mac_t = t;
                     macro = v < 8 ? v : -1;
-                } else if (a0 == 0x40 && (a1 & 0xF0) == 0x10 && a2 == 0x15) {   // (a part's rhythm mode)
-                    const int b = a1 & 15, c = b == 0 ? 9 : b <= 9 ? b - 1 : b;
+                } else if ((a0 == 0x40 || a0 == 0x50) && (a1 & 0xF0) == 0x10 && a2 == 0x15) {   // (a part's rhythm mode; 50: port B's)
+                    const int b = a1 & 15, c = (b == 0 ? 9 : b <= 9 ? b - 1 : b) + (a0 == 0x50 ? 16 : 0);
                     drum[c] = v != 0;
                 } else if (a0 == 0x40 && ((a1 & 0xF0) == 0x10 && a2 == 0x16 || a1 == 0x00 && a2 == 0x05)) {
                     shift = std::max(shift, std::abs(v - 0x40));         // (a key shift)

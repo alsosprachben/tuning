@@ -2166,6 +2166,9 @@ int nv_host::open(int argc, char **argv)
                     continue;
                 }
             }
+            if (getenv("NV_PART_TRACE"))
+                fprintf(stderr, "nvlive: program change %d on channel %d: part %d (drums %d, program %d)\n", prog, ch, (int)i,
+                        (int)pa.drums, pa.program);
             const int pv = pa.drums ? 0 : with_cab(prog & 127, var, 0, 0);
             // a drum set in the map, where it has its own (live's kit_in_map:
             // CC32's map, else the standard's -- not GM 2's drum bank)
@@ -2982,12 +2985,15 @@ void nv_host::render_block(long long n0, float *buf, bool step)
                     continue;
                 }
             }
-            if (xn >= 8 && x[0] == 0x41 && x[2] == 0x42 && x[3] == 0x12 && x[4] == 0x40 && (x[5] >> 4) == 1
-                && x[6] == 0x15) {              // (use for rhythm part: the channel's drums state, live's ch_drums)
-                const int blk = x[5] & 0x0F, rc = blk == 0 ? 9 : (blk <= 9 ? blk - 1 : blk);
+            if (xn >= 8 && x[0] == 0x41 && x[2] == 0x42 && x[3] == 0x12 && (x[4] == 0x40 || x[4] == 0x50) && (x[5] >> 4) == 1
+                && x[6] == 0x15) {              // (use for rhythm part: the channel's drums state, live's ch_drums;
+                                                //  50: a two-port file's port B part, channels 16-31)
+                const int blk = x[5] & 0x0F, rc = (blk == 0 ? 9 : (blk <= 9 ? blk - 1 : blk)) + (x[4] == 0x50 ? 16 : 0);
                 chdr[rc] = x[7] != 0;
                 if (x[7])
                     hrmap[rc] = x[7] - 1;
+                if (getenv("NV_PART_TRACE"))
+                    fprintf(stderr, "nvlive: channel %d a drum part %d (asks %d)\n", rc, (int)x[7], (int)asks);
                 // ...AND A PART ON THAT CHANNEL FOLLOWS (live._sysex's): a kit,
                 // or melodic again, its program kept -- an omni part is the
                 // player's own, as at GM 2's bank 120

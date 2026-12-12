@@ -17,6 +17,8 @@ struct ChanUi {
     J ch;                               // (the channels: uiapi's channels_of)
     J names;                            // (each controller's name, by its number)
     int sel = -1;                       // (the channel shown whole; -1 the grid)
+    bool portb = false;                 // (a two-port file's port B in use: the A / B switch shown)
+    int port = 0;                       // (the port shown: 0 A, channels 1-16; 1 B, the engine's 16-31)
     std::map<std::string, std::pair<std::string, double>> was;   // (a cell's value as last seen, and when it moved)
 };
 static ChanUi g_ch;
@@ -29,6 +31,8 @@ inline void ch_take(const J &r)
         return;
     if (const J *c = x->get("channels"); c && c->is(J::ARR))
         C.ch = *c;
+    if (const J *b = x->get("portb"))
+        C.portb = b->d() != 0.0;
     if (const J *n = x->get("cc_names"); n && n->is(J::OBJ))
         C.names = *n;
 }
@@ -73,7 +77,9 @@ inline std::string ch_sound(App &a, const J &e, bool &own)
 {
     LibUi &L = g_lib;
     const int prog = (int)num(&e, "prog", -1), c = (int)num(&e, "ch");
-    const bool dr = num(&e, "drums") != 0;
+    bool dr = num(&e, "drums") != 0;
+    for (int r = 0; c >= 16 && r < nparts(a); r++)      // (port B's: a drum set where its part is one -- B10's)
+        dr = dr || ((int)num(part(a, r), "channel", -1) == c && flag(part(a, r), "drums"));
     own = prog < 0;
     if (prog >= 0) {
         const int var = std::max(0, (int)num(&e, "var", 0));
@@ -86,7 +92,7 @@ inline std::string ch_sound(App &a, const J &e, bool &own)
     for (int r = 0; r < nparts(a); r++) {
         const J *p = part(a, r);
         const int pc = (int)num(p, "channel", -1);
-        if (pc == c || (pc < 0 && flag(p, "drums") == (c == 9)))
+        if (pc == c || (pc < 0 && c < 16 && flag(p, "drums") == (c == 9)))
             return str(p, "name");
     }
     return "";
@@ -114,7 +120,9 @@ inline void draw_channels(App &a)
         text(a, a.font, 21, X0, Y0 + 10, SILK_DIM, T("Reading the channels\xe2\x80\xa6"));
         return;
     }
-    if (C.sel >= 0 && C.sel < 16) {
+    if (!C.portb || C.ch.a.size() < 32)
+        C.port = 0;
+    if (C.sel >= 0 && C.sel < (int)C.ch.a.size()) {
         ch_whole(a, C.sel, X0, X1, Y0, YB);
         if (button(a, "chback", X1 - (PH ? 120 : 150), PH ? 112 : HY - 8, PH ? 120 : 150, PH ? 34 : 40, T("ALL CHANNELS")))
             C.sel = -1;
@@ -137,7 +145,14 @@ inline void draw_channels(App &a)
     // (the strip's, App::tight: eight channels a view, the other eight by its arrows)
     const bool TI = a.tight;
     static int chpg = 0;
-    const int nr = TI ? 8 : 16, c0 = TI ? chpg * 8 : 0;
+    const int nr = TI ? 8 : 16, c0 = (TI ? chpg * 8 : 0) + 16 * C.port;
+    if (C.portb && C.ch.a.size() >= 32) {       // (THE PORT: a two-port file's B beside A)
+        const float bw = 52, bx = X1 - 2 * bw - (TI ? 100 : 0), by = TI ? 110 : PH ? 112 : HY - 8, bh = TI ? 36 : PH ? 34 : 40;
+        if (button(a, "chpa", bx, by, bw, bh, "A", C.port == 0))
+            C.port = 0;
+        if (button(a, "chpb", bx + bw, by, bw, bh, "B", C.port == 1))
+            C.port = 1;
+    }
     if (TI) {
         if (button(a, "chpl", X1 - 92, 110, 44, 36, "\xe2\x97\x80", false, chpg > 0, 21))
             chpg = 0;
@@ -168,7 +183,7 @@ inline void draw_channels(App &a)
         if (hov && !PH)
             rect(a, X0 + 4, ry + 1, X1 - X0 - 8, rh - 2, IM_COL32(0x2e, 0x32, 0x37, 255), 3);
         const bool held = num(&e, "held") > 0;
-        text_c(a, a.bold, sz, X0 + NW / 2 + 4, ty, held ? OWN : SILK, std::to_string(c + 1));
+        text_c(a, a.bold, sz, X0 + NW / 2 + 4, ty, held ? OWN : SILK, c < 16 ? std::to_string(c + 1) : "B" + std::to_string(c - 15));
         bool own = false;
         const std::string snd = ch_sound(a, e, own);
         ch_cell(a, "s" + std::to_string(c), X0 + NW + 8 + text_w(a, a.font, sz, fit(a, a.font, sz, snd, SW - 16)) / 2, ty,
@@ -217,7 +232,7 @@ inline void ch_whole(App &a, int c, float X0, float X1, float Y0, float YB)
     const std::string snd = ch_sound(a, e, own);
     const int prog = (int)num(&e, "prog", -1);
     float y = Y0 + 8;
-    text(a, a.bold, 21, X0 + 12, y, LCD, fit(a, a.bold, 21, TF("channel {0}", {std::to_string(c + 1)}) + " \xc2\xb7 " +
+    text(a, a.bold, 21, X0 + 12, y, LCD, fit(a, a.bold, 21, TF("channel {0}", {c < 16 ? std::to_string(c + 1) : "B" + std::to_string(c - 15)}) + " \xc2\xb7 " +
                                                               (snd.empty() ? std::string("-") : snd), X1 - X0 - 24));
     y += a.lh(21) + (PH ? 4 : 10);
     const std::string from = prog < 0 ? std::string(T("no program change heard: the part's own"))

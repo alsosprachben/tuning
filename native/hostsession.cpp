@@ -1221,7 +1221,7 @@ bool nv_host::cmx_read(int ch, nv::Cmx &m)
 std::vector<double> nv_host::chan_view()
 {
     auto take = [this](long long) {
-        std::vector<double> v((size_t)16 * NV_CV_N);
+        std::vector<double> v((size_t)NV_HCH * NV_CV_N);
         nv_part_chanview(part, v.data());
         {
             std::lock_guard<std::mutex> lk(cv_mu);

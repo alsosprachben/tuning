@@ -1093,14 +1093,23 @@ J channels_of(nv_host *h, bool names)
     J o = sess::obj();
     const std::vector<double> v = h->chan_view();
     J chs = sess::arr();
-    for (int c = 0; c < 16; c++) {
+    bool portb = false;                     // (port B in use: a part on it, or a program change heard there)
+    {
+        int n = nv_host_parts(h, nullptr, 0);
+        std::vector<nv_host_partinfo> ps((size_t)std::max(0, n));
+        n = nv_host_parts(h, ps.data(), n);
+        for (int i = 0; i < n; i++)
+            portb = portb || ps[(size_t)i].channel >= 16;
+    }
+    for (int c = 0; c < nv_host::NV_HCH; c++) {
+        portb = portb || (c >= 16 && h->ch_prog[c] >= 0);
         J e = sess::obj();
         e.o["ch"] = sess::integer(c);
         e.o["prog"] = sess::integer(h->ch_prog[c]);
         e.o["msb"] = sess::integer(h->ch_msb[c]);
         e.o["lsb"] = sess::integer(h->ch_lsb[c]);
         e.o["var"] = sess::integer(h->ch_var[c]);
-        if (v.size() >= (size_t)16 * NV_CV_N) {
+        if (v.size() >= (size_t)nv_host::NV_HCH * NV_CV_N) {
             const double *x = v.data() + (size_t)NV_CV_N * c;
             static const std::pair<const char *, int> F[] = {
                 {"vol", NV_CV_VOL}, {"expr", NV_CV_EXPR}, {"pan", NV_CV_PAN}, {"sus", NV_CV_SUS}, {"soft", NV_CV_SOFT},
@@ -1125,6 +1134,7 @@ J channels_of(nv_host *h, bool names)
         chs.a.push_back(e);
     }
     o.o["channels"] = chs;
+    o.o["portb"] = sess::boolean(portb);
     if (names) {
         J nm = sess::obj();
         for (int k = 0; k < 128; k++) {
